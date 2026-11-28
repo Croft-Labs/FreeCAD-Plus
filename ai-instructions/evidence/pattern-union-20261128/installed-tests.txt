@@ -1,0 +1,42 @@
+test_archive_rejects_unrelated_external_geometry (TestDerivedGeometry.TestDerivedGeometry.test_archive_rejects_unrelated_external_geometry) ... ok
+test_browser_exact_occurrence_and_no_grandchildren (TestDerivedGeometry.TestDerivedGeometry.test_browser_exact_occurrence_and_no_grandchildren) ... ok
+test_cloned_analytic_surfaces_fuse_without_pattern_seams (TestDerivedGeometry.TestDerivedGeometry.test_cloned_analytic_surfaces_fuse_without_pattern_seams) ... ok
+test_direct_child_whole_object_boundary (TestDerivedGeometry.TestDerivedGeometry.test_direct_child_whole_object_boundary) ... ok
+test_external_parent_owns_results_and_cancel_is_clean (TestDerivedGeometry.TestDerivedGeometry.test_external_parent_owns_results_and_cancel_is_clean) ... ok
+test_external_sources_export_and_raw_foreign_guard (TestDerivedGeometry.TestDerivedGeometry.test_external_sources_export_and_raw_foreign_guard) ... ok
+test_instances_updates_extract_and_edit (TestDerivedGeometry.TestDerivedGeometry.test_instances_updates_extract_and_edit) ... ok
+test_missing_source_repair_and_schema_undo (TestDerivedGeometry.TestDerivedGeometry.test_missing_source_repair_and_schema_undo) ... ok
+test_native_boolean_and_body_coordinate_frame (TestDerivedGeometry.TestDerivedGeometry.test_native_boolean_and_body_coordinate_frame) ... ok
+test_native_features_and_dumb_sketch (TestDerivedGeometry.TestDerivedGeometry.test_native_features_and_dumb_sketch) ... ok
+test_origin_plane_and_multiple_whole_surfaces (TestDerivedGeometry.TestDerivedGeometry.test_origin_plane_and_multiple_whole_surfaces) ... ok
+test_real_commands_unresolved_picks_and_stale_task (TestDerivedGeometry.TestDerivedGeometry.test_real_commands_unresolved_picks_and_stale_task) ... ok
+test_task_preview_selection_cancel_and_history_edit (TestDerivedGeometry.TestDerivedGeometry.test_task_preview_selection_cancel_and_history_edit) ... ok
+test_whole_body_surface_sketch_plane (TestDerivedGeometry.TestDerivedGeometry.test_whole_body_surface_sketch_plane) ... ok
+test_all_four_shapes (TestShapeTransforms.TestShapeTransforms.test_all_four_shapes) ... ok
+test_separate_results_and_invalid_input (TestShapeTransforms.TestShapeTransforms.test_separate_results_and_invalid_input) ... ok
+test_task_empty_preselection_apply_and_cancel (TestShapeTransforms.TestShapeTransforms.test_task_empty_preselection_apply_and_cancel) ... ok
+test_touching_fuses_and_undo_edit_save (TestShapeTransforms.TestShapeTransforms.test_touching_fuses_and_undo_edit_save) ... ok
+test_invalid_units_do_not_create_result_and_legacy_recipes_load (TestBodyPatternUnits.TestBodyPatternUnits.test_invalid_units_do_not_create_result_and_legacy_recipes_load) ... ok
+test_linear_keyboard_precision_geometry_and_reset (TestBodyPatternUnits.TestBodyPatternUnits.test_linear_keyboard_precision_geometry_and_reset) ... ok
+test_mirror_polar_and_multi_transform_units_follow_steps (TestBodyPatternUnits.TestBodyPatternUnits.test_mirror_polar_and_multi_transform_units_follow_steps) ... ok
+test_overall_length_sheet_and_immediate_apply (TestBodyPatternUnits.TestBodyPatternUnits.test_overall_length_sheet_and_immediate_apply) ... ok
+test_saved_units_reopen_edit_and_cancel (TestBodyPatternUnits.TestBodyPatternUnits.test_saved_units_reopen_edit_and_cancel) ... ok
+test_actual_viewport_face_click_adds_body_without_browser (TestClonePicking.TestClonePicking.test_actual_viewport_face_click_adds_body_without_browser) ... ok
+test_direct_child_boundary_and_excluded_guard_remain (TestClonePicking.TestClonePicking.test_direct_child_boundary_and_excluded_guard_remain) ... ok
+test_extract_still_requires_parent_owned_faces (TestClonePicking.TestClonePicking.test_extract_still_requires_parent_owned_faces) ... ok
+test_face_edge_picks_promote_whole_sources_and_deduplicate (TestClonePicking.TestClonePicking.test_face_edge_picks_promote_whole_sources_and_deduplicate) ... ok
+test_repeated_occurrence_keeps_placement_and_one_undo (TestClonePicking.TestClonePicking.test_repeated_occurrence_keeps_placement_and_one_undo) ... ok
+test_unplaced_assembly_text_and_relative_nested_edit (TestClonePicking.TestClonePicking.test_unplaced_assembly_text_and_relative_nested_edit) ... ok
+test_all_native_buttons_bypass_classic_body_gate (TestApprovedNative.TestApprovedNative.test_all_native_buttons_bypass_classic_body_gate) ... ok
+test_available_native_mesh_engines (TestApprovedNative.TestApprovedNative.test_available_native_mesh_engines) ... ok
+test_document_tabs_at_top (TestApprovedNative.TestApprovedNative.test_document_tabs_at_top) ... ok
+test_intersection_body_frame (TestApprovedNative.TestApprovedNative.test_intersection_body_frame) ... ok
+test_intersection_native_viewport_pick (TestApprovedNative.TestApprovedNative.test_intersection_native_viewport_pick) ... ok
+test_intersection_task_keeps_sketch_edit (TestApprovedNative.TestApprovedNative.test_intersection_task_keeps_sketch_edit) ... ok
+test_mesh_button_post_open_selection_and_apply (TestApprovedNative.TestApprovedNative.test_mesh_button_post_open_selection_and_apply) ... ok
+test_whole_intersection_updates_plane_and_source (TestApprovedNative.TestApprovedNative.test_whole_intersection_updates_plane_and_source) ... ok
+
+----------------------------------------------------------------------
+Ran 37 tests in 43.276s
+
+OK

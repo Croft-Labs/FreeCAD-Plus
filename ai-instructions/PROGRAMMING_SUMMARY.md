@@ -1,5 +1,15 @@
 # FreeCAD Plus: Programming Summary
 
+## Cloned pattern union seams fixed — November 28, 2026
+
+Cloning now preserves analytic planes and cylinders through rigid placements,
+allowing merged patterns to refine coplanar seams correctly. All 37 focused
+installed checks pass. The reported model remains one valid solid, with its
+redundant seams removed and object identities preserved; a corrected local copy
+is available and the original is unchanged. Existing cached clones need a
+recompute. See [delivery evidence](evidence/pattern-union-20261128/README.md).
+The separately requested full regression run is still in progress and is not clean.
+
 ## Combined Sweep installed — November 28, 2026
 
 The approved combined Sweep workflow is implemented and installed: Solid/Sheet,

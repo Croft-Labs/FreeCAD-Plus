@@ -9,6 +9,15 @@ process editing and the actual ribbon button pass. Ten installed payload hashes,
 owner settings and shortcut preservation are verified. See
 [approval, screenshots and delivery evidence](evidence/sweep-20261128/README.md).
 
+# November 28: Cloned pattern union seam correction installed
+
+Rigid clone transforms preserve planes/cylinders instead of converting them to
+splines. Merged patterns now remove redundant coplanar seams. All 37 focused
+installed checks pass; the reported model passes recompute/save/reopen with
+identities preserved, and the original remains unchanged. See
+[evidence](evidence/pattern-union-20261128/README.md). The full regression inventory
+continues separately with unrelated failures to report.
+
 # November 28: Immutable variable rename correction installed
 
 Renaming now refreshes every shared formula editor and native Properties display

@@ -326,7 +326,10 @@ class Derived:
                     placement = obj.BaseFeature.Placement if obj.BaseFeature else App.Placement()
                     source_frame = App.Placement(shape.Placement)
                     shape.Placement = App.Placement()
-                    shape = shape.transformGeometry(placement.inverse().multiply(transform).multiply(source_frame).toMatrix())
+                    # These frames contain only rotation and translation. A general
+                    # geometry transform turns planes/cylinders into splines, so
+                    # later Boolean unions cannot remove their coplanar seams.
+                    shape.transformShape(placement.inverse().multiply(transform).multiply(source_frame).toMatrix(), True)
                     shape.Placement = placement
                 frame = App.Placement(shape.Placement)
                 obj.Shape = shape

@@ -61,6 +61,33 @@ class TestDerivedGeometry(unittest.TestCase):
     def snapshot(self):
         return self.doc.UndoCount,[(o.Name,o.ID,str(getattr(o,'Placement',''))) for o in self.doc.Objects]
 
+    def test_cloned_analytic_surfaces_fuse_without_pattern_seams(self):
+        from freecad_plus import transforms
+        with document.transaction(self.doc,'Source with round hole'):
+            self.base.Shape=Part.makeBox(10,8,6).cut(Part.makeCylinder(1,6,App.Vector(5,4,0)))
+        clone=derived.save(self.doc,[self.ref(self.body)])[0]
+        self.assertTrue(all(isinstance(face.Surface,(Part.Plane,Part.Cylinder)) for face in clone.Shape.Faces))
+        self.assertEqual(sum(isinstance(face.Surface,Part.Cylinder) for face in clone.Shape.Faces),1)
+        expected=Part.getShape(*self.ref(self.body),needSubElement=True)
+        self.assertTrue(clone.Shape.BoundBox.Center.isEqual(expected.BoundBox.Center,1e-7))
+        self.assertAlmostEqual(clone.Shape.Volume,self.base.Shape.Volume,9)
+        # The source occurrence rotates X to Y; the two copies share a full face.
+        step=dict(kind='Linear pattern',axis=1,count=2,value=10,measure=0)
+        pattern=transforms.save(self.doc,[(clone,'')],[step],True)[0]
+        self.assertEqual(len(pattern.Shape.Solids),1)
+        self.assertEqual(len(pattern.Shape.Faces),8)  # Six outer planes, two holes.
+        self.assertEqual(sum(isinstance(face.Surface,Part.Cylinder) for face in pattern.Shape.Faces),2)
+        self.assertAlmostEqual(pattern.Shape.Volume,2*self.base.Shape.Volume,9)
+        self.assertFalse(clone.Visibility);self.assertFalse(clone.getParentGeoFeatureGroup().Visibility)
+        names=(clone.Name,pattern.Name);ids=(clone.ID,pattern.ID)
+        filename=self.out/'AnalyticPattern.cadprt';document.save_document(self.doc,filename)
+        App.closeDocument(self.doc.Name);self.doc=document.open_document(filename)
+        clone,pattern=[self.doc.getObject(name) for name in names]
+        clone.touch();self.doc.recompute()
+        self.assertEqual((clone.ID,pattern.ID),ids)
+        self.assertEqual(len(pattern.Shape.Solids),1);self.assertEqual(len(pattern.Shape.Faces),8)
+        self.assertTrue(pattern.Shape.isValid());self.assertEqual(pattern.GeometryError,'')
+
     def test_direct_child_whole_object_boundary(self):
         grand=hierarchy.create_definition(self.doc,'Grandchild')
         nested=hierarchy.add_instance(self.child,grand)
