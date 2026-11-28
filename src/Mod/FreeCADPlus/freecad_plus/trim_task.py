@@ -14,10 +14,12 @@ _active=None
 class TrimTask(QtCore.QObject):
     reference_guidance=True
     def __init__(self,feature=None):
+        feature=trim_body.primary(feature)
         super().__init__();self.doc=Gui.activeDocument().Document;self.owner,self.path=modeling._context(self.doc)
         self.view=Gui.activeDocument().activeView();self.feature=feature;self.target=None;self.refs=[];self.plane_ref=None
         self.closed=False;self.busy=False;self.pick='target';self.form=Form(self.owner)
-        self.names=result_names.add_before(self.form,self.owner,'Trim body',feature,self.form.preview)
+        self.names=result_names.add_before(self.form,self.owner,'Trim & Slice',feature,self.form.preview)
+        self.form.keep_both.toggled.connect(self.retention_changed)
         self.preview=ShapePreview(self.view);self.waste=ShapePreview(self.view)
         self.timer=QtCore.QTimer(self);self.timer.setSingleShot(True);self.timer.timeout.connect(self.refresh)
         for widget in (self.form.target,self.form.reference,self.form.surfaces):widget.installEventFilter(self)
@@ -32,6 +34,7 @@ class TrimTask(QtCore.QObject):
             obj,subs=feature.TrimTarget;self.target=(obj,subs[0] if subs else '')
             from .quantity_links import recipe
             values=recipe(feature,json.loads(feature.TrimSettings));refs=planes.flatten(feature.TrimTools)
+            self.form.keep_both.setChecked(values.get('keep_both',False))
             self.form.mode.setCurrentIndex(values['mode']);self.form.plane.setCurrentIndex(values['plane'])
             self.form.offset.setValue(values['offset']);self.form.reverse.setChecked(values['reverse'])
             unit=values.get('offset_unit','mm')
@@ -43,7 +46,19 @@ class TrimTask(QtCore.QObject):
             if values['mode']==1:self.plane_ref=refs[0] if refs else None
             else:self.refs=refs
             self.pick='tools'
+        self.sync_names()
         Gui.Selection.addObserver(self,0);App.addDocumentObserver(self);editing.add_context_observer(self.schedule);self.fields()
+
+    def sync_names(self):
+        other=trim_body.second(self.feature)
+        defaults=result_names.defaults(self.owner,['Trim & Slice','Trim & Slice'])
+        first=self.feature.Label if self.feature else defaults[0]
+        entries=[('result','Body 1 name' if self.form.keep_both.isChecked() else 'Result name',first)]
+        if self.form.keep_both.isChecked():entries.append(('second','Body 2 name',other.Label if other else defaults[1]))
+        self.names.sync(entries)
+
+    def retention_changed(self,*args):
+        self.sync_names();self.schedule()
 
     def fields(self):
         self.form.target.setText(self.target[0].Label if self.target else '')
@@ -93,7 +108,8 @@ class TrimTask(QtCore.QObject):
             if not self.form.offset.hasAcceptableInput():raise ValueError('Enter a valid offset length, such as 0.25 in.')
             self.form.offset.interpretText()
         return dict(mode=self.form.mode.currentIndex(),plane=self.form.plane.currentIndex(),offset=self.form.offset.value(),
-                    offset_unit=self.form.offset._unit,units=units({'offset':self.form.offset}),reverse=self.form.reverse.isChecked())
+                    offset_unit=self.form.offset._unit,units=units({'offset':self.form.offset}),reverse=self.form.reverse.isChecked(),
+                    keep_both=self.form.keep_both.isChecked())
     def tools(self):return ([self.plane_ref] if self.plane_ref else []) if self.form.mode.currentIndex()==1 else self.refs
     def schedule(self,*args):
         if not self.closed:self.timer.start(60)
@@ -106,18 +122,27 @@ class TrimTask(QtCore.QObject):
             self.check()
             if not self.target:return
             retained,removed=trim_body.evaluate(self.owner,self.target,self.tools(),self.settings(),self.feature)
+            both=self.form.keep_both.isChecked()
+            other=trim_body.second(self.feature)
+            if other and not both:trim_body.removable_body(other)
             if self.form.preview.isChecked():
                 frame=editing.world_placement(self.doc,self.path)
                 self.preview.show([retained],frame,transparency=0)
-                self.waste.show([removed],frame,(.9,.15,.12),.5)
-            self.form.status.setText('Ready. One linked Trim Body feature.');self.form.apply.setEnabled(True)
-        except Exception as exc:self.form.status.setError(str(exc));self.form.apply.setEnabled(False)
+                if both:self.waste.show([removed],frame,transparency=0)
+                else:self.waste.show([removed],frame,(.9,.15,.12),.5)
+            self.form.status.setText('Ready. Two separate bodies will be created.' if both else 'Ready. One trimmed body will be created.')
+            self.form.apply.setEnabled(True);self.form.done.setEnabled(True)
+        except Exception as exc:
+            self.form.status.setError(str(exc));self.form.apply.setEnabled(False);self.form.done.setEnabled(False)
     def apply(self):
         try:
             self.check();self.busy=True;self.preview.clear();self.waste.clear()
             if self.target is None:raise ValueError('Choose a target body')
-            self.result=trim_body.save(self.doc,self.target,self.tools(),self.settings(commit=True),self.feature,result_name=self.names.value())
-            self.feature=None;self.target=None;self.refs=[];self.plane_ref=None;self.pick='target';self.form.reset();self.names.reset();self.fields()
+            names=self.names.values()
+            self.result=trim_body.save(self.doc,self.target,self.tools(),self.settings(commit=True),self.feature,
+                                      result_name=names[0],second_name=names[1] if len(names)>1 else None)
+            self.feature=None;self.target=None;self.refs=[];self.plane_ref=None;self.pick='target'
+            self.form.reset();self.names.reset();self.sync_names();self.fields()
             if panel._panel:panel._panel.refresh()
             return True
         except Exception as exc:self.form.status.setError(str(exc));return False
@@ -151,7 +176,7 @@ def show(feature=None):
 
 
 class Command:
-    def GetResources(self):return dict(MenuText='Trim Body',ToolTip='Trim a body to a complete surface boundary or plane',Pixmap='Part_Cut')
+    def GetResources(self):return dict(MenuText='Trim && Slice',ToolTip='Split a body with surfaces or a plane and keep one or both sides',Pixmap='Part_Cut')
     def IsActive(self):
         if not Gui.activeDocument() or Gui.Control.activeDialog():return False
         try:modeling._context(Gui.activeDocument().Document);return True
@@ -160,7 +185,7 @@ class Command:
         try:show()
         except Exception as exc:
             from .thicken_task import show_error
-            show_error('Trim Body',str(exc))
+            show_error('Trim & Slice',str(exc))
 
 
 def install():Gui.addCommand('Plus_TrimBody',Command())

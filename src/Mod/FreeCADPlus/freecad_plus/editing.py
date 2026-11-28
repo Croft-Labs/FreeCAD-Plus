@@ -285,7 +285,7 @@ def edit_feature(doc, feature):
     if isinstance(proxy, transforms.Transform):
         from . import transform_task
         return transform_task.show(feature=feature)
-    if isinstance(proxy, trim_body.Trim):
+    if isinstance(proxy, (trim_body.Trim, trim_body.SliceSide)):
         from . import trim_task
         return trim_task.show(feature)
     if isinstance(proxy, mesh_shape.Meshed):

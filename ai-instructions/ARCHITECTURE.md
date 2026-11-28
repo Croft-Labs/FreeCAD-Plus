@@ -1,5 +1,24 @@
 # Component/document architecture
 
+## Trim & Slice paired outputs — November 28, 2026
+
+`trim_body.Trim` retains the existing `TrimTarget`, `TrimTools` and `TrimSettings`
+contract; the optional `keep_both` recipe key defaults to false for legacy files.
+Both mode adds a second component-owned PartDesign Body containing `SliceSide`,
+whose `App::PropertyLinkGlobal TrimSource` references the primary Trim feature.
+There is no reverse dependency: the primary's InList discovers its second output.
+The primary owns quantity bindings and settings; the secondary evaluates the other
+side from that same recipe. Reverse affects only one-side mode. Both feature
+shapes use their own Body frame. A failed primary recompute explicitly clears its
+paired feature because FreeCAD skips recomputing dependents of failed features.
+
+Creation, in-place editing, result labels and mode conversion use one document
+transaction. Either output routes to the primary's task. Converting to one side
+rejects outside consumers of the second Body/feature/frame and later owned
+features before native Body deletion; protected frame deletion stays native.
+Saved properties and proxy identities are additive; no document schema increment
+or old-file rewrite is required. See [verified behavior](evidence/trim-slice-20261128/README.md).
+
 ## Associative sketch patterns — November 28, 2026
 
 `sketch_pattern_linked.py` extends version-1 `PatternDefinitions` with explicit

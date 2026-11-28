@@ -1,5 +1,20 @@
 # Task panel
 
+## Trim & Slice — approved November 28, 2026
+
+Rename the Trim Body operation to **Trim & Slice**. At the top place mutually
+exclusive **Keep one side** (default) and **Keep both sides** radio buttons.
+Retain the target, surface/plane, offset and existing task workflow. One-side mode
+retains Reverse and removed-material preview. Both-side mode disables Reverse,
+previews both regions as retained, and offers Body 1 name / Body 2 name in Preview.
+Apply creates two separate Body containers in the active component with shared
+editable cutting inputs. Either result reopens the operation. Keep existing
+appearance and positions, persistent identities, Undo and Cancel. Apply resets to
+one-side mode; legacy trims remain one-sided. Switching back to one side must block
+if removing the second result would break references or delete later features.
+The owner approved the direct screenshot with “approved, implement it”; see
+[preview provenance, approved layout and installed evidence](../evidence/trim-slice-20261128/README.md).
+
 ## Preserve active dimension drafts — approved November 28, 2026
 
 Background task refreshes and dimension-action setup must preserve focus and typed

@@ -1,5 +1,15 @@
 # Development guide
 
+## Trim & Slice verification
+
+In an isolated native GUI profile run `TestTrimSlice.TestTrimSlice`, plus the three
+trim cases in `TestApprovedWorkflows`, `TestResultNames.test_trim_name_is_atomic_and_resets`,
+and the two trim cases in `TestWorkflowUnits`. Set `PLUS_TEST_DIR` to a fresh
+validation directory. In another process run
+`TestTrimSlice.verify_fresh_process(output_directory)` to reopen and edit the saved
+two-Body fixture. The new suite is included in `FreeCADPlusScripts` and native
+unit-test discovery. See [installed results and screenshot](evidence/trim-slice-20261128/README.md).
+
 ## Checkout and remotes
 
 Workspace: `C:/Users/GAMING-PC/Documents/__Apps/freecad`.

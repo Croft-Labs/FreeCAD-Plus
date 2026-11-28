@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """History-only operation labels and tinted native glyphs; no document writes."""
 from collections import OrderedDict
+import json
 from PySide6 import QtGui
 
 COLORS = {'New Solid': '#fce94f', 'Add': '#fce94f', 'Subtract': '#d63e3e'}
@@ -20,7 +21,10 @@ _icons = OrderedDict()
 
 def describe(obj):
     """Read supported saved operation contracts, never infer from a display name."""
-    if 'TrimSettings' in obj.PropertiesList:return 'Subtract', 'subtract'
+    if 'TrimSource' in obj.PropertiesList:return 'New Solid', 'new body'
+    if 'TrimSettings' in obj.PropertiesList:
+        if json.loads(obj.TrimSettings).get('keep_both',False):return 'New Solid', 'new body'
+        return 'Subtract', 'subtract'
     if 'TransformKind' in obj.PropertiesList:
         return 'New Solid', 'new body' if obj.Shape.Solids else 'new surface'
     for name in _ENGINES:

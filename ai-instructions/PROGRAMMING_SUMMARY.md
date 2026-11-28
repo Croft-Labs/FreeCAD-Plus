@@ -1,5 +1,14 @@
 # FreeCAD Plus: Programming Summary
 
+## Trim & Slice — installed November 28, 2026
+
+Trim Body is now Trim & Slice, with top Keep one side / Keep both sides choices.
+Both mode creates two linked, separately named bodies; either result edits the
+shared operation. Legacy one-side trims, quantities, appearance and Undo remain.
+All 20 installed checks, fresh-process editing and actual ribbon entry pass;
+eight payload hashes and owner settings/shortcut preservation are verified.
+See [delivery and screenshots](evidence/trim-slice-20261128/README.md).
+
 ## Preview focus fixed — November 28, 2026
 
 Background dimension-editor setup and delayed native watcher updates now preserve

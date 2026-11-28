@@ -24,6 +24,7 @@ set(FreeCADPlus_SRCS
     TestLinkedSketchPattern.py
     TestBodyPatternUnits.py
     TestWorkflowUnits.py
+    TestTrimSlice.py
     TestUnitPersistence.py
     TestActivePartBookmark.py
     freecad_plus/transforms.py
@@ -319,6 +320,7 @@ install(FILES freecad_plus/sketch_pattern_linked.py DESTINATION Mod/FreeCADPlus/
 install(FILES TestLinkedSketchPattern.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestBodyPatternUnits.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestWorkflowUnits.py DESTINATION Mod/FreeCADPlus)
+install(FILES TestTrimSlice.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestUnitPersistence.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestDimensionFormula.py DESTINATION Mod/FreeCADPlus)
 install(FILES freecad_plus/dimension_formula.py DESTINATION Mod/FreeCADPlus/freecad_plus)

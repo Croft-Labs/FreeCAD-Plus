@@ -1,3 +1,10 @@
+# November 28: Trim & Slice delivered
+
+Approved direct screenshot implemented: one/both-side radio choices, two linked
+Body outputs, shared editing and protected mode changes. All 20 installed checks,
+fresh-process reopening, actual ribbon entry and payload preservation pass.
+See [approval and delivery evidence](evidence/trim-slice-20261128/README.md).
+
 # November 28: Shared inline dimension formulas delivered
 
 Implemented and installed the approved shared editor in model task/dialog controls

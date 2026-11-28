@@ -1,3 +1,11 @@
+# November 28: Trim & Slice installed
+
+Owner-approved radio choices and two separate bodies are implemented and installed.
+All 20 installed checks pass, including legacy trimming and quantities. Fresh-process
+paired editing and the actual renamed ribbon button pass. Eight payload hashes,
+owner profile and shortcut preservation are verified. See
+[delivery evidence](evidence/trim-slice-20261128/README.md).
+
 # November 28: Shared dimension formulas installed
 
 Owner-approved inline formulas and variable autocomplete are installed across

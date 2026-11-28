@@ -6,13 +6,21 @@ from .quantity_fields import QuantityNumber
 
 class Form(QtWidgets.QGroupBox):
     def __init__(self,owner):
-        super().__init__('Trim Body')
+        super().__init__('Trim && Slice')
         self.setAutoFillBackground(True); self.setMinimumWidth(460)
         root = QtWidgets.QVBoxLayout(self)
         root.setContentsMargins(14,18,14,14); root.setSpacing(12)
         def label(text, layout=root):
             item = QtWidgets.QLabel(text); item.setWordWrap(True); layout.addWidget(item)
             return item
+        row = QtWidgets.QHBoxLayout()
+        self.keep_one = QtWidgets.QRadioButton('Keep one side')
+        self.keep_both = QtWidgets.QRadioButton('Keep both sides')
+        self.keep_one.setChecked(True)
+        self.keep_group = QtWidgets.QButtonGroup(self)
+        for button in (self.keep_one,self.keep_both):
+            self.keep_group.addButton(button);row.addWidget(button)
+        root.addLayout(row)
         label('Editing component: '+owner.Label)
         label('Target body')
         row = QtWidgets.QHBoxLayout()
@@ -49,8 +57,8 @@ class Form(QtWidgets.QGroupBox):
         label('Positive offset follows the tool normal shown in the view.')
         self.reverse = QtWidgets.QCheckBox('Reverse — switch side to remove');root.addWidget(self.reverse)
         self.side = label('Remove the side indicated by the arrow.');self.reverse.toggled.connect(self.change_side)
-        self.preview = QtWidgets.QCheckBox('Preview trim');self.preview.setChecked(True);root.addWidget(self.preview)
-        label('Red translucent material will be removed. The retained body keeps its appearance.')
+        self.preview = QtWidgets.QCheckBox('Preview result');self.preview.setChecked(True);root.addWidget(self.preview)
+        self.material_note = label('Red translucent material will be removed. The retained body keeps its appearance.')
         self.status = TaskStatus('Select a target body and trimming surfaces.');root.addWidget(self.status)
         row = QtWidgets.QHBoxLayout()
         self.done=QtWidgets.QPushButton('Done');self.apply=QtWidgets.QPushButton('Apply');self.cancel=QtWidgets.QPushButton('Cancel')
@@ -61,7 +69,8 @@ class Form(QtWidgets.QGroupBox):
         self.target.textChanged.connect(self.sync);self.reference.textChanged.connect(self.sync)
         self.surfaces.model().rowsInserted.connect(self.sync);self.surfaces.model().rowsRemoved.connect(self.sync)
         self.surfaces.model().modelReset.connect(self.sync);self.surfaces.itemSelectionChanged.connect(self.sync)
-        self.closed=None;self.valid_example=True;self.change_mode()
+        self.keep_both.toggled.connect(self.change_retention)
+        self.closed=None;self.valid_example=True;self.change_mode();self.change_retention()
 
     def change_mode(self,*args):
         surfaces=self.mode.currentIndex()==0
@@ -76,9 +85,17 @@ class Form(QtWidgets.QGroupBox):
         self.apply.setEnabled(ready and self.valid_example)
         self.done.setEnabled(self.valid_example)
         self.remove.setEnabled(bool(self.surfaces.selectedItems()));self.clear.setEnabled(self.surfaces.count()>0)
-        if self.valid_example:self.status.setText('Ready. One linked Trim Body feature.' if ready else 'Select a target body and trimming tools.')
+        if self.valid_example:self.status.setText(('Ready. Two separate bodies will be created.' if self.keep_both.isChecked() else 'Ready. One trimmed body will be created.') if ready else 'Select a target body and trimming tools.')
+
+    def change_retention(self,*args):
+        both=self.keep_both.isChecked()
+        self.reverse.setEnabled(not both)
+        self.material_note.setText('Both sides are retained as separate bodies. Each keeps the source appearance.' if both else 'Red translucent material will be removed. The retained body keeps its appearance.')
+        self.change_side(self.reverse.isChecked());self.sync();self.adjustSize()
 
     def change_side(self,checked):
+        if self.keep_both.isChecked():
+            self.side.setText('Keep both sides of the cutting boundary.');return
         self.side.setText('Remove the opposite side. Offset is unchanged.' if checked else 'Remove the side indicated by the arrow.')
 
     def add_surface(self,name,remove=False):
@@ -96,6 +113,7 @@ class Form(QtWidgets.QGroupBox):
         self.sync()
 
     def reset(self):
+        self.keep_one.setChecked(True)
         self.valid_example=True;self.target.clear();self.surfaces.clear();self.mode.setCurrentIndex(0)
         self.plane.setCurrentIndex(0);self.reference.clear();self.offset.setSuffix(' mm');self.offset.setValue(0)
         self.reverse.setChecked(False);self.preview.setChecked(True);self.sync()
