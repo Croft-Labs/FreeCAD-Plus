@@ -57,6 +57,8 @@ public:
     ~MeasureBase() override = default;
 
     App::PropertyPlacement Placement;
+    App::PropertyString DisplayUnit;
+    QString formatQuantity(const Base::Quantity& value) const;
 
     // boost::signals2::signal<void (const MeasureBase*)> signalGuiInit;
 
@@ -65,6 +67,9 @@ public:
 
     // Initialize measurement properties from selection
     virtual void parseSelection(const App::MeasureSelection& selection);
+
+    // Calculate a detached preview without creating a document or transaction.
+    App::DocumentObjectExecReturn* evaluate() { return execute(); }
 
 
     virtual QString getResultString();

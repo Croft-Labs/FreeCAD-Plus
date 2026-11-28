@@ -34,7 +34,7 @@ class InstanceTask(QtCore.QObject):
         self.form = InstanceForm(self.owner, [p.Label for p in definitions] if label is None else [label], bool(pattern))
         self.timer = QtCore.QTimer(self); self.timer.setSingleShot(True); self.timer.timeout.connect(self.refresh)
         self.pick_timer = QtCore.QTimer(self); self.pick_timer.setSingleShot(True); self.pick_timer.timeout.connect(self.pick)
-        if pattern: self.load(json.loads(pattern.Configuration), pattern.References)
+        if pattern: self.load(patterns.configuration(pattern), pattern.References)
         elif initial: self.load(*initial)
         self.form.change.clicked.connect(self.change_parts)
         for widget in self.form.findChildren(QtWidgets.QComboBox): widget.currentIndexChanged.connect(self.schedule)

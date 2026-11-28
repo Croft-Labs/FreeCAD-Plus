@@ -8,6 +8,7 @@
 #include <QRegularExpression>
 #include <App/Application.h>
 #include <App/DocumentObject.h>
+#include <App/Document.h>
 #include <App/ObjectIdentifier.h>
 #include <App/PropertyStandard.h>
 #include <Base/Quantity.h>
@@ -99,6 +100,9 @@ inline QString display(const Base::Quantity& value, const std::string& unit)
 inline void restore(QObject* editor, const App::ObjectIdentifier& path)
 {
     if (auto obj = path.getDocumentObject()) {
+        editor->setProperty("quantityBindingDocument", QString::fromUtf8(obj->getDocument()->getName()));
+        editor->setProperty("quantityBindingObject", QString::fromUtf8(obj->getNameInDocument()));
+        editor->setProperty("quantityBindingProperty", QString::fromStdString(key(path)));
         if (auto map = dynamic_cast<App::PropertyMap*>(obj->getPropertyByName("QuantityPresentationUnits"))) {
             auto it = map->getValues().find(key(path));
             if (it != map->getValues().end()) editor->setProperty("presentationUnit", QString::fromStdString(it->second));

@@ -323,6 +323,8 @@ class PatternTask(PatternControls):
                 getattr(e,'count'+suffix).setValue(values.get('count'+suffix,3))
                 value=getattr(e,'value'+suffix);value.setSuffix(values.get('unit'+suffix,'deg' if name=='angular' else 'mm'))
                 value.setValue(values.get('value'+suffix,10))
+            from .quantity_links import restore
+            restore({'value':e.value,'value2':e.value2},values.get('units',{}))
             if e.kind=='linear':
                 e.method.setCurrentText(values.get('method','Axis or line'))
                 e.x.setValue(values.get('x',1));e.y.setValue(values.get('y',0))
@@ -417,6 +419,8 @@ class PatternTask(PatternControls):
                       spacing=extent.spacing.currentText(), value=extent.value.value(), count=extent.count.value(),
                       spacing2=extent.spacing2.currentText(), value2=extent.value2.value(), count2=extent.count2.value())
         values.update(unit=extent.value._unit, unit2=extent.value2._unit)
+        from .quantity_fields import units
+        values['units']=units({'value':extent.value,'value2':extent.value2})
         if extent.kind == 'linear':
             values.update(method=extent.method.currentText(), x=extent.x.value(), y=extent.y.value(),
                           reference=self.references.get(extent.reference),

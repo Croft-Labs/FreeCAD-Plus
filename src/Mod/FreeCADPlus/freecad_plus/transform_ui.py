@@ -14,7 +14,7 @@ def combo(values):
     item=QtWidgets.QComboBox();item.addItems(values);return item
 
 def number(value,suffix='',minimum=-100000,maximum=100000,decimals=2):
-    item=QuantityNumber() if suffix.strip()=='mm' else QtWidgets.QDoubleSpinBox()
+    item=QuantityNumber() if suffix.strip() in ('mm','°','deg') else QtWidgets.QDoubleSpinBox()
     item.setDecimals(decimals);item.setRange(minimum,maximum)
     item.setSuffix(suffix);item.setValue(value);return item
 
@@ -54,10 +54,10 @@ class Step(QtWidgets.QGroupBox):
     def length_fields(self):
         if self.kind=='Mirror':return {'offset':self.offset}
         if self.kind=='Linear pattern':return {'value':self.value}
-        return dict(zip(('center_x','center_y','center_z'),self.center))
+        return dict(value=self.value, **dict(zip(('center_x','center_y','center_z'),self.center)))
 
     def reset(self):
-        for field in self.length_fields().values():field.setSuffix(' mm')
+        for key,field in self.length_fields().items():field.setSuffix('deg' if self.kind=='Polar pattern' and key=='value' else 'mm')
         self.reference.setCurrentIndex(0 if self.kind=='Mirror' else (2 if self.kind=='Polar pattern' else 0));self.pick.clear()
         if self.kind=='Mirror':self.offset.setValue(0)
         else:

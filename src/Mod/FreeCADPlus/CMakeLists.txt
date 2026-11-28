@@ -1,9 +1,14 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 set(FreeCADPlus_SRCS
     Init.py
+    freecad_plus/measurements.py
+    freecad_plus/measurement_task.py
+    freecad_plus/dimension_actions.py
+    freecad_plus/quantity_links.py
     freecad_plus/result_names.py
     freecad_plus/operation_task.py
     TestResultNames.py
+    TestMeasurements.py
     InitGui.py
     TestShapeTransforms.py
     TestApprovedNative.py

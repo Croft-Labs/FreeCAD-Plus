@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Approved New Plane task; model changes occur only on acceptance."""
 from . import result_names
+from .quantity_fields import units
 import math
 from .selection_list import removing, reference_key
 import FreeCAD as App
@@ -488,7 +489,7 @@ class PlaneTask(QtCore.QObject):
                                      self.axis_refs, 'X' if self.x_choice.isChecked() else 'Y',
                                      self.flip.isChecked(), self.feature,
                                      reversed_axis=self.reverse_axis.isChecked(), normal_to_line=self.normal_to_line,
-                                     quantity_units={'Offset':self.offset._unit}, result_name=self.names.value())
+                                     quantity_units=units({'Offset':self.offset}), result_name=self.names.value())
             self.reject()
             return True
         except Exception as exc:

@@ -45,7 +45,7 @@ class TestReferenceImage(unittest.TestCase):
         self.assertFalse(images.read_image(feature.ImageFile).isNull())
         self.assertAlmostEqual(feature.Placement.Base.z,27)
         self.assertEqual(feature.ViewObject.Transparency,35)
-        self.assertEqual(document.validate(restored).PlusSchema,9)
+        self.assertEqual(document.validate(restored).PlusSchema,document.SCHEMA)
 
     def test_anchor_fixed_resize_rotate_all_nine_and_custom(self):
         for u in (0,.5,1,.23):
@@ -166,10 +166,10 @@ class TestReferenceImage(unittest.TestCase):
         for mode in ('Orthographic','Perspective'):
             view.setCameraType(mode);view.viewTop();view.fitAll();self.settle()
             before=task.world_placement();target=before.multVec(App.Vector(-20,12,0))
+            task.start_pick('anchor');self.settle()
             viewport=view.graphicsView().viewport();ratio=viewport.devicePixelRatioF()
             screen=view.getPointOnScreen(target)
             point=QtCore.QPoint(round(screen[0]/ratio),viewport.height()-1-round(screen[1]/ratio))
-            task.start_pick('anchor')
             QtTest.QTest.mouseClick(viewport,QtCore.Qt.LeftButton,QtCore.Qt.NoModifier,point);self.settle()
             self.assertIsNone(task.pick_mode,mode+' '+task.form.status.text())
             self.assertAlmostEqual(task.anchor[0],.3,delta=.015)

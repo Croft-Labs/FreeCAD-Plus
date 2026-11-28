@@ -1,5 +1,15 @@
 # FreeCAD Plus: Programming Summary
 
+## Measurement workflow — installed November 28, 2026
+
+Measure now supports saved display units, Done/Apply/Cancel, component History and
+virtual grouping. Dimension fields have viewer-driven measurement and VarSet actions;
+native expressions and recipe adapters preserve explicit links. Pending measurements
+commit with their parent operation. Schema 10 retains legacy readability. All 41
+distinct installed checks pass across the feature suite and isolated viewport cases;
+the long GUI suite's order-sensitive hit tests are documented. See
+[measurement delivery evidence](evidence/measurement-workflow-20261128/README.md).
+
 ## Feature result names — installed November 28, 2026
 
 Component History workflows now expose editable names in Preview, including native

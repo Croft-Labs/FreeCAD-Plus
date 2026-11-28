@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 from . import result_names
+from .quantity_fields import units
 import json
 import FreeCAD as App,FreeCADGui as Gui
 from PySide6 import QtCore,QtWidgets
@@ -29,13 +30,16 @@ class TrimTask(QtCore.QObject):
         self.form.offset.committed.connect(self.schedule)
         if feature:
             obj,subs=feature.TrimTarget;self.target=(obj,subs[0] if subs else '')
-            values=json.loads(feature.TrimSettings);refs=planes.flatten(feature.TrimTools)
+            from .quantity_links import recipe
+            values=recipe(feature,json.loads(feature.TrimSettings));refs=planes.flatten(feature.TrimTools)
             self.form.mode.setCurrentIndex(values['mode']);self.form.plane.setCurrentIndex(values['plane'])
             self.form.offset.setValue(values['offset']);self.form.reverse.setChecked(values['reverse'])
             unit=values.get('offset_unit','mm')
             try:
                 if App.Units.Quantity('1 '+unit).Unit==self.form.offset._dimension:self.form.offset.setSuffix(unit)
             except (ValueError,TypeError,RuntimeError):pass
+            from .quantity_fields import restore_units
+            restore_units({'offset':self.form.offset},values.get('units',{}))
             if values['mode']==1:self.plane_ref=refs[0] if refs else None
             else:self.refs=refs
             self.pick='tools'
@@ -89,7 +93,7 @@ class TrimTask(QtCore.QObject):
             if not self.form.offset.hasAcceptableInput():raise ValueError('Enter a valid offset length, such as 0.25 in.')
             self.form.offset.interpretText()
         return dict(mode=self.form.mode.currentIndex(),plane=self.form.plane.currentIndex(),offset=self.form.offset.value(),
-                    offset_unit=self.form.offset._unit,reverse=self.form.reverse.isChecked())
+                    offset_unit=self.form.offset._unit,units=units({'offset':self.form.offset}),reverse=self.form.reverse.isChecked())
     def tools(self):return ([self.plane_ref] if self.plane_ref else []) if self.form.mode.currentIndex()==1 else self.refs
     def schedule(self,*args):
         if not self.closed:self.timer.start(60)

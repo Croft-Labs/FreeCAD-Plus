@@ -275,6 +275,9 @@ def edit_feature(doc, feature):
     if feature not in history(doc, definition):
         raise ValueError("The feature must belong to the edited component")
     from . import transforms, trim_body, mesh_shape
+    from . import measurements, measurement_task
+    if measurements.is_measurement(feature):
+        return measurement_task.show(feature)
     proxy = getattr(feature, 'Proxy', None)
     if isinstance(proxy, transforms.Transform):
         from . import transform_task

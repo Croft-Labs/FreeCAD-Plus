@@ -10,8 +10,8 @@ from pathlib import Path
 import FreeCAD as App
 
 FORMAT = "FreeCADPlus.ComponentDocument"
-SCHEMA = 9
-SUPPORTED_SCHEMAS = (1, 2, 3, 4, 5, 6, 7, 8, 9)
+SCHEMA = 10
+SUPPORTED_SCHEMAS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
 
 
 @contextmanager
@@ -107,6 +107,8 @@ def _validate_local(doc, external_definitions=()):
             raise ValueError("Place the occurrence, not the stored definition")
         solvers = []
         for obj in definition.Group:
+            if root.PlusSchema >= 10 and (obj.TypeId == 'App::VarSet' or obj.isDerivedFrom('Measure::MeasureBase')):
+                continue
             if root.PlusSchema >= 7 and 'InstancePatternFormat' in obj.PropertiesList:
                 from .instance_patterns import validate_pattern
                 validate_pattern(definition, obj)

@@ -1,0 +1,6 @@
+test_native_group_icon_opens_edit_and_detaches (TestLinkedSketchPattern.TestLinkedSketchPattern.test_native_group_icon_opens_edit_and_detaches) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 24.916s
+
+OK

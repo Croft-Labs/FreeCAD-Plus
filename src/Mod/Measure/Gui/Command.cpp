@@ -59,6 +59,12 @@ void StdCmdMeasure::activated(int iMsg)
 {
     Q_UNUSED(iMsg);
 
+    Base::PyGILStateLocker lock;
+    Py::Module plus(PyImport_ImportModule("freecad_plus.measurement_task"), true);
+    if (plus.callMemberFunction("dispatch").isTrue()) {
+        return;
+    }
+
     MeasureGui::TaskMeasure* task = new MeasureGui::TaskMeasure();
     task->setDocumentName(this->getDocument()->getName());
     Gui::Control().showDialog(task);

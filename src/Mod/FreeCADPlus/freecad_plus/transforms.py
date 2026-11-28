@@ -107,7 +107,8 @@ def evaluate(owner, refs, steps, merge, consumer=None):
 
 
 def settings(feature):
-    steps = json.loads(feature.TransformSteps)
+    from .quantity_links import recipe
+    steps = recipe(feature, json.loads(feature.TransformSteps))
     refs = planes.flatten(feature.TransformReferences)
     for step in steps:
         index = step.pop('reference_index', None)
@@ -188,6 +189,23 @@ def save(doc, refs, steps, merge=True, kind='Linear pattern', label=None, featur
             obj.TransformKind=kind;obj.TransformGroup=group;obj.TransformIndex=i
             obj.TransformSources=planes.links(refs);obj.TransformReferences=planes.links(references)
             obj.TransformSteps=json.dumps(encoded);obj.MergeResults=merge
+            from .quantity_links import apply as bind_quantities
+            metadata={};paths={}
+            for index,step in enumerate(encoded):
+                for key,value in step.get('units',{}).items():
+                    if not key.startswith(('@reference:','@measurement:')):continue
+                    prefix,name=key.split(':',1);binding=str(index)+'_'+name
+                    metadata[prefix+':'+binding]=value
+                    paths[binding]=[index,'center','xyz'.index(name[-1])] if name.startswith('center_') else [index,name]
+            bind_quantities(obj,metadata,paths)
+            for index,step in enumerate(encoded):
+                units=step.get('units',{})
+                for key in list(units):
+                    if key.startswith(('@reference:','@measurement:')):del units[key]
+                for key,value in metadata.items():
+                    prefix,binding=key.split(':',1)
+                    if binding.startswith(str(index)+'_'):units[prefix+':'+binding.split('_',1)[1]]=value
+            obj.TransformSteps=json.dumps(encoded)
             if result_labels is not None:result_names.assign(obj,result_labels[i])
             else:obj.Label=label or kind
             obj.touch();results.append(obj)

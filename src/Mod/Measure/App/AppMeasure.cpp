@@ -25,6 +25,8 @@
 #include <Mod/Measure/MeasureGlobal.h>
 
 #include <App/MeasureManager.h>
+#include <App/DocumentObjectPy.h>
+#include <Base/VectorPy.h>
 #include <Base/Console.h>
 #include <Base/Interpreter.h>
 
@@ -63,10 +65,61 @@ public:
     Module()
         : Py::ExtensionModule<Module>("Measure")
     {
+        add_varargs_method("evaluate", &Module::evaluate,
+                           "Evaluate native measurement references without a document or transaction.");
         initialize("This module is the Measure module.");  // register with Python
     }
 
 private:
+    Py::Object evaluate(const Py::Tuple& args)
+    {
+        if (args.size() != 2) throw Py::TypeError("Expected references and measurement mode");
+        App::MeasureSelection selection;
+        for (const auto& item : Py::Sequence(args[0])) {
+            Py::Tuple ref(item);
+            if (ref.size() < 2 || !PyObject_TypeCheck(ref[0].ptr(), &App::DocumentObjectPy::Type))
+                throw Py::TypeError("Expected (document object, subelement) references");
+            auto obj = static_cast<App::DocumentObjectPy*>(ref[0].ptr())->getDocumentObjectPtr();
+            if (!obj || !obj->getDocument()) throw Py::ValueError("The measured object was deleted");
+            Base::Vector3d point;
+            if (ref.size() > 2 && PyObject_TypeCheck(ref[2].ptr(), &Base::VectorPy::Type))
+                point = *static_cast<Base::VectorPy*>(ref[2].ptr())->getVectorPtr();
+            selection.push_back({App::SubObjectT(obj, Py::String(ref[1]).as_string().c_str()), point});
+        }
+        const std::string mode = Py::String(args[1]).as_string();
+        std::unique_ptr<MeasureBase> measurement;
+        if (mode == "Distance") measurement = std::make_unique<MeasureDistance>();
+        else if (mode == "Distance Free") measurement = std::make_unique<MeasureDistanceDetached>();
+        else if (mode == "Length") measurement = std::make_unique<MeasureLength>();
+        else if (mode == "Angle") measurement = std::make_unique<MeasureAngle>();
+        else if (mode == "Radius") measurement = std::make_unique<MeasureRadius>();
+        else if (mode == "Area") measurement = std::make_unique<MeasureArea>();
+        else if (mode == "Position") measurement = std::make_unique<MeasurePosition>();
+        else throw Py::ValueError("Unsupported native measurement mode");
+        if (selection.empty() || ((mode == "Distance" || mode == "Distance Free" || mode == "Angle") && selection.size()!=2))
+            throw Py::ValueError("Select the required measurement geometry");
+        try {
+            measurement->parseSelection(selection);
+            auto result = measurement->evaluate();
+            if (result != App::DocumentObject::StdReturn) {
+                std::unique_ptr<App::DocumentObjectExecReturn> error(result);
+                throw Py::ValueError(error->Why);
+            }
+            Py::Dict values;
+            for (const char* name : {"Distance", "DistanceX", "DistanceY", "DistanceZ", "Length", "Angle", "Radius", "Area", "Position"}) {
+                if (auto prop = measurement->getPropertyByName(name))
+                    values.setItem(name, Py::Object(prop->getPyObject(), true));
+            }
+            Py::List points;
+            if (auto prop=measurement->getPropertyByName<App::PropertyVector>("Position1")) {
+                points.append(Py::Object(prop->getPyObject(),true));
+                points.append(Py::Object(measurement->getPropertyByName("Position2")->getPyObject(),true));
+            }
+            else points.append(Py::Object(new Base::VectorPy(measurement->getPlacement().getPosition()),true));
+            return Py::TupleN(values,points);
+        }
+        catch (const Base::Exception& error) { throw Py::ValueError(error.what()); }
+    }
 };
 
 PyObject* initModule()

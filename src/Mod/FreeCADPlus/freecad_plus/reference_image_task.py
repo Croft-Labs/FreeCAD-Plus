@@ -78,7 +78,8 @@ class ImageTask(QtCore.QObject):
 
     def length_fields(self):
         return dict(width=self.form.width,height=self.form.height,known=self.form.known,
-                    **dict(zip(('x','y','z'),self.form.positions)))
+                    **dict(zip(('x','y','z'),self.form.positions)),
+                    **dict(zip(('rx','ry','rz'),self.form.rotations)),angle=self.form.angle)
 
     def state(self):
         free=self.support() is None

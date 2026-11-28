@@ -134,6 +134,15 @@ def projection(doc, active=None, active_path=(), assembly_root=None, assembly_pa
                               else (active.Document.Name, active.Name, sub)),
                    children=children, visible=shown)
     history = [history_row(obj) for obj in document.history(doc, active)]
+    from .measurements import is_measurement
+    measures = [row for row in history if is_measurement(lookup(row.ref))]
+    if len(measures) > 1:
+        position = history.index(measures[0])
+        history = [row for row in history if row not in measures]
+        history.insert(position, replace(measures[0], key=('measurements', identity(active)),
+                       kind='measurement_group', label='Measurements ('+str(len(measures))+')',
+                       children=tuple(measures), selection=(),
+                       visible=aggregate_visibility(row.visible for row in measures)))
     if active is not None:
         features = {obj.Role: obj for obj in active.Origin.OriginFeatures}
         roles = ('X_Axis', 'Y_Axis', 'Z_Axis', 'XY_Plane', 'XZ_Plane', 'YZ_Plane')
@@ -166,6 +175,8 @@ def aggregate_visibility(states):
 
 def history_targets(definition, row):
     obj = lookup(row.ref)
+    if row.kind == 'measurement_group':
+        return tuple(lookup(child.ref) for child in row.children)
     if row.kind == 'history':
         return (obj,)
     if (row.kind != 'history_group' or obj != definition.Origin
@@ -187,7 +198,7 @@ def history_row_visible(definition, row):
 
 
 def history_eye_action(row, shown):
-    if row.kind == 'history_group':
+    if row.kind in ('history_group', 'measurement_group'):
         return (('Hide all ' if shown is True else 'Show all ') + row.label
                 + (' (partially visible)' if shown == 'mixed' else ''))
     return ('Hide ' if shown else 'Show ') + row.label
@@ -443,12 +454,12 @@ class ComponentPanel(QtWidgets.QDockWidget):
         if placement is None and extrude is None and native is None and not Gui.Control.activeDialog():
             self._clipboard_guard()
         route = document.owned_path(definition, obj)
-        if row.kind not in ('history', 'history_group') or not route:
+        if row.kind not in ('history', 'history_group', 'measurement_group') or not route:
             raise ValueError('Choose an item in the edited component History')
         sub = hierarchy.subname(path) + ''.join(member.Name + '.' for member in route)
         expected = ((doc.Name, document.validate(doc).Name, sub) if path
                     else (definition.Document.Name, definition.Name, sub))
-        if row.selection != expected:
+        if row.kind != 'measurement_group' and row.selection != expected:
             raise ValueError('The edited component changed; select the item again')
         targets = history_targets(definition, row)
         routes = tuple(document.owned_path(definition, target) for target in targets)
@@ -540,7 +551,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     if feature_picker_active():
                         if event.type() == QtCore.QEvent.MouseButtonPress:
                             row = item.data(0, _ROLE)
-                            if row.kind != 'history_group':
+                            if row.kind not in ('history_group','measurement_group'):
                                 try:
                                     _, obj = self._checked(row)
                                     with pick_intent(bool(event.modifiers() & QtCore.Qt.ShiftModifier)):
@@ -1116,7 +1127,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     item.setIcon(1, QtGui.QIcon())
                     flags |= QtCore.Qt.ItemIsUserCheckable
                     item.setCheckState(0, QtCore.Qt.Checked if row.visible else QtCore.Qt.Unchecked)
-                if index == 2 and self._history_eyes and not coordinate_branch and row.kind == 'history':
+                if index == 2 and self._history_eyes and not coordinate_branch and row.kind == 'history' and not obj.isDerivedFrom('Measure::MeasureBase'):
                     flags |= QtCore.Qt.ItemIsDragEnabled
                 item.setFlags(flags)
                 if index == 1:
@@ -1652,7 +1663,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
             selections = []
             for item in tree.selectedItems():
                 row = item.data(0, _ROLE)
-                if row.kind in ('history_group', 'history_component', 'constraints', 'instance_group'):
+                if row.kind in ('history_group', 'measurement_group', 'history_component', 'constraints', 'instance_group'):
                     continue
                 _, obj = self._checked(row)
                 selections.append(row.selection or (obj.Document.Name, obj.Name, ''))
@@ -1676,7 +1687,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
             for item in items.values():
                 row = item.data(0, _ROLE)
                 selection = row.selection or (row.ref[0], row.ref[2], '')
-                chosen = (row.kind not in ('history_group', 'history_component', 'constraints', 'instance_group')
+                chosen = (row.kind not in ('history_group', 'measurement_group', 'history_component', 'constraints', 'instance_group')
                           and selection in selected)
                 newly_selected = chosen and not item.isSelected()
                 item.setSelected(chosen)

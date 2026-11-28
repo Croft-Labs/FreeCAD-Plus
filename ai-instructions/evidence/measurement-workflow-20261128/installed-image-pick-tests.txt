@@ -1,0 +1,6 @@
+test_native_mouse_anchor_in_orthographic_and_perspective (TestReferenceImage.TestReferenceImage.test_native_mouse_anchor_in_orthographic_and_perspective) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.360s
+
+OK

@@ -1824,3 +1824,26 @@ file. Save presentation metadata alongside native physical values, within the sa
 Undo transaction. Preserve mixed units per field and Cancel behavior. Legacy files
 without metadata keep their prior defaults; do not guess previously entered units.
 See [verification and delivery](../evidence/unit-persistence-20261128/README.md).
+
+## Measurement workflow — owner approved November 28, 2026
+
+Measure has Mode, Name, selected objects, Remove/Clear, delta display, compatible
+result units and result component, followed by Done / Apply / Cancel. Done saves a
+valid pending result and closes; empty Done only closes. Apply saves and clears all
+inputs to defaults. Cancel discards the pending result and retains previous Apply
+results. Saved measurements retain their chosen units in annotations and on reopen.
+
+Measurements appear in the active component History: one ordinary row, or a
+collapsible Measurements group for multiple rows. Grouping is presentation only.
+Rows retain native identities and support editing, visibility and guarded deletion.
+
+Editable length and angle fields have a measurement icon and `{}` side by side.
+The modeless measurement popup accepts geometry and saved measurement annotations
+clicked in the viewer; it does not use a separate saved-measurement browser.
+Choose a compatible scalar result and units, then Use measurement. Copying is
+independent; Keep linked explicitly creates a native expression. A newly saved
+measurement commits with the parent operation; cancelling that operation leaves no
+orphan. Popup selection must not change the parent's selection. Cancel leaves the
+field unchanged. The variables popup lists compatible existing VarSet values and
+creates a reference without changing the variable definition. Manual entry clears
+an existing reference. Missing sources, cycles and incompatible values must block Use.

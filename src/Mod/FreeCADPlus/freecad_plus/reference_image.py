@@ -44,7 +44,9 @@ def checked_state(state):
 
 def settings(feature):
     if feature.PlusImageVersion!=1: raise ValueError('Unsupported reference image version')
-    try:return checked_state(json.loads(feature.ImageSettings))
+    try:
+        from .quantity_links import recipe
+        return checked_state(recipe(feature,json.loads(feature.ImageSettings)))
     except (TypeError,KeyError,json.JSONDecodeError) as error:raise ValueError('Invalid reference image settings') from error
 
 
@@ -130,6 +132,20 @@ def save(doc,filename,support,width,height,state,transparency=0,feature=None,res
         else:feature.Placement=local
         feature.ViewObject.Transparency=transparency
         feature.ViewObject.DisplayMode='No shading'
+        from .quantity_links import apply as bind_quantities
+        metadata=state.get('units',{})
+        paths=dict(width=['width'],height=['height'],known=['calibration_distance'],angle=['rotation',2],
+                   **{key:['position',i] for i,key in enumerate(('x','y','z'))},
+                   **{key:['rotation',i] for i,key in enumerate(('rx','ry','rz'))})
+        if any(key.startswith(('@reference:','@measurement:')) for key in metadata):
+            state['width']=width;state['height']=height;feature.ImageSettings=json.dumps(state,sort_keys=True)
+        if any(prefix+'known' in metadata for prefix in ('@reference:','@measurement:')):
+            known=state.get('calibration_distance',0)
+            if known<=0:raise ValueError('The calibration distance must be positive.')
+            state['calibration_scale']=[width/known,height/known]
+            feature.ImageSettings=json.dumps(state,sort_keys=True)
+        bind_quantities(feature,metadata,paths)
+        feature.ImageSettings=json.dumps(state,sort_keys=True)
         for name in ('PlusImageVersion','ImageSettings','ImageName'):feature.setEditorMode(name,2)
         for name in ('XSize','YSize','ImageFile','Placement','AttachmentOffset','AttachmentSupport','MapMode'):
             feature.setEditorMode(name,1)

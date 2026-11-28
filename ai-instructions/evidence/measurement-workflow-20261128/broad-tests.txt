@@ -1,0 +1,116 @@
+test_actual_viewer_measurement_click_preserves_parent_selection (TestMeasurements.TestMeasurements.test_actual_viewer_measurement_click_preserves_parent_selection) ... ok
+test_measurement_modes_and_free_points (TestMeasurements.TestMeasurements.test_measurement_modes_and_free_points) ... ok
+test_mesh_and_sketch_recipe_links_recompute (TestMeasurements.TestMeasurements.test_mesh_and_sketch_recipe_links_recompute) ... ok
+test_native_bound_dimension_actions_and_expression (TestMeasurements.TestMeasurements.test_native_bound_dimension_actions_and_expression) ... ok
+test_native_evaluation_without_document_mutations (TestMeasurements.TestMeasurements.test_native_evaluation_without_document_mutations) ... ok
+test_native_quantity_reference_recompute_and_cycle (TestMeasurements.TestMeasurements.test_native_quantity_reference_recompute_and_cycle) ... ok
+test_pattern_reference_survives_recompute_edit_and_undo (TestMeasurements.TestMeasurements.test_pattern_reference_survives_recompute_edit_and_undo) ... ok
+test_pending_pattern_measurement_not_duplicated_on_edit (TestMeasurements.TestMeasurements.test_pending_pattern_measurement_not_duplicated_on_edit) ... ok
+test_pending_popup_measurement_commits_with_parent_and_undo (TestMeasurements.TestMeasurements.test_pending_popup_measurement_commits_with_parent_and_undo) ... ok
+test_position_and_center_of_mass_links_and_missing_sources (TestMeasurements.TestMeasurements.test_position_and_center_of_mass_links_and_missing_sources) ... ok
+test_save_units_history_edit_and_cancel (TestMeasurements.TestMeasurements.test_save_units_history_edit_and_cancel) ... ok
+test_task_apply_reset_done_and_cancel (TestMeasurements.TestMeasurements.test_task_apply_reset_done_and_cancel) ... ok
+test_variable_picker_and_measurement_reuse (TestMeasurements.TestMeasurements.test_variable_picker_and_measurement_reuse) ... ok
+test_invalid_units_do_not_create_result_and_legacy_recipes_load (TestBodyPatternUnits.TestBodyPatternUnits.test_invalid_units_do_not_create_result_and_legacy_recipes_load) ... ok
+test_linear_keyboard_precision_geometry_and_reset (TestBodyPatternUnits.TestBodyPatternUnits.test_linear_keyboard_precision_geometry_and_reset) ... ok
+test_mirror_polar_and_multi_transform_units_follow_steps (TestBodyPatternUnits.TestBodyPatternUnits.test_mirror_polar_and_multi_transform_units_follow_steps) ... ok
+test_overall_length_sheet_and_immediate_apply (TestBodyPatternUnits.TestBodyPatternUnits.test_overall_length_sheet_and_immediate_apply) ... ok
+test_saved_units_reopen_edit_and_cancel (TestBodyPatternUnits.TestBodyPatternUnits.test_saved_units_reopen_edit_and_cancel) ... ok
+test_instance_positions_spacing_radius_and_movement_parser (TestWorkflowUnits.TestWorkflowUnits.test_instance_positions_spacing_radius_and_movement_parser) ... ok
+test_mesh_main_and_advanced_linear_fields (TestWorkflowUnits.TestWorkflowUnits.test_mesh_main_and_advanced_linear_fields) ... ok
+test_modeling_and_plane_task_length_controls (TestWorkflowUnits.TestWorkflowUnits.test_modeling_and_plane_task_length_controls) ... ok
+test_reference_image_and_sketch_pattern_fields (TestWorkflowUnits.TestWorkflowUnits.test_reference_image_and_sketch_pattern_fields) ... ok
+test_trim_offset_geometry_reset_undo_and_saved_edit (TestWorkflowUnits.TestWorkflowUnits.test_trim_offset_geometry_reset_undo_and_saved_edit) ... ok
+test_trim_pending_input_validation_and_legacy_settings (TestWorkflowUnits.TestWorkflowUnits.test_trim_pending_input_validation_and_legacy_settings) ... ok
+test_image_size_position_calibration_reopen_cancel_and_edit (TestUnitPersistence.TestImageUnits.test_image_size_position_calibration_reopen_cancel_and_edit) ... ok
+test_component_pattern_recipe_reopen_and_cancel (TestUnitPersistence.TestInstanceUnits.test_component_pattern_recipe_reopen_and_cancel) ... ok
+test_advanced_length_models_keep_units_and_legacy_is_readable (TestUnitPersistence.TestMeshUnits.test_advanced_length_models_keep_units_and_legacy_is_readable) ... ok
+test_mesh_recipe_defaults_and_equal_value_unit_edit (TestUnitPersistence.TestMeshUnits.test_mesh_recipe_defaults_and_equal_value_unit_edit) ... ok
+test_sketch_offset_task_save_reopen_and_undo (TestUnitPersistence.TestSketchOffsetUnits.test_sketch_offset_task_save_reopen_and_undo) ... ok
+test_anchor_fixed_resize_rotate_all_nine_and_custom (TestReferenceImage.TestReferenceImage.test_anchor_fixed_resize_rotate_all_nine_and_custom) ... ok
+test_apply_resets_and_edit_reuses_identity (TestReferenceImage.TestReferenceImage.test_apply_resets_and_edit_reuses_identity) ... ok
+test_bad_input_is_atomic_and_retains_fields (TestReferenceImage.TestReferenceImage.test_bad_input_is_atomic_and_retains_fields) ... ok
+test_context_change_blocks_apply_without_document_changes (TestReferenceImage.TestReferenceImage.test_context_change_blocks_apply_without_document_changes) ... ok
+test_fundamental_planes_and_free_xyz (TestReferenceImage.TestReferenceImage.test_fundamental_planes_and_free_xyz) ... ok
+test_gui_capture_history_and_entry (TestReferenceImage.TestReferenceImage.test_gui_capture_history_and_entry) ... ok
+test_imported_component_edits_own_file_and_copy_is_independent (TestReferenceImage.TestReferenceImage.test_imported_component_edits_own_file_and_copy_is_independent) ... ok
+test_missing_plane_can_be_replaced_without_losing_panel (TestReferenceImage.TestReferenceImage.test_missing_plane_can_be_replaced_without_losing_panel) ... ok
+test_native_attachment_recompute_and_embedded_save (TestReferenceImage.TestReferenceImage.test_native_attachment_recompute_and_embedded_save) ... ok
+test_native_history_menu_edit_visibility_delete (TestReferenceImage.TestReferenceImage.test_native_history_menu_edit_visibility_delete) ... ok
+test_native_mouse_anchor_in_orthographic_and_perspective (TestReferenceImage.TestReferenceImage.test_native_mouse_anchor_in_orthographic_and_perspective) ... FAIL
+test_nonzero_component_placement_and_transformed_occurrence (TestReferenceImage.TestReferenceImage.test_nonzero_component_placement_and_transformed_occurrence) ... ok
+test_picked_anchor_no_jump_and_calibration (TestReferenceImage.TestReferenceImage.test_picked_anchor_no_jump_and_calibration) ... ok
+test_preview_cancel_keeps_document_and_undo (TestReferenceImage.TestReferenceImage.test_preview_cancel_keeps_document_and_undo) ... ok
+test_schema_upgrade_transaction_undo_and_delete (TestReferenceImage.TestReferenceImage.test_schema_upgrade_transaction_undo_and_delete) ... ok
+test_chained_patterns_update_in_dependency_order (TestLinkedSketchPattern.TestLinkedSketchPattern.test_chained_patterns_update_in_dependency_order) ... ok
+test_copies_have_no_constraints_or_unknowns_and_follow_source (TestLinkedSketchPattern.TestLinkedSketchPattern.test_copies_have_no_constraints_or_unknowns_and_follow_source) ... ok
+test_direction_reference_updates_and_circular_radial (TestLinkedSketchPattern.TestLinkedSketchPattern.test_direction_reference_updates_and_circular_radial) ... ok
+test_downstream_constraints_are_one_way_and_feedback_rejected (TestLinkedSketchPattern.TestLinkedSketchPattern.test_downstream_constraints_are_one_way_and_feedback_rejected) ... ok
+test_exact_arcs_splines_construction_and_grid_layouts (TestLinkedSketchPattern.TestLinkedSketchPattern.test_exact_arcs_splines_construction_and_grid_layouts) ... ok
+test_generated_geometry_tools_are_guarded_and_construction_follows_source (TestLinkedSketchPattern.TestLinkedSketchPattern.test_generated_geometry_tools_are_guarded_and_construction_follows_source) ... ok
+test_growth_does_not_add_constraints (TestLinkedSketchPattern.TestLinkedSketchPattern.test_growth_does_not_add_constraints) ... ok
+test_independent_preserves_positions_and_is_undoable (TestLinkedSketchPattern.TestLinkedSketchPattern.test_independent_preserves_positions_and_is_undoable) ... ok
+test_legacy_comparison_measurement (TestLinkedSketchPattern.TestLinkedSketchPattern.test_legacy_comparison_measurement) ... ok
+test_legacy_conversion_preserves_source_and_surviving_copies (TestLinkedSketchPattern.TestLinkedSketchPattern.test_legacy_conversion_preserves_source_and_surviving_copies) ... ok
+test_linked_layout_edits (TestLinkedSketchPattern.TestLinkedSketchPattern.test_linked_layout_edits) ... ok
+test_linked_legacy_round_trip_and_cancel_advanced (TestLinkedSketchPattern.TestLinkedSketchPattern.test_linked_legacy_round_trip_and_cancel_advanced) ... ok
+test_native_deletion_guards_and_group_undo (TestLinkedSketchPattern.TestLinkedSketchPattern.test_native_deletion_guards_and_group_undo) ... ok
+test_native_drag_source_updates_copies_without_accumulation (TestLinkedSketchPattern.TestLinkedSketchPattern.test_native_drag_source_updates_copies_without_accumulation) ... FAIL
+test_native_group_icon_opens_edit_and_detaches (TestLinkedSketchPattern.TestLinkedSketchPattern.test_native_group_icon_opens_edit_and_detaches) ... FAIL
+test_native_task_defaults_buttons_and_apply_reset (TestLinkedSketchPattern.TestLinkedSketchPattern.test_native_task_defaults_buttons_and_apply_reset) ... ok
+test_reference_dimensions_and_unrelated_geometry (TestLinkedSketchPattern.TestLinkedSketchPattern.test_reference_dimensions_and_unrelated_geometry) ... ok
+test_save_reopen_and_downstream_shape (TestLinkedSketchPattern.TestLinkedSketchPattern.test_save_reopen_and_downstream_shape) ... ok
+test_source_constraints_and_identity_preserved_on_edit (TestLinkedSketchPattern.TestLinkedSketchPattern.test_source_constraints_and_identity_preserved_on_edit) ... ok
+test_unused_reference_is_not_a_dependency (TestLinkedSketchPattern.TestLinkedSketchPattern.test_unused_reference_is_not_a_dependency) ... ok
+test_defaults_cancel_apply_and_new_task (TestMeshSettings.TestMeshSettings.test_defaults_cancel_apply_and_new_task) ... ok
+test_mixed_exact_sources_and_duplicate_coverage (TestMeshSettings.TestMeshSettings.test_mixed_exact_sources_and_duplicate_coverage) ... ok
+test_modeling_ribbon_buttons_open_whole_shape_tasks (TestMeshSettings.TestMeshSettings.test_modeling_ribbon_buttons_open_whole_shape_tasks) ... ok
+test_nonstandard_fields_and_defaults_reset (TestMeshSettings.TestMeshSettings.test_nonstandard_fields_and_defaults_reset) ... ok
+test_old_quantity_recipe_and_invalid_saved_control (TestMeshSettings.TestMeshSettings.test_old_quantity_recipe_and_invalid_saved_control) ... ok
+test_promoted_sheet_preserves_face_material_and_transparency (TestMeshSettings.TestMeshSettings.test_promoted_sheet_preserves_face_material_and_transparency) ... ok
+test_saved_recipe_reopens_in_history_without_overwriting_defaults (TestMeshSettings.TestMeshSettings.test_saved_recipe_reopens_in_history_without_overwriting_defaults) ... ok
+test_transformation_and_trim_history_edit_routing (TestMeshSettings.TestMeshSettings.test_transformation_and_trim_history_edit_routing) ... ok
+test_cycles_invalid_batches_and_rollback_leave_no_definition_or_import (TestInstanceQuantity.TestInstanceQuantity.test_cycles_invalid_batches_and_rollback_leave_no_definition_or_import) ... ok
+test_external_parent_pattern_shared_across_occurrences (TestInstanceQuantity.TestInstanceQuantity.test_external_parent_pattern_shared_across_occurrences) ... ok
+test_external_patterns_export_and_saved_fixtures (TestInstanceQuantity.TestInstanceQuantity.test_external_patterns_export_and_saved_fixtures) ... ok
+test_indirect_member_reference_blocks_reduction (TestInstanceQuantity.TestInstanceQuantity.test_indirect_member_reference_blocks_reduction) ... ok
+test_linear_grid_circular_math_and_invalid_inputs (TestInstanceQuantity.TestInstanceQuantity.test_linear_grid_circular_math_and_invalid_inputs) ... ok
+test_navigator_next_and_new_component_cancel_never_mutate (TestInstanceQuantity.TestInstanceQuantity.test_navigator_next_and_new_component_cancel_never_mutate) ... ok
+test_older_schema_upgrades_only_for_pattern_and_undo_restores_it (TestInstanceQuantity.TestInstanceQuantity.test_older_schema_upgrades_only_for_pattern_and_undo_restores_it) ... ok
+test_pattern_edit_preserves_ids_undo_and_movement_constraint_guards (TestInstanceQuantity.TestInstanceQuantity.test_pattern_edit_preserves_ids_undo_and_movement_constraint_guards) ... ok
+test_quantity_and_new_component_are_atomic_shared_and_independent (TestInstanceQuantity.TestInstanceQuantity.test_quantity_and_new_component_are_atomic_shared_and_independent) ... ok
+test_real_navigator_next_change_parts_and_quantity_commit (TestInstanceQuantity.TestInstanceQuantity.test_real_navigator_next_change_parts_and_quantity_commit) ... ok
+test_reduction_preserves_edited_occurrence (TestInstanceQuantity.TestInstanceQuantity.test_reduction_preserves_edited_occurrence) ... ok
+test_reference_updates_and_dependency_reduction_block (TestInstanceQuantity.TestInstanceQuantity.test_reference_updates_and_dependency_reduction_block) ... ok
+test_task_create_preview_cancel_edit_and_stale_context (TestInstanceQuantity.TestInstanceQuantity.test_task_create_preview_cancel_edit_and_stale_context) ... ok
+test_ui_all_arrangements_previews_and_errors_preserve_model (TestInstanceQuantity.TestInstanceQuantity.test_ui_all_arrangements_previews_and_errors_preserve_model) ... ok
+test_ui_reference_pick_and_context_menu_edit (TestInstanceQuantity.TestInstanceQuantity.test_ui_reference_pick_and_context_menu_edit) ... ok
+
+======================================================================
+FAIL: test_native_mouse_anchor_in_orthographic_and_perspective (TestReferenceImage.TestReferenceImage.test_native_mouse_anchor_in_orthographic_and_perspective)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\Mod\FreeCADPlus\TestReferenceImage.py", line 175, in test_native_mouse_anchor_in_orthographic_and_perspective
+    self.assertAlmostEqual(task.anchor[0],.3,delta=.015)
+AssertionError: 0.23311853408813477 != 0.3 within 0.015 delta (0.06688146591186522 difference)
+
+======================================================================
+FAIL: test_native_drag_source_updates_copies_without_accumulation (TestLinkedSketchPattern.TestLinkedSketchPattern.test_native_drag_source_updates_copies_without_accumulation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\Mod\FreeCADPlus\TestLinkedSketchPattern.py", line 290, in test_native_drag_source_updates_copies_without_accumulation
+    self.assertIn('Vertex1',Gui.Selection.getPreselection().SubElementNames)
+AssertionError: 'Vertex1' not found in ('',)
+
+======================================================================
+FAIL: test_native_group_icon_opens_edit_and_detaches (TestLinkedSketchPattern.TestLinkedSketchPattern.test_native_group_icon_opens_edit_and_detaches)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\Mod\FreeCADPlus\TestLinkedSketchPattern.py", line 262, in test_native_group_icon_opens_edit_and_detaches
+    self.assertIsNotNone(found,'Linked icon has a viewport hover hit')
+AssertionError: unexpectedly None : Linked icon has a viewport hover hit
+
+----------------------------------------------------------------------
+Ran 87 tests in 67.283s
+
+FAILED (failures=3)

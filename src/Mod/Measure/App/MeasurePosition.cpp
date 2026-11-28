@@ -131,13 +131,11 @@ QString MeasurePosition::getResultString()
     }
 
     Base::Vector3d value = Position.getValue();
-    QString unit = QString::fromStdString(Position.getUnit().getString());
-    int precision = 2;
     QString text;
 
-    QTextStream(&text) << "X: " << QString::number(value.x, 'f', precision) << " " << unit << Qt::endl
-                       << "Y: " << QString::number(value.y, 'f', precision) << " " << unit << Qt::endl
-                       << "Z: " << QString::number(value.z, 'f', precision) << " " << unit;
+    QTextStream(&text) << "X: " << formatQuantity(Base::Quantity(value.x, Base::Unit::Length)) << Qt::endl
+                       << "Y: " << formatQuantity(Base::Quantity(value.y, Base::Unit::Length)) << Qt::endl
+                       << "Z: " << formatQuantity(Base::Quantity(value.z, Base::Unit::Length));
     return text;
 }
 

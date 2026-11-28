@@ -64,6 +64,18 @@ def slots(options):
 
 
 def save_definition(sketch,group,ids,options,dimensions,instances,helpers):
+    from .quantity_links import materialize,resolve
+    for extent in (options.get(axis,{}) for axis in ('d1','d2','angular','radial')):
+        materialize(sketch,extent.get('units',{}))
+    for index,constraint in enumerate(sketch.Constraints):
+        if constraint.PatternGroup!=group or not constraint.PatternDriver:continue
+        axis,suffix=driver_field(constraint.PatternDriver,options)
+        extent=options[axis];raw=extent.get('units',{}).get('@reference:value'+suffix)
+        if not raw:continue
+        source,prop,_=resolve(json.loads(raw),sketch.Document,sketch)
+        count=extent.get('count'+suffix,2);spacing=extent.get('spacing'+suffix,'Pitch')
+        divisor=(count if axis=='angular' and abs(extent.get('value'+suffix,0)-360)<pattern.EPS else count-1) if spacing in ('Total distance','Total angle') else 1
+        sketch.setExpression('Constraints[%d]'%index,source.Name+'.'+prop+'/'+str(divisor))
     keys=[str(f.Id) for f in sketch.GeometryFacadeList]
     record=dict(version=1,inputs=[keys[i] for i in ids],options=options_refs(sketch,options),
                 dimensions=bool(dimensions),helpers=[keys[i] for i in helpers],
@@ -97,6 +109,9 @@ def driver_field(title,options):
 
 
 def current_options(sketch,group,record):
+    if record.get('behavior')=='linked':
+        from .quantity_links import recipe
+        record=recipe(sketch,{group:copy.deepcopy(record)})[group]
     options=options_refs(sketch,record['options'],False)
     for c in sketch.Constraints:
         if c.PatternGroup!=group or not c.PatternDriver:continue

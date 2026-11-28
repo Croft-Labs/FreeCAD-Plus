@@ -148,6 +148,22 @@ def create(owner, definitions, config, *, label=None, refs=()):
         if label is not None: definitions = (hierarchy._create_definition(root, label.strip()),)
         members = [hierarchy._place_instance(owner, part, value) for part in definitions for value in values]
         pattern = None
+        if config['mode']=='Quantity':
+            from .quantity_fields import save as save_units
+            metadata=config.get('units',{})
+            for member in members:
+                values={}
+                for axis in 'XYZ':
+                    source='quantity'+axis;target='LinkPlacement.Base.'+axis.lower()
+                    values[target]=metadata.get(source,'mm')
+                    for prefix in ('@reference:','@measurement:'):
+                        if prefix+source in metadata:values[prefix+target]=metadata[prefix+source]
+                save_units(member,values)
+                # Subsequent independent instances share this saved measurement.
+                for axis in 'XYZ':
+                    source='quantity'+axis;target='LinkPlacement.Base.'+axis.lower()
+                    metadata.pop('@measurement:'+source,None)
+                    if '@reference:'+target in values:metadata['@reference:'+source]=values['@reference:'+target]
         if config['mode'] != 'Quantity':
             root.PlusSchema = max(root.PlusSchema, 7)
             pattern = owner.Document.addObject('App::FeaturePython', 'InstancePattern')
@@ -159,6 +175,7 @@ def create(owner, definitions, config, *, label=None, refs=()):
             pattern.addProperty('App::PropertyLinkSubList', 'References', 'Instance pattern')
             owner.addObject(pattern)
             pattern.Configuration = json.dumps(config)
+            bind_dimensions(pattern,config)
             pattern.Members = members
             pattern.Seeds = members[::len(values)]
             pattern.References = refs
@@ -228,6 +245,7 @@ def update(pattern, config, refs=()):
                 member.LinkPlacement = placement; member.setEditorMode('LinkPlacement', 1)
                 members.append(member)
         pattern.Configuration = json.dumps(config); pattern.References = refs; pattern.Members = members
+        bind_dimensions(pattern,config)
         for member in removed: owner.Document.removeObject(member.Name)
         pattern.touch()
     return members
@@ -239,7 +257,7 @@ def validate_pattern(owner, pattern):
     members, seeds = list(pattern.Members), list(pattern.Seeds)
     if not seeds or not members or len(members) % len(seeds) or len(set(members)) != len(members):
         raise ValueError('Invalid instance pattern membership')
-    config = json.loads(pattern.Configuration)
+    config = configuration(pattern)
     if config['mode'] == 'Quantity': raise ValueError('Quantity placements must be independent')
     values = placements(resolved_config(owner, config, pattern.References, members))
     n = len(values)
@@ -251,11 +269,25 @@ def validate_pattern(owner, pattern):
                 raise ValueError('Pattern members must share their original component definition')
 
 
+def configuration(obj):
+    from .quantity_links import recipe
+    return recipe(obj,json.loads(obj.Configuration))
+
+
+def bind_dimensions(obj,config):
+    from .quantity_links import apply
+    mode=config['mode'].lower()
+    paths={mode+axis:['position',index] for index,axis in enumerate('XYZ')}
+    paths.update({key:[value] for key,value in dict(linear_spacing='spacing',column_spacing='spacing',row_spacing='row_spacing',radius='radius',angle='angle',angular_spacing='angular_spacing').items() if value in config})
+    apply(obj,config.get('units',{}),paths)
+    obj.Configuration=json.dumps(config)
+
+
 class Pattern:
     def execute(self, obj):
         owner = owner_of(obj)
         if owner is None: return
-        config = resolved_config(owner, json.loads(obj.Configuration), obj.References, obj.Members)
+        config = resolved_config(owner, configuration(obj), obj.References, obj.Members)
         values = placements(config)
         if len(obj.Members) != len(values) * len(obj.Seeds):
             raise ValueError('Edit instance pattern to change its quantity')

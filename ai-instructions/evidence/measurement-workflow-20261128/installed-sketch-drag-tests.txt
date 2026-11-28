@@ -1,0 +1,6 @@
+test_native_drag_source_updates_copies_without_accumulation (TestLinkedSketchPattern.TestLinkedSketchPattern.test_native_drag_source_updates_copies_without_accumulation) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.183s
+
+OK

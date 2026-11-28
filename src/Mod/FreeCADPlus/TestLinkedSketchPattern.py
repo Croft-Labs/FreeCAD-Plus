@@ -243,6 +243,11 @@ class TestLinkedSketchPattern(unittest.TestCase):
         seed=QtCore.QPoint(round(screen[0]/ratio),widget.height()-1-round(screen[1]/ratio));found=None
         target='Edge'+str(self.generated(key)[-1]+1)
         view.saveImage(str(self.out/'linked-icon-before.png'),1200,800,'Current')
+        # Offscreen rendering temporarily changes the viewport used by screen-sized icons.
+        view.redraw();Gui.updateGui();QtTest.QTest.qWait(100)
+        point=node.getChild(0).getChild(1).getField('abPos').getValue()
+        screen=view.getPointOnScreen(App.Vector(*point))
+        seed=QtCore.QPoint(round(screen[0]/ratio),widget.height()-1-round(screen[1]/ratio))
         for dy in sorted(range(-25,26,3),key=abs):
             for dx in sorted(range(-25,26,3),key=abs):
                 position=seed+QtCore.QPoint(dx,dy)
@@ -271,6 +276,7 @@ class TestLinkedSketchPattern(unittest.TestCase):
         from PySide6 import QtGui
         key=linked.save(self.s,[0],options(3))
         Gui.activeDocument().setEdit(self.s.Name);view=Gui.activeDocument().activeView()
+        view.setAnimationEnabled(False)
         view.viewTop();view.fitAll();QtTest.QTest.qWait(150)
         widget=view.graphicsView().viewport();ratio=widget.devicePixelRatioF()
         def screen(p):

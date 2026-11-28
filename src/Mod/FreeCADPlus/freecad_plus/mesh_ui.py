@@ -132,8 +132,8 @@ class MeshForm(QtWidgets.QGroupBox):
         for name, spin in self.controls.items():
             if not isinstance(spin, QtWidgets.QAbstractSpinBox): continue
             native = self.native(name); prop = self.numeric_property(spin)
-            if prop == 'rawValue': restore_native_units({name: native}, native_units({name: spin}))
             native.setProperty(prop, spin.property(prop))
+            if prop == 'rawValue': restore_native_units({name: native}, native_units({name: spin}))
 
     def state(self):
         from .quantity_fields import native_units
@@ -198,10 +198,12 @@ class MeshForm(QtWidgets.QGroupBox):
         try:
             self.validate_inputs(advanced=True)
             state = self.state()
-            App.ParamGet(PREFERENCES).SetString('Defaults', json.dumps(state))
+            defaults=json.loads(json.dumps(state))
+            defaults['units']={key:value for key,value in defaults.get('units',{}).items() if not key.startswith('@')}
+            App.ParamGet(PREFERENCES).SetString('Defaults', json.dumps(defaults))
             path = self.native('fileChooser').property('fileName')
             App.ParamGet('User parameter:BaseApp/Preferences/Mod/Mesh/Meshing').SetString('gmshExe', str(path or ''))
-            self.saved_defaults = state
+            self.saved_defaults = defaults
             self.render_fields()
             self.advanced_dialog.accept()
         except (ValueError, TypeError) as error:

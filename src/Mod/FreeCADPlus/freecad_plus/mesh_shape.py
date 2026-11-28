@@ -118,6 +118,21 @@ def gmsh(shape,settings,cancel=None):
         mesh=Mesh.Mesh(str(output));mesh.harmonizeNormals();return mesh
 
 
+def linked_settings(obj):
+    from .quantity_links import recipe
+    settings=recipe(obj,json.loads(obj.MeshSettings));controls=settings.get('controls',{})
+    if not getattr(obj,'QuantityReferenceBindings',''):return settings
+    def value(key):return controls[key][1]
+    if settings['method']==0:
+        settings['parameters']['LinearDeflection']=value('spinSurfaceDeviation')
+        settings['parameters']['AngularDeflection']=math.radians(value('spinAngularDeviation'))
+    elif settings['method']==1 and settings['parameters'].get('MaxLength'):
+        settings['parameters']['MaxLength']=value('spinMaximumEdgeLength')
+    elif settings['method']==3:
+        settings['min_size']=value('minSize');settings['max_size']=value('maxSize')
+    return settings
+
+
 class Meshed:
     def __init__(self,obj):
         obj.addProperty('App::PropertyLinkSubListGlobal','MeshSources','Meshing')
@@ -127,7 +142,7 @@ class Meshed:
         obj.setEditorMode('GeometryError',1);obj.Proxy=self;self.pending=None
     def execute(self,obj):
         try:
-            settings=json.loads(obj.MeshSettings)
+            settings=linked_settings(obj)
             settings.pop('executable',None)  # A document must not choose a local executable.
             value=self.pending or compute(derived_geometry.owner(obj),planes.flatten(obj.MeshSources),settings)
             self.pending=None;obj.Mesh=value[0];obj.GeometryError=''
@@ -176,6 +191,9 @@ def save(doc,refs,settings,feature=None,cancel=None,result_name=None):
         result_names.assign(feature,result_name)
         persisted=dict(settings);persisted.pop('executable',None)
         feature.MeshSources=planes.links(refs);feature.MeshSettings=json.dumps(persisted)
+        from .quantity_links import apply as bind_quantities
+        bind_quantities(feature,persisted.get('units',{}),{key:['controls',key,1] for key in persisted.get('controls',{})})
+        feature.MeshSettings=json.dumps(persisted)
         feature.Proxy.pending=value;feature.touch();owner.Document.recompute()
         if feature.GeometryError or feature.Mesh.CountFacets==0:raise ValueError(feature.GeometryError or 'Mesh creation failed')
     return feature

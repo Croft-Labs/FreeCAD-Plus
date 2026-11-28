@@ -719,6 +719,8 @@ def _group_pattern_constraints(sketch, first, options, chain, identity=None, pre
 
 def apply(sketch, ids, options, dimensions=False, *, _reuse=None, _identity=None, _label='', _transaction=True):
     """Apply atomically, preserving source freedom and grouping new constraints."""
+    if not dimensions and any(key.startswith(('@reference:','@measurement:')) for axis in ('d1','d2','angular','radial') for key in options.get(axis,{}).get('units',{})):
+        raise ValueError('Use Linked pattern or spacing constraints for linked dimensions; independent copies need a copied or entered value.')
     ids = operation_geometry(sketch, ids)
     placements = transforms(sketch, options)
     preview(sketch, ids, options) # Validate bounds and geometry before opening a transaction.

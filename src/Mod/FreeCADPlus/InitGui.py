@@ -4,6 +4,10 @@ from freecad_plus import ui_modes
 from freecad_plus import numeric_fields
 from freecad_plus import idle_tasks
 numeric_fields.install()
+from freecad_plus import dimension_actions
+dimension_actions.install()
+from freecad_plus import quantity_links
+quantity_links.install()
 idle_tasks.install()
 ui_modes.install()
 

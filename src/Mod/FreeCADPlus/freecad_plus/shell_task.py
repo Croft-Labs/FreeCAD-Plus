@@ -210,7 +210,8 @@ class ShellTask(extrude_task.ExtrudeTask):
             self.check(); self.thickness.interpretText(); self.value = self.thickness.value()
             shell.evaluate(self.owner, self.refs, self.settings(), self.feature)
             self.clear_overlay(); self.clear_target(); self.presentation.restore()
-            values = self.settings(); values['_units'] = {'Value':self.thickness._unit}
+            from .quantity_fields import units
+            values = self.settings(); values['_units'] = units({'Value':self.thickness})
             self.result = shell.save(self.doc, self.refs, values, self.feature,result_name=self.names.value())
             self.reject(); return True
         except Exception as exc:

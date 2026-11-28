@@ -1,0 +1,28 @@
+import os,sys,json,traceback,unittest,importlib
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui
+from PySide6 import QtCore,QtWidgets
+out=Path(os.environ['PLUS_TEST_DIR']);sys.dont_write_bytecode=True
+def run():
+    result={'ok':False}
+    try:
+        Gui.activateWorkbench('PartDesignWorkbench')
+        import freecad_plus
+        source=Path(os.environ['PLUS_SOURCE'])
+        if not os.environ.get('PLUS_TEST_EXACT'):
+            sys.path.insert(0,str(source));freecad_plus.__path__.insert(0,str(source/'freecad_plus'))
+        result['package']=freecad_plus.__file__
+        if os.environ.get('PLUS_NO_DIM_ACTIONS'):
+            from freecad_plus import dimension_actions
+            dimension_actions._timer.stop();QtWidgets.QApplication.instance().removeEventFilter(dimension_actions._events)
+        suite=unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name) for name in os.environ['PLUS_TEST_NAMES'].split(',') if name)
+        with (out/'tests.txt').open('w') as stream:r=unittest.TextTestRunner(stream=stream,verbosity=2).run(suite)
+        result.update(ok=r.wasSuccessful(),tests=r.testsRun,failures=len(r.failures),errors=len(r.errors))
+    except BaseException:result['error']=traceback.format_exc()
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    if Gui.Control.activeDialog():Gui.Control.closeDialog()
+    for name in list(App.listDocuments()):
+        try:App.closeDocument(name)
+        except Exception:pass
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1800,run)

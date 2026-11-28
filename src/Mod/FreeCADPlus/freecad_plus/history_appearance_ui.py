@@ -6,6 +6,19 @@ from PySide6 import QtWidgets,QtGui
 def history_menu(widget,tree,point,row):
     from . import appearance,appearance_task,panel
     doc,obj=widget._checked(row);owner=widget._context(*widget._binding)[0]
+    from . import measurements,measurement_task
+    if measurements.is_measurement(obj):
+        menu=QtWidgets.QMenu(widget)
+        edit=menu.addAction('Edit measurement');hide=menu.addAction('Hide' if obj.Visibility else 'Show');remove=menu.addAction('Delete measurement')
+        action=menu.exec_(tree.viewport().mapToGlobal(point))
+        if action==edit:measurement_task.show(obj)
+        elif action==hide:widget.toggle_history_visibility(row)
+        elif action==remove:
+            from . import document
+            if any(o!=owner for o in obj.InList):raise ValueError('Remove dimensions referencing this measurement before deleting it.')
+            with document.transaction(obj.Document,'Delete measurement'):obj.Document.removeObject(obj.Name)
+            widget.refresh()
+        menu.deleteLater();return
     from . import reference_image,reference_image_task
     if reference_image.is_image(obj):
         return reference_image_task.history_menu(widget,tree,point,row)

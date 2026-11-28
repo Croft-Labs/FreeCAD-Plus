@@ -13,7 +13,8 @@ from . import sketch_pattern_edit as editing
 
 
 def records(sketch):
-    return {key:json.loads(value) for key,value in getattr(sketch,editing.PROPERTY,{}).items()}
+    from .quantity_links import recipe
+    return recipe(sketch,{key:json.loads(value) for key,value in getattr(sketch,editing.PROPERTY,{}).items()})
 
 
 def is_linked(record):return record.get('behavior')=='linked'
@@ -228,6 +229,23 @@ def save(sketch,ids,options,group=None,*,_transaction=True):
         definitions[key]=dict(version=1,behavior='linked',inputs=source_tags,options=encoded,dimensions=False,
                               helpers=[],instances=instances,label=old.get('label','Pattern') if old else 'Pattern %d'%(len(definitions)+1))
         write_records(sketch,definitions);index=editing.identities(sketch)
+        from .quantity_links import apply as bind_quantities
+        paths={};metadata={}
+        for axis in ('d1','d2','angular','radial'):
+            for field in ('value','value2'):
+                binding=key+'_'+axis+'_'+field;paths[binding]=[key,'options',axis,field]
+                for prefix in ('@reference:','@measurement:'):
+                    raw=options.get(axis,{}).get('units',{}).get(prefix+field)
+                    if raw:metadata[prefix+binding]=raw
+        bind_quantities(sketch,metadata,paths,preserve_other=True)
+        for axis in ('d1','d2','angular','radial'):
+            units=encoded.get(axis,{}).get('units',{})
+            for field in ('value','value2'):
+                for prefix in ('@reference:','@measurement:'):
+                    units.pop(prefix+field,None)
+                    raw=metadata.get(prefix+key+'_'+axis+'_'+field)
+                    if raw:units[prefix+field]=raw
+        write_records(sketch,definitions)
         mark(sketch,[index[t] for t in generated],True);plan(sketch)
         if sketch.solve()!=0:raise ValueError('The linked pattern could not be solved')
         doc.recompute()
@@ -276,6 +294,9 @@ def independent(sketch,group):
     try:
         index=editing.identities(sketch);mark(sketch,[index[t] for t in editing.owned(record)],False)
         del definitions[group];write_records(sketch,definitions)
+        from .quantity_links import apply as bind_quantities
+        bindings=json.loads(getattr(sketch,'QuantityReferenceBindings','{}'))
+        bind_quantities(sketch,{}, {key:entry['path'] for key,entry in bindings.items() if entry['path'] and entry['path'][0]==group},preserve_other=True)
         if sketch.solve()!=0:raise ValueError('Independent pattern geometry could not be solved')
         doc.recompute();doc.commitTransaction()
     except Exception:doc.abortTransaction();sketch.solve();raise

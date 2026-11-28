@@ -3509,3 +3509,11 @@ where compatible; resolve incompatible features individually rather than silentl
 changing their meaning.
 
 See [the October 11 owner decision](EVIDENCE_AND_DECISIONS.md#independent-classic-and-plus-ui-sections---october-11-2026) and [mode defaults](DEFAULT_SETTINGS.md#independent-ui-modes).
+
+## Dimension field actions — owner approved November 28, 2026
+
+Plus task length and angle controls show a compact measurement icon followed by a
+`{}` variables button. Counts, ratios, percentages and read-only results do not get
+these actions. The measurement action opens a modeless viewer-driven utility; the
+variables action chooses an existing compatible VarSet property. See the confirmed
+Measurement workflow in TASK_PANEL.md for units, linking and cancellation behavior.

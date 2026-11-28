@@ -72,6 +72,8 @@ class TransformTask(QtCore.QObject):
                 try:
                     if App.Units.Quantity('1 '+unit).Unit==field._dimension:field.setSuffix(unit)
                 except Exception:pass
+        from .quantity_links import restore
+        restore(step.length_fields(),value.get('units',{}))
 
     def settings(self,commit=False):
         values=[]

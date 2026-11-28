@@ -281,7 +281,7 @@ void ViewProviderMeasureBase::draggerChangedCallback(void* data, SoDragger*)
 
 void ViewProviderMeasureBase::setLabelValue(const Base::Quantity& value)
 {
-    pLabel->string.setValue(value.getUserString().c_str());
+    setLabelValue(getMeasureObject()->formatQuantity(value));
 }
 
 void ViewProviderMeasureBase::setLabelValue(const QString& value)
@@ -380,7 +380,7 @@ void ViewProviderMeasureBase::updateData(const App::Property* prop)
         return;
     }
 
-    if (strcmp(prop->getName(), "Label") == 0) {
+    if (strcmp(prop->getName(), "Label") == 0 || strcmp(prop->getName(), "DisplayUnit") == 0) {
         doUpdate = true;
     }
 

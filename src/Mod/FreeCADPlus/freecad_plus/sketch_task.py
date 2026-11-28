@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Approved shared creation/placement task for native sketches."""
 from . import result_names
+from .quantity_fields import units
 import FreeCAD as App
 import FreeCADGui as Gui
 import Part
@@ -83,7 +84,7 @@ class SketchPlacementTask(plane_task.PlaneTask):
                     'X' if self.x_choice.isChecked() else 'Y', self.flip.isChecked())
             if self.feature is not None:
                 self.result = sketch_placement.save(self.doc, *args, feature=self.feature, offset=self.committed_offset,
-                                                   normal_to_line=self.normal_to_line,result_name=name, quantity_units={'SketchPlaneOffset':self.offset._unit})
+                                                   normal_to_line=self.normal_to_line,result_name=name, quantity_units=units({'SketchPlaneOffset':self.offset}))
                 self.reject()
             else:
                 # Native drawing owns completion of the new-sketch transaction.
@@ -91,7 +92,7 @@ class SketchPlacementTask(plane_task.PlaneTask):
                 self.result = self.definition.newObject('Sketcher::SketchObject', 'Sketch')
                 result_names.assign(self.result,name)
                 sketch_placement.configure(self.result, *args, offset=self.committed_offset,
-                                           normal_to_line=self.normal_to_line, quantity_units={'SketchPlaneOffset':self.offset._unit})
+                                           normal_to_line=self.normal_to_line, quantity_units=units({'SketchPlaneOffset':self.offset}))
                 self.source_doc.recompute()
                 if 'Invalid' in self.result.State:
                     raise ValueError('The sketch could not be recomputed')

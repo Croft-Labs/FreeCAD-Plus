@@ -1,3 +1,13 @@
+# November 28: Measurement workflow installed
+
+Approved units, viewer-picked saved measurements, dimension-field measurement/variable
+actions, Done/Apply/Cancel and History grouping are installed. Saved units, references,
+recompute, edit/Cancel and atomic Undo pass. All 41 distinct installed checks pass;
+combined GUI-suite ordering limitations and exact installation hashes are recorded in
+[measurement evidence](evidence/measurement-workflow-20261128/README.md).
+Owner settings and shortcut are unchanged. The unrelated preview configuration remains
+untracked and outside this delivery.
+
 # November 28: Feature result names installed
 
 The approved Preview name fields cover component History feature workflows, with

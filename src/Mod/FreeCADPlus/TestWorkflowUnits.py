@@ -79,6 +79,7 @@ class TestWorkflowUnits(unittest.TestCase):
         self.assertTrue(task.apply(), task.form.status.text())
         feature = task.result; task.reject()
         values = json.loads(feature.TrimSettings); values.pop('offset_unit')
+        values.pop('units',None)
         feature.TrimSettings = json.dumps(values)
         task = trim_task.show(feature)
         self.assertEqual(task.form.offset.suffix(), ' mm')

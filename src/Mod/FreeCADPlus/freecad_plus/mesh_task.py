@@ -24,7 +24,7 @@ class MeshTask(QtCore.QObject):
         self.form.tess.findChild(QtWidgets.QPushButton,'killButton').clicked.connect(self.cancel_mesh)
         if feature:
             import json
-            self.restore_settings(json.loads(feature.MeshSettings))
+            self.restore_settings(mesh_shape.linked_settings(feature))
         Gui.Selection.addObserver(self,0);App.addDocumentObserver(self);self.fields();self.domain()
 
     def widget(self,name):return self.form.tess.findChild(QtWidgets.QWidget,name)

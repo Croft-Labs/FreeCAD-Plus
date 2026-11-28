@@ -76,7 +76,7 @@ class TestBodyPatternUnits(unittest.TestCase):
         task=self.open('Polar pattern');step=task.form.steps[0]
         for field,text,expected in zip(step.center,('1 in','-0.25 in','0.5 in'),(25.4,-6.35,12.7)):
             self.type_length(task,field,text,expected)
-        self.assertNotIsInstance(step.value,QuantityNumber);self.assertEqual(step.value.value(),360)
+        self.assertIsInstance(step.value,QuantityNumber);self.assertEqual(step.value._unit,'deg');self.assertEqual(step.value.value(),360)
         self.assertEqual(task.settings()[0]['center'],[25.4,-6.35,12.7]);task.reject()
         task=self.open('Multi-transform')
         task.form.add_step('Linear pattern');linear=task.form.steps[0]

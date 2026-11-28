@@ -482,26 +482,26 @@ void ViewProviderMeasureDistance::redrawAnnotation()
     fieldDistance = (vec2 - vec1).Length();
 
     auto propDistance = dynamic_cast<App::PropertyDistance*>(pcObject->getPropertyByName("Distance"));
-    setLabelValue(QString::fromStdString(propDistance->getQuantityValue().getUserString()));
+    setLabelValue(getMeasureObject()->formatQuantity(propDistance->getQuantityValue()));
 
     // Set delta distance
     auto propDistanceX = static_cast<App::PropertyDistance*>(
         getMeasureObject()->getPropertyByName("DistanceX")
     );
     static_cast<DimensionLinear*>(pDeltaDimensionSwitch->getChild(0))
-        ->text.setValue(("Δx: " + propDistanceX->getQuantityValue().getUserString()).c_str());
+        ->text.setValue((QStringLiteral("Δx: ") + getMeasureObject()->formatQuantity(propDistanceX->getQuantityValue())).toUtf8().constData());
 
     auto propDistanceY = static_cast<App::PropertyDistance*>(
         getMeasureObject()->getPropertyByName("DistanceY")
     );
     static_cast<DimensionLinear*>(pDeltaDimensionSwitch->getChild(1))
-        ->text.setValue(("Δy: " + propDistanceY->getQuantityValue().getUserString()).c_str());
+        ->text.setValue((QStringLiteral("Δy: ") + getMeasureObject()->formatQuantity(propDistanceY->getQuantityValue())).toUtf8().constData());
 
     auto propDistanceZ = static_cast<App::PropertyDistance*>(
         getMeasureObject()->getPropertyByName("DistanceZ")
     );
     static_cast<DimensionLinear*>(pDeltaDimensionSwitch->getChild(2))
-        ->text.setValue(("Δz: " + propDistanceZ->getQuantityValue().getUserString()).c_str());
+        ->text.setValue((QStringLiteral("Δz: ") + getMeasureObject()->formatQuantity(propDistanceZ->getQuantityValue())).toUtf8().constData());
 
     // Set matrix
     SbMatrix matrix = getMatrix();

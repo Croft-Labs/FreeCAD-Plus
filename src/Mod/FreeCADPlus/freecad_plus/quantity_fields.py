@@ -21,6 +21,11 @@ class QuantityNumber(QtWidgets.QDoubleSpinBox):
         # storage independent from the six-place editing presentation.
         super().setDecimals(max(15, places))
 
+    def setValue(self, value):
+        if not getattr(self,'_setting_reference',False):
+            self._quantity_reference=None;self._pending_measurement=None
+        super().setValue(value)
+
     def setSuffix(self, unit):
         self._unit = unit.strip().replace('°', 'deg')
         self._dimension = App.Units.Quantity('1 ' + self._unit).Unit
@@ -102,6 +107,8 @@ def restore(feature, fields):
 def restore_units(fields, units):
     """Restore optional presentation metadata without changing physical values."""
     if not isinstance(units, dict): return
+    from .quantity_links import restore as restore_links
+    restore_links(fields, units)
     for key, field in fields.items():
         unit = units.get(key)
         if unit:
@@ -113,15 +120,18 @@ def restore_units(fields, units):
 
 
 def units(fields):
-    return {key: field._unit for key, field in fields.items()}
+    from .quantity_links import export
+    return {**{key: field._unit for key, field in fields.items()}, **export(fields)}
 
 
 def native_units(fields):
-    return {key: field.property('presentationUnit') or '' for key, field in fields.items()}
+    from .quantity_links import export
+    return {**{key: field.property('presentationUnit') or '' for key, field in fields.items()}, **export(fields)}
 
 
 def restore_native_units(fields, values):
     """Native unbound controls need their units saved by the owning task recipe."""
+    from .quantity_links import restore as restore_links
     for key, field in fields.items():
         unit = values.get(key, '') if isinstance(values, dict) else ''
         try:
@@ -130,13 +140,18 @@ def restore_native_units(fields, values):
         except (ValueError, TypeError, RuntimeError): unit = ''
         field.setProperty('presentationUnit', unit)
         field.setProperty('rawValue', field.property('rawValue'))
+    restore_links(fields, values)
 
 
 def save(feature, values):
     if not values: return
+    from .quantity_links import apply
+    apply(feature, values)
     if 'QuantityPresentationUnits' not in feature.PropertiesList:
         feature.addProperty('App::PropertyMap', 'QuantityPresentationUnits', 'Units', 'Explicit presentation units')
         feature.setEditorMode('QuantityPresentationUnits', 2)
     saved = dict(feature.QuantityPresentationUnits)
+    for key in values:
+        if not key.startswith('@'):saved.pop('@reference:'+key,None)
     saved.update(values)
     feature.QuantityPresentationUnits = saved

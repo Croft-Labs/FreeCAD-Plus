@@ -75,7 +75,8 @@ class Trim:
     def execute(self,obj):
         try:
             owner=derived_geometry.owner(obj);base,subs=obj.TrimTarget
-            shape,_=evaluate(owner,(base,subs[0] if subs else ''),planes.flatten(obj.TrimTools),json.loads(obj.TrimSettings))
+            from .quantity_links import recipe
+            shape,_=evaluate(owner,(base,subs[0] if subs else ''),planes.flatten(obj.TrimTools),recipe(obj,json.loads(obj.TrimSettings)))
             body=obj.getParentGeoFeatureGroup();body.AllowCompound=len(shape.Solids)>1
             shape.Placement=body.getGlobalPlacement().inverse().multiply(owner.getGlobalPlacement()).multiply(shape.Placement)
             obj.Shape=shape;obj.GeometryError=''
@@ -106,6 +107,9 @@ def save(doc,target,refs,settings,feature=None,result_name=None):
             feature.Label='Trim body'
         result_names.assign(feature,result_name)
         feature.TrimTarget=(target[0],[target[1]]);feature.TrimTools=planes.links(refs);feature.TrimSettings=json.dumps(settings)
+        from .quantity_links import apply as bind_quantities
+        bind_quantities(feature,settings.get('units',{}),{'offset':['offset']})
+        feature.TrimSettings=json.dumps(settings)
         feature.touch();owner.Document.recompute()
         if feature.GeometryError:raise ValueError(feature.GeometryError)
         if creating:

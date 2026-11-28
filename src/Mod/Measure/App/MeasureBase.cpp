@@ -39,6 +39,8 @@ PROPERTY_SOURCE(Measure::MeasureBase, App::DocumentObject)
 
 MeasureBase::MeasureBase()
 {
+    ADD_PROPERTY_TYPE(DisplayUnit, (""), "Measurement", App::Prop_None,
+                      "Unit used for this measurement; empty uses the application preference");
     ADD_PROPERTY_TYPE(
         Placement,
         (Base::Placement()),
@@ -154,6 +156,24 @@ std::vector<std::string> MeasureBase::getInputProps()
 }
 
 
+QString MeasureBase::formatQuantity(const Base::Quantity& value) const
+{
+    const std::string unit = DisplayUnit.getValue();
+    if (!unit.empty()) {
+        try {
+            const auto scale = Base::Quantity::parse("1 " + unit);
+            if (scale.getUnit() == value.getUnit() && scale.getValue() > 0.0) {
+                return QString::number(value.getValue() / scale.getValue(), 'g', 12)
+                    + QStringLiteral(" ") + QString::fromStdString(unit);
+            }
+        }
+        catch (const Base::Exception&) {
+            // Old or externally edited documents retain a valid native fallback.
+        }
+    }
+    return QString::fromStdString(value.getUserString());
+}
+
 QString MeasureBase::getResultString()
 {
     Py::Object proxy = getProxyObject();
@@ -183,9 +203,7 @@ QString MeasureBase::getResultString()
     }
 
     if (prop->isDerivedFrom<App::PropertyQuantity>()) {
-        return QString::fromStdString(
-            static_cast<App::PropertyQuantity*>(prop)->getQuantityValue().getUserString()
-        );
+        return formatQuantity(static_cast<App::PropertyQuantity*>(prop)->getQuantityValue());
     }
 
 
