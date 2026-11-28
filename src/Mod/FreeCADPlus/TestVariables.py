@@ -1,0 +1,236 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+import copy,json,os,unittest
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui,Part,Sketcher
+from PySide6 import QtCore,QtGui,QtWidgets,QtTest
+from freecad_plus import document,editing,variables,variable_task,quantity_fields,quantity_links,sketch_dimension
+
+
+class TestVariables(unittest.TestCase):
+    def setUp(self):
+        self.before=set(App.listDocuments());self.doc=document.new_document('VariableTest');self.root=document.validate(self.doc);self.owner=self.root.Definitions[0]
+        editing.edit((self.root.Group[0],));self.dialogs=[]
+        prefs=App.ParamGet('User parameter:BaseApp/Preferences/Units')
+        self.precision={key:prefs.GetInt(key,default) for key,default in (('Decimals',2),('SecondaryDecimals',3))}
+        App.ParamGet('User parameter:BaseApp/Preferences/Units').SetInt('Decimals',2)
+        App.ParamGet('User parameter:BaseApp/Preferences/Units').SetInt('SecondaryDecimals',2)
+    def tearDown(self):
+        from freecad_plus import measurement_task
+        if measurement_task._popup:measurement_task._popup.reject()
+        if variable_task._active:variable_task._active.reject()
+        for dlg in self.dialogs:dlg.close()
+        for name in set(App.listDocuments())-self.before:App.closeDocument(name)
+        prefs=App.ParamGet('User parameter:BaseApp/Preferences/Units')
+        for key,value in self.precision.items():prefs.SetInt(key,value)
+        QtTest.QTest.qWait(20)
+    def create(self):
+        d=variables.Draft(self.doc,self.owner);r=d.add('Pitch','0.5 in','Pin spacing');d.add('Count','2');d.add('OverallLength','Pitch * Count + 2 mm')
+        self.doc.openTransaction('Variables');d.apply();self.doc.commitTransaction();return d,r
+    def sketch(self):
+        obj=self.owner.newObject('Sketcher::SketchObject','Sketch');obj.addGeometry(Part.LineSegment(App.Vector(0,0,0),App.Vector(28.486647,0,0)),False)
+        obj.addConstraint(Sketcher.Constraint('Distance',0,28.486647));self.doc.recompute();return obj
+    def editor(self,sketch,new=False):
+        path=Path(__file__).resolve().parents[2]/'Sketcher/Gui/InsertDatum.ui'
+        if not path.exists():path=Path('C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/Sketcher/Gui/InsertDatum.ui')
+        dlg=Gui.UiLoader().load(str(path));dlg.label.setText('Length:');dlg.labelEdit.setProperty('value',sketch.getDatum(0));dlg.name.setText('ExistingConstraintName')
+        e=sketch_dimension.Editor(dlg,sketch,0,new);self.dialogs.append(dlg);dlg.show();QtTest.QTest.qWait(50);return e
+    def test_native_id_rename_recompute_save_and_undo(self):
+        d,r=self.create();obj=self.doc.getObject(r['object']);prop=r['property'];uid=variables.identity(obj,prop)
+        feature=self.owner.newObject('PartDesign::Feature','Consumer');feature.addProperty('App::PropertyLength','Length');feature.setExpression('Length',obj.Name+'.'+prop);self.doc.recompute()
+        d=variables.Draft(self.doc,self.owner);d.rename(uid,'PinPitch');self.doc.openTransaction('Rename');d.apply();self.doc.commitTransaction()
+        self.assertEqual(variables.identity(obj,prop),uid);self.assertAlmostEqual(feature.Length.Value,12.7)
+        self.assertEqual(variables.display_expression(self.doc,obj.Name+'.'+prop),'PinPitch');self.assertIn('PinPitch',next(r for r in variables.rows(self.doc) if r['name']=='OverallLength')['value'])
+        self.doc.undo();self.assertIn('Pitch',[r['name'] for r in variables.rows(self.doc)]);self.doc.redo()
+        objname=obj.Name;path=Path(os.environ['PLUS_TEST_DIR'])/'variables.cadprt';document.save_document(self.doc,path);App.closeDocument(self.doc.Name);self.doc=document.open_document(path)
+        self.assertEqual(variables.identity(self.doc.getObject(objname),prop),uid)
+    def test_legacy_adoption_and_precise_values(self):
+        legacy=self.owner.newObject('App::VarSet','Legacy');legacy.addProperty('App::PropertyLength','Width');legacy.Width=28.4866471234567
+        d=variables.Draft(self.doc,self.owner);uid=d.rows[0]['id'];d.rename(uid,'SheetWidth');d.apply()
+        self.assertEqual(legacy.Width.Value,28.4866471234567);self.assertEqual(variables.identity(legacy,'Width'),uid);document.validate(self.doc)
+    def test_duplicates_cycles_units_and_delete_are_guarded(self):
+        d,r=self.create();d=variables.Draft(self.doc,self.owner);d.add('Pitch','1 mm')
+        with self.assertRaises(ValueError):d.validate()
+        d=variables.Draft(self.doc,self.owner);d.rows[0]['value']='OverallLength'
+        with self.assertRaises(ValueError):d.validate()
+        d=variables.Draft(self.doc,self.owner);d.rows=[row for row in d.rows if row['name']!='Pitch']
+        with self.assertRaises(Exception):d.validate()
+        d=variables.Draft(self.doc,self.owner);d.rows[0]['value']='30 deg'
+        with self.assertRaises(ValueError):d.validate()
+    def test_pending_popup_cancel_and_parent_commit(self):
+        field=quantity_fields.QuantityNumber();field.setRange(-1000,1000);popup=variable_task.Popup(field);self.dialogs.append(popup)
+        row=popup.draft.add('Spacing','1 in','Test notes');popup.form.grid.fill();popup.form.grid.selectRow(0);popup.use()
+        self.assertFalse(any(o.TypeId=='App::VarSet' for o in self.doc.Objects));self.assertAlmostEqual(field.value(),25.4)
+        feature=self.owner.newObject('Part::Feature','Feature');feature.addProperty('App::PropertyLength','Length')
+        self.doc.openTransaction('Parent');quantity_fields.save(feature,quantity_fields.units({'Length':field}));self.doc.recompute();self.doc.commitTransaction()
+        self.assertAlmostEqual(feature.Length.Value,25.4);document.validate(self.doc);self.doc.undo();self.assertFalse(any(o.TypeId=='App::VarSet' for o in self.doc.Objects))
+    def test_task_apply_reset_cancel(self):
+        task=variable_task.show();task.draft.add('WallThickness','1.5 mm','Wall');task.form.grid.fill();self.assertTrue(task.apply(),task.form.status.text())
+        self.assertFalse(task.form.grid.selectedItems());self.assertEqual(task.form.grid.rowCount(),1)
+        task.draft.rows[0]['name']='NotSaved';task.reject();self.assertEqual(variables.rows(self.doc)[0]['name'],'WallThickness')
+    def test_stale_editor_does_not_overwrite(self):
+        d,r=self.create();stale=variables.Draft(self.doc,self.owner);d.rename(r['id'],'PinPitch');d.apply()
+        with self.assertRaises(ValueError):stale.apply()
+    def test_formula_completion_growth_and_precision(self):
+        self.create();sketch=self.sketch();e=self.editor(sketch,True)
+        self.assertAlmostEqual(e.number.value(),28.48)
+        e.number.lineEdit().setText('1.123456789 in');e.number.interpretText();self.assertAlmostEqual(e.number.value(),28.5358024406)
+        e.fx.setChecked(True);e.formula.setPlainText('Pitch * 2 + 2 mm');e.feedback();self.assertTrue(e.ok.isEnabled());self.assertIn('1.08',e.result.text())
+        height=e.formula.height();e.formula.setPlainText('Pitch +\nPitch +\nPitch +\nPitch +\nPitch');self.assertGreater(e.formula.height(),height)
+        e.formula.setPlainText('Pit');cursor=e.formula.textCursor();cursor.movePosition(QtGui.QTextCursor.End);e.formula.setTextCursor(cursor);e.formula.suggest();QtTest.QTest.keyClick(e.formula,QtCore.Qt.Key_Tab);self.assertEqual(e.formula.toPlainText(),'Pitch')
+        e.reference.setChecked(True);self.assertFalse(e.publish.isVisible());self.assertFalse(e.form.findChildren(QtWidgets.QLineEdit,'name'))
+    def test_existing_precision_and_dimension_cancel(self):
+        sketch=self.sketch();e=self.editor(sketch);self.assertAlmostEqual(e.number.value(),28.486647)
+        e.name.setText('NewLength');e.dialog.reject();self.assertFalse(variables.rows(self.doc));self.assertAlmostEqual(sketch.getDatum(0).Value,28.486647)
+    def test_dimension_variable_creation_prepares_native_accept(self):
+        sketch=self.sketch();self.doc.openTransaction('Dimension');e=self.editor(sketch);e.name.setText('OverallLength');e.notes.setPlainText('Length of the body');e.number.lineEdit().setText('1.25 in');e.accept()
+        self.assertTrue(e.native.property('PlusInlineDatum'));expression=e.native.property('PlusExpression');self.assertIn('V_',expression)
+        sketch.setExpression('Constraints[0]',expression);self.doc.recompute();self.assertAlmostEqual(sketch.getDatum(0).Value,31.75)
+        self.doc.abortTransaction();self.assertFalse(variables.rows(self.doc))
+
+    def test_real_native_dimension_command(self):
+        sketch=self.sketch();Gui.activeDocument().setEdit(sketch.Name);Gui.Selection.clearSelection();Gui.Selection.addSelection(self.doc.Name,sketch.Name,'Constraint1')
+        self.doc.openTransaction('Edit dimension');observed={}
+        def interact():
+            try:
+                editor=next(iter(sketch_dimension._editors.values()));observed['editor']=True
+                self.assertFalse(editor.dialog.findChild(QtWidgets.QLineEdit,'name').isVisible())
+                editor.name.setText('BodyLength');editor.notes.setPlainText('Length of the enclosure');editor.number.lineEdit().setText('1.125 in')
+                editor.form.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'native-sketch-dimension.png'))
+                QtTest.QTest.keyClick(editor.number,QtCore.Qt.Key_Return);observed['error']=editor.status.text() if editor.dialog.isVisible() else None
+            except Exception as error:observed['exception']=str(error)
+            finally:
+                for dlg in QtWidgets.QApplication.topLevelWidgets():
+                    if isinstance(dlg,QtWidgets.QDialog) and dlg.objectName()=='PlusSketchDatumDialog' and dlg.isVisible():dlg.reject()
+        QtCore.QTimer.singleShot(100,interact);Gui.runCommand('Sketcher_ChangeDimensionConstraint',0)
+        self.assertTrue(observed.get('editor'),observed);self.assertNotIn('exception',observed);self.assertIsNone(observed.get('error'),observed)
+        self.assertAlmostEqual(sketch.getDatum(0).Value,28.575);self.assertEqual(variables.rows(self.doc)[0]['name'],'BodyLength')
+        self.assertIn('V_',dict(sketch.ExpressionEngine)['Constraints[0]']);Gui.activeDocument().resetEdit()
+
+    def test_home_command_active_owner_without_selection(self):
+        Gui.Selection.clearSelection();Gui.runCommand('Std_VarSet',0);task=variable_task._active;self.assertIsNotNone(task)
+        task.draft.add('Width','2 in','Width of the panel');task.form.grid.fill();self.assertTrue(task.apply(),task.form.status.text())
+        self.assertTrue(any(o.TypeId=='App::VarSet' for o in self.owner.Group));document.validate(self.doc)
+        task.form.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'native-variable-task.png'));task.reject()
+
+    def test_sketch_formula_popup_and_measurement_viewer(self):
+        from freecad_plus import measurements,measurement_task
+        from pivy import coin
+        self.create();box=self.owner.newObject('Part::Feature','Box');box.Shape=Part.makeBox(25.4,10,5);self.doc.recompute()
+        measure=measurements.save(self.doc,self.owner,[(box,'Face1'),(box,'Face2')],'Distance','in','MeasuredWidth')
+        sketch=self.sketch();Gui.activeDocument().setEdit(sketch.Name)
+        view=Gui.activeDocument().activeView();view.setAnimationEnabled(False);view.viewTop();view.fitAll()
+        e=self.editor(sketch);e.dialog.setModal(True);e.dialog.hide();e.dialog.show();e.measure_value();task=measurement_task._popup
+        task.dialog.move(20,50);e.dialog.move(20,50);QtTest.QTest.qWait(100)
+        self.assertEqual(e.dialog.windowModality(),QtCore.Qt.NonModal)
+        search=coin.SoSearchAction();search.setType(coin.SoType.fromName('SoFrameLabel'));search.setInterest(coin.SoSearchAction.ALL);search.setSearchingAll(True);search.apply(measure.ViewObject.RootNode)
+        widget=view.graphicsView().viewport();ratio=widget.devicePixelRatioF();hit=None
+        for path in search.getPaths():
+            matrix=coin.SoGetMatrixAction(coin.SbViewportRegion(widget.width(),widget.height()));matrix.apply(path)
+            point=matrix.getMatrix().multVecMatrix(coin.SbVec3f(0,0,0));screen=view.getPointOnScreen(App.Vector(*point.getValue()))
+            for dx in range(-40,120,8):
+                for dy in range(-24,25,8):
+                    xy=(int(screen[0]+dx),int(screen[1]+dy));info=view.getObjectInfo(xy,0)
+                    if info:
+                        obj=self.doc.getObject(info['Object']);obj=obj.getSubObject(info.get('Component',''),1) if info.get('Component') else obj
+                        if obj==measure:hit=xy;break
+                if hit:break
+            if hit:break
+        self.assertIsNotNone(hit,'Native measurement annotation must be visible in sketch editing')
+        QtTest.QTest.mouseClick(widget,QtCore.Qt.LeftButton,QtCore.Qt.NoModifier,QtCore.QPoint(round(hit[0]/ratio),widget.height()-1-round(hit[1]/ratio)));QtTest.QTest.qWait(100)
+        self.assertEqual(task.existing,measure,task.form.status.text());self.assertTrue(task.accept(),task.form.status.text())
+        self.assertTrue(e.form.isEnabled());self.assertAlmostEqual(e.number.value(),25.4)
+        e.fx.setChecked(True);e.formula.setPlainText('Pitch * 2 + 2 mm');e.form.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'native-inline-formula.png'))
+        self.assertTrue(e.ok.isEnabled());e.dialog.reject();Gui.activeDocument().resetEdit()
+
+    def test_pending_variable_in_body_pattern_and_rename(self):
+        from freecad_plus import transform_task
+        box=self.owner.newObject('Part::Feature','Box');box.Shape=Part.makeBox(2,2,2);self.doc.recompute()
+        task=transform_task.show('Linear pattern');task.addSelection(self.doc.Name,box.Name,'');field=task.form.steps[0].value
+        popup=variable_task.Popup(field);row=popup.draft.add('Pitch','0.5 in','Distance between copies');popup.form.grid.fill();popup.form.grid.selectRow(0);popup.use()
+        self.assertFalse(variables.rows(self.doc));self.assertTrue(task.apply(),task.form.status.text());feature=task.results[0];task.reject()
+        var=self.doc.getObject(row['object']);prop=row['property'];identity=variables.identity(var,prop);before=feature.Shape.BoundBox.XLength
+        task=transform_task.show(feature=feature);popup=variable_task.Popup(task.form.steps[0].value)
+        popup.form.grid.item(0,0).setText('CopySpacing');popup.form.grid.item(0,1).setText('1 in');popup.form.grid.selectRow(0)
+        popup.show();QtTest.QTest.qWait(40);popup.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'native-variable-popup.png'));popup.use()
+        self.assertTrue(task.apply(),task.form.status.text());task.reject()
+        self.assertEqual(variables.identity(var,prop),identity);self.assertEqual(variables.rows(self.doc)[0]['name'],'CopySpacing');self.assertGreater(feature.Shape.BoundBox.XLength,before)
+        self.doc.undo();self.assertEqual(variables.rows(self.doc)[0]['name'],'Pitch')
+
+    def test_inline_formula_creates_variable_and_reopens(self):
+        d,r=self.create();sketch=self.sketch();self.doc.openTransaction('Formula dimension');e=self.editor(sketch)
+        e.fx.setChecked(True);e.formula.setPlainText('Pitch * 2 + 2 mm');e.name.setText('BodyLength');e.notes.setPlainText('Includes edge clearance');e.accept()
+        self.assertTrue(e.native.property('PlusInlineDatum'),e.status.text());expr=e.native.property('PlusExpression');sketch.setExpression('Constraints[0]',expr);self.doc.recompute();self.doc.commitTransaction()
+        self.assertAlmostEqual(sketch.getDatum(0).Value,27.4);e=self.editor(sketch);self.assertEqual(e.name.text(),'BodyLength');self.assertTrue(e.fx.isChecked());self.assertIn('Pitch',e.formula.toPlainText());e.dialog.reject()
+        d=variables.Draft(self.doc,self.owner);d.rename(r['id'],'PinPitch');d.apply();e=self.editor(sketch);self.assertIn('PinPitch',e.formula.toPlainText());e.dialog.reject()
+
+    def test_formula_invalid_and_self_dependency_leave_document_unchanged(self):
+        sketch=self.sketch();e=self.editor(sketch);before=[o.Name for o in self.doc.Objects]
+        e.fx.setChecked(True);e.formula.setPlainText('30 deg');e.feedback();self.assertFalse(e.ok.isEnabled());self.assertEqual(e.result.text(),'—')
+        e.formula.setPlainText('Sketch.Constraints[0]');e.name.setText('Circular');e.accept();self.assertFalse(e.native.property('PlusInlineDatum'));self.assertEqual(before,[o.Name for o in self.doc.Objects]);e.dialog.reject()
+
+    def test_secondary_precision_and_history_editor(self):
+        App.ParamGet('User parameter:BaseApp/Preferences/Units').SetInt('SecondaryDecimals',4)
+        self.assertEqual(sketch_dimension.places('in'),4);self.assertEqual(sketch_dimension.places('mm'),2)
+        d,r=self.create();editing.edit_feature(self.doc,self.doc.getObject(r['object']));self.assertIsNotNone(variable_task._active);variable_task._active.reject()
+
+    def test_entered_units_order_and_integer_guards(self):
+        d,r=self.create();saved=variables.rows(self.doc)
+        self.assertEqual([row['name'] for row in saved],['Pitch','Count','OverallLength']);self.assertEqual(saved[0]['unit'],'in')
+        integer=self.owner.newObject('App::VarSet','IntegerVars');integer.addProperty('App::PropertyInteger','Copies');integer.Copies=3
+        d=variables.Draft(self.doc,self.owner);next(row for row in d.rows if row['name']=='Copies')['value']='3.5'
+        with self.assertRaises(ValueError):d.apply()
+        self.assertEqual(integer.Copies,3)
+
+    def test_angular_variable_and_formula_popup_caret(self):
+        d=variables.Draft(self.doc,self.owner);d.add('Tilt','30 deg');d.add('OtherTilt','5 deg');d.apply()
+        sketch=self.owner.newObject('Sketcher::SketchObject','Sketch');sketch.addGeometry(Part.LineSegment(App.Vector(),App.Vector(10,10,0)),False)
+        sketch.addConstraint(Sketcher.Constraint('Angle',0,0.7853981633974483));self.doc.recompute();e=self.editor(sketch)
+        self.assertEqual(e.number._unit,'deg');e.fx.setChecked(True);e.formula.setPlainText('Tilt + OtherTilt')
+        self.assertEqual(e.result.text(),'35.00 deg')
+        cursor=e.formula.textCursor();cursor.movePosition(QtGui.QTextCursor.End);e.formula.setTextCursor(cursor)
+        popup=variable_task.Popup(e.number);self.dialogs.append(popup);popup.form.grid.item(0,0).setText('AngleOfTilt');popup.form.grid.selectRow(1);popup.use()
+        self.assertEqual(e.formula.toPlainText(),'AngleOfTilt + OtherTilt');self.assertTrue(e.ok.isEnabled())
+        e.name.setText('FinalTilt');self.doc.openTransaction('Angle dimension');e.accept();self.assertTrue(e.native.property('PlusInlineDatum'),e.status.text())
+        sketch.setExpression('Constraints[0]',e.native.property('PlusExpression'));self.doc.recompute();self.assertAlmostEqual(sketch.getDatum(0).Value,35)
+        self.doc.abortTransaction();self.assertEqual([r['name'] for r in variables.rows(self.doc)],['Tilt','OtherTilt'])
+
+    def test_native_new_dimension_truncates_and_cancel_is_atomic(self):
+        sketch=self.owner.newObject('Sketcher::SketchObject','Sketch');sketch.addGeometry(Part.LineSegment(App.Vector(),App.Vector(28.486647,0,0)),False);self.doc.recompute()
+        Gui.activeDocument().setEdit(sketch.Name);Gui.Selection.clearSelection();Gui.Selection.addSelection(self.doc.Name,sketch.Name,'Edge1');observed={}
+        def interact():
+            try:
+                editor=next(iter(sketch_dimension._editors.values()));observed['value']=editor.number.value();editor.name.setText('CancelledLength');editor.dialog.reject()
+            except Exception as error:observed['exception']=str(error)
+            finally:
+                for dlg in QtWidgets.QApplication.topLevelWidgets():
+                    if isinstance(dlg,QtWidgets.QDialog) and dlg.objectName()=='PlusSketchDatumDialog' and dlg.isVisible():dlg.reject()
+        QtCore.QTimer.singleShot(100,interact);Gui.runCommand('Sketcher_ConstrainDistance',0)
+        self.assertNotIn('exception',observed);self.assertAlmostEqual(observed.get('value',0),28.48);self.assertFalse(variables.rows(self.doc));self.assertEqual(sketch.ConstraintCount,0)
+        Gui.activeDocument().resetEdit()
+
+    def test_multiple_dimension_popups_share_pending_variables(self):
+        form=QtWidgets.QDialog();self.dialogs.append(form);layout=QtWidgets.QVBoxLayout(form)
+        fields={name:quantity_fields.QuantityNumber() for name in ('Length','Width')}
+        for field in fields.values():field.setRange(0,1000);layout.addWidget(field)
+        popup=variable_task.Popup(fields['Length']);self.dialogs.append(popup);popup.draft.add('OverallLength','1 in');popup.form.grid.fill();popup.form.grid.selectRow(0);popup.use()
+        popup=variable_task.Popup(fields['Width']);self.dialogs.append(popup);self.assertEqual(popup.draft.rows[0]['name'],'OverallLength')
+        popup.draft.add('Width','OverallLength / 2');popup.form.grid.fill();popup.form.grid.selectRow(1);popup.use()
+        feature=self.owner.newObject('Part::Feature','Consumer');feature.addProperty('App::PropertyLength','Length');feature.addProperty('App::PropertyLength','Width')
+        self.doc.openTransaction('Two linked dimensions');quantity_fields.save(feature,quantity_fields.units(fields));self.doc.recompute();self.doc.commitTransaction()
+        self.assertAlmostEqual(feature.Length.Value,25.4);self.assertAlmostEqual(feature.Width.Value,12.7);self.assertEqual(len(variables.rows(self.doc)),2)
+        self.doc.undo();self.assertFalse(variables.rows(self.doc))
+
+    def test_real_native_multiline_formula(self):
+        self.create();sketch=self.sketch();Gui.activeDocument().setEdit(sketch.Name);Gui.Selection.clearSelection();Gui.Selection.addSelection(self.doc.Name,sketch.Name,'Constraint1')
+        self.doc.openTransaction('Multiline dimension');observed={}
+        def interact():
+            try:
+                editor=next(iter(sketch_dimension._editors.values()));editor.fx.setChecked(True);editor.formula.setPlainText('Pitch * 2 +\n2 mm');editor.accept()
+                observed['error']=editor.status.text() if editor.dialog.isVisible() else None
+            except Exception as error:observed['exception']=str(error)
+            finally:
+                for dlg in QtWidgets.QApplication.topLevelWidgets():
+                    if isinstance(dlg,QtWidgets.QDialog) and dlg.objectName()=='PlusSketchDatumDialog' and dlg.isVisible():dlg.reject()
+        QtCore.QTimer.singleShot(100,interact);Gui.runCommand('Sketcher_ChangeDimensionConstraint',0)
+        self.assertNotIn('exception',observed);self.assertIsNone(observed.get('error'),observed);self.assertAlmostEqual(sketch.getDatum(0).Value,27.4)
+        self.assertIn('V_',dict(sketch.ExpressionEngine)['Constraints[0]']);Gui.activeDocument().resetEdit()

@@ -274,6 +274,9 @@ def edit_feature(doc, feature):
     definition, path = context_path(doc)
     if feature not in history(doc, definition):
         raise ValueError("The feature must belong to the edited component")
+    if feature.TypeId=='App::VarSet':
+        from . import variable_task
+        return variable_task.show()
     from . import transforms, trim_body, mesh_shape
     from . import measurements, measurement_task
     if measurements.is_measurement(feature):

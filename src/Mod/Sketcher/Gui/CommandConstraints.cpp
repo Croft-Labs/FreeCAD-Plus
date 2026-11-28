@@ -179,7 +179,7 @@ void finishDatumConstraint(Gui::Command* cmd,
     // Ask for the value of the distance immediately
     if (show && isDriving) {
         EditDatumDialog editDatumDialog(sketch, ConStr.size() - 1);
-        editDatumDialog.exec();
+        editDatumDialog.exec(true, true);
         applied = editDatumDialog.isSuccess();
     }
     else {
@@ -2139,7 +2139,7 @@ protected:
             if (show && ConStr[index]->isDimensional() && ConStr[index]->isDriving) {
                 commandHandledInEditDatum = true;
                 EditDatumDialog editDatumDialog(sketchgui, index);
-                editDatumDialog.exec();
+                editDatumDialog.exec(true, true);
                 const bool success = editDatumDialog.isSuccess();
                 applied |= success;
                 if (!success) {

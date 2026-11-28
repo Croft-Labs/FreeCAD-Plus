@@ -23,7 +23,7 @@ class QuantityNumber(QtWidgets.QDoubleSpinBox):
 
     def setValue(self, value):
         if not getattr(self,'_setting_reference',False):
-            self._quantity_reference=None;self._pending_measurement=None
+            self._quantity_reference=None;self._pending_measurement=None;self._pending_variables=None
         super().setValue(value)
 
     def setSuffix(self, unit):

@@ -137,9 +137,9 @@ def save(doc,filename,support,width,height,state,transparency=0,feature=None,res
         paths=dict(width=['width'],height=['height'],known=['calibration_distance'],angle=['rotation',2],
                    **{key:['position',i] for i,key in enumerate(('x','y','z'))},
                    **{key:['rotation',i] for i,key in enumerate(('rx','ry','rz'))})
-        if any(key.startswith(('@reference:','@measurement:')) for key in metadata):
+        if any(key.startswith(('@reference:','@measurement:','@variables:')) for key in metadata):
             state['width']=width;state['height']=height;feature.ImageSettings=json.dumps(state,sort_keys=True)
-        if any(prefix+'known' in metadata for prefix in ('@reference:','@measurement:')):
+        if any(prefix+'known' in metadata for prefix in ('@reference:','@measurement:','@variables:')):
             known=state.get('calibration_distance',0)
             if known<=0:raise ValueError('The calibration distance must be positive.')
             state['calibration_scale']=[width/known,height/known]

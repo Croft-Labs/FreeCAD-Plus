@@ -193,7 +193,7 @@ def save(doc, refs, steps, merge=True, kind='Linear pattern', label=None, featur
             metadata={};paths={}
             for index,step in enumerate(encoded):
                 for key,value in step.get('units',{}).items():
-                    if not key.startswith(('@reference:','@measurement:')):continue
+                    if not key.startswith(('@reference:','@measurement:','@variables:')):continue
                     prefix,name=key.split(':',1);binding=str(index)+'_'+name
                     metadata[prefix+':'+binding]=value
                     paths[binding]=[index,'center','xyz'.index(name[-1])] if name.startswith('center_') else [index,name]
@@ -201,7 +201,7 @@ def save(doc, refs, steps, merge=True, kind='Linear pattern', label=None, featur
             for index,step in enumerate(encoded):
                 units=step.get('units',{})
                 for key in list(units):
-                    if key.startswith(('@reference:','@measurement:')):del units[key]
+                    if key.startswith(('@reference:','@measurement:','@variables:')):del units[key]
                 for key,value in metadata.items():
                     prefix,binding=key.split(':',1)
                     if binding.startswith(str(index)+'_'):units[prefix+':'+binding.split('_',1)[1]]=value

@@ -1,0 +1,112 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+"""Shared editable variable grid and inline native-expression editor."""
+from PySide6 import QtCore,QtGui,QtWidgets
+from .task_status import TaskStatus
+
+
+class Grid(QtWidgets.QTableWidget):
+    edited=QtCore.Signal()
+    def __init__(self,draft,full=False):
+        super().__init__();self.draft=draft;self.full=full;self.busy=False
+        self.setColumnCount(3 if full else 2);self.setHorizontalHeaderLabels(['Variable','Value','Notes'] if full else ['Variable','Value'])
+        self.verticalHeader().hide();self.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
+        self.setSelectionMode(QtWidgets.QAbstractItemView.SingleSelection)
+        self.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.Stretch)
+        self.itemChanged.connect(self.changed);self.fill()
+    def fill(self):
+        selected=self.currentRow();self.busy=True;self.setRowCount(len(self.draft.rows))
+        for i,row in enumerate(self.draft.rows):
+            for j,key in enumerate(('name','value','notes')[:self.columnCount()]):
+                item=QtWidgets.QTableWidgetItem(row[key]);item.setData(QtCore.Qt.UserRole,row['id']);self.setItem(i,j,item)
+            self.setRowHeight(i,48 if self.full else 32)
+        self.busy=False
+        if 0<=selected<self.rowCount():self.selectRow(selected)
+    def changed(self,item):
+        if self.busy:return
+        row=self.draft.rows[item.row()];key=('name','value','notes')[item.column()]
+        if key=='name':self.draft.rename(row['id'],item.text().strip());self.fill()
+        else:row[key]=item.text()
+        self.edited.emit()
+    def selected(self):
+        index=self.currentRow()
+        return self.draft.rows[index] if 0<=index<len(self.draft.rows) else None
+
+
+class Form(QtWidgets.QGroupBox):
+    def __init__(self,draft,full=False):
+        super().__init__();self.draft=draft;self.setWindowTitle('Variables');self.setObjectName('PlusVariableForm')
+        root=QtWidgets.QVBoxLayout(self);root.addWidget(QtWidgets.QLabel('Edit names and values directly in the grid.'))
+        self.grid=Grid(draft,full);root.addWidget(self.grid,1)
+        row=QtWidgets.QHBoxLayout();self.add=QtWidgets.QPushButton('Add variable');self.remove=QtWidgets.QPushButton('Remove')
+        row.addWidget(self.add);row.addWidget(self.remove);root.addLayout(row)
+        self.notes=None
+        if not full:
+            root.addWidget(QtWidgets.QLabel('Notes for selected variable'));self.notes=QtWidgets.QPlainTextEdit();self.notes.setFixedHeight(84);root.addWidget(self.notes)
+            self.grid.currentCellChanged.connect(self.select);self.notes.textChanged.connect(self.note_changed)
+        self.status=TaskStatus('Changes are pending until applied.');root.addWidget(self.status)
+        row=QtWidgets.QHBoxLayout();self.done=QtWidgets.QPushButton('Use variable' if full else 'Done');self.apply=QtWidgets.QPushButton('Apply');self.cancel=QtWidgets.QPushButton('Cancel')
+        row.addWidget(self.done)
+        if not full:row.addWidget(self.apply)
+        row.addWidget(self.cancel);root.addLayout(row)
+        self.add.clicked.connect(self.add_row);self.remove.clicked.connect(self.remove_row)
+    def select(self,*unused):
+        row=self.grid.selected()
+        with QtCore.QSignalBlocker(self.notes):self.notes.setPlainText(row['notes'] if row else '')
+        self.notes.setEnabled(row is not None)
+    def note_changed(self):
+        row=self.grid.selected()
+        if row:row['notes']=self.notes.toPlainText()
+    def add_row(self):
+        names={r['name'] for r in self.draft.rows};name='Variable';i=1
+        while name in names:name='Variable'+str(i);i+=1
+        self.draft.add(name,getattr(self,'default_value','0 mm'));self.grid.fill();self.grid.setCurrentCell(self.grid.rowCount()-1,0);self.grid.editItem(self.grid.currentItem())
+    def remove_row(self):
+        row=self.grid.selected()
+        if row:self.draft.rows.remove(row);self.grid.fill()
+    def flush(self):
+        self.done.setFocus();QtWidgets.QApplication.processEvents()
+
+
+class Formula(QtWidgets.QPlainTextEdit):
+    resized=QtCore.Signal()
+    def __init__(self,names):
+        super().__init__();self.names=names
+        self.completer=QtWidgets.QCompleter(self);self.completer.setWidget(self);self.completer.setCaseSensitivity(QtCore.Qt.CaseInsensitive)
+        self.completer.setCompletionMode(QtWidgets.QCompleter.PopupCompletion);self.completer.activated.connect(self.insert_name)
+        self.textChanged.connect(self.grow);self.setTabChangesFocus(False);self.grow()
+    def grow(self):
+        width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+        # Include both explicit newlines and visual wrapping before Qt lays out a block.
+        lines=sum(max(1,(metrics.horizontalAdvance(line)+width-1)//width) for line in self.toPlainText().split('\n'))
+        self.setFixedHeight(metrics.lineSpacing()*max(3,lines)+24);self.resized.emit()
+    def resizeEvent(self,event):
+        super().resizeEvent(event);QtCore.QTimer.singleShot(0,self.grow)
+    def insert_name(self,name):
+        cursor=self.textCursor();cursor.select(QtGui.QTextCursor.WordUnderCursor);cursor.insertText(name);self.setTextCursor(cursor);self.completer.popup().hide()
+    def rename(self,mapping):
+        from . import variables
+        text=self.toPlainText();cursor=self.textCursor()
+        def offset(position):
+            result=position
+            for match in variables.TOKENS.finditer(text):
+                if match.start()>=position:break
+                replacement=mapping.get(match[0],match[0]) if not (match.start() and text[match.start()-1] in '.#') else match[0]
+                result+=min(position-match.start(),len(replacement))-min(position-match.start(),len(match[0]))
+            return result
+        position,anchor=offset(cursor.position()),offset(cursor.anchor())
+        self.setPlainText(variables.translate(text,mapping));cursor=self.textCursor();cursor.setPosition(anchor);cursor.setPosition(position,QtGui.QTextCursor.KeepAnchor);self.setTextCursor(cursor)
+    def suggest(self):
+        cursor=self.textCursor();cursor.select(QtGui.QTextCursor.WordUnderCursor);prefix=cursor.selectedText()
+        if not prefix:self.completer.popup().hide();return
+        self.completer.setModel(QtCore.QStringListModel(self.names(),self.completer));self.completer.setCompletionPrefix(prefix)
+        self.completer.popup().setCurrentIndex(self.completer.completionModel().index(0,0))
+        rect=self.cursorRect();rect.setWidth(300);self.completer.complete(rect)
+    def keyPressEvent(self,event):
+        popup=self.completer.popup()
+        if popup.isVisible():
+            if event.key() in (QtCore.Qt.Key_Tab,QtCore.Qt.Key_Return,QtCore.Qt.Key_Enter):self.insert_name(self.completer.currentCompletion());return
+            if event.key()==QtCore.Qt.Key_Escape:popup.hide();return
+            if event.key() in (QtCore.Qt.Key_Up,QtCore.Qt.Key_Down):
+                row=popup.currentIndex().row()+(1 if event.key()==QtCore.Qt.Key_Down else -1)
+                popup.setCurrentIndex(self.completer.completionModel().index(max(0,min(row,self.completer.completionCount()-1)),0));return
+        super().keyPressEvent(event);self.suggest()

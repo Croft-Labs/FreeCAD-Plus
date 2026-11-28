@@ -1,0 +1,8 @@
+{
+  "instruction": "approved. remove the constraint name field and implement the full variable workflow",
+  "source": "Owner chat, November 28, 2026",
+  "companion_session": "d82f389a03dd",
+  "original_proposal": "42b8f06dda1148bea74c6dfad78e830d896d03cdcf01523c630b06fe6b892629",
+  "explicitly_authorized_constraint_name_removal": "47400e091f50c91d21b23296cfb2104b0a8c36333a0b7f27c94935ad6e647044",
+  "tool_approval_state_modified": false
+}

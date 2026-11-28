@@ -89,8 +89,9 @@ class TestMeasurements(unittest.TestCase):
     def test_variable_picker_and_measurement_reuse(self):
         var=self.owner.newObject('App::VarSet','Variables');var.addProperty('App::PropertyLength','Pitch');var.Pitch='1 in';var.addProperty('App::PropertyAngle','Draft');var.Draft=5
         field=quantity_fields.QuantityNumber();field.setRange(0,1000)
-        dialog=dimension_actions.Variables(field);dialog.show();QtTest.QTest.qWait(40);dialog.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'variables.png'))
-        self.assertEqual(dialog.table.topLevelItemCount(),1);dialog.accept_value();self.assertAlmostEqual(field.value(),25.4)
+        from freecad_plus.variable_task import Popup
+        dialog=Popup(field);dialog.show();QtTest.QTest.qWait(40);dialog.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'variables.png'))
+        self.assertEqual(sum(not dialog.form.grid.isRowHidden(i) for i in range(dialog.form.grid.rowCount())),1);dialog.use();self.assertAlmostEqual(field.value(),25.4)
         measurement=measurements.save(self.doc,self.owner,[(self.box,'Face1'),(self.box,'Face2')],'Distance','in')
         task=measurement_task.popup(field);task.addSelection(self.doc.Name,measurement.Name,'');self.assertIs(task.existing,measurement)
         task.form.units.setCurrentText('cm')

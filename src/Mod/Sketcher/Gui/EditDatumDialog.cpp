@@ -95,7 +95,7 @@ EditDatumDialog::EditDatumDialog(Sketcher::SketchObject* pcSketch, int ConstrNbr
 EditDatumDialog::~EditDatumDialog()
 {}
 
-int EditDatumDialog::exec(bool atCursor)
+int EditDatumDialog::exec(bool atCursor, bool newDimension)
 {
     // Return if constraint doesn't have editable value
     if (Constr->isDimensional()) {
@@ -198,6 +198,21 @@ int EditDatumDialog::exec(bool atCursor)
         connect(&dlg, &QDialog::accepted, this, &EditDatumDialog::accepted);
         connect(&dlg, &QDialog::rejected, this, &EditDatumDialog::rejected);
 
+        const QString nativeName = dlg.objectName();
+        dlg.setObjectName(QStringLiteral("PlusSketchDatumDialog"));
+        {
+            Base::PyGILStateLocker lock;
+            Py::Module plus(PyImport_ImportModule("freecad_plus.sketch_dimension"), true);
+            Py::Tuple args(4);
+            args[0] = Py::String(sketch->getDocument()->getName());
+            args[1] = Py::String(sketch->getNameInDocument());
+            args[2] = Py::Long(ConstrNbr);
+            args[3] = Py::Boolean(newDimension);
+            if (!plus.callMemberFunction("attach", args).isTrue()) {
+                dlg.setObjectName(nativeName);
+            }
+        }
+
         if (atCursor) {
             dlg.show();  // Need to show the dialog so geometry is computed
             QRect pg = dlg.parentWidget()->geometry();
@@ -236,7 +251,20 @@ void EditDatumDialog::accepted()
             }*/
 
             if (!ui_ins_datum->cbDriving->isChecked()) {
-                if (ui_ins_datum->labelEdit->hasExpression()) {
+                if (ui_ins_datum->labelEdit->property("PlusInlineDatum").toBool()) {
+                    auto expression = ui_ins_datum->labelEdit->property("PlusExpression").toString().toStdString();
+                    if (expression.empty()) {
+                        Gui::cmdAppObjectArgs(sketch, "setExpression('Constraints[%i]', None)", ConstrNbr);
+                        performAutoScale(newDatum);
+                        auto units = Base::Tools::escapeQuotesFromString(newQuant.getUnit().getString());
+                        Gui::cmdAppObjectArgs(sketch, "setDatum(%i,App.Units.Quantity('%.17g %s'))", ConstrNbr, newDatum, units);
+                    }
+                    else {
+                        expression = Base::Tools::escapeEncodeString(expression);
+                        Gui::cmdAppObjectArgs(sketch, "setExpression('Constraints[%i]', '%s')", ConstrNbr, expression);
+                    }
+                }
+                else if (ui_ins_datum->labelEdit->hasExpression()) {
                     ui_ins_datum->labelEdit->apply();
                 }
                 else {

@@ -1,5 +1,15 @@
 # FreeCAD Plus: Programming Summary
 
+## Variable workflow — installed November 28, 2026
+
+The approved editable variable task/popup, stable variable identities and inline
+sketch formulas are installed. The constraint-name field is removed. Renames retain
+native references; new variable edits share the parent operation's Undo/Cancel.
+Entered units, precise existing values, default truncation and caret completion are
+verified. All 51 staged and 51 installed checks pass; 22 payload hashes and owner
+settings/shortcut preservation are verified. See
+[variable workflow evidence](evidence/variable-workflow-20261128/README.md).
+
 ## Measurement workflow — installed November 28, 2026
 
 Measure now supports saved display units, Done/Apply/Cancel, component History and

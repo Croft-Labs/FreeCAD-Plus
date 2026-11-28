@@ -21,6 +21,11 @@ class NumericCommitFilter(QtCore.QObject):
                 widget.setDecimals(6)
         if event.type() == QtCore.QEvent.KeyPress and event.key() in (QtCore.Qt.Key_Return, QtCore.Qt.Key_Enter):
             dialog = widget.window()
+            if widget.objectName()=='PlusSketchValue' and isinstance(dialog,QtWidgets.QDialog):
+                if event.isAutoRepeat() or not widget.hasAcceptableInput():return True
+                button=dialog.findChild(QtWidgets.QPushButton,'PlusSketchAccept')
+                if button and button.isEnabled():widget.interpretText();button.click()
+                return True
             if (isinstance(dialog, QtWidgets.QDialog)
                     and dialog.objectName() in ('SketcherGui__InsertDatum', 'SketcherGui::InsertDatum')
                     and widget.objectName() == 'labelEdit'):

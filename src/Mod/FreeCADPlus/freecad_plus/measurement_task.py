@@ -16,7 +16,7 @@ def context():
     if doc is None:raise ValueError('Open a document first.')
     if any('PlusFormat' in obj.PropertiesList for obj in doc.Objects):
         from . import editing
-        owner,path=editing.context_path(doc)
+        owner,path=editing.context_path(doc,allow_native=True)
         if owner is None:raise ValueError('Make a component active before measuring.')
         return doc,owner,path
     return doc,None,()
@@ -253,6 +253,11 @@ class MeasurementTask(QtCore.QObject):
             except (RuntimeError,ReferenceError):pass
         if _active is self:_active=None;Gui.Control.closeDialog()
         if _popup is self:_popup=None;self.dialog.close()
+        restore=getattr(self,'_restore_parent',None)
+        if restore:
+            self._restore_parent=None
+            try:restore()
+            except RuntimeError:pass  # The owning dimension was closed/deleted.
         return True
 
     def slotDeletedDocument(self,doc):

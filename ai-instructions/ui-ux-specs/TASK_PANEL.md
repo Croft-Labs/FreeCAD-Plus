@@ -1844,6 +1844,42 @@ Choose a compatible scalar result and units, then Use measurement. Copying is
 independent; Keep linked explicitly creates a native expression. A newly saved
 measurement commits with the parent operation; cancelling that operation leaves no
 orphan. Popup selection must not change the parent's selection. Cancel leaves the
-field unchanged. The variables popup lists compatible existing VarSet values and
-creates a reference without changing the variable definition. Manual entry clears
-an existing reference. Missing sources, cycles and incompatible values must block Use.
+field unchanged. The variables popup follows the variable editing workflow below.
+Manual entry clears an existing reference. Missing sources, cycles and incompatible
+values must block Use.
+
+## Variables and inline sketch dimensions — owner approved November 28, 2026
+
+Home > Variables opens a task for the active component, independently of selection.
+The same editor opens from its variable set in History. Its editable grid has two
+columns, Variable and Value; Notes below edits the selected variable. Add variable
+and Remove are followed by status and Done / Apply / Cancel. Apply commits and
+clears editing selection/notes, retaining the saved variable rows. Cancel discards
+pending edits and preserves previous Apply results. A referenced variable cannot
+be deleted. Values accept explicit units and native expressions.
+
+The full `{}` popup provides editable Variable / Value / Notes columns and can
+create, edit and select a compatible variable. Use variable stages its changes
+with the parent operation; cancelling the parent leaves no orphan variable. Names
+are editable display identities over immutable opaque keys and stable native
+VarSet property paths. Renaming preserves dependencies and updates displayed names
+in the new editors/formulas. Existing native variable properties are adopted without
+changing their identity or precise values. Duplicate names, cycles, incompatible
+dimensions and stale simultaneous drafts block acceptance.
+
+The sketch dimension dialog has no constraint-name field. Below its value input,
+Reference is on the left and fx / measurement / `{}` buttons are on the right.
+When Reference is off, optional Variable name and Notes fields create or edit a
+linked variable in the dimension's transaction. Existing internal constraint names
+and unrelated expressions remain intact. Reference mode hides variable creation.
+
+New measured driving values truncate toward zero to the preference decimal count
+in the displayed units. Manually entered additional precision is retained; opening
+existing precise dimensions and viewing references do not round their geometry.
+Entered units are preserved when editing again.
+
+fx edits inline: a native fx icon and equals label, an editor at least three lines
+tall that grows with its content, and the calculated result below the icon rounded
+to the configured precision. Variable suggestions appear at the caret and accept
+click, arrow keys and Tab. Invalid formulas show no stale result and cannot be
+accepted. Native expressions remain the evaluation/dependency authority.

@@ -5,6 +5,11 @@ set(FreeCADPlus_SRCS
     freecad_plus/measurement_task.py
     freecad_plus/dimension_actions.py
     freecad_plus/quantity_links.py
+    freecad_plus/variables.py
+    freecad_plus/variable_ui.py
+    freecad_plus/variable_task.py
+    freecad_plus/sketch_dimension.py
+    TestVariables.py
     freecad_plus/result_names.py
     freecad_plus/operation_task.py
     TestResultNames.py

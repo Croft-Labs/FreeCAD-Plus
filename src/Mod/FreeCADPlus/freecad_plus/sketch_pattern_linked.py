@@ -234,14 +234,14 @@ def save(sketch,ids,options,group=None,*,_transaction=True):
         for axis in ('d1','d2','angular','radial'):
             for field in ('value','value2'):
                 binding=key+'_'+axis+'_'+field;paths[binding]=[key,'options',axis,field]
-                for prefix in ('@reference:','@measurement:'):
+                for prefix in ('@reference:','@measurement:','@variables:'):
                     raw=options.get(axis,{}).get('units',{}).get(prefix+field)
                     if raw:metadata[prefix+binding]=raw
         bind_quantities(sketch,metadata,paths,preserve_other=True)
         for axis in ('d1','d2','angular','radial'):
             units=encoded.get(axis,{}).get('units',{})
             for field in ('value','value2'):
-                for prefix in ('@reference:','@measurement:'):
+                for prefix in ('@reference:','@measurement:','@variables:'):
                     units.pop(prefix+field,None)
                     raw=metadata.get(prefix+key+'_'+axis+'_'+field)
                     if raw:units[prefix+field]=raw

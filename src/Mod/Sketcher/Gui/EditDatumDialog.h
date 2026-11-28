@@ -49,7 +49,7 @@ public:
     EditDatumDialog(Sketcher::SketchObject* pcSketch, int ConstrNbr);
     ~EditDatumDialog() override;
 
-    int exec(bool atCursor = true);
+    int exec(bool atCursor = true, bool newDimension = false);
     bool isSuccess();
 
 private:

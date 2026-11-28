@@ -218,6 +218,12 @@ void StdCmdVarSet::activated(int iMsg)
 {
     Q_UNUSED(iMsg);
 
+    Base::PyGILStateLocker lock;
+    Py::Module plus(PyImport_ImportModule("freecad_plus.variable_task"), true);
+    if (plus.callMemberFunction("dispatch").isTrue()) {
+        return;
+    }
+
     openCommand(QT_TRANSLATE_NOOP("Command", "Add a variable set"));
 
     std::string VarSetName;

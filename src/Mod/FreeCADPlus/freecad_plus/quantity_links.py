@@ -46,6 +46,8 @@ def export(fields):
         if ref:result[PREFIX+key]=json.dumps(ref,sort_keys=True)
         pending=getattr(field,'_pending_measurement',None)
         if pending:result['@measurement:'+key]=json.dumps(pending,sort_keys=True)
+        pending_variables=getattr(field,'_pending_variables',None)
+        if pending_variables:result['@variables:'+key]=json.dumps(pending_variables,sort_keys=True)
     return result
 
 
@@ -54,8 +56,11 @@ def restore(fields,metadata):
         raw=metadata.get(PREFIX+key)
         pending=metadata.get('@measurement:'+key)
         field._pending_measurement=json.loads(pending) if pending else None
+        field._pending_variables=json.loads(metadata['@variables:'+key]) if metadata.get('@variables:'+key) else None
         field._quantity_reference=json.loads(raw) if raw else None
-        if raw:field.setToolTip('Linked to '+field._quantity_reference['object']+'.'+field._quantity_reference['property'])
+        if raw:
+            from .variables import reference_name
+            field.setToolTip('Linked to '+reference_name(field._quantity_reference))
 
 
 def apply(feature,metadata,paths=None,preserve_other=False):
@@ -98,6 +103,13 @@ def apply(feature,metadata,paths=None,preserve_other=False):
 def materialize(feature,metadata):
     """Save pending popup measurements in the owning operation's transaction."""
     from . import measurements,document
+    from . import variables
+    for key,raw in list(metadata.items()):
+        if not key.startswith(variables.PENDING):continue
+        payload=json.loads(raw)
+        if variables.rows(feature.Document)!=payload['rows']:
+            variables.Draft(feature.Document,payload=payload).apply(feature)
+        del metadata[key]
     for key,raw in list(metadata.items()):
         if not key.startswith('@measurement:'):continue
         pending=json.loads(raw);doc=feature.Document

@@ -1,0 +1,160 @@
+{
+  "protected": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "38b9ab46a04942f9d24dc4a3eae1a545e73338fdfd1c46033c478ab67e080702",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  },
+  "rollback": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\rollback\\variable-workflow-1795895054",
+  "files": [
+    {
+      "path": "Mod\\FreeCADPlus\\Init.py",
+      "before": "7d1088876826fa88c184216623792c2d0783eea0a9acb5b04c909801f28c8e4b",
+      "build": "7d1088876826fa88c184216623792c2d0783eea0a9acb5b04c909801f28c8e4b",
+      "installed": "7d1088876826fa88c184216623792c2d0783eea0a9acb5b04c909801f28c8e4b",
+      "source": "7d1088876826fa88c184216623792c2d0783eea0a9acb5b04c909801f28c8e4b"
+    },
+    {
+      "path": "Mod\\FreeCADPlus\\TestMeasurements.py",
+      "before": "f25c17188ae597e39f10c79972556e258d9bc227a9dcabc7791b15c473758393",
+      "build": "f25c17188ae597e39f10c79972556e258d9bc227a9dcabc7791b15c473758393",
+      "installed": "f25c17188ae597e39f10c79972556e258d9bc227a9dcabc7791b15c473758393",
+      "source": "f25c17188ae597e39f10c79972556e258d9bc227a9dcabc7791b15c473758393"
+    },
+    {
+      "path": "Mod\\FreeCADPlus\\freecad_plus\\dimension_actions.py",
+      "before": "955544e75ea3a8623062072184215b183889d5605e3af428f509dc48eb742d04",
+      "build": "955544e75ea3a8623062072184215b183889d5605e3af428f509dc48eb742d04",
+      "installed": "955544e75ea3a8623062072184215b183889d5605e3af428f509dc48eb742d04",
+      "source": "955544e75ea3a8623062072184215b183889d5605e3af428f509dc48eb742d04"
+    },
+    {
+      "path": "Mod\\FreeCADPlus\\freecad_plus\\editing.py",
+      "before": "a59717dea1d70da78d38716b7697d159335d511dbaed3dab1658afe7b846afe7",
+      "build": "a59717dea1d70da78d38716b7697d159335d511dbaed3dab1658afe7b846afe7",
+      "installed": "a59717dea1d70da78d38716b7697d159335d511dbaed3dab1658afe7b846afe7",
+      "source": "a59717dea1d70da78d38716b7697d159335d511dbaed3dab1658afe7b846afe7"
+    },
+    {
+      "path": "Mod\\FreeCADPlus\\freecad_plus\\instance_patterns.py",
+      "before": "77b5e4d329a840650e7c3d2ab58bd8f6ff530d8f3475aab2e3e0487d9c5cd3f2",
+      "build": "77b5e4d329a840650e7c3d2ab58bd8f6ff530d8f3475aab2e3e0487d9c5cd3f2",
+      "installed": "77b5e4d329a840650e7c3d2ab58bd8f6ff530d8f3475aab2e3e0487d9c5cd3f2",
+      "source": "77b5e4d329a840650e7c3d2ab58bd8f6ff530d8f3475aab2e3e0487d9c5cd3f2"
+    },
+    {
+      "path": "Mod\\FreeCADPlus\\freecad_plus\\measurement_task.py",
+      "before": "a3367963a9043812d92279c8e52d3e29eb8e9f0cfe85bc0e73ec477874d0537f",
+      "build": "a3367963a9043812d92279c8e52d3e29eb8e9f0cfe85bc0e73ec477874d0537f",
+      "installed": "a3367963a9043812d92279c8e52d3e29eb8e9f0cfe85bc0e73ec477874d0537f",
+      "source": "a3367963a9043812d92279c8e52d3e29eb8e9f0cfe85bc0e73ec477874d0537f"
+    },
+    {
+      "path": "Mod\\FreeCADPlus\\freecad_plus\\numeric_fields.py",
+      "before": "e3d857bee85f19faf9d8474e5e6e9c1187e430fb340de4fee9a405c34c9aaf1a",
+      "build": "e3d857bee85f19faf9d8474e5e6e9c1187e430fb340de4fee9a405c34c9aaf1a",
+      "installed": "e3d857bee85f19faf9d8474e5e6e9c1187e430fb340de4fee9a405c34c9aaf1a",
+      "source": "e3d857bee85f19faf9d8474e5e6e9c1187e430fb340de4fee9a405c34c9aaf1a"
+    },
+    {
+      "path": "Mod\\FreeCADPlus\\freecad_plus\\quantity_fields.py",
+      "before": "ec1bd925a01fefb6373cb8be83a034b23c0706b640e41bd3e899fde137cdb62b",
+      "build": "ec1bd925a01fefb6373cb8be83a034b23c0706b640e41bd3e899fde137cdb62b",
+      "installed": "ec1bd925a01fefb6373cb8be83a034b23c0706b640e41bd3e899fde137cdb62b",
+      "source": "ec1bd925a01fefb6373cb8be83a034b23c0706b640e41bd3e899fde137cdb62b"
+    },
+    {
+      "path": "Mod\\FreeCADPlus\\freecad_plus\\quantity_links.py",
+      "before": "5e585fe2803be481146ea0722ffc0604049b00cb42a84c54276b5172e37e88c9",
+      "build": "5e585fe2803be481146ea0722ffc0604049b00cb42a84c54276b5172e37e88c9",
+      "installed": "5e585fe2803be481146ea0722ffc0604049b00cb42a84c54276b5172e37e88c9",
+      "source": "5e585fe2803be481146ea0722ffc0604049b00cb42a84c54276b5172e37e88c9"
+    },
+    {
+      "path": "Mod\\FreeCADPlus\\freecad_plus\\reference_image.py",
+      "before": "9fc9e0907778d217d0024ff874246b761ef07fafe2fe339d2188f01ba8677d1e",
+      "build": "9fc9e0907778d217d0024ff874246b761ef07fafe2fe339d2188f01ba8677d1e",
+      "installed": "9fc9e0907778d217d0024ff874246b761ef07fafe2fe339d2188f01ba8677d1e",
+      "source": "9fc9e0907778d217d0024ff874246b761ef07fafe2fe339d2188f01ba8677d1e"
+    },
+    {
+      "path": "Mod\\FreeCADPlus\\freecad_plus\\sketch_pattern.py",
+      "before": "b2c80f15abac7a3fc63117b5bcf104ce293b12a1c4b8510448a99c63664fefaf",
+      "build": "b2c80f15abac7a3fc63117b5bcf104ce293b12a1c4b8510448a99c63664fefaf",
+      "installed": "b2c80f15abac7a3fc63117b5bcf104ce293b12a1c4b8510448a99c63664fefaf",
+      "source": "b2c80f15abac7a3fc63117b5bcf104ce293b12a1c4b8510448a99c63664fefaf"
+    },
+    {
+      "path": "Mod\\FreeCADPlus\\freecad_plus\\sketch_pattern_linked.py",
+      "before": "4f5a4b42eecc39a5b2b4b3e0d598c8b4fd00b3bd59af9a8ae023fa776527f493",
+      "build": "4f5a4b42eecc39a5b2b4b3e0d598c8b4fd00b3bd59af9a8ae023fa776527f493",
+      "installed": "4f5a4b42eecc39a5b2b4b3e0d598c8b4fd00b3bd59af9a8ae023fa776527f493",
+      "source": "4f5a4b42eecc39a5b2b4b3e0d598c8b4fd00b3bd59af9a8ae023fa776527f493"
+    },
+    {
+      "path": "Mod\\FreeCADPlus\\freecad_plus\\transforms.py",
+      "before": "86c57b99f3af97b59e211b2b06b3a33952e0fd192b7177c7a822d174e58aed39",
+      "build": "86c57b99f3af97b59e211b2b06b3a33952e0fd192b7177c7a822d174e58aed39",
+      "installed": "86c57b99f3af97b59e211b2b06b3a33952e0fd192b7177c7a822d174e58aed39",
+      "source": "86c57b99f3af97b59e211b2b06b3a33952e0fd192b7177c7a822d174e58aed39"
+    },
+    {
+      "path": "Mod\\FreeCADPlus\\TestVariables.py",
+      "before": "70df45edae2eb04f9fc0a16916a123df32637e4cddf789751c6aba08d3cdfc7d",
+      "build": "8529342fd48c17205be29146d40c56359265f8ad5ec549a9f4091092f3e2a5ae",
+      "installed": "8529342fd48c17205be29146d40c56359265f8ad5ec549a9f4091092f3e2a5ae",
+      "source": "8529342fd48c17205be29146d40c56359265f8ad5ec549a9f4091092f3e2a5ae"
+    },
+    {
+      "path": "Mod\\FreeCADPlus\\freecad_plus\\sketch_dimension.py",
+      "before": "d7fd81f9bd011c564ce2bef287286c8506dc9332fd45176312fe4912df63f063",
+      "build": "d7fd81f9bd011c564ce2bef287286c8506dc9332fd45176312fe4912df63f063",
+      "installed": "d7fd81f9bd011c564ce2bef287286c8506dc9332fd45176312fe4912df63f063",
+      "source": "d7fd81f9bd011c564ce2bef287286c8506dc9332fd45176312fe4912df63f063"
+    },
+    {
+      "path": "Mod\\FreeCADPlus\\freecad_plus\\variable_task.py",
+      "before": "af45f03c3bdacdef91d169f9dcf82515e0e51c75c3e8f21d43da1410b044b5ce",
+      "build": "af45f03c3bdacdef91d169f9dcf82515e0e51c75c3e8f21d43da1410b044b5ce",
+      "installed": "af45f03c3bdacdef91d169f9dcf82515e0e51c75c3e8f21d43da1410b044b5ce",
+      "source": "af45f03c3bdacdef91d169f9dcf82515e0e51c75c3e8f21d43da1410b044b5ce"
+    },
+    {
+      "path": "Mod\\FreeCADPlus\\freecad_plus\\variable_ui.py",
+      "before": "fc2fc7ccca3073d33ff8a41f2c3a04eea8b33c243a5446458ab12dc215876ce4",
+      "build": "fc2fc7ccca3073d33ff8a41f2c3a04eea8b33c243a5446458ab12dc215876ce4",
+      "installed": "fc2fc7ccca3073d33ff8a41f2c3a04eea8b33c243a5446458ab12dc215876ce4",
+      "source": "fc2fc7ccca3073d33ff8a41f2c3a04eea8b33c243a5446458ab12dc215876ce4"
+    },
+    {
+      "path": "Mod\\FreeCADPlus\\freecad_plus\\variables.py",
+      "before": "7b200665812b0188950471cdd1a6520ee1f815866236c6ee5a18376ba03cb138",
+      "build": "7b200665812b0188950471cdd1a6520ee1f815866236c6ee5a18376ba03cb138",
+      "installed": "7b200665812b0188950471cdd1a6520ee1f815866236c6ee5a18376ba03cb138",
+      "source": "7b200665812b0188950471cdd1a6520ee1f815866236c6ee5a18376ba03cb138"
+    },
+    {
+      "path": "bin\\FreeCADBase.dll",
+      "before": "6e21c05bb9d149385822104518cec972f7d4a01bdcf5623b02cbdc953a026a5a",
+      "build": "6e21c05bb9d149385822104518cec972f7d4a01bdcf5623b02cbdc953a026a5a",
+      "installed": "6e21c05bb9d149385822104518cec972f7d4a01bdcf5623b02cbdc953a026a5a"
+    },
+    {
+      "path": "bin\\FreeCADApp.dll",
+      "before": "16cc1cb81c1af2eeb4e0df034ee252b3d0b2c194bf08355456434ea1e3f506ea",
+      "build": "16cc1cb81c1af2eeb4e0df034ee252b3d0b2c194bf08355456434ea1e3f506ea",
+      "installed": "16cc1cb81c1af2eeb4e0df034ee252b3d0b2c194bf08355456434ea1e3f506ea"
+    },
+    {
+      "path": "bin\\FreeCADGui.dll",
+      "before": "ac8c842e7a5528032c686a049307e6c6e48f717554fc875bafe3ac2b3e56fb56",
+      "build": "ac8c842e7a5528032c686a049307e6c6e48f717554fc875bafe3ac2b3e56fb56",
+      "installed": "ac8c842e7a5528032c686a049307e6c6e48f717554fc875bafe3ac2b3e56fb56"
+    },
+    {
+      "path": "lib\\SketcherGui.pyd",
+      "before": "a2e76eebd5062a7c9fe8d5a03f329c2851e42d416daf3b58b43f18b971acdfbf",
+      "build": "ae8788eb0759e50a04ddffaa5f0e1b5c77b0f0d53a6db98d5b40edf72fe8554a",
+      "installed": "ae8788eb0759e50a04ddffaa5f0e1b5c77b0f0d53a6db98d5b40edf72fe8554a"
+    }
+  ]
+}

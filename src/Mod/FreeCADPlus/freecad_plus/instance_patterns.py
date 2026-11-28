@@ -156,13 +156,13 @@ def create(owner, definitions, config, *, label=None, refs=()):
                 for axis in 'XYZ':
                     source='quantity'+axis;target='LinkPlacement.Base.'+axis.lower()
                     values[target]=metadata.get(source,'mm')
-                    for prefix in ('@reference:','@measurement:'):
+                    for prefix in ('@reference:','@measurement:','@variables:'):
                         if prefix+source in metadata:values[prefix+target]=metadata[prefix+source]
                 save_units(member,values)
                 # Subsequent independent instances share this saved measurement.
                 for axis in 'XYZ':
                     source='quantity'+axis;target='LinkPlacement.Base.'+axis.lower()
-                    metadata.pop('@measurement:'+source,None)
+                    metadata.pop('@measurement:'+source,None);metadata.pop('@variables:'+source,None)
                     if '@reference:'+target in values:metadata['@reference:'+source]=values['@reference:'+target]
         if config['mode'] != 'Quantity':
             root.PlusSchema = max(root.PlusSchema, 7)

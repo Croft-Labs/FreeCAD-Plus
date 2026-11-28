@@ -1,3 +1,14 @@
+# November 28: Variable workflow installed
+
+The owner-approved full variable workflow is implemented and installed, including
+the explicit removal of the constraint-name field. Home/History task editing,
+full editable dimension popup, immutable identity, rename propagation and inline
+sketch formulas are verified. All 51 staged and 51 installed checks pass. Exact
+payload hashes, owner-setting preservation, screenshots and bounded intermediate
+validation issues are recorded in
+[delivery evidence](evidence/variable-workflow-20261128/README.md).
+The unrelated untracked preview configuration remains outside this delivery.
+
 # November 28: Measurement workflow installed
 
 Approved units, viewer-picked saved measurements, dimension-field measurement/variable

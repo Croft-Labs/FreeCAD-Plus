@@ -1,0 +1,196 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+"""Variable identities and deferred edits over native VarSet properties/expressions."""
+import copy
+import json
+import math
+import re
+import uuid
+import FreeCAD as App
+
+META='PlusVariableRegistry'
+PENDING='@variables:'
+# Preserve strings/quoted object labels; only whole identifier paths are translated.
+TOKENS=re.compile(r'<<.*?>>|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*')
+NAME=re.compile(r'[A-Za-z_][A-Za-z_0-9]*\Z')
+LITERAL=re.compile(r'''\s*[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?\s*([A-Za-zµ°'\"][A-Za-z0-9µ°'\"/*^ .-]*)\s*\Z''')
+
+
+def metadata(obj):return json.loads(getattr(obj,META,'{}'))
+
+
+def identity(obj,prop):
+    return metadata(obj).get(prop,{}).get('id') or str(uuid.uuid5(uuid.NAMESPACE_URL,str(obj.Document.Uid)+'/'+obj.Name+'/'+prop))
+
+
+def as_quantity(value):
+    q=value if isinstance(value,App.Units.Quantity) else App.Units.Quantity(value)
+    if not math.isfinite(q.Value):raise ValueError('Enter a finite variable value.')
+    return q
+
+
+def literal(q,unit=None):
+    q=as_quantity(q)
+    if q.Unit==App.Units.Unit():return format(q.Value,'.17g')
+    if not unit:
+        unit='*'.join(symbol+(('^'+str(power)) if power!=1 else '') for symbol,power in zip(('mm','kg','s','A','K','mol','cd','deg'),q.Unit.Signature) if power)
+    return format(q.Value/App.Units.Quantity('1 '+unit).Value,'.15g')+' '+unit
+
+
+def rows(doc):
+    result=[]
+    for obj in doc.Objects:
+        if obj.TypeId!='App::VarSet':continue
+        registry=metadata(obj);expressions=dict(obj.ExpressionEngine)
+        for prop in obj.PropertiesList:
+            if prop in ('Label','Label2','ExpressionEngine',META):continue
+            value=getattr(obj,prop)
+            if not isinstance(value,(App.Units.Quantity,float,int)) or isinstance(value,bool):continue
+            info=registry.get(prop,{})
+            q=as_quantity(value)
+            text=expressions.get(prop) or info.get('text')
+            if not text or not expressions.get(prop) and info.get('value')!=q.Value:text=literal(q,info.get('unit'))
+            result.append(dict(id=identity(obj,prop),object=obj.Name,property=prop,name=info.get('name',prop),order=info.get('order',len(result)),
+                               value=text,notes=info.get('notes',obj.getDocumentationOfProperty(prop) or ''),unit=info.get('unit','')))
+    result.sort(key=lambda row:row['order'])
+    for row in result:row.pop('order')
+    mapping={r['object']+'.'+r['property']:r['name'] for r in result}
+    for row in result:
+        local={r['property']:r['name'] for r in result if r['object']==row['object']}
+        row['value']=translate(row['value'],{**mapping,**local})
+    return result
+
+
+def translate(text,mapping):
+    return TOKENS.sub(lambda m:mapping.get(m[0],m[0]) if not (m.start() and text[m.start()-1] in '.#') else m[0],text)
+
+
+def display_expression(doc,text):
+    return translate(text,{r['object']+'.'+r['property']:r['name'] for r in rows(doc)})
+
+
+def ref(row,doc):return dict(document=str(doc.Uid),object=row['object'],property=row['property'],variable=row['id'])
+
+
+def reference_name(reference):
+    doc=next((d for d in App.listDocuments().values() if str(d.Uid)==reference['document']),None)
+    if doc:
+        row=next((r for r in rows(doc) if r['object']==reference['object'] and r['property']==reference['property']),None)
+        if row:return row['name']
+    return reference['object']+'.'+reference['property']
+
+
+class Draft:
+    def __init__(self,doc,owner=None,payload=None):
+        self.doc=doc;self.owner=owner
+        self.original=rows(doc);self.rows=copy.deepcopy(self.original)
+        if payload:
+            if payload['document']!=str(doc.Uid):raise ValueError('The variable document changed.')
+            self.original=payload['original'];self.rows=payload['rows']
+            self.owner=doc.getObject(payload['owner']) if payload.get('owner') else owner
+
+    def payload(self):
+        return dict(document=str(self.doc.Uid),owner=self.owner.Name if self.owner else None,original=self.original,rows=self.rows)
+
+    def add(self,name='',value='0 mm',notes=''):
+        sets=[o for o in (self.owner.Group if self.owner else self.doc.Objects) if o.TypeId=='App::VarSet']
+        obj=sets[0].Name if sets else 'Variables'
+        if not sets:
+            i=1
+            while self.doc.getObject(obj):obj='Variables'+str(i);i+=1
+        key=str(uuid.uuid4());row=dict(id=key,object=obj,property='V_'+key.replace('-','')[:24],name=name,value=value,notes=notes,unit='')
+        self.rows.append(row);return row
+
+    def canonical(self,text):
+        names={}
+        for row in self.rows:
+            if row['name'] in names:raise ValueError('Variable names must be unique: '+row['name'])
+            names[row['name']]=row['object']+'.'+row['property']
+        return translate(text,names)
+
+    def evaluate(self,text,context=None,trail=()):
+        paths={r['object']+'.'+r['property']:r for r in self.rows};canonical=self.canonical(text)
+        def replace(match):
+            row=paths.get(match[0])
+            if row is None:return match[0]
+            if row['id'] in trail:raise ValueError('Circular variable dependency involving '+row['name'])
+            q=self.evaluate(row['value'],context,(*trail,row['id']))
+            return '('+literal(q)+')'
+        expanded=TOKENS.sub(replace,canonical)
+        try:return as_quantity((context or self.owner or App.DocumentObject).evalExpression(expanded))
+        except Exception as error:raise ValueError(str(error)) from error
+
+    def rename(self,key,name):
+        row=next(r for r in self.rows if r['id']==key);old=row['name'];row['name']=name
+        for other in self.rows:other['value']=translate(other['value'],{old:name})
+
+    def validate(self,consumer=None):
+        current=rows(self.doc)
+        if current!=self.original:raise ValueError('Variables changed elsewhere. Reopen this editor to avoid overwriting them.')
+        for row in self.rows:
+            if not NAME.fullmatch(row['name']):raise ValueError('Use a variable name starting with a letter or underscore, followed by letters, numbers or underscores.')
+            # Prevent names that shadow native units/constants/functions.
+            try:App.DocumentObject.evalExpression(row['name'])
+            except Exception:pass
+            else:raise ValueError('This name is reserved by the expression engine: '+row['name'])
+        values={r['id']:self.evaluate(r['value'],consumer) for r in self.rows}
+        remaining={r['id'] for r in self.rows}
+        for old in self.original:
+            if old['id'] not in remaining:
+                path=old['object']+'.'+old['property']
+                for obj in self.doc.Objects:
+                    for prop,expr in obj.ExpressionEngine:
+                        tokens=[m[0] for m in TOKENS.finditer(expr)]
+                        if path in tokens or obj.Name==old['object'] and old['property'] in tokens:raise ValueError('Cannot remove '+old['name']+': it is used by '+obj.Label+'.')
+                if any(path in self.canonical(r['value']) for r in self.rows):raise ValueError('This variable is still used by another variable.')
+        for row in self.rows:
+            obj=self.doc.getObject(row['object']);q=values[row['id']]
+            match=LITERAL.fullmatch(row['value'])
+            if match:
+                candidate=match[1].strip().replace('°','deg')
+                if App.Units.Quantity('1 '+candidate).Unit==q.Unit:row['unit']=candidate
+            if obj and row['property'] in obj.PropertiesList and as_quantity(getattr(obj,row['property'])).Unit!=q.Unit:
+                raise ValueError('Keep the existing variable type; its units cannot change to a different dimension.')
+            if obj and row['property'] in obj.PropertiesList and obj.getTypeIdOfProperty(row['property'])=='App::PropertyInteger' and q.Value!=int(q.Value):
+                raise ValueError('This existing integer variable requires a whole number.')
+            if consumer and obj and (obj==consumer or obj in consumer.InListRecursive):raise ValueError('This variable would create a circular dependency.')
+            if consumer:
+                for token in TOKENS.findall(self.canonical(row['value'])):
+                    source=self.doc.getObject(token.split('.')[0])
+                    if source and (source==consumer or source in consumer.InListRecursive):raise ValueError('A variable cannot depend on the dimension it drives.')
+        return values
+
+    def apply(self,consumer=None):
+        values=self.validate(consumer);objects={};old={r['id']:r for r in self.original}
+        for row in self.rows:
+            obj=self.doc.getObject(row['object'])
+            if obj is None:obj=self.doc.addObject('App::VarSet',row['object'])
+            objects[obj.Name]=obj
+            if self.owner and not obj.InList:self.owner.addObject(obj)
+            if row['property'] not in obj.PropertiesList:
+                q=values[row['id']]
+                kind=next((k for k,u in [('Length','mm'),('Angle','deg'),('Area','mm^2'),('Volume','mm^3')] if App.Units.Quantity('1 '+u).Unit==q.Unit),'Float' if q.Unit==App.Units.Unit() else 'Quantity')
+                obj.addProperty('App::Property'+kind,row['property'],'Variables',row['notes'])
+                setattr(obj,row['property'],q.Value if kind=='Float' else q)
+        for previous in self.original:
+            if not any(r['id']==previous['id'] for r in self.rows):
+                obj=self.doc.getObject(previous['object']);obj.setExpression(previous['property'],None);obj.removeProperty(previous['property']);objects[obj.Name]=obj
+        for row in self.rows:
+            obj=objects[row['object']];prop=row['property'];q=values[row['id']]
+            if row['id'] not in old or row['value']!=old[row['id']]['value']:
+                expr=self.canonical(row['value'])
+                # A simple literal is stored directly; all other arithmetic uses the native graph.
+                try:plain=as_quantity(App.DocumentObject.evalExpression(expr))
+                except Exception:plain=None
+                obj.setExpression(prop,None)
+                setattr(obj,prop,q.Value if obj.getTypeIdOfProperty(prop) in ('App::PropertyFloat','App::PropertyInteger') else q)
+                if plain is None:obj.setExpression(prop,expr)
+        for name,obj in objects.items():
+            if META not in obj.PropertiesList:obj.addProperty('App::PropertyString',META,'Variables');obj.setEditorMode(META,2)
+            registry={r['property']:dict(id=r['id'],name=r['name'],notes=r['notes'],text=r['value'],unit=r.get('unit',''),value=values[r['id']].Value,order=i) for i,r in enumerate(self.rows) if r['object']==name}
+            setattr(obj,META,json.dumps(registry,sort_keys=True))
+        if self.owner:
+            root=next(o for o in self.doc.Objects if 'PlusFormat' in o.PropertiesList);root.PlusSchema=max(root.PlusSchema,10)
+        self.doc.recompute()
+        if any('Invalid' in obj.State for obj in objects.values()):raise ValueError('The variable expression could not be evaluated.')
+        self.original=rows(self.doc);self.rows=copy.deepcopy(self.original)
+        return values

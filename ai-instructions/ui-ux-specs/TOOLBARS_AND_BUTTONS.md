@@ -3515,5 +3515,9 @@ See [the October 11 owner decision](EVIDENCE_AND_DECISIONS.md#independent-classi
 Plus task length and angle controls show a compact measurement icon followed by a
 `{}` variables button. Counts, ratios, percentages and read-only results do not get
 these actions. The measurement action opens a modeless viewer-driven utility; the
-variables action chooses an existing compatible VarSet property. See the confirmed
-Measurement workflow in TASK_PANEL.md for units, linking and cancellation behavior.
+variables action opens the editable Variable / Value / Notes popup, supporting new
+and existing compatible variables. Home > Variables opens the two-column task
+editor for the active component; History opens the same editor. The sketch datum
+dialog places these actions with fx below its input, opposite Reference, and has no
+constraint-name field. See the confirmed Measurement and Variables workflows in
+TASK_PANEL.md for units, identity, linking and cancellation behavior.

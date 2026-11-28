@@ -39,7 +39,8 @@ def set_field(field,value,unit,reference=None):
             metadata={prop:unit}
             if reference:metadata[quantity_links.PREFIX+prop]=json.dumps(reference)
             save(target,metadata)
-        field.setToolTip(('Linked to '+reference['object']+'.'+reference['property']) if reference else '')
+        from .variables import reference_name
+        field.setToolTip(('Linked to '+reference_name(reference)) if reference else '')
         field.editingFinished.emit()
         if hasattr(field,'committed'):field.committed.emit()
     finally:field._setting_reference=False
@@ -47,62 +48,12 @@ def set_field(field,value,unit,reference=None):
 
 def clear_reference(field,*unused):
     if not getattr(field,'_setting_reference',False):
-        field._quantity_reference=None;field._pending_measurement=None
-
-
-class Variables(QtWidgets.QDialog):
-    def __init__(self,field):
-        super().__init__(Gui.getMainWindow(),QtCore.Qt.Tool);self.field=field
-        from .measurement_task import context
-        self.context=context();window_doc,owner,_=self.context
-        self.doc=owner.Document if owner else window_doc
-        field.destroyed.connect(self.reject)
-        self.setWindowTitle('Variables for dimension');self.setModal(False);self.resize(480,460)
-        root=QtWidgets.QVBoxLayout(self);form=QtWidgets.QFormLayout();self.sets=QtWidgets.QComboBox();form.addRow('Variable set',self.sets);root.addLayout(form)
-        self.search=QtWidgets.QLineEdit();self.search.setPlaceholderText('Search variables');root.addWidget(self.search)
-        self.table=QtWidgets.QTreeWidget();self.table.setRootIsDecorated(False);self.table.setHeaderLabels(['Variable','Type','Value']);root.addWidget(self.table)
-        self.description=QtWidgets.QLabel('The dimension follows the selected variable. Its definition stays unchanged.');self.description.setWordWrap(True);root.addWidget(self.description)
-        self.status=QtWidgets.QLabel();self.status.setWordWrap(True);root.addWidget(self.status)
-        row=QtWidgets.QHBoxLayout();row.addStretch();self.use=QtWidgets.QPushButton('Use variable');cancel=QtWidgets.QPushButton('Cancel');row.addWidget(self.use);row.addWidget(cancel);root.addLayout(row)
-        self.sources=[obj for obj in self.doc.Objects if obj.TypeId=='App::VarSet']
-        for obj in self.sources:self.sets.addItem(obj.Label)
-        self.sets.currentIndexChanged.connect(self.populate);self.search.textChanged.connect(self.filter)
-        self.table.currentItemChanged.connect(self.selection);self.use.clicked.connect(self.accept_value);cancel.clicked.connect(self.reject);self.populate()
-    def populate(self,*unused):
-        self.table.clear()
-        if not self.sources:self.selection();return
-        obj=self.sources[self.sets.currentIndex()];dim=field_dimension(self.field)
-        for prop in obj.PropertiesList:
-            value=getattr(obj,prop)
-            if isinstance(value,App.Units.Quantity) and value.Unit==dim:
-                item=QtWidgets.QTreeWidgetItem([prop,'Angle' if dim==App.Units.Angle else 'Length',value.UserString])
-                item.setData(0,QtCore.Qt.UserRole,quantity_links.reference(obj,prop));self.table.addTopLevelItem(item)
-        if self.table.topLevelItemCount():self.table.setCurrentItem(self.table.topLevelItem(0))
-        self.filter()
-    def filter(self,*unused):
-        text=self.search.text().casefold()
-        for i in range(self.table.topLevelItemCount()):
-            item=self.table.topLevelItem(i);item.setHidden(text not in item.text(0).casefold())
-        self.selection()
-    def selection(self,*unused):
-        item=self.table.currentItem();valid=item is not None and not item.isHidden();self.use.setEnabled(valid)
-        self.status.setText(('Reference: '+item.data(0,QtCore.Qt.UserRole)['object']+'.'+item.text(0)) if valid else 'No compatible variable selected.')
-    def accept_value(self):
-        try:
-            from .measurement_task import context
-            if context()!=self.context:raise ValueError('The active component changed. Reopen the variable picker.')
-            item=self.table.currentItem()
-            if item is None or item.isHidden():raise ValueError('Select a compatible variable.')
-            ref=item.data(0,QtCore.Qt.UserRole);obj,prop,value=quantity_links.resolve(ref)
-            unit=self.field._unit if hasattr(self.field,'_unit') else self.field.property('presentationUnit') or self.field.property('unit')
-            set_field(self.field,value,unit,ref);self.accept()
-        except Exception as error:self.status.setText(str(error))
+        field._quantity_reference=None;field._pending_measurement=None;field._pending_variables=None
 
 
 def variables(field):
-    global _variables
-    if _variables:_variables.close()
-    _variables=Variables(field);_variables.show();return _variables
+    from .variable_task import popup
+    return popup(field)
 
 
 def attach(field):
