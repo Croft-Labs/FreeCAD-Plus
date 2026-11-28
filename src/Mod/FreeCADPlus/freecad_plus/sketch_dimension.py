@@ -54,8 +54,9 @@ class Editor(QtCore.QObject):
         title.addWidget(self.icon);title.addWidget(self.caption);title.addStretch();left.addLayout(title)
         self.result=QtWidgets.QLabel();left.addWidget(self.result);left.addStretch();grid.addLayout(left,0,0)
         self.number=quantity_fields.QuantityNumber();self.number.setObjectName('PlusSketchValue');self.number.setProperty('PlusDimensionActions',True);self.number.setRange(-1e100,1e100)
-        unit=self.native.property('presentationUnit') or ('deg' if self.dimension.Unit==App.Units.Angle else 'mm' if self.dimension.Unit==App.Units.Length else '')
-        if not self.native.property('presentationUnit'):
+        saved_unit=getattr(sketch,'QuantityPresentationUnits',{}).get('Constraints['+str(index)+']')
+        unit=self.native.property('presentationUnit') or saved_unit or ('deg' if self.dimension.Unit==App.Units.Angle else 'mm' if self.dimension.Unit==App.Units.Length else '')
+        if not self.native.property('presentationUnit') and not saved_unit:
             try:unit=self.dimension.getUserPreferred()[2]
             except Exception:pass
         self.number.setSuffix(unit);self.number.setValue(self.dimension.Value)
@@ -64,10 +65,13 @@ class Editor(QtCore.QObject):
             number=Decimal(str(self.dimension.Value/factor)).quantize(Decimal(1).scaleb(-places(unit)),rounding=ROUND_DOWN)
             self.number.setValue(float(number)*factor)
         self.formula=Formula(lambda:[r['name'] for r in self.draft.rows]);self.formula.setObjectName('PlusSketchFormula')
-        self.formula.setPlainText(variables.display_expression(self.doc,self.expression) if self.expression else self.number.text())
+        saved=getattr(sketch,'QuantityPresentationUnits',{}).get('@reference:Constraints['+str(index)+']')
+        saved=json.loads(saved) if saved else {}
+        entered=saved.get('entered') if saved.get('saved_expression')==self.expression else None
+        self.formula.setPlainText(variables.display_expression(self.doc,entered or self.expression) if self.expression else self.number.text())
         self.stack=QtWidgets.QStackedWidget();self.stack.setSizePolicy(QtWidgets.QSizePolicy.Expanding,QtWidgets.QSizePolicy.Ignored);self.stack.addWidget(self.number);self.stack.addWidget(self.formula);grid.addWidget(self.stack,0,1);grid.setColumnStretch(1,1);root_layout.addLayout(grid)
         row=QtWidgets.QHBoxLayout();self.reference=QtWidgets.QCheckBox('Reference');self.reference.setChecked(self.driving.isChecked());row.addWidget(self.reference);row.addStretch()
-        self.fx=QtWidgets.QToolButton();self.fx.setIcon(Gui.getIcon('bound-expression'));self.fx.setToolTip('Edit formula inline');self.fx.setCheckable(True)
+        self.fx=QtWidgets.QToolButton();self.fx.setIcon(Gui.getIcon('bound-expression'));self.fx.setToolTip('Expand or collapse expression editor');self.fx.setCheckable(True)
         self.measure=QtWidgets.QToolButton();self.measure.setIcon(Gui.getIcon('umf-measurement'));self.measure.setToolTip('Measure this dimension')
         self.variable=QtWidgets.QToolButton();self.variable.setText('{}');self.variable.setToolTip('Create, edit or use variables')
         for button in (self.fx,self.measure,self.variable):button.setFixedSize(32,28);row.addWidget(button)
@@ -86,27 +90,30 @@ class Editor(QtCore.QObject):
         self.measure.clicked.connect(self.measure_value);self.variable.clicked.connect(lambda:dimension_actions.variables(self.number))
         self.number.editingFinished.connect(self.picked)
         self.number.lineEdit().textEdited.connect(lambda *_:dimension_actions.clear_reference(self.number))
-        self.fx.setChecked(bool(self.expression) and not self.variable_id or bool(self.variable_id and not re.fullmatch(r'\s*[+-]?[\d.,]+\s*\w*\s*',self.formula.toPlainText())))
+        self.formula.installEventFilter(self)
         self.initializing=False;self.mode(self.fx.isChecked());self.ref_mode(self.reference.isChecked())
-        self.number.lineEdit().selectAll();self.number.setFocus()
+        self.formula.selectAll();self.formula.setFocus()
     def resize_formula(self):
-        self.stack.setFixedHeight(self.formula.height() if self.fx.isChecked() else self.number.sizeHint().height())
+        self.stack.setFixedHeight(self.formula.height())
         self.dialog.layout().activate();self.dialog.adjustSize()
     def mode(self,enabled):
-        if not self.initializing and enabled and not self.expression and not self.variable_id:self.formula.setPlainText(self.number.text())
-        self.stack.setCurrentIndex(1 if enabled else 0);self.icon.setVisible(enabled);self.result.setVisible(enabled);self.caption.setText('=' if enabled else self.label)
+        self.stack.setCurrentIndex(1);self.icon.show();self.result.show();self.caption.setText('=');self.formula.setExpanded(enabled)
         self.resize_formula();self.feedback()
     def ref_mode(self,enabled):
         self.publish.setVisible(not enabled);self.number.setReadOnly(enabled);self.formula.setReadOnly(enabled)
         for button in (self.fx,self.measure,self.variable):button.setEnabled(not enabled)
         if enabled:
-            self.fx.setChecked(False);self.number.setValue(self.dimension.Value);self.status.setText('Measured reference value. Geometry remains unchanged.')
+            self.number.setValue(self.dimension.Value);self.formula.setPlainText(self.number.text());self.status.setText('Measured reference value. Geometry remains unchanged.')
         self.dialog.adjustSize()
     def feedback(self):
-        if not self.fx.isChecked():self.result.clear();self.ok.setEnabled(True);return
         try:
-            value=self.draft.evaluate(self.formula.toPlainText(),self.sketch)
-            if value.Unit!=self.dimension.Unit:raise ValueError('The formula must have the same dimension type as this constraint.')
+            value,expression,entered=variables.dimension_expression(self.draft,self.formula.toPlainText(),self.number._unit,self.dimension.Unit,self.sketch)
+            unit=variables.literal_unit(self.formula.toPlainText(),value.Unit)
+            if unit:self.number._unit=unit
+            self.number._setting_reference=True
+            try:
+                with QtCore.QSignalBlocker(self.number):self.number.setValue(value.Value)
+            finally:self.number._setting_reference=False
             factor=App.Units.Quantity('1 '+self.number._unit).Value if self.number._unit else 1
             self.result.setText(format(value.Value/factor,'.'+str(places(self.number._unit))+'f')+' '+self.number._unit)
             self.status.setText('Calculated value. Choose OK to apply.');self.ok.setEnabled(True)
@@ -136,28 +143,26 @@ class Editor(QtCore.QObject):
         ref=getattr(self.number,'_quantity_reference',None)
         if ref:
             row=next((r for r in self.draft.rows if r['object']==ref['object'] and r['property']==ref['property']),None)
-            if self.fx.isChecked():
-                self.formula.insert_name(row['name'] if row else ref['object']+'.'+ref['property']);self.number._quantity_reference=None;self.feedback();return
-            if row:
-                self.variable_id=row['id'];self.name.setText(row['name']);self.notes.setPlainText(row['notes']);self.formula.setPlainText(row['value'])
-            else:self.formula.setPlainText(ref['object']+'.'+ref['property'])
-        if ref or getattr(self.number,'_pending_measurement',None):
-            if not self.variable_id:self.fx.setChecked(False)
+            self.formula.insert_name(row['name'] if row else ref['object']+'.'+ref['property']);self.number._quantity_reference=None
+        elif getattr(self.number,'_setting_reference',False):self.formula.setPlainText(self.number.text())
         self.feedback()
+    def eventFilter(self,obj,event):
+        if obj==self.formula and event.type()==QtCore.QEvent.KeyPress and not self.formula.completer.popup().isVisible():
+            if event.key() in (QtCore.Qt.Key_Return,QtCore.Qt.Key_Enter):
+                if event.modifiers()&QtCore.Qt.ShiftModifier:self.fx.setChecked(True)
+                else:self.accept();return True
+        return False
     def accept(self):
         try:
             if self.doc.getObject(self.sketch.Name)!=self.sketch:raise ValueError('The sketch is no longer available.')
-            self.number.interpretText()
-            text=self.formula.toPlainText() if self.fx.isChecked() else self.number.text()
-            value=self.draft.evaluate(text,self.sketch)
-            if value.Unit!=self.dimension.Unit:raise ValueError('Enter compatible units for this dimension.')
-            expression=self.draft.canonical(text) if self.fx.isChecked() else ''
+            text=self.formula.toPlainText()
+            value,expression,entered=variables.dimension_expression(self.draft,text,self.number._unit,self.dimension.Unit,self.sketch)
             name=self.name.text().strip();reference=self.reference.isChecked();working=variables.Draft(self.doc,self.owner,copy.deepcopy(self.draft.payload()))
             if not reference and name:
                 if self.variable_id:
                     working.rename(self.variable_id,name);row=next(r for r in working.rows if r['id']==self.variable_id)
-                    row.update(value=variables.translate(text,{self.name.text().strip():name}),notes=self.notes.toPlainText())
-                else:row=working.add(name,text,self.notes.toPlainText())
+                    row.update(value=variables.translate(expression,{r['object']+'.'+r['property']:r['name'] for r in working.rows}),notes=self.notes.toPlainText())
+                else:row=working.add(name,variables.translate(expression,{r['object']+'.'+r['property']:r['name'] for r in working.rows}),self.notes.toPlainText())
                 row['unit']=self.number._unit;expression=row['object']+'.'+row['property']
             if not reference:working.validate(self.sketch)
             metadata=quantity_fields.units({'Constraints['+str(self.index)+']':self.number})
@@ -167,9 +172,12 @@ class Editor(QtCore.QObject):
                 metadata={k:v for k,v in metadata.items() if not k.startswith(variables.PENDING)}
                 quantity_links.materialize(self.sketch,metadata)
                 raw=metadata.get(quantity_links.PREFIX+'Constraints['+str(self.index)+']')
-                if raw and not name and not self.fx.isChecked():
+                if raw and not name:
                     source=json.loads(raw);obj,prop,q=quantity_links.resolve(source,self.doc,self.sketch);expression=obj.Name+'.'+prop
                 if expression:self.sketch.evalExpression(expression)
+                key='Constraints['+str(self.index)+']'
+                metadata['@reference:'+key]=json.dumps(dict(document=str(self.doc.Uid),expression=expression,entered=entered,context=self.sketch.Name))
+                quantity_fields.save(self.sketch,metadata)
             with QtCore.QSignalBlocker(self.native):
                 self.native.setProperty('presentationUnit',self.number._unit);self.native.setProperty('rawValue',value.Value)
             self.native.setProperty('PlusInlineDatum',True);self.native.setProperty('PlusExpression',expression if not reference else '')

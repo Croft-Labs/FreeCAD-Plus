@@ -357,6 +357,10 @@ class TestExtrudeWorkflow(TestFeatureCenteredModeling):
         timer=dimension_actions._timer
         if timer and timer.isActive():
             timer.stop();self.addCleanup(timer.start)
+        # Exercise late decoration of an already active legacy control as well
+        # as the expression editor used after the first genuine blur.
+        app=QtWidgets.QApplication.instance();app.removeEventFilter(dimension_actions._events)
+        self.addCleanup(lambda:app.installEventFilter(dimension_actions._events))
         sketch=self.circle()
         Gui.Selection.clearSelection();Gui.Selection.addSelection(sketch)
         before=self.snapshot();task=extrude_task.show()
@@ -364,6 +368,7 @@ class TestExtrudeWorkflow(TestFeatureCenteredModeling):
         self.assertTrue(field.hasFocus())
         self.assertFalse(field.property('PlusDimensionActions'))
         parent=field.parentWidget()
+        app.installEventFilter(dimension_actions._events)
         commits=QtTest.QSignalSpy(field.committed);revision=task.revisions
         QtTest.QTest.keyClicks(field,'12.5')
         dimension_actions.scan();QtTest.QTest.qWait(60)
@@ -382,7 +387,7 @@ class TestExtrudeWorkflow(TestFeatureCenteredModeling):
         self.assertTrue(task.refresh_button.hasFocus())
         self.assertEqual(commits.count(),1);self.assertEqual(task.revisions,revision+1)
         task.automatic.setChecked(False)
-        field.setFocus();field.selectAll();QtTest.QTest.keyClicks(field,'7')
+        editor=field._formula_controller;editor.formula.setFocus();editor.formula.selectAll();QtTest.QTest.keyClicks(editor.formula,'7')
         task.profiles.setFocus();QtTest.QTest.qWait(60)
         self.assertEqual(task.values[field],7);self.assertEqual(task.revisions,revision+1)
         task.refresh_button.click();self.assertEqual(task.revisions,revision+2)

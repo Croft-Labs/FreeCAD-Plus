@@ -1,3 +1,12 @@
+# November 28: Single dimension expression field installed
+
+Owner-approved unified expression entry is implemented and installed across Plus
+dimension tasks, sketches and native Properties. fx only controls expansion;
+authored arithmetic persists and bare results use the field's current units.
+All 73 installed regression checks pass. The 17 checked payload files and unchanged
+owner settings/shortcut are verified. See
+[delivery evidence](evidence/single-expression-20261128/README.md).
+
 # November 28: Trim & Slice installed
 
 Owner-approved radio choices and two separate bodies are implemented and installed.

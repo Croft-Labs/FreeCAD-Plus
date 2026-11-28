@@ -78,13 +78,13 @@ class Popup(QtWidgets.QDialog):
         self.form=Form(self.draft,True);root=QtWidgets.QVBoxLayout(self);root.addWidget(self.form)
         self.form.default_value='0 '+(getattr(field,'_unit',None) or field.property('unit') or '')
         self.form.done.clicked.connect(self.use);self.form.cancel.clicked.connect(self.reject);field.destroyed.connect(self.reject)
-        self.form.status.setText('Only variables compatible with this dimension are shown.')
+        self.form.status.setText('Choose a variable to insert in the dimension expression.')
         self.form.grid.edited.connect(self.filter);self.filter()
     def filter(self):
         from .dimension_actions import field_dimension
         first=None
         for i,row in enumerate(self.draft.rows):
-            try:hidden=not (getattr(self.field,'_formula_controller',None) and self.field._formula_controller.fx.isChecked()) and self.draft.evaluate(row['value']).Unit!=field_dimension(self.field)
+            try:hidden=not (getattr(self.field,'_formula_controller',None) or self.field.objectName()=='PlusSketchValue') and self.draft.evaluate(row['value']).Unit!=field_dimension(self.field)
             except Exception:hidden=False
             self.form.grid.setRowHidden(i,hidden)
             if not hidden and first is None:first=i
@@ -95,6 +95,9 @@ class Popup(QtWidgets.QDialog):
             controller=getattr(self.field,'_formula_controller',None)
             if not controller and context()!=(self.doc,self.owner):raise ValueError('The active component changed. Reopen Variables.')
             self.form.flush();row=self.form.grid.selected()
+            # Flushing processes Show events: the task's shared editor may have
+            # attached since the popup opened. Route to the current editor.
+            controller=getattr(self.field,'_formula_controller',None)
             if row is None:raise ValueError('Select a variable to use.')
             self.draft.validate();value=self.draft.evaluate(row['value'])
             if controller:
@@ -108,7 +111,7 @@ class Popup(QtWidgets.QDialog):
                 dimension_actions.set_field(self.field,value,row.get('unit') or getattr(self.field,'_unit',None) or self.field.property('presentationUnit') or self.field.property('unit'),reference)
             else:
                 unit=row.get('unit') or getattr(self.field,'_unit',None) or self.field.property('presentationUnit') or self.field.property('unit')
-                dimension_actions.set_field(self.field,value,unit,None)
+                with QtCore.QSignalBlocker(self.field):dimension_actions.set_field(self.field,value,unit,None)
                 self.field._quantity_reference=reference;self.field._pending_variables=payload
                 for sibling in self.scope.findChildren(QtWidgets.QWidget):
                     previous=getattr(sibling,'_pending_variables',None)

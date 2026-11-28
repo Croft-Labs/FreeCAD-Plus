@@ -73,7 +73,7 @@ class TestVariables(unittest.TestCase):
     def test_formula_completion_growth_and_precision(self):
         self.create();sketch=self.sketch();e=self.editor(sketch,True)
         self.assertAlmostEqual(e.number.value(),28.48)
-        e.number.lineEdit().setText('1.123456789 in');e.number.interpretText();self.assertAlmostEqual(e.number.value(),28.5358024406)
+        e.formula.setPlainText('1.123456789 in');self.assertAlmostEqual(e.number.value(),28.5358024406)
         e.fx.setChecked(True);e.formula.setPlainText('Pitch * 2 + 2 mm');e.feedback();self.assertTrue(e.ok.isEnabled());self.assertIn('1.08',e.result.text())
         height=e.formula.height();e.formula.setPlainText('Pitch +\nPitch +\nPitch +\nPitch +\nPitch');self.assertGreater(e.formula.height(),height)
         e.formula.setPlainText('Pit');cursor=e.formula.textCursor();cursor.movePosition(QtGui.QTextCursor.End);e.formula.setTextCursor(cursor);e.formula.suggest();QtTest.QTest.keyClick(e.formula,QtCore.Qt.Key_Tab);self.assertEqual(e.formula.toPlainText(),'Pitch')
@@ -82,7 +82,7 @@ class TestVariables(unittest.TestCase):
         sketch=self.sketch();e=self.editor(sketch);self.assertAlmostEqual(e.number.value(),28.486647)
         e.name.setText('NewLength');e.dialog.reject();self.assertFalse(variables.rows(self.doc));self.assertAlmostEqual(sketch.getDatum(0).Value,28.486647)
     def test_dimension_variable_creation_prepares_native_accept(self):
-        sketch=self.sketch();self.doc.openTransaction('Dimension');e=self.editor(sketch);e.name.setText('OverallLength');e.notes.setPlainText('Length of the body');e.number.lineEdit().setText('1.25 in');e.accept()
+        sketch=self.sketch();self.doc.openTransaction('Dimension');e=self.editor(sketch);e.name.setText('OverallLength');e.notes.setPlainText('Length of the body');e.formula.setPlainText('1.25 in');e.accept()
         self.assertTrue(e.native.property('PlusInlineDatum'));expression=e.native.property('PlusExpression');self.assertIn('V_',expression)
         sketch.setExpression('Constraints[0]',expression);self.doc.recompute();self.assertAlmostEqual(sketch.getDatum(0).Value,31.75)
         self.doc.abortTransaction();self.assertFalse(variables.rows(self.doc))
@@ -94,9 +94,9 @@ class TestVariables(unittest.TestCase):
             try:
                 editor=next(iter(sketch_dimension._editors.values()));observed['editor']=True
                 self.assertFalse(editor.dialog.findChild(QtWidgets.QLineEdit,'name').isVisible())
-                editor.name.setText('BodyLength');editor.notes.setPlainText('Length of the enclosure');editor.number.lineEdit().setText('1.125 in')
+                editor.name.setText('BodyLength');editor.notes.setPlainText('Length of the enclosure');editor.formula.setPlainText('1.125 in')
                 editor.form.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'native-sketch-dimension.png'))
-                QtTest.QTest.keyClick(editor.number,QtCore.Qt.Key_Return);observed['error']=editor.status.text() if editor.dialog.isVisible() else None
+                QtTest.QTest.keyClick(editor.formula,QtCore.Qt.Key_Return);observed['error']=editor.status.text() if editor.dialog.isVisible() else None
             except Exception as error:observed['exception']=str(error)
             finally:
                 for dlg in QtWidgets.QApplication.topLevelWidgets():
@@ -149,7 +149,9 @@ class TestVariables(unittest.TestCase):
         popup=variable_task.Popup(field);row=popup.draft.add('Pitch','0.5 in','Distance between copies');popup.form.grid.fill();popup.form.grid.selectRow(0);popup.use()
         self.assertFalse(variables.rows(self.doc));self.assertTrue(task.apply(),task.form.status.text());feature=task.results[0];task.reject()
         var=self.doc.getObject(row['object']);prop=row['property'];identity=variables.identity(var,prop);before=feature.Shape.BoundBox.XLength
-        task=transform_task.show(feature=feature);popup=variable_task.Popup(task.form.steps[0].value)
+        task=transform_task.show(feature=feature);QtTest.QTest.qWait(60);popup=variable_task.Popup(task.form.steps[0].value)
+        field=task.form.steps[0].value
+        self.assertIn('Pitch',field._formula_controller.formula.toPlainText(),str(getattr(field,'_quantity_reference',None)))
         popup.form.grid.item(0,0).setText('CopySpacing');popup.form.grid.item(0,1).setText('1 in');popup.form.grid.selectRow(0)
         popup.show();QtTest.QTest.qWait(40);popup.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'native-variable-popup.png'));popup.use()
         self.assertTrue(task.apply(),task.form.status.text());task.reject()
@@ -160,7 +162,7 @@ class TestVariables(unittest.TestCase):
         d,r=self.create();sketch=self.sketch();self.doc.openTransaction('Formula dimension');e=self.editor(sketch)
         e.fx.setChecked(True);e.formula.setPlainText('Pitch * 2 + 2 mm');e.name.setText('BodyLength');e.notes.setPlainText('Includes edge clearance');e.accept()
         self.assertTrue(e.native.property('PlusInlineDatum'),e.status.text());expr=e.native.property('PlusExpression');sketch.setExpression('Constraints[0]',expr);self.doc.recompute();self.doc.commitTransaction()
-        self.assertAlmostEqual(sketch.getDatum(0).Value,27.4);e=self.editor(sketch);self.assertEqual(e.name.text(),'BodyLength');self.assertTrue(e.fx.isChecked());self.assertIn('Pitch',e.formula.toPlainText());e.dialog.reject()
+        self.assertAlmostEqual(sketch.getDatum(0).Value,27.4);e=self.editor(sketch);self.assertEqual(e.name.text(),'BodyLength');self.assertFalse(e.fx.isChecked());self.assertIn('Pitch',e.formula.toPlainText());e.dialog.reject()
         d=variables.Draft(self.doc,self.owner);d.rename(r['id'],'PinPitch');d.apply();e=self.editor(sketch);self.assertIn('PinPitch',e.formula.toPlainText());e.dialog.reject()
 
     def test_formula_invalid_and_self_dependency_leave_document_unchanged(self):
@@ -234,3 +236,14 @@ class TestVariables(unittest.TestCase):
         QtCore.QTimer.singleShot(100,interact);Gui.runCommand('Sketcher_ChangeDimensionConstraint',0)
         self.assertNotIn('exception',observed);self.assertIsNone(observed.get('error'),observed);self.assertAlmostEqual(sketch.getDatum(0).Value,27.4)
         self.assertIn('V_',dict(sketch.ExpressionEngine)['Constraints[0]']);Gui.activeDocument().resetEdit()
+
+    def test_compact_sketch_formula_in_inches_survives_save_reopen(self):
+        sketch=self.sketch();self.doc.openTransaction('Compact sketch dimension');e=self.editor(sketch)
+        e.formula.setPlainText('1in');e.formula.setPlainText('2 * 2.5');self.assertFalse(e.fx.isChecked())
+        self.assertAlmostEqual(e.number.value(),127);e.fx.setChecked(True);e.fx.setChecked(False)
+        self.assertEqual(e.formula.toPlainText(),'2 * 2.5');e.accept()
+        self.assertTrue(e.native.property('PlusInlineDatum'),e.status.text());self.doc.recompute();self.doc.commitTransaction()
+        self.assertAlmostEqual(sketch.getDatum(0).Value,127)
+        path=Path(os.environ['PLUS_TEST_DIR'])/'compact-sketch.cadprt';name=sketch.Name;document.save_document(self.doc,path);App.closeDocument(self.doc.Name)
+        self.doc=document.open_document(path);self.root=document.validate(self.doc);self.owner=self.root.Definitions[0];sketch=self.doc.getObject(name)
+        e=self.editor(sketch);self.assertEqual(e.formula.toPlainText(),'2 * 2.5');self.assertIn('*',dict(sketch.ExpressionEngine)['Constraints[0]']);e.dialog.reject()

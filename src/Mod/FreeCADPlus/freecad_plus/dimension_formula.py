@@ -45,19 +45,22 @@ class Editor(QtWidgets.QWidget):
         self.stack=QtWidgets.QStackedWidget();self.stack.setSizePolicy(QtWidgets.QSizePolicy.Expanding,QtWidgets.QSizePolicy.Ignored)
         self.formula=Formula(self.names);self.formula.setObjectName('PlusDimensionFormula');self.stack.addWidget(field);self.stack.addWidget(self.formula);line.addWidget(self.stack,1)
         buttons=QtWidgets.QHBoxLayout();buttons.addStretch()
-        self.fx=QtWidgets.QToolButton();self.fx.setIcon(Gui.getIcon('bound-expression'));self.fx.setCheckable(True);self.fx.setToolTip('Edit formula inline');self.fx.setObjectName('FormulaDimension')
+        self.fx=QtWidgets.QToolButton();self.fx.setIcon(Gui.getIcon('bound-expression'));self.fx.setCheckable(True);self.fx.setToolTip('Expand or collapse expression editor');self.fx.setObjectName('FormulaDimension')
         self.measure=QtWidgets.QToolButton();self.measure.setIcon(Gui.getIcon('umf-measurement'));self.measure.setToolTip('Measure this dimension');self.measure.setObjectName('MeasureDimension')
         self.variable=QtWidgets.QToolButton();self.variable.setText('{}');self.variable.setToolTip('Create, edit or use variables');self.variable.setObjectName('VariableDimension')
         for button in (self.fx,self.measure,self.variable):button.setFixedSize(28,28);buttons.addWidget(button)
         root.addLayout(buttons);self.status=TaskStatus('');root.addWidget(self.status);self.status.hide()
-        self.setFocusProxy(field);self.formula.installEventFilter(self)
+        self.setFocusProxy(self.formula);self.formula.installEventFilter(self)
         self.fx.toggled.connect(self.mode);self.formula.textChanged.connect(self.changed);self.formula.resized.connect(self.resize_editor)
         self.variable.clicked.connect(self.open_variables);self.measure.clicked.connect(self.open_measure)
         field.editingFinished.connect(self.numeric_finished)
         edit=field if isinstance(field,QtWidgets.QLineEdit) else field.findChild(QtWidgets.QLineEdit)
         if edit:edit.textEdited.connect(self.literal_edited)
         self.busy=False;self.reload()
-        if property_cell:QtCore.QTimer.singleShot(0,self.reload)
+        if property_cell:QtCore.QTimer.singleShot(0,self.initialize_property)
+
+    def initialize_property(self):
+        self.reload();self.reveal()
 
     def unit(self):
         explicit=getattr(self.field,'_unit',None) or self.field.property('presentationUnit')
@@ -72,22 +75,29 @@ class Editor(QtWidgets.QWidget):
         try:return [r['name'] for r in self.draft()[0].rows]
         except Exception:return []
 
-    def reload(self):
+    def reload(self,from_field=False):
         if self.busy:return
         self.busy=True
         try:
             ref=getattr(self.field,'_quantity_reference',None);target,prop=binding(self.field)
+            expression=dict(target.ExpressionEngine).get(prop,'') if target and not from_field else ''
+            if target and not ref and not from_field:
+                raw=getattr(target,'QuantityPresentationUnits',{}).get('@reference:'+prop)
+                saved=json.loads(raw) if raw else None
+                if saved and saved.get('saved_expression')==expression:ref=saved;self.field._quantity_reference=ref
             text=variables.reference_name(ref) if ref else ''
-            expression=dict(target.ExpressionEngine).get(prop,'') if target else ''
             if not text and expression:text=variables.display_expression(target.Document,expression)
-            if not text:text=self.field.text()
-            self.formula.setPlainText(text);self.fx.setChecked(bool(ref or expression));self.dirty=False
+            if not text:
+                from .dimension_actions import field_dimension
+                raw=self.field.value() if hasattr(self.field,'_unit') else self.field.property('rawValue')
+                text=variables.literal(App.Units.Quantity(raw,field_dimension(self.field)),self.unit())
+            self.formula.setPlainText(text);self.dirty=False
         finally:self.busy=False
-        if not self.fx.isChecked():self.field._formula_error=None;self.valid=True;self.enable_actions()
+        self.field._formula_error=None;self.valid=True;self.enable_actions()
         self.mode(self.fx.isChecked(),initial=True)
 
     def resize_editor(self):
-        self.stack.setFixedHeight(self.formula.height() if self.fx.isChecked() else self.field.sizeHint().height())
+        self.stack.setFixedHeight(self.formula.height())
         if self.layout():self.layout().activate()
         height=self.sizeHint().height();changed=self.property('PlusEditorHeight')!=height
         self.setProperty('PlusEditorHeight',height);self.updateGeometry()
@@ -97,37 +107,33 @@ class Editor(QtWidgets.QWidget):
         try:
             view=self.parentWidget()
             while view and not isinstance(view,QtWidgets.QAbstractItemView):view=view.parentWidget()
-            if view:view.scrollTo(view.currentIndex())
+            if view:
+                view.doItemsLayout();view.scrollTo(view.currentIndex())
         except RuntimeError:pass
 
     def mode(self,enabled,initial=False):
-        self.stack.setCurrentIndex(1 if enabled else 0);self.result_column.setVisible(enabled);self.status.hide()
-        if not initial and not self.busy:
-            self.dirty=True
-            if not enabled:
-                self.field._quantity_reference=None;self.field._pending_variables=None;self.field._formula_error=None;self.valid=True;self.enable_actions()
-                self.field.setReadOnly(False)
-            else:
-                if not getattr(self.field,'_quantity_reference',None):
-                    with QtCore.QSignalBlocker(self.formula):self.formula.setPlainText(self.field.text())
-                self.formula.setFocus()
-        if enabled:self.changed(mark_dirty=not initial)
+        self.stack.setCurrentIndex(1);self.result_column.show();self.formula.setExpanded(enabled)
+        if initial:self.changed(mark_dirty=False)
         self.resize_editor()
 
     def evaluate(self):
-        draft,target=self.draft();value=draft.evaluate(self.formula.toPlainText(),target)
+        draft,target=self.draft()
         from .dimension_actions import field_dimension
-        if value.Unit!=field_dimension(self.field):raise ValueError('Use compatible units for this dimension.')
+        value,expression,entered=variables.dimension_expression(draft,self.formula.toPlainText(),self.unit(),field_dimension(self.field),target)
         minimum=self.field.minimum() if hasattr(self.field,'minimum') else self.field.property('minimum')
         maximum=self.field.maximum() if hasattr(self.field,'maximum') else self.field.property('maximum')
         if isinstance(minimum,(int,float)) and value.Value<minimum or isinstance(maximum,(int,float)) and value.Value>maximum:raise ValueError('The formula result is outside the allowed range.')
-        return draft,target,value
+        return draft,target,value,expression,entered
 
     def changed(self,*unused,mark_dirty=True):
-        if self.busy or not self.fx.isChecked():return
+        if self.busy:return
         if mark_dirty:self.dirty=True
         try:
-            draft,target,value=self.evaluate()
+            draft,target,value,expression,entered=self.evaluate()
+            unit=variables.literal_unit(self.formula.toPlainText(),value.Unit)
+            if unit:
+                if hasattr(self.field,'_unit'):self.field._unit=unit
+                else:self.field.setProperty('presentationUnit',unit)
             from .sketch_dimension import places
             factor=App.Units.Quantity('1 '+self.unit()).Value
             self.result.setText(format(value.Value/factor,'.'+str(places(self.unit()))+'f')+' '+self.unit())
@@ -137,8 +143,9 @@ class Editor(QtWidgets.QWidget):
                     if hasattr(self.field,'_unit'):self.field.setValue(value.Value)
                     else:self.field.setProperty('rawValue',value.Value)
                 ref=getattr(self.field,'_quantity_reference',None)
-                if mark_dirty or not ref or 'expression' in ref:
-                    self.field._quantity_reference=dict(document=str(draft.doc.Uid),expression=draft.canonical(self.formula.toPlainText()),context=target.Name if target else None)
+                self.backend_text=self.field.text()
+                if mark_dirty or not ref and self.dirty or ref and 'expression' in ref:
+                    self.field._quantity_reference=dict(document=str(draft.doc.Uid),expression=expression,entered=entered,context=target.Name if target else None)
             finally:self.field._setting_reference=False;self.busy=False
         except Exception as error:
             self.valid=False;self.field._formula_error=str(error);self.result.setText('—');self.status.setError(str(error));self.status.show()
@@ -157,9 +164,13 @@ class Editor(QtWidgets.QWidget):
             elif not invalid and button.property('PlusFormulaDisabled'):button.setProperty('PlusFormulaDisabled',False);button.setEnabled(True)
 
     def prepare(self):
-        if self.fx.isChecked():
-            self.changed(mark_dirty=False)
-            if not self.valid:raise ValueError(self.field._formula_error)
+        # Native task controls also receive programmatic resets/prefills. Adopt
+        # those values without allowing a bound property's recompute to replace
+        # its saved expression or an active user draft.
+        if not binding(self.field)[0] and self.field.text()!=getattr(self,'backend_text',self.field.text()) and (not self.dirty or not self.formula.hasFocus()):
+            self.formula.setPlainText(self.field.text())
+        self.changed(mark_dirty=False)
+        if not self.valid:raise ValueError(self.field._formula_error)
 
     def commit(self):
         if self.busy:return True
@@ -172,17 +183,12 @@ class Editor(QtWidgets.QWidget):
                 if own:doc.openTransaction('Edit dimension formula')
                 try:
                     self.busy=True;self.setProperty('PlusFormulaCommitting',True);metadata={prop:self.unit()}
-                    if self.fx.isChecked():metadata['@reference:'+prop]=json.dumps(self.field._quantity_reference)
+                    if getattr(self.field,'_quantity_reference',None):metadata['@reference:'+prop]=json.dumps(self.field._quantity_reference)
                     payload=getattr(self.field,'_pending_variables',None)
                     if payload:metadata['@variables:'+prop]=json.dumps(payload)
                     pending=getattr(self.field,'_pending_measurement',None)
                     if pending:metadata['@measurement:'+prop]=json.dumps(pending)
                     from .quantity_fields import save
-                    if not self.fx.isChecked():
-                        from .dimension_actions import field_dimension
-                        raw=self.field.value() if hasattr(self.field,'_unit') else self.field.property('rawValue')
-                        target.setExpression(prop,variables.literal(App.Units.Quantity(raw,field_dimension(self.field))))
-                        doc.recompute();target.setExpression(prop,None)
                     save(target,metadata);doc.recompute()
                     if own:doc.commitTransaction()
                     self.field._pending_variables=None;self.field._pending_measurement=None
@@ -201,10 +207,11 @@ class Editor(QtWidgets.QWidget):
     def literal_edited(self,*unused):
         if self.busy or getattr(self.field,'_setting_reference',False):return
         self.field._quantity_reference=None;self.field._pending_variables=None;self.field._formula_error=None;self.dirty=True
+        self.formula.setPlainText(self.field.text())
 
     def numeric_finished(self):
         if self.property_cell and any(p.isVisible() for p in self.popups):return
-        if not self.busy and not getattr(self.field,'_setting_reference',False) and not self.fx.isChecked():self.commit()
+        if not self.busy and not getattr(self.field,'_setting_reference',False):self.commit()
 
     def open_variables(self):
         from .variable_task import popup
@@ -222,6 +229,7 @@ class Editor(QtWidgets.QWidget):
             task._restore_parent=restore
 
     def use_variable(self,draft,row):
+        replace=not self.dirty and not getattr(self.field,'_quantity_reference',None)
         previous={r['id']:r['name'] for r in self.draft()[0].rows};self.field._pending_variables=copy.deepcopy(draft.payload())
         renamed={previous[r['id']]:r['name'] for r in draft.rows if r['id'] in previous}
         for sibling in self.window().findChildren(QtWidgets.QWidget):
@@ -230,11 +238,9 @@ class Editor(QtWidgets.QWidget):
             if payload and payload['document']==str(draft.doc.Uid):sibling._pending_variables=copy.deepcopy(draft.payload())
             if controller and controller is not self and (getattr(sibling,'_quantity_reference',None) or {}).get('document')==str(draft.doc.Uid):
                 sibling._pending_variables=copy.deepcopy(draft.payload());controller.formula.rename(renamed)
-        if self.fx.isChecked():
-            self.formula.rename(renamed);self.formula.insert_name(row['name'])
-        else:
-            with QtCore.QSignalBlocker(self.fx):self.fx.setChecked(True)
-            self.formula.setPlainText(row['name']);self.mode(True,initial=True)
+        self.formula.rename(renamed)
+        if replace:self.formula.selectAll()
+        self.formula.insert_name(row['name'])
         self.changed();self.formula.setFocus()
         if binding(self.field)[0] and not self.property_cell:self.commit()
 
@@ -249,6 +255,11 @@ class Editor(QtWidgets.QWidget):
             if event.key() in (QtCore.Qt.Key_Return,QtCore.Qt.Key_Enter) and self.property_cell and not event.modifiers()&QtCore.Qt.ShiftModifier:
                 if self.commit():self.close_cell()
                 return True
+            if event.key() in (QtCore.Qt.Key_Return,QtCore.Qt.Key_Enter) and not self.fx.isChecked():
+                if event.modifiers()&QtCore.Qt.ShiftModifier:self.fx.setChecked(True)
+                else:
+                    if self.commit():self.focusNextChild()
+                    return True
         if obj==self.formula and event.type()==QtCore.QEvent.FocusOut:QtCore.QTimer.singleShot(0,self.blur)
         return False
 

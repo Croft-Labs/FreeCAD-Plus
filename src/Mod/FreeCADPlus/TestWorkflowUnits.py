@@ -17,6 +17,13 @@ class TestWorkflowUnits(unittest.TestCase):
     tearDown = Fixtures.tearDown
 
     def enter(self, field, text, expected):
+        QtTest.QTest.qWait(10)
+        controller=getattr(field,'_formula_controller',None)
+        if controller:
+            edit=controller.formula;edit.setFocus();edit.selectAll();QtTest.QTest.keyClicks(edit,text)
+            self.assertTrue(controller.valid,controller.status.text());self.assertTrue(controller.commit(),controller.status.text())
+            value=field.property('rawValue') if field.metaObject().indexOfProperty('rawValue')>=0 else field.value()
+            self.assertAlmostEqual(float(value),expected,places=9);return
         field.setFocus()
         edit = field if isinstance(field, QtWidgets.QLineEdit) else field.findChild(QtWidgets.QLineEdit)
         edit.selectAll()
@@ -128,7 +135,8 @@ class TestWorkflowUnits(unittest.TestCase):
             for index in range(4):
                 form.mode.setCurrentIndex(index)
                 for key, field in form.units.items():
-                    if field.isVisible() and key not in ('angle', 'angular_spacing'):
+                    controller=getattr(field,'_formula_controller',None)
+                    if (controller.isVisible() if controller else field.isVisible()) and key not in ('angle', 'angular_spacing'):
                         self.enter(field, '0.5 in', 12.7)
                         self.assertAlmostEqual(form.value(field), 12.7)
                         checked.add(key)

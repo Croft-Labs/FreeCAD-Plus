@@ -1,5 +1,13 @@
 # FreeCAD Plus: Programming Summary
 
+## One expression field — installed November 28, 2026
+
+Dimensions, including sketch datums and Properties, now use one expression field.
+fx only expands/collapses; numerical formulas and entered units survive save/reopen.
+Bare values use the field's current units. All 73 installed checks pass; 17 payload
+hashes and owner settings/shortcut preservation are verified. See
+[delivery and native screenshots](evidence/single-expression-20261128/README.md).
+
 ## Trim & Slice — installed November 28, 2026
 
 Trim Body is now Trim & Slice, with top Keep one side / Keep both sides choices.

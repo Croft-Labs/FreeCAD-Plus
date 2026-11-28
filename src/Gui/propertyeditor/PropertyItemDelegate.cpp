@@ -374,8 +374,7 @@ void PropertyItemDelegate::valueChanged()
 {
     if (propertyEditor) {
         if (propertyEditor->property("PlusFormulaCommitting").toBool()) return;
-        if (auto fx = propertyEditor->findChild<QToolButton*>(QStringLiteral("FormulaDimension"));
-            fx && fx->isChecked()) return;
+        if (propertyEditor->property("PlusDimensionEditor").toBool()) return;
         Base::FlagToggler<> flag(changed);
         Q_EMIT commitData(propertyEditor);
         if (qobject_cast<QComboBox*>(propertyEditor) || qobject_cast<QCheckBox*>(propertyEditor)) {

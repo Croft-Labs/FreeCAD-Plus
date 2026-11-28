@@ -73,11 +73,38 @@ def ref(row,doc):return dict(document=str(doc.Uid),object=row['object'],property
 
 def reference_name(reference):
     doc=next((d for d in App.listDocuments().values() if str(d.Uid)==reference['document']),None)
-    if 'expression' in reference:return display_expression(doc,reference['expression']) if doc else reference['expression']
+    if 'expression' in reference:
+        text=reference.get('entered',reference['expression'])
+        return display_expression(doc,text) if doc else text
     if doc:
         row=next((r for r in rows(doc) if r['object']==reference['object'] and r['property']==reference['property']),None)
         if row:return row['name']
     return reference['object']+'.'+reference['property']
+
+
+def dimension_expression(draft,text,unit,dimension,context=None):
+    """Keep authored text separate from its unit-qualified native expression.
+
+    Only a dimensionless result takes the field unit: scalar factors in a
+    dimensioned expression remain scalars. Store that unit in the expression so
+    changing preferences cannot reinterpret a saved bare value.
+    """
+    value=draft.evaluate(text,context);entered=draft.canonical(text);expression=entered
+    if value.Unit==App.Units.Unit() and dimension!=App.Units.Unit():
+        value=value*App.Units.Quantity('1 '+unit)
+        expression='('+entered+') * 1 '+unit
+    if value.Unit!=dimension:raise ValueError('Use compatible units for this dimension.')
+    return value,expression,entered
+
+
+def literal_unit(text,dimension):
+    match=LITERAL.fullmatch(text)
+    if match:
+        unit=match[1].strip().replace('°','deg')
+        try:
+            if App.Units.Quantity('1 '+unit).Unit==dimension:return unit
+        except Exception:pass
+    return None
 
 
 class Draft:

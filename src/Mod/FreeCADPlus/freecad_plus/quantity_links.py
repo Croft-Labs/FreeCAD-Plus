@@ -109,6 +109,9 @@ def apply(feature,metadata,paths=None,preserve_other=False):
                 feature.addProperty('App::Property'+typ,target,'Dimension references')
                 setattr(feature,target,value);feature.setEditorMode(target,2)
         feature.setExpression(target,ref.get('expression') or obj.Name+'.'+prop)
+        if 'expression' in ref:
+            ref['saved_expression']=dict(feature.ExpressionEngine).get(target,'')
+            metadata[PREFIX+key]=json.dumps(ref,sort_keys=True)
         new[key]=dict(target=target,reference=ref,path=paths.get(key) if paths is not None else None)
     for key,entry in old.items():
         if key not in new:

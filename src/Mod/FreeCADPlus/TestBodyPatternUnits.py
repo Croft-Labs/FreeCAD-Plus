@@ -22,9 +22,10 @@ class TestBodyPatternUnits(unittest.TestCase):
         return task
 
     def type_length(self,task,field,text,expected):
-        before=field.value();field.setFocus();field.selectAll();QtTest.QTest.keyClicks(field,text)
-        self.assertEqual(field.value(),before,'Typing must not update preview values before commit')
-        self.assertIn(text,field.text());self.assertTrue(field.hasAcceptableInput(),field.text())
+        QtTest.QTest.qWait(60);editor=field._formula_controller
+        commits=QtTest.QSignalSpy(field.committed);editor.formula.setFocus();editor.formula.selectAll();QtTest.QTest.keyClicks(editor.formula,text)
+        self.assertEqual(commits.count(),0,'Typing must not publish preview commits')
+        self.assertEqual(editor.formula.toPlainText(),text);self.assertTrue(editor.valid,editor.status.text())
         task.form.name.setFocus();QtTest.QTest.qWait(80)
         self.assertAlmostEqual(field.value(),expected,places=9)
 
@@ -47,7 +48,7 @@ class TestBodyPatternUnits(unittest.TestCase):
         task=self.open(source=self.sheet);step=task.form.steps[0]
         step.measure.setCurrentIndex(1);step.count.setValue(3)
         # Apply also validates/commits a pending quantity when invoked without blur.
-        step.value.setFocus();step.value.selectAll();QtTest.QTest.keyClicks(step.value,'1 in')
+        editor=step.value._formula_controller;editor.formula.setFocus();editor.formula.selectAll();QtTest.QTest.keyClicks(editor.formula,'1 in')
         self.assertTrue(task.apply(),task.form.status.text())
         self.assertFalse(task.results[0].Shape.Solids)
         self.assertAlmostEqual(task.results[0].Shape.BoundBox.XLength,35.4,places=6)
@@ -85,17 +86,17 @@ class TestBodyPatternUnits(unittest.TestCase):
         self.type_length(task,mirror.offset,'1 in',25.4)
         task.form.move_step(-1)
         values=task.settings();self.assertEqual(values[0]['kind'],'Mirror');self.assertEqual(values[1]['value'],12.7)
-        self.assertEqual(values[0]['units'],{'offset':'in'});self.assertEqual(values[1]['units'],{'value':'in'})
+        self.assertEqual(values[0]['units']['offset'],'in');self.assertEqual(values[1]['units']['value'],'in')
         self.assertTrue(task.apply(),task.form.status.text());feature=task.results[0];task.reject()
         task=transform_task.show(feature=feature)
         self.assertEqual([next(iter(s.length_fields().values())).suffix() for s in task.form.steps],[' in',' in'])
 
     def test_invalid_units_do_not_create_result_and_legacy_recipes_load(self):
         task=self.open();field=task.form.steps[0].value;count=len(self.doc.Objects);undo=self.doc.UndoCount
-        field.setFocus();field.selectAll();QtTest.QTest.keyClicks(field,'10 deg')
-        self.assertFalse(field.hasAcceptableInput());self.assertFalse(task.apply())
+        editor=field._formula_controller;editor.formula.setFocus();editor.formula.selectAll();QtTest.QTest.keyClicks(editor.formula,'10 deg')
+        self.assertFalse(editor.valid);self.assertFalse(task.apply())
         self.assertEqual(len(self.doc.Objects),count);self.assertEqual(self.doc.UndoCount,undo)
-        field.selectAll();QtTest.QTest.keyClicks(field,'0.5 in');self.assertTrue(task.apply(),task.form.status.text())
+        editor.formula.selectAll();QtTest.QTest.keyClicks(editor.formula,'0.5 in');self.assertTrue(task.apply(),task.form.status.text())
         feature=task.results[0];task.reject()
         values=json.loads(feature.TransformSteps);values[0].pop('units');feature.TransformSteps=json.dumps(values)
         task=transform_task.show(feature=feature)

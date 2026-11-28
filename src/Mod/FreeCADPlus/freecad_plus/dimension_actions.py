@@ -43,7 +43,7 @@ def set_field(field,value,unit,reference=None):
         from .variables import reference_name
         field.setToolTip(('Linked to '+reference_name(reference)) if reference else '')
         if controller:
-            controller.reload();controller.dirty=True
+            controller.reload(from_field=True);controller.dirty=True
             if target is not None and not controller.property_cell:controller.commit()
         field.editingFinished.emit()
         if hasattr(field,'committed'):field.committed.emit()
@@ -115,6 +115,13 @@ class TaskControls(QtCore.QObject):
     def eventFilter(self,obj,event):
         if event.type() in (QtCore.QEvent.Show,QtCore.QEvent.FocusOut) and isinstance(obj,QtWidgets.QWidget):
             if hasattr(obj,'_dimension') or obj.inherits('Gui::QuantitySpinBox') or obj.inherits('Gui::InputField'):
+                # Prepare before Qt gives a newly shown control initial focus.
+                # An already focused control is still deferred by attach().
+                if event.type()==QtCore.QEvent.Show:
+                    from .ui_modes import modes
+                    if modes()[2]=='Plus':
+                        try:attach(obj)
+                        except (ValueError,TypeError,RuntimeError):pass
                 # Retry skipped active fields after their genuine focus-out has
                 # completed; never reparent inside the focus transition itself.
                 _timer.start(0)

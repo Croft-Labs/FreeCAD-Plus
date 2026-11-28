@@ -70,7 +70,7 @@ class Form(QtWidgets.QGroupBox):
 class Formula(QtWidgets.QPlainTextEdit):
     resized=QtCore.Signal()
     def __init__(self,names):
-        super().__init__();self.names=names
+        super().__init__();self.names=names;self.expanded=True
         self.completer=QtWidgets.QCompleter(self);self.completer.setWidget(self);self.completer.setCaseSensitivity(QtCore.Qt.CaseInsensitive)
         self.completer.setCompletionMode(QtWidgets.QCompleter.PopupCompletion);self.completer.activated.connect(self.insert_name)
         self.textChanged.connect(self.grow);self.setTabChangesFocus(False);self.grow()
@@ -78,11 +78,18 @@ class Formula(QtWidgets.QPlainTextEdit):
         width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
         # Include both explicit newlines and visual wrapping before Qt lays out a block.
         lines=sum(max(1,(metrics.horizontalAdvance(line)+width-1)//width) for line in self.toPlainText().split('\n'))
-        self.setFixedHeight(metrics.lineSpacing()*max(3,lines)+24);self.resized.emit()
+        self.setLineWrapMode(QtWidgets.QPlainTextEdit.WidgetWidth if self.expanded else QtWidgets.QPlainTextEdit.NoWrap)
+        self.setVerticalScrollBarPolicy(QtCore.Qt.ScrollBarAsNeeded if self.expanded else QtCore.Qt.ScrollBarAlwaysOff)
+        self.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
+        self.setFixedHeight(metrics.lineSpacing()*max(3,lines)+24 if self.expanded else metrics.lineSpacing()+12);self.resized.emit()
+    def setExpanded(self,expanded):
+        self.expanded=expanded;self.grow()
     def resizeEvent(self,event):
         super().resizeEvent(event);QtCore.QTimer.singleShot(0,self.grow)
     def insert_name(self,name):
-        cursor=self.textCursor();cursor.select(QtGui.QTextCursor.WordUnderCursor);cursor.insertText(name);self.setTextCursor(cursor);self.completer.popup().hide()
+        cursor=self.textCursor()
+        if not cursor.hasSelection():cursor.select(QtGui.QTextCursor.WordUnderCursor)
+        cursor.insertText(name);self.setTextCursor(cursor);self.completer.popup().hide()
     def rename(self,mapping):
         from . import variables
         text=self.toPlainText();cursor=self.textCursor()
@@ -109,4 +116,6 @@ class Formula(QtWidgets.QPlainTextEdit):
             if event.key() in (QtCore.Qt.Key_Up,QtCore.Qt.Key_Down):
                 row=popup.currentIndex().row()+(1 if event.key()==QtCore.Qt.Key_Down else -1)
                 popup.setCurrentIndex(self.completer.completionModel().index(max(0,min(row,self.completer.completionCount()-1)),0));return
+        if event.key() in (QtCore.Qt.Key_Tab,QtCore.Qt.Key_Backtab):
+            self.focusNextPrevChild(event.key()!=QtCore.Qt.Key_Backtab and not event.modifiers()&QtCore.Qt.ShiftModifier);return
         super().keyPressEvent(event);self.suggest()

@@ -1,5 +1,30 @@
 # Component/document architecture
 
+## Single dimension expression editor — November 28, 2026
+
+The visible `variable_ui.Formula` owns every Plus length/angle draft, including
+sketch datums and native Properties. The retained native quantity control is a
+backend adapter; fx changes only presentation height. `dimension_expression`
+evaluates with the native expression engine, qualifies dimensionless results using
+the current field unit, and keeps canonical authored text separately from the
+evaluated native expression. No custom arithmetic evaluator is introduced.
+
+Optional `entered` and `saved_expression` keys extend existing quantity references.
+`entered` preserves source formatting using stable variable property paths;
+`saved_expression` verifies that Properties/sketch presentation metadata still
+matches the native binding. Legacy references fall back to their existing expression.
+All explicitly entered literals/calculations use the same native binding path.
+Initial untouched quantities retain precision and do not gain spurious bindings.
+Sketch acceptance saves presentation/reference metadata inside the native datum
+transaction. Existing unit metadata and parametric recipes remain compatible.
+
+Show events decorate new controls before initial focus; already focused legacy
+controls still defer wrapping until genuine blur. Native programmatic reset/prefill
+values synchronize without replacing a bound property's expression or active draft.
+Properties lays out its row after delegate registration, and suppresses the old
+numeric commit path in both compact and expanded presentation. Immediate commands
+such as Move still consume evaluated quantities rather than introducing new features.
+
 ## Trim & Slice paired outputs — November 28, 2026
 
 `trim_body.Trim` retains the existing `TrimTarget`, `TrimTools` and `TrimSettings`

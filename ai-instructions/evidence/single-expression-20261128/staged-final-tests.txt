@@ -1,0 +1,8 @@
+test_task_formula_completion_units_invalid_and_reset (TestDimensionFormula.TestDimensionFormula.test_task_formula_completion_units_invalid_and_reset) ... ok
+test_formula_completion_growth_and_precision (TestVariables.TestVariables.test_formula_completion_growth_and_precision) ... ok
+test_properties_compact_bare_value_and_formula_reopen (TestDimensionFormula.TestDimensionFormula.test_properties_compact_bare_value_and_formula_reopen) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 3.456s
+
+OK

@@ -39,7 +39,7 @@ class TestDimensionFormula(unittest.TestCase):
         with self.assertRaises(ValueError):quantity_fields.units({'Length':field})
         e.formula.setPlainText('Pitch');self.assertTrue(apply.isEnabled())
         e.formula.setPlainText('Tilt');self.assertFalse(apply.isEnabled())
-        field.setValue(5);self.assertFalse(e.fx.isChecked());self.assertFalse(getattr(field,'_quantity_reference',None))
+        field.setValue(5);self.assertFalse(getattr(field,'_quantity_reference',None));self.assertNotIn('Tilt',e.formula.toPlainText())
         self.assertTrue(apply.isEnabled())
     def test_native_expression_save_rename_reopen_and_undo(self):
         field,e,_=self.field();field.setSuffix('in');self.formula(e,'Pitch * Copies + 2 mm')
@@ -120,13 +120,13 @@ class TestDimensionFormula(unittest.TestCase):
         self.assertGreater(view.visualRect(index).height(),70);view.scrollTo(index,QtWidgets.QAbstractItemView.PositionAtCenter);QtTest.QTest.qWait(80)
         view.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'properties-inline-formula.png'));e.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'property-editor.png'))
         QtTest.QTest.keyClick(e.formula,QtCore.Qt.Key_Return);QtTest.QTest.qWait(60);self.assertAlmostEqual(self.box.Length.Value,27.4)
-        view,index,e=self.property_cell();self.assertTrue(e.fx.isChecked());self.assertIn('Pitch',e.formula.toPlainText())
+        view,index,e=self.property_cell();self.assertIn('Pitch',e.formula.toPlainText())
         self.formula(e,'Pitch * 3');QtTest.QTest.keyClick(e.formula,QtCore.Qt.Key_Escape);QtTest.QTest.qWait(40);self.assertAlmostEqual(self.box.Length.Value,27.4)
         self.doc.undo();self.assertAlmostEqual(self.box.Length.Value,2)
     def test_properties_formula_to_literal_and_invalid_close(self):
         view,index,e=self.property_cell();self.formula(e,'Pitch * 2');QtTest.QTest.keyClick(e.formula,QtCore.Qt.Key_Return);QtTest.QTest.qWait(30)
-        view,index,e=self.property_cell();e.fx.setChecked(False);e.field.findChild(QtWidgets.QLineEdit).setText('2 in');QtTest.QTest.keyClick(e.field,QtCore.Qt.Key_Return);QtTest.QTest.qWait(30)
-        self.assertAlmostEqual(self.box.Length.Value,50.8);self.assertNotIn('Length',dict(self.box.ExpressionEngine))
+        view,index,e=self.property_cell();e.fx.setChecked(False);e.formula.setPlainText('2 in');QtTest.QTest.keyClick(e.formula,QtCore.Qt.Key_Return);QtTest.QTest.qWait(30)
+        self.assertAlmostEqual(self.box.Length.Value,50.8);self.assertIn('Length',dict(self.box.ExpressionEngine))
         view,index,e=self.property_cell();self.formula(e,'Tilt');self.assertFalse(e.close_property());self.assertAlmostEqual(self.box.Length.Value,50.8);e.close_cell(True)
     def test_properties_placement_angle(self):
         view,index,e=self.property_cell('Angle');self.formula(e,'Tilt * Copies');self.assertTrue(e.valid,e.status.text())
@@ -141,3 +141,41 @@ class TestDimensionFormula(unittest.TestCase):
         empty=App.newDocument('EmptyDimensions');dialog=QtWidgets.QDialog();layout=QtWidgets.QVBoxLayout(dialog);field=Gui.UiLoader().createWidget('Gui::QuantitySpinBox');field.setProperty('unit','mm');layout.addWidget(field);self.widgets.append(dialog)
         dialog.show();dimension_actions.attach(field);e=field._formula_controller;self.formula(e,'1 in + 2 mm');self.assertTrue(e.valid,e.status.text());self.assertAlmostEqual(field.property('rawValue'),27.4)
         obj=empty.addObject('Part::Box','NewBox');quantity_fields.save(obj,quantity_fields.native_units({'Length':field}));empty.recompute();self.assertAlmostEqual(obj.Length.Value,27.4)
+
+    def test_compact_arithmetic_and_fx_are_one_persisted_expression(self):
+        field,e,_=self.field('in');e.formula.setPlainText('2 * 2.5')
+        self.assertFalse(e.fx.isChecked());self.assertTrue(e.valid,e.status.text());self.assertAlmostEqual(field.value(),127)
+        ref=dict(field._quantity_reference);e.fx.setChecked(True);expanded=e.formula.height();e.fx.setChecked(False)
+        self.assertLess(e.formula.height(),expanded);self.assertEqual(field._quantity_reference,ref);self.assertEqual(e.formula.toPlainText(),'2 * 2.5')
+        quantity_fields.save(self.box,quantity_fields.units({'Length':field}));self.doc.recompute()
+        self.assertAlmostEqual(self.box.Length.Value,127);self.assertIn('*',dict(self.box.ExpressionEngine)['Length'])
+        path=Path(os.environ['PLUS_TEST_DIR'])/'compact-expression.cadprt';name=self.box.Name;document.save_document(self.doc,path);App.closeDocument(self.doc.Name)
+        self.doc=document.open_document(path);self.box=self.doc.getObject(name);quantity_fields.restore(self.box,{'Length':field})
+        self.assertEqual(field._unit,'in');self.assertEqual(e.formula.toPlainText(),'2 * 2.5');self.assertAlmostEqual(field.value(),127)
+
+    def test_compact_mixed_units_whitespace_and_precise_literals(self):
+        field,e,_=self.field()
+        for text,value,unit in [('2mm + .1in',4.54,'mm'),('2 * 2.5 mm',5,'mm'),('1.123456789in',28.5358024406,'in'),('2',50.8,'in')]:
+            e.formula.setPlainText(text);self.assertTrue(e.valid,e.status.text());self.assertAlmostEqual(field.value(),value);self.assertEqual(field._unit,unit)
+            quantity_fields.save(self.box,quantity_fields.units({'Length':field}));quantity_fields.restore(self.box,{'Length':field})
+            self.assertEqual(e.formula.toPlainText(),text)
+
+    def test_properties_compact_bare_value_and_formula_reopen(self):
+        view,index,e=self.property_cell();e.formula.setPlainText('1in');QtTest.QTest.keyClick(e.formula,QtCore.Qt.Key_Return);QtTest.QTest.qWait(40)
+        view,index,e=self.property_cell();self.assertEqual(e.formula.toPlainText(),'1in');self.assertEqual(e.unit(),'in')
+        e.formula.setPlainText('2 * 2.5');QtTest.QTest.keyClick(e.formula,QtCore.Qt.Key_Return);QtTest.QTest.qWait(40)
+        self.assertAlmostEqual(self.box.Length.Value,127)
+        view,index,e=self.property_cell();self.assertEqual(e.formula.toPlainText(),'2 * 2.5');self.assertFalse(e.fx.isChecked())
+        QtTest.QTest.qWait(60);self.assertGreaterEqual(e.height(),e.property('PlusEditorHeight'))
+        e.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'property-compact-expression.png'));e.fx.setChecked(True);QtTest.QTest.qWait(60)
+        e.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'property-expanded-expression.png'));e.close_cell(True)
+
+    def test_compact_angle_and_invalid_collapse(self):
+        field,e,apply=self.field('deg');e.formula.setPlainText('15 * 2');self.assertAlmostEqual(field.value(),30)
+        e.formula.setPlainText('2 mm');e.fx.setChecked(True);e.fx.setChecked(False)
+        self.assertFalse(e.valid);self.assertFalse(apply.isEnabled());self.assertEqual(e.formula.toPlainText(),'2 mm')
+
+    def test_initial_native_value_keeps_precision_without_edit(self):
+        self.box.Length=28.4866471234567;self.doc.recompute();view,index,e=self.property_cell()
+        self.assertAlmostEqual(e.field.property('rawValue'),28.4866471234567,12);e.close_cell()
+        self.assertAlmostEqual(self.box.Length.Value,28.4866471234567,12)

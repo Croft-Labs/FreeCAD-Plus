@@ -1901,8 +1901,9 @@ in the displayed units. Manually entered additional precision is retained; openi
 existing precise dimensions and viewing references do not round their geometry.
 Entered units are preserved when editing again.
 
-fx edits inline: a native fx icon and equals label, an editor at least three lines
-tall that grows with its content, and the calculated result below the icon rounded
+Dimensions use one expression field; fx only expands or collapses its editor.
+The expanded editor is at least three lines tall and grows with its content.
+A native fx icon and equals label show the calculated result below, rounded
 to the configured precision. Variable suggestions appear at the caret and accept
 click, arrow keys and Tab. Invalid formulas show no stale result and cannot be
 accepted. Native expressions remain the evaluation/dependency authority.
@@ -1912,16 +1913,18 @@ accepted. Native expressions remain the evaluation/dependency authority.
 The same inline formula editor and variable completion apply to editable model
 length and angle fields in Plus tasks, native-backed tasks, dimension dialogs and
 Properties. Keep the dimension's label visible. Place fx, measurement and `{}` below
-the input on the right. Formula mode grows from three lines, shows the rounded
-result beside it, and accepts variable suggestions by mouse, arrows or Tab.
+the input on the right. Both compact and expanded presentations accept expressions,
+show the rounded result beside the input, and accept variable suggestions by mouse,
+arrows or Tab. fx only changes editor height; expansion starts at three lines.
 Invalid expressions retain their draft, clear the result and block acceptance.
-Literal mode and task resets clear formula state. Counts, ratios, percentages,
+There is no separate numeric mode. Replacing the expression replaces its dependency;
+task resets restore defaults and clear prior formula state. Counts, ratios, percentages,
 read-only results and Preferences retain their existing controls.
 
 Properties expands the edited row, keeps auxiliary popups within the edit session,
 commits valid formulas on Enter or leaving the field, and discards a pending formula
-on Escape. Shift+Enter adds a formula line. It has no task footer. Formula-backed
-properties can return to literal entry. Keep native Undo and existing unit display.
+on Escape. Shift+Enter expands the editor and adds a formula line. It has no task
+footer. A literal such as `2mm` is also an expression. Keep native Undo and unit display.
 Variables created or renamed in a popup remain part of the owning operation;
 other inline fields in that workflow use the updated names. Measurements opened
 from modal dimension dialogs temporarily allow viewer interaction and restore the
@@ -1931,3 +1934,16 @@ Native model properties and existing parametric recipes retain expressions and
 stable variable references through rename, recompute and save/reopen. Immediate
 commands such as Move retain their immediate placement semantics and consume the
 evaluated input; new popup variables/measurements share their Undo transaction.
+
+### One expression field — owner approved November 28, 2026
+
+Keep authored arithmetic, including entirely numerical formulas, through editing
+and save/reopen. `2 * 2.5 mm` must reopen as that calculation rather than only `5 mm`.
+Preserve entered units and whitespace where the native binding remains unchanged.
+Variable names display their current names while stored references retain stable
+identities. Compact/expanded transitions never clear a formula or change its value.
+Bare dimensionless results use the field's current units: with inches displayed,
+`2` means 2 inches and `2 * 2.5` means 5 inches. Persist that unit interpretation so
+later preference changes do not rescale saved geometry. Dimensioned expressions
+retain ordinary scalar multiplication and native unit validation. Compatible mixed
+units and adjacent unit suffixes, such as `2mm + .1in`, are accepted.
