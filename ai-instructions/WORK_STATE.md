@@ -28,6 +28,13 @@ combined GUI-suite ordering limitations and exact installation hashes are record
 Owner settings and shortcut are unchanged. The unrelated preview configuration remains
 untracked and outside this delivery.
 
+# November 28: Preview focus repaired
+
+Both confirmed focus-loss paths are fixed: wrapping an active dimension field and
+delayed native watcher refresh. The original failure and the new immediate-editing
+regression pass. Modeling, formula and task-navigation coverage is recorded in
+[delivery evidence](evidence/preview-focus-20261128/README.md).
+
 # November 28: Three import fixtures repaired
 
 All three external modeling import tests now pass with valid unique source-component

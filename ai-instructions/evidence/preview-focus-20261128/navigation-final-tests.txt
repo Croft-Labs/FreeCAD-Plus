@@ -1,0 +1,6 @@
+test_creation_navigation_factories_and_task_restoration (TestTaskEntryWorkflows.TestTaskEntryWorkflows.test_creation_navigation_factories_and_task_restoration) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.110s
+
+OK

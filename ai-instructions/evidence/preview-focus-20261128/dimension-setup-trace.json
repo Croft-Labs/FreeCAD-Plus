@@ -1,0 +1,142 @@
+[
+  {
+    "ms": 31.0,
+    "kind": "focus",
+    "old": "StartGui::StartView:StartView:None:parent=QMdiSubWindow",
+    "new": "QScrollArea::None:parent=QStackedWidget"
+  },
+  {
+    "ms": 47.0,
+    "kind": "focus",
+    "old": "QScrollArea::None:parent=QStackedWidget",
+    "new": null
+  },
+  {
+    "ms": 47.0,
+    "kind": "focus",
+    "old": null,
+    "new": "Gui::View3DInventorViewer::None:parent=QStackedWidget"
+  },
+  {
+    "ms": 47.0,
+    "kind": "focus",
+    "old": "Gui::View3DInventor::None:parent=QMdiSubWindow",
+    "new": "Gui::View3DInventorViewer::None:parent=QStackedWidget"
+  },
+  {
+    "ms": 47.0,
+    "kind": "focus",
+    "old": "Gui::View3DInventorViewer::None:parent=QStackedWidget",
+    "new": "Gui::View3DInventorViewer::None:parent=QStackedWidget"
+  },
+  {
+    "ms": 531.0,
+    "kind": "render",
+    "revision": 0,
+    "focus": "Gui::View3DInventorViewer::None:parent=QStackedWidget",
+    "stack": [
+      "  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\build\\bin\\Lib\\unittest\\suite.py\", line 122, in run\n    test(result)\n",
+      "  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\build\\bin\\Lib\\unittest\\case.py\", line 690, in __call__\n    return self.run(*args, **kwds)\n",
+      "  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\build\\bin\\Lib\\unittest\\case.py\", line 634, in run\n    self._callTestMethod(testMethod)\n",
+      "  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\build\\bin\\Lib\\unittest\\case.py\", line 589, in _callTestMethod\n    if method() is not None:\n",
+      "  File \"C:\\Users/dgium/Documents/__Apps/FreeCAD/preview-focus-validation\\probe.py\", line 32, in test_original_with_focus_trace\n    case.test_shared_task_prefill_blur_manual_and_cancel()\n",
+      "  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\build\\Mod\\FreeCADPlus\\TestExtrudeWorkflow.py\", line 385, in test_shared_task_prefill_blur_manual_and_cancel\n    before=self.snapshot();task=extrude_task.show();QtTest.QTest.qWait(100)\n",
+      "  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\build\\Mod\\FreeCADPlus\\freecad_plus\\extrude_task.py\", line 772, in show\n    Gui.Control.showDialog(_active);_active.changed()\n",
+      "  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\build\\Mod\\FreeCADPlus\\freecad_plus\\extrude_task.py\", line 520, in changed\n    if self.automatic.isChecked():self.render()\n",
+      "  File \"C:\\Users/dgium/Documents/__Apps/FreeCAD/preview-focus-validation\\probe.py\", line 20, in traced_render\n    event('render',revision=task.revisions,focus=name(app.focusWidget()),stack=traceback.format_stack(limit=9))\n"
+    ]
+  },
+  {
+    "ms": 719.0,
+    "kind": "focus",
+    "old": "Gui::View3DInventorViewer::None:parent=QStackedWidget",
+    "new": "DeferredNumber::8.00 mm:parent=QWidget"
+  },
+  {
+    "ms": 750.0,
+    "kind": "blur",
+    "reason": "FocusReason.TabFocusReason",
+    "field": "DeferredNumber::12.50 mm:parent=QWidget",
+    "focus": "QPushButton::Reverse:parent=QWidget",
+    "stack": [
+      "  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\build\\bin\\Lib\\unittest\\case.py\", line 589, in _callTestMethod\n    if method() is not None:\n",
+      "  File \"C:\\Users/dgium/Documents/__Apps/FreeCAD/preview-focus-validation\\probe.py\", line 32, in test_original_with_focus_trace\n    case.test_shared_task_prefill_blur_manual_and_cancel()\n",
+      "  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\build\\Mod\\FreeCADPlus\\TestExtrudeWorkflow.py\", line 389, in test_shared_task_prefill_blur_manual_and_cancel\n    QtTest.QTest.keyClicks(field,'12.5');QtTest.QTest.qWait(60)\n",
+      "  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\build\\Mod\\FreeCADPlus\\freecad_plus\\dimension_actions.py\", line 105, in scan\n    try:attach(field)\n",
+      "  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\build\\Mod\\FreeCADPlus\\freecad_plus\\dimension_actions.py\", line 83, in attach\n    wrap=Editor(field)\n",
+      "  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\build\\Mod\\FreeCADPlus\\freecad_plus\\dimension_formula.py\", line 46, in __init__\n    self.formula=Formula(self.names);self.formula.setObjectName('PlusDimensionFormula');self.stack.addWidget(field);self.stack.addWidget(self.formula);line.addWidget(self.stack,1)\n",
+      "  File \"C:\\Users/dgium/Documents/__Apps/FreeCAD/preview-focus-validation\\probe.py\", line 27, in traced_blur\n    event('blur',reason=str(ev.reason()),field=name(field),focus=name(app.focusWidget()),stack=traceback.format_stack(limit=7))\n"
+    ]
+  },
+  {
+    "ms": 750.0,
+    "kind": "commit",
+    "focus": "QPushButton::Reverse:parent=QWidget",
+    "sender": null
+  },
+  {
+    "ms": 750.0,
+    "kind": "render",
+    "revision": 1,
+    "focus": "QPushButton::Reverse:parent=QWidget",
+    "stack": [
+      "  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\build\\Mod\\FreeCADPlus\\freecad_plus\\dimension_actions.py\", line 105, in scan\n    try:attach(field)\n",
+      "  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\build\\Mod\\FreeCADPlus\\freecad_plus\\dimension_actions.py\", line 83, in attach\n    wrap=Editor(field)\n",
+      "  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\build\\Mod\\FreeCADPlus\\freecad_plus\\dimension_formula.py\", line 46, in __init__\n    self.formula=Formula(self.names);self.formula.setObjectName('PlusDimensionFormula');self.stack.addWidget(field);self.stack.addWidget(self.formula);line.addWidget(self.stack,1)\n",
+      "  File \"C:\\Users/dgium/Documents/__Apps/FreeCAD/preview-focus-validation\\probe.py\", line 28, in traced_blur\n    return blur(field,ev)\n",
+      "  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\build\\Mod\\FreeCADPlus\\freecad_plus\\quantity_fields.py\", line 102, in focusOutEvent\n    self.committed.emit()\n",
+      "  File \"C:\\Users/dgium/Documents/__Apps/FreeCAD/preview-focus-validation\\probe.py\", line 24, in traced_commit\n    return commit(task,*args)\n",
+      "  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\build\\Mod\\FreeCADPlus\\freecad_plus\\extrude_task.py\", line 497, in commit_numbers\n    if changed:self.changed()\n",
+      "  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\build\\Mod\\FreeCADPlus\\freecad_plus\\extrude_task.py\", line 520, in changed\n    if self.automatic.isChecked():self.render()\n",
+      "  File \"C:\\Users/dgium/Documents/__Apps/FreeCAD/preview-focus-validation\\probe.py\", line 20, in traced_render\n    event('render',revision=task.revisions,focus=name(app.focusWidget()),stack=traceback.format_stack(limit=9))\n"
+    ]
+  },
+  {
+    "ms": 797.0,
+    "kind": "focus",
+    "old": "DeferredNumber::12.50 mm:parent=QWidget",
+    "new": "QPushButton::Reverse:parent=QWidget"
+  },
+  {
+    "ms": 953.0,
+    "kind": "focus",
+    "old": "QWidget::None:parent=QWidget",
+    "new": null
+  },
+  {
+    "ms": 953.0,
+    "kind": "focus",
+    "old": "Gui::View3DInventor::None:parent=QMdiSubWindow",
+    "new": "Gui::View3DInventorViewer::None:parent=QStackedWidget"
+  },
+  {
+    "ms": 953.0,
+    "kind": "focus",
+    "old": null,
+    "new": "Gui::View3DInventorViewer::None:parent=QStackedWidget"
+  },
+  {
+    "ms": 953.0,
+    "kind": "focus",
+    "old": "Gui::View3DInventorViewer::None:parent=QStackedWidget",
+    "new": "QMdiSubWindow::None:parent=QWidget"
+  },
+  {
+    "ms": 953.0,
+    "kind": "focus",
+    "old": "QMdiSubWindow::None:parent=QWidget",
+    "new": null
+  },
+  {
+    "ms": 969.0,
+    "kind": "focus",
+    "old": null,
+    "new": "QScrollArea::None:parent=QStackedWidget"
+  },
+  {
+    "ms": 969.0,
+    "kind": "focus",
+    "old": "QScrollArea::None:parent=QStackedWidget",
+    "new": "StartGui::StartView:StartView:None:parent=QMdiSubWindow"
+  }
+]

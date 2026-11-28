@@ -1,0 +1,16 @@
+test_original_with_focus_trace (probe.FocusProbe.test_original_with_focus_trace) ... FAIL
+
+======================================================================
+FAIL: test_original_with_focus_trace (probe.FocusProbe.test_original_with_focus_trace)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/preview-focus-validation\probe.py", line 26, in test_original_with_focus_trace
+    case.test_shared_task_prefill_blur_manual_and_cancel()
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudeWorkflow.py", line 362, in test_shared_task_prefill_blur_manual_and_cancel
+    self.assertEqual(task.revisions,revision)
+AssertionError: 2 != 1
+
+----------------------------------------------------------------------
+Ran 1 test in 1.183s
+
+FAILED (failures=1)

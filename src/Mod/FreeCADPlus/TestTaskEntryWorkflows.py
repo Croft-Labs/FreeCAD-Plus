@@ -114,7 +114,7 @@ class TestTaskEntryWorkflows(unittest.TestCase):
     def test_creation_navigation_factories_and_task_restoration(self):
         self.assertFalse(Gui.Selection.getSelection('*'))
         self.assertFalse(any(tree.selectedItems() for tree in self.widget.trees))
-        self.assertIn(['New Sketch', 'Datum Plane', 'Datum Line', 'Datum Point'],
+        self.assertIn(['New Sketch', 'Datum Plane', 'Datum Line', 'Datum Point', 'Reference image'],
                       [labels for _, labels in action_boxes()])
         self.widget.tabs.setCurrentIndex(1)
         original = editing.context(self.doc)[0]
@@ -126,7 +126,7 @@ class TestTaskEntryWorkflows(unittest.TestCase):
         self.assertEqual(self.widget.tabs.currentIndex(), 2)
         self.assertFalse(Gui.Selection.getSelection('*'))
         self.assertFalse(any(tree.selectedItems() for tree in self.widget.trees))
-        self.assertIn(['New Sketch', 'Datum Plane', 'Datum Line', 'Datum Point'],
+        self.assertIn(['New Sketch', 'Datum Plane', 'Datum Line', 'Datum Point', 'Reference image'],
                       [labels for _, labels in action_boxes()])
         Gui.Selection.addSelection(created.Origin);settle()
         self.assertIn(created.Origin, Gui.Selection.getSelection('*'))

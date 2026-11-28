@@ -26,8 +26,9 @@ Only the three test modules are updated in source, staged build and installed ap
 - One separate test, `test_shared_task_prefill_blur_manual_and_cancel`, fails its
   keyboard-focus/revision assertion (`2 != 1`). It also fails using the unchanged
   installed test module, with the test window explicitly activated. This is a
-  reproducible baseline limitation outside the three requested import fixtures;
-  its assertion is not weakened or skipped.
+  reproducible baseline limitation outside the three requested import fixtures.
+  The subsequent approved [preview-focus repair](../preview-focus-20261128/README.md)
+  resolves it without weakening or skipping its assertion.
 - Final installed checks: all three repaired tests plus fresh-process reopening
   of persisted local/downstream and external extrusion fixtures pass (4/4).
 - All three source/build/app test-module hashes match. Owner settings and desktop

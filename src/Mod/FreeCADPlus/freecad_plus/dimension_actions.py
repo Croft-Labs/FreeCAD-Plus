@@ -62,6 +62,11 @@ def variables(field):
 
 def attach(field):
     if field.property('PlusDimensionActions') or (field.isReadOnly() and not field.property('quantityBindingProperty')) or field.isHidden():return
+    # Wrapping reparents the native editor, which causes focus-out and commits
+    # its draft. Leave an active field (including its line edit) untouched;
+    # the next scan can add the actions after the user moves focus away.
+    focused=QtWidgets.QApplication.focusWidget()
+    if focused is not None and (focused is field or field.isAncestorOf(focused)):return
     # Native display/grid/preferences controls are not feature dimensions.
     if not hasattr(field,'_dimension') and not field.property('quantityBindingProperty'):
         ancestor=field.parentWidget()
@@ -108,8 +113,10 @@ def scan():
 
 class TaskControls(QtCore.QObject):
     def eventFilter(self,obj,event):
-        if event.type()==QtCore.QEvent.Show and isinstance(obj,QtWidgets.QWidget):
+        if event.type() in (QtCore.QEvent.Show,QtCore.QEvent.FocusOut) and isinstance(obj,QtWidgets.QWidget):
             if hasattr(obj,'_dimension') or obj.inherits('Gui::QuantitySpinBox') or obj.inherits('Gui::InputField'):
+                # Retry skipped active fields after their genuine focus-out has
+                # completed; never reparent inside the focus transition itself.
                 _timer.start(0)
         return False
 

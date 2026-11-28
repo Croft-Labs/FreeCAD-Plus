@@ -781,7 +781,9 @@ void TaskView::setShowTaskWatcher(bool show)
 }
 void TaskView::updateWatcher()
 {
-    if (!showTaskWatcher) {
+    // A delayed document-activation callback may arrive after a task opens.
+    // Watchers must not interrupt that task's editors or commit their drafts.
+    if (!showTaskWatcher || ActiveDialog) {
         return;
     }
 
@@ -790,24 +792,6 @@ void TaskView::updateWatcher()
         if (panel && panel->ActiveWatcher.size()) {
             takeTaskWatcher(panel);
         }
-    }
-
-    // In case a child of the TaskView has the focus and get hidden we have
-    // to make sure to set the focus on a widget that won't be hidden or
-    // deleted because otherwise Qt may forward the focus via focusNextPrevChild()
-    // to the mdi area which may switch to another mdi view which is not an
-    // acceptable behaviour.
-    QWidget* fw = QApplication::focusWidget();
-    if (!fw) {
-        this->setFocus();
-    }
-    QPointer<QWidget> fwp = fw;
-    while (fw && !fw->isWindow()) {
-        if (fw == this) {
-            this->setFocus();
-            break;
-        }
-        fw = fw->parentWidget();
     }
 
     // add all widgets for all watcher to the task view
@@ -819,15 +803,16 @@ void TaskView::updateWatcher()
                 it2->show();
             }
             else {
+                // Move focus only when its actual watcher is being hidden.
+                // Otherwise a temporary blur commits unsubmitted editor text.
+                // Keep Qt from forwarding focus into a different MDI view.
+                QWidget* focused = QApplication::focusWidget();
+                if (focused && (focused == it2 || it2->isAncestorOf(focused))) {
+                    this->setFocus();
+                }
                 it2->hide();
             }
         }
-    }
-
-    // In case the previous widget that had the focus is still visible
-    // give it the focus back.
-    if (fwp && fwp->isVisible()) {
-        fwp->setFocus();
     }
 
     triggerMinimumSizeHint();

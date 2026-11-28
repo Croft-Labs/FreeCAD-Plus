@@ -1,5 +1,13 @@
 # Task panel
 
+## Preserve active dimension drafts — approved November 28, 2026
+
+Background task refreshes and dimension-action setup must preserve focus and typed
+drafts. They must not commit a number or recompute the preview while typing.
+Deliberately leaving a field commits once; manual preview still waits for Update
+preview. Defer any editor wrapping until genuine focus-out. Cancel retains its
+existing rollback behavior. See [focus repair evidence](../evidence/preview-focus-20261128/README.md).
+
 ## Result names in Preview — approved November 28, 2026
 
 Every operation that adds a feature to component History exposes an editable result

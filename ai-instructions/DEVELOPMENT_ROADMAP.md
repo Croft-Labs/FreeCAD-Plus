@@ -5,6 +5,12 @@ and Properties. Completion, saved native expressions, stable variable references
 units, row expansion and Undo/Cancel are verified. All 66 installed checks pass.
 See [delivery evidence](evidence/dimension-formulas-20261128/README.md).
 
+# November 28: Preview focus preservation delivered
+
+The approved focus repair preserves drafts during background editor/task refreshes,
+while retaining deliberate commits and manual previews. Both focus regressions pass.
+See [installed verification](evidence/preview-focus-20261128/README.md).
+
 # November 28: External import fixture repair delivered
 
 The three previously blocked Extrude/Revolve/Loft import fixtures now pass, without

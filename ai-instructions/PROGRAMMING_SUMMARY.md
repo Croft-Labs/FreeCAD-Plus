@@ -1,5 +1,12 @@
 # FreeCAD Plus: Programming Summary
 
+## Preview focus fixed — November 28, 2026
+
+Background dimension-editor setup and delayed native watcher updates now preserve
+active numeric drafts. Genuine blur, manual preview, formulas and Cancel are verified.
+The previously failing preview-focus test passes. See
+[diagnosis and installed verification](evidence/preview-focus-20261128/README.md).
+
 ## Shared dimension formulas — installed November 28, 2026
 
 The approved inline formula editor and variable autocomplete now cover model

@@ -1,0 +1,38 @@
+{
+  "protected": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "38b9ab46a04942f9d24dc4a3eae1a545e73338fdfd1c46033c478ab67e080702",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  },
+  "native_source": "293eed5d393873dbeca7cf7e4bfb5b2d2fb0c5d13d7ab32fdf7af00986cb310c",
+  "files": [
+    {
+      "path": "bin/FreeCADGui.dll",
+      "before": "c3cbb1c81ebe1e5414aacd70364a4aff1bb171d38bc246b910fb64dd8b90b36b",
+      "build": "22b8980e604fb7acc04f81dd06904d332233ba95513d933057705e6d3f1eb4b2",
+      "source": null,
+      "installed": "22b8980e604fb7acc04f81dd06904d332233ba95513d933057705e6d3f1eb4b2"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestExtrudeWorkflow.py",
+      "before": "38f1126eb28aaf5640515d3ba5176b52c818bf02ff27c92b94ae9fabbc71c412",
+      "build": "dd1ac5609f77e8ad1157c7395fb0b1b435d49c0aa45c22c6da751c71e553d76b",
+      "source": "dd1ac5609f77e8ad1157c7395fb0b1b435d49c0aa45c22c6da751c71e553d76b",
+      "installed": "dd1ac5609f77e8ad1157c7395fb0b1b435d49c0aa45c22c6da751c71e553d76b"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestTaskEntryWorkflows.py",
+      "before": "e9098a8ae46efbc2e8a721b0ad56eab8641b0fbb95f1a8b6d93e3498692464d0",
+      "build": "1c0b09345471ae3d4e8acffe1b7d563004d3f1e4d155b6ed5768cf39dc4a3fff",
+      "source": "1c0b09345471ae3d4e8acffe1b7d563004d3f1e4d155b6ed5768cf39dc4a3fff",
+      "installed": "1c0b09345471ae3d4e8acffe1b7d563004d3f1e4d155b6ed5768cf39dc4a3fff"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/dimension_actions.py",
+      "before": "0a50a76f56dba8d49a3891b091fda0bea8d9dbd2a814cacad02778cf267a3bcc",
+      "build": "bfbdce917a8693cf261c4248dd0ca001fb95e30b4f512b7e5f7a0271fbc2e5aa",
+      "source": "bfbdce917a8693cf261c4248dd0ca001fb95e30b4f512b7e5f7a0271fbc2e5aa",
+      "installed": "bfbdce917a8693cf261c4248dd0ca001fb95e30b4f512b7e5f7a0271fbc2e5aa"
+    }
+  ]
+}

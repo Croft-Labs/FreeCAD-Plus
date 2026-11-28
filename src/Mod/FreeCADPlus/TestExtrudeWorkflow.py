@@ -352,6 +352,43 @@ class TestExtrudeWorkflow(TestFeatureCenteredModeling):
             with self.assertRaises(ValueError):self.make(sketch,{'target':(target,'')},**opts)
             self.assertEqual(self.snapshot(),before)
 
+    def test_background_setup_preserves_numeric_draft(self):
+        from freecad_plus import dimension_actions
+        timer=dimension_actions._timer
+        if timer and timer.isActive():
+            timer.stop();self.addCleanup(timer.start)
+        sketch=self.circle()
+        Gui.Selection.clearSelection();Gui.Selection.addSelection(sketch)
+        before=self.snapshot();task=extrude_task.show()
+        field=task.end1['length'];field.setFocus();field.selectAll()
+        self.assertTrue(field.hasFocus())
+        self.assertFalse(field.property('PlusDimensionActions'))
+        parent=field.parentWidget()
+        commits=QtTest.QSignalSpy(field.committed);revision=task.revisions
+        QtTest.QTest.keyClicks(field,'12.5')
+        dimension_actions.scan();QtTest.QTest.qWait(60)
+        self.assertTrue(field.hasFocus(),'Background task/editor setup stole input focus')
+        self.assertEqual(field.parentWidget(),parent)
+        self.assertFalse(field.property('PlusDimensionActions'))
+        self.assertIn('12.5',field.text())
+        self.assertEqual(commits.count(),0)
+        self.assertEqual(task.revisions,revision)
+        self.assertNotEqual(task.values[field],12.5)
+        task.refresh_button.setFocus();QtTest.QTest.qWait(60)
+        self.assertEqual(commits.count(),1);self.assertEqual(task.values[field],12.5)
+        self.assertEqual(task.revisions,revision+1)
+        QtTest.QTest.qWait(60)
+        self.assertTrue(field.property('PlusDimensionActions'))
+        self.assertTrue(task.refresh_button.hasFocus())
+        self.assertEqual(commits.count(),1);self.assertEqual(task.revisions,revision+1)
+        task.automatic.setChecked(False)
+        field.setFocus();field.selectAll();QtTest.QTest.keyClicks(field,'7')
+        task.profiles.setFocus();QtTest.QTest.qWait(60)
+        self.assertEqual(task.values[field],7);self.assertEqual(task.revisions,revision+1)
+        task.refresh_button.click();self.assertEqual(task.revisions,revision+2)
+        self.assertEqual(App.ActiveDocument,self.doc)
+        task.reject();self.assertEqual(self.snapshot(),before)
+
     def test_shared_task_prefill_blur_manual_and_cancel(self):
         sketch=self.circle();Gui.Selection.clearSelection();Gui.Selection.addSelection(sketch)
         before=self.snapshot();task=extrude_task.show();QtTest.QTest.qWait(100)
