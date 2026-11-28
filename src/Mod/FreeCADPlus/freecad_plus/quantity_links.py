@@ -8,6 +8,13 @@ PREFIX='@reference:'
 
 
 def quantity(obj,prop):
+    if prop.endswith('.Base.x') or prop.endswith('.Base.y') or prop.endswith('.Base.z'):
+        value=obj.evalExpression(prop)
+        return App.Units.Quantity(value.Value if isinstance(value,App.Units.Quantity) else value,App.Units.Length)
+    if prop.endswith('.Rotation.Angle'):
+        # Native expression paths expose angles in degrees (Python Rotation.Angle is radians).
+        value=obj.evalExpression(prop)
+        return App.Units.Quantity(value.Value if isinstance(value,App.Units.Quantity) else value,App.Units.Angle)
     parts=prop.split('.');value=getattr(obj,parts[0])
     for part in parts[1:]:value=getattr(value,part)
     if len(parts)==2 and parts[0] in ('Position','Result') and parts[1] in ('x','y','z'):
@@ -27,6 +34,15 @@ def resolve(ref,doc=None,consumer=None):
     if doc is None:
         doc=next((d for d in App.listDocuments().values() if str(d.Uid)==ref['document']),None)
     if doc is None or str(doc.Uid)!=ref['document']:raise ValueError('The reference document is not available.')
+    if 'expression' in ref:
+        from . import variables
+        context=consumer or doc.getObject(ref.get('context',''))
+        if context is None:raise ValueError('The expression context is no longer available.')
+        for token in variables.TOKENS.findall(ref['expression']):
+            source=doc.getObject(token.split('.')[0]) if '.' in token else None
+            if source and consumer and source!=consumer and source in consumer.InListRecursive:
+                raise ValueError('This expression would create a circular dependency.')
+        return context,None,variables.as_quantity(context.evalExpression(ref['expression']))
     obj=doc.getObject(ref['object']);prop=ref['property']
     if obj is None or prop.split('.')[0] not in obj.PropertiesList:raise ValueError('The selected variable or measurement no longer exists.')
     if consumer is not None and (obj==consumer or obj in consumer.InListRecursive):raise ValueError('This reference would create a circular dependency.')
@@ -42,6 +58,8 @@ def resolve(ref,doc=None,consumer=None):
 def export(fields):
     result={}
     for key,field in fields.items():
+        controller=getattr(field,'_formula_controller',None)
+        if controller:controller.prepare()
         ref=getattr(field,'_quantity_reference',None)
         if ref:result[PREFIX+key]=json.dumps(ref,sort_keys=True)
         pending=getattr(field,'_pending_measurement',None)
@@ -61,6 +79,8 @@ def restore(fields,metadata):
         if raw:
             from .variables import reference_name
             field.setToolTip('Linked to '+reference_name(field._quantity_reference))
+        controller=getattr(field,'_formula_controller',None)
+        if controller:controller.reload()
 
 
 def apply(feature,metadata,paths=None,preserve_other=False):
@@ -88,7 +108,7 @@ def apply(feature,metadata,paths=None,preserve_other=False):
                 if typ is None:raise ValueError('This dimension type cannot be linked.')
                 feature.addProperty('App::Property'+typ,target,'Dimension references')
                 setattr(feature,target,value);feature.setEditorMode(target,2)
-        feature.setExpression(target,obj.Name+'.'+prop)
+        feature.setExpression(target,ref.get('expression') or obj.Name+'.'+prop)
         new[key]=dict(target=target,reference=ref,path=paths.get(key) if paths is not None else None)
     for key,entry in old.items():
         if key not in new:

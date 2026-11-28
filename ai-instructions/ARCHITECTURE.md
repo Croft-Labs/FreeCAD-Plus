@@ -2747,3 +2747,29 @@ definitions; stale or malformed identities fall back safely. Save captures the s
 document's own GUI view, including background files, without geometry links/Undo.
 Hidden imports do not apply the opening context and ordinary refresh does not reapply it.
 See [native validation](evidence/mesh-settings-delivery-20261127/README.md).
+
+## Shared dimension formulas — November 28, 2026
+
+`dimension_formula.Editor` retains the original quantity widget as the operation's
+numeric/units interface and uses `variable_ui.Formula` for the inline draft. Native
+expression evaluation validates dimensions/ranges; stable VarSet paths remain the
+dependency authority. `dimension_actions` attaches it to model task/dialog inputs.
+`Gui::InlineDimension` adapts native quantity expression actions and Properties;
+the delegate unwraps the original control for native value transfer, expands the
+row and keeps commit/cancel handling separate from internal focus changes.
+
+`@reference:<field>` accepts the existing single-source reference or a canonical
+`expression` plus document UID and optional context object. Existing references
+remain readable and retain their representation until edited as formulas. Native
+properties receive `setExpression`; recipe fields continue using typed hidden
+`PlusQuantity*` inputs. Pending variable/measurement payloads materialize in the
+owning transaction. `App.getActiveTransaction()` is checked as well as the document's
+pending flag because native transactions can be lazy. No document identity or unit
+storage convention changes. Editing the new expression-reference variant requires
+this updated reader; existing native geometry/expressions remain authoritative.
+
+Properties keeps Python editors alive until native widget destruction and handles
+Enter/Escape, multiline input, expression-to-literal conversion and helper popups.
+Immediate Move consumes an evaluated value and materializes pending popup data in
+its existing transaction; it does not become a new parametric transformation.
+See [delivery and verification](evidence/dimension-formulas-20261128/README.md).

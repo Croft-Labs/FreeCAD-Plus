@@ -44,6 +44,7 @@
 #include <App/Material.h>
 
 #include "Widgets.h"
+#include "InlineDimension.h"
 #include "Action.h"
 #include "Application.h"
 #include "BitmapFactory.h"
@@ -1694,6 +1695,7 @@ void ExpLineEdit::resizeEvent(QResizeEvent* event)
 
 void ExpLineEdit::openFormulaDialog()
 {
+    if (InlineDimension::activate(this)) return;
     Q_ASSERT(isBound());
 
     auto box = new Gui::Dialog::DlgExpressionInput(getPath(), getExpression(), Unit(), this);

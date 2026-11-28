@@ -4,12 +4,14 @@ set(FreeCADPlus_SRCS
     freecad_plus/measurements.py
     freecad_plus/measurement_task.py
     freecad_plus/dimension_actions.py
+    freecad_plus/dimension_formula.py
     freecad_plus/quantity_links.py
     freecad_plus/variables.py
     freecad_plus/variable_ui.py
     freecad_plus/variable_task.py
     freecad_plus/sketch_dimension.py
     TestVariables.py
+    TestDimensionFormula.py
     freecad_plus/result_names.py
     freecad_plus/operation_task.py
     TestResultNames.py
@@ -318,3 +320,5 @@ install(FILES TestLinkedSketchPattern.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestBodyPatternUnits.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestWorkflowUnits.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestUnitPersistence.py DESTINATION Mod/FreeCADPlus)
+install(FILES TestDimensionFormula.py DESTINATION Mod/FreeCADPlus)
+install(FILES freecad_plus/dimension_formula.py DESTINATION Mod/FreeCADPlus/freecad_plus)

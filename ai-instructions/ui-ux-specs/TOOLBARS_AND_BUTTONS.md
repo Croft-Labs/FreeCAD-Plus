@@ -3512,8 +3512,8 @@ See [the October 11 owner decision](EVIDENCE_AND_DECISIONS.md#independent-classi
 
 ## Dimension field actions — owner approved November 28, 2026
 
-Plus task length and angle controls show a compact measurement icon followed by a
-`{}` variables button. Counts, ratios, percentages and read-only results do not get
+Editable model length and angle controls, including Properties, show fx, a compact
+measurement icon and a `{}` variables button below the input. Counts, ratios, percentages and read-only results do not get
 these actions. The measurement action opens a modeless viewer-driven utility; the
 variables action opens the editable Variable / Value / Notes popup, supporting new
 and existing compatible variables. Home > Variables opens the two-column task

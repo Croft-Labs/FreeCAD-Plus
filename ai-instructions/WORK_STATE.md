@@ -1,3 +1,12 @@
+# November 28: Shared dimension formulas installed
+
+Owner-approved inline formulas and variable autocomplete are installed across
+model dimension fields, including native Properties. The final staged suite passes
+15 checks and the installed regression suite passes 66. All 17 installed payload
+hashes match; owner settings and shortcut remain unchanged. See
+[delivery evidence](evidence/dimension-formulas-20261128/README.md).
+The unrelated untracked preview configuration remains outside this delivery.
+
 # November 28: Variable workflow installed
 
 The owner-approved full variable workflow is implemented and installed, including

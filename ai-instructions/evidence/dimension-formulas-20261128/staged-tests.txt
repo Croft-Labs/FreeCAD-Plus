@@ -1,0 +1,20 @@
+test_angle_formula_and_scalar_exclusion (TestDimensionFormula.TestDimensionFormula.test_angle_formula_and_scalar_exclusion) ... ok
+test_bound_native_formula_button_uses_inline_editor (TestDimensionFormula.TestDimensionFormula.test_bound_native_formula_button_uses_inline_editor) ... ok
+test_bound_native_task_formula_cancel (TestDimensionFormula.TestDimensionFormula.test_bound_native_task_formula_cancel) ... ok
+test_modal_dimension_releases_viewer_for_measurement_and_restores_cancel (TestDimensionFormula.TestDimensionFormula.test_modal_dimension_releases_viewer_for_measurement_and_restores_cancel) ... ok
+test_move_component_input_accepts_formula_without_changing_move_semantics (TestDimensionFormula.TestDimensionFormula.test_move_component_input_accepts_formula_without_changing_move_semantics) ... ok
+test_native_expression_save_rename_reopen_and_undo (TestDimensionFormula.TestDimensionFormula.test_native_expression_save_rename_reopen_and_undo) ... ok
+test_pattern_recipe_formula_updates_and_reopens (TestDimensionFormula.TestDimensionFormula.test_pattern_recipe_formula_updates_and_reopens) ... ok
+test_pending_popup_variables_materialize_with_formula_only_on_apply (TestDimensionFormula.TestDimensionFormula.test_pending_popup_variables_materialize_with_formula_only_on_apply) ... ok
+test_popup_rename_updates_other_inline_fields (TestDimensionFormula.TestDimensionFormula.test_popup_rename_updates_other_inline_fields) ... ok
+test_properties_formula_to_literal_and_invalid_close (TestDimensionFormula.TestDimensionFormula.test_properties_formula_to_literal_and_invalid_close) ... ok
+test_properties_placement_angle (TestDimensionFormula.TestDimensionFormula.test_properties_placement_angle) ... ok
+test_real_properties_enter_escape_reopen_and_height (TestDimensionFormula.TestDimensionFormula.test_real_properties_enter_escape_reopen_and_height) ... ok
+test_task_formula_completion_units_invalid_and_reset (TestDimensionFormula.TestDimensionFormula.test_task_formula_completion_units_invalid_and_reset) ... ok
+test_unbound_native_dimension_dialog_and_empty_document (TestDimensionFormula.TestDimensionFormula.test_unbound_native_dimension_dialog_and_empty_document) ... ok
+test_vector_group_parent_frame_apply_undo_redo_cancel_save (TestMoveWorkflow.TestMoveWorkflow.test_vector_group_parent_frame_apply_undo_redo_cancel_save) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 14.218s
+
+OK

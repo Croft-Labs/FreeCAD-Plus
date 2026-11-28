@@ -64,6 +64,10 @@ def show():
 class Popup(QtWidgets.QDialog):
     def __init__(self,field):
         super().__init__(field.window(),QtCore.Qt.Tool);self.field=field;self.doc,self.owner=context()
+        controller=getattr(field,'_formula_controller',None)
+        if controller:
+            from .dimension_formula import context as field_context
+            self.doc,self.owner,_=field_context(field)
         self.scope=field.window();ancestor=field.parentWidget()
         while ancestor is not None:
             if type(ancestor).__module__.startswith('freecad_plus'):self.scope=ancestor
@@ -80,7 +84,7 @@ class Popup(QtWidgets.QDialog):
         from .dimension_actions import field_dimension
         first=None
         for i,row in enumerate(self.draft.rows):
-            try:hidden=self.draft.evaluate(row['value']).Unit!=field_dimension(self.field)
+            try:hidden=not (getattr(self.field,'_formula_controller',None) and self.field._formula_controller.fx.isChecked()) and self.draft.evaluate(row['value']).Unit!=field_dimension(self.field)
             except Exception:hidden=False
             self.form.grid.setRowHidden(i,hidden)
             if not hidden and first is None:first=i
@@ -88,10 +92,13 @@ class Popup(QtWidgets.QDialog):
     def use(self):
         try:
             from . import dimension_actions,quantity_links
-            if context()!=(self.doc,self.owner):raise ValueError('The active component changed. Reopen Variables.')
+            controller=getattr(self.field,'_formula_controller',None)
+            if not controller and context()!=(self.doc,self.owner):raise ValueError('The active component changed. Reopen Variables.')
             self.form.flush();row=self.form.grid.selected()
             if row is None:raise ValueError('Select a variable to use.')
             self.draft.validate();value=self.draft.evaluate(row['value'])
+            if controller:
+                controller.use_variable(self.draft,row);self.accept();return
             if value.Unit!=dimension_actions.field_dimension(self.field):raise ValueError('This variable has incompatible units for the dimension.')
             reference=model.ref(row,self.doc);payload=copy.deepcopy(self.draft.payload())
             if self.field.property('quantityBindingDocument'):

@@ -22,6 +22,7 @@
 
 #include <limits>
 #include "QuantityPresentation.h"
+#include "InlineDimension.h"
 #include <QApplication>
 #include <QDebug>
 #include <QFocusEvent>
@@ -655,6 +656,7 @@ void QuantitySpinBox::userInput(const QString& text)
 
 void QuantitySpinBox::openFormulaDialog()
 {
+    if (InlineDimension::activate(this)) return;
     Q_ASSERT(isBound());
 
     Q_D(const QuantitySpinBox);

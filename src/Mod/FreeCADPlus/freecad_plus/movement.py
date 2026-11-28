@@ -152,6 +152,8 @@ class MoveTask(QtCore.QObject):
         return widget
 
     def value(self, widget):
+        controller=getattr(widget,'_formula_controller',None)
+        if controller:controller.prepare()
         value = float(widget.property('rawValue'))
         if widget.property('moveParseError') or not widget.hasAcceptableInput() or not math.isfinite(value):
             raise ValueError('Enter a valid finite value with the required units')
@@ -592,9 +594,14 @@ class MoveTask(QtCore.QObject):
         if motion.isSame(App.Placement(), 1e-12):
             self.reset_inputs(); return
         placements = [motion.multiply(link.LinkPlacement) for link in links]
+        from . import quantity_links
+        metadata=quantity_links.export({str(i):field for i,field in enumerate(self.numeric)})
         self.busy = True; self.clear_preview(); self.close_handles()
         try:
             with document.transaction(owner.Document, 'Move component instances'):
+                # Move is an immediate placement edit; popup variables/measurements
+                # still belong to its atomic transaction, not to the popup itself.
+                quantity_links.materialize(links[0],metadata)
                 for link, placement in zip(links, placements): link.LinkPlacement = placement
         finally: self.busy = False
         self.reset_inputs()

@@ -226,7 +226,7 @@ class MeasurementTask(QtCore.QObject):
                 self.field._pending_measurement=pending
                 # Forward metadata to workflows with a separate native control.
                 self.field.editingFinished.emit()
-                if pending and self.field.property('quantityBindingDocument'):
+                if pending and self.field.property('quantityBindingDocument') and not getattr(self.field,'_formula_controller',None):
                     # Native tasks already own their edit transaction.
                     from .quantity_links import apply as bind
                     import json

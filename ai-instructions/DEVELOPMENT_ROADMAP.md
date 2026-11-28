@@ -1,3 +1,10 @@
+# November 28: Shared inline dimension formulas delivered
+
+Implemented and installed the approved shared editor in model task/dialog controls
+and Properties. Completion, saved native expressions, stable variable references,
+units, row expansion and Undo/Cancel are verified. All 66 installed checks pass.
+See [delivery evidence](evidence/dimension-formulas-20261128/README.md).
+
 # November 28: External import fixture repair delivered
 
 The three previously blocked Extrude/Revolve/Loft import fixtures now pass, without

@@ -28,6 +28,8 @@
 #include <QPainter>
 #include <QTimer>
 #include <QKeyEvent>
+#include <QToolButton>
+#include <QDynamicPropertyChangeEvent>
 
 #include <Base/Tools.h>
 
@@ -36,6 +38,7 @@
 #include "PropertyEditor.h"
 #include "PropertyItem.h"
 #include "Tree.h"
+#include "InlineDimension.h"
 
 
 FC_LOG_LEVEL_INIT("PropertyView", true, true)
@@ -56,6 +59,11 @@ QSize PropertyItemDelegate::sizeHint(const QStyleOptionViewItem& option, const Q
 {
     QSize size = QItemDelegate::sizeHint(option, index);
     size += QSize(0, 5);
+    auto view = qobject_cast<PropertyEditor*>(parent());
+    if (view && view->activeEditor && view->activeEditor->property("PlusDimensionEditor").toBool()
+        && index.siblingAtColumn(1) == view->editingIndex) {
+        size.setHeight(qMax(size.height(), view->activeEditor->property("PlusEditorHeight").toInt()));
+    }
     return size;
 }
 
@@ -200,6 +208,15 @@ bool PropertyItemDelegate::editorEvent(
 
 bool PropertyItemDelegate::eventFilter(QObject* o, QEvent* ev)
 {
+    if (propertyEditor && propertyEditor->property("PlusDimensionEditor").toBool()) {
+        if (o == propertyEditor && ev->type() == QEvent::DynamicPropertyChange
+            && static_cast<QDynamicPropertyChangeEvent*>(ev)->propertyName() == "PlusEditorHeight") {
+            if (auto view = qobject_cast<PropertyEditor*>(parent())) Q_EMIT sizeHintChanged(view->editingIndex);
+        }
+        // The inline editor owns focus transitions between the value, formula,
+        // completion list and auxiliary popups. Do not close on internal blur.
+        if (ev->type() == QEvent::FocusOut) return false;
+    }
     if (ev->type() == QEvent::KeyPress) {
         auto* checkBox = qobject_cast<QCheckBox*>(o);
         if (checkBox) {
@@ -288,6 +305,7 @@ QWidget* PropertyItemDelegate::createEditor(
     auto parentEditor = qobject_cast<PropertyEditor*>(this->parent());
     if (parentEditor) {
         parentEditor->closeEditor();
+        if (parentEditor->activeEditor) return nullptr;
     }
 
     auto createEditor = [this, childItem, parent]() {
@@ -320,7 +338,7 @@ QWidget* PropertyItemDelegate::createEditor(
             propertyEditor = editor;
         }
         else {
-            propertyEditor = editor = createEditor();
+            propertyEditor = editor = Gui::InlineDimension::wrap(createEditor());
         }
     }
     if (editor) {
@@ -355,6 +373,9 @@ QWidget* PropertyItemDelegate::createEditor(
 void PropertyItemDelegate::valueChanged()
 {
     if (propertyEditor) {
+        if (propertyEditor->property("PlusFormulaCommitting").toBool()) return;
+        if (auto fx = propertyEditor->findChild<QToolButton*>(QStringLiteral("FormulaDimension"));
+            fx && fx->isChecked()) return;
         Base::FlagToggler<> flag(changed);
         Q_EMIT commitData(propertyEditor);
         if (qobject_cast<QComboBox*>(propertyEditor) || qobject_cast<QCheckBox*>(propertyEditor)) {
@@ -379,7 +400,9 @@ void PropertyItemDelegate::setEditorData(QWidget* editor, const QModelIndex& ind
         userEditor->setValue(PropertyItemAttorney::toString(childItem, data));
     }
     else {
-        childItem->setEditorData(editor, data);
+        auto value = Gui::InlineDimension::valueWidget(editor);
+        QSignalBlocker blocker(value);
+        childItem->setEditorData(value, data);
     }
     editor->blockSignals(false);
     return;
@@ -400,7 +423,7 @@ void PropertyItemDelegate::setModelData(
         data = childItem->expressionEditorData(editor);
     }
     else {
-        data = childItem->editorData(editor);
+        data = childItem->editorData(Gui::InlineDimension::valueWidget(editor));
     }
     model->setData(index, data, Qt::EditRole);
 }

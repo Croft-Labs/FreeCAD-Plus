@@ -25,6 +25,8 @@ class QuantityNumber(QtWidgets.QDoubleSpinBox):
         if not getattr(self,'_setting_reference',False):
             self._quantity_reference=None;self._pending_measurement=None;self._pending_variables=None
         super().setValue(value)
+        controller=getattr(self,'_formula_controller',None)
+        if controller and not getattr(self,'_setting_reference',False):controller.reload()
 
     def setSuffix(self, unit):
         self._unit = unit.strip().replace('°', 'deg')
@@ -117,6 +119,8 @@ def restore_units(fields, units):
                     field._unit = unit
                     field.lineEdit().setText(field.textFromValue(field.value()))
             except Exception: pass
+        controller=getattr(field,'_formula_controller',None)
+        if controller:controller.reload()
 
 
 def units(fields):

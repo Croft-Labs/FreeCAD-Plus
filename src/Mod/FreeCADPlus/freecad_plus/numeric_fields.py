@@ -20,6 +20,12 @@ class NumericCommitFilter(QtCore.QObject):
             if widget.decimals() < 6:
                 widget.setDecimals(6)
         if event.type() == QtCore.QEvent.KeyPress and event.key() in (QtCore.Qt.Key_Return, QtCore.Qt.Key_Enter):
+            controller=getattr(widget,'_formula_controller',None)
+            if controller and controller.property_cell:
+                if widget.property('acceptableInput') is False:return True
+                widget.clearFocus()
+                if controller.commit():controller.close_cell()
+                return True
             dialog = widget.window()
             if widget.objectName()=='PlusSketchValue' and isinstance(dialog,QtWidgets.QDialog):
                 if event.isAutoRepeat() or not widget.hasAcceptableInput():return True

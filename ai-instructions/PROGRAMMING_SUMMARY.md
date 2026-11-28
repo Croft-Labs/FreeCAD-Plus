@@ -1,5 +1,14 @@
 # FreeCAD Plus: Programming Summary
 
+## Shared dimension formulas — installed November 28, 2026
+
+The approved inline formula editor and variable autocomplete now cover model
+length/angle task fields, native-backed dialogs and Properties. Properties retains
+Enter/Escape and Undo; native expressions and parametric recipes preserve variables,
+units and save/reopen. All 66 final installed checks pass, with 17 payload hashes
+and protected settings/shortcut verified. See
+[implementation evidence and screenshots](evidence/dimension-formulas-20261128/README.md).
+
 ## External modeling import fixtures repaired — November 28, 2026
 
 Extrude, Revolve and Loft external-source fixtures now use distinct component names,

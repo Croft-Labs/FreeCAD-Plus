@@ -40,6 +40,7 @@
 #include "Document.h"
 #include "Tree.h"
 #include "PropertyEditor.h"
+#include "InlineDimension.h"
 #include "Dialogs/DlgAddProperty.h"
 #include "MainWindow.h"
 #include "PropertyItemDelegate.h"
@@ -317,6 +318,7 @@ void PropertyEditor::currentChanged(const QModelIndex& current, const QModelInde
 void PropertyEditor::closeEditor()
 {
     if (editingIndex.isValid()) {
+        if (!Gui::InlineDimension::finish(activeEditor)) return;
         Base::StateLocker guard(closingEditor);
         bool hasFocus = activeEditor && activeEditor->hasFocus();
 #ifdef Q_OS_MACOS
@@ -338,6 +340,7 @@ void PropertyEditor::closeEditor()
 #endif
         editingIndex = QPersistentModelIndex();
         activeEditor = nullptr;
+        doItemsLayout();
         if (hasFocus) {
             setFocus();
         }
@@ -352,6 +355,7 @@ void PropertyEditor::openEditor(const QModelIndex& index)
 
     closeEditor();
 
+    if (activeEditor) return;
     openPersistentEditor(model()->buddy(index));
 
     if (!editingIndex.isValid() || !autoupdate) {
@@ -489,6 +493,8 @@ void PropertyEditor::closeEditor(QWidget* editor, QAbstractItemDelegate::EndEdit
         return;
     }
 
+    if (!Gui::InlineDimension::finish(editor, hint == QAbstractItemDelegate::RevertModelCache)) return;
+    if (editor && hint == QAbstractItemDelegate::RevertModelCache) editor->setProperty("PlusCancelFormula", true);
     closeTransaction();
 
     // If we are not removing rows, then QTreeView::closeEditor() does nothing

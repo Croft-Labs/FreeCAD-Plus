@@ -112,7 +112,8 @@ Gui--PropertyEditor--PropertyEditor > QWidget > QPushButton {
 Main window
 ==================================================================================================*/
 QMainWindow,
-QDockWidget {
+QDockWidget,
+QWidget#PlusInlineDimension {
   background-color: @PrimaryColor;/* main background color */
 }
 

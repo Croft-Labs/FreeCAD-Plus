@@ -171,9 +171,9 @@ class TestMeasurements(unittest.TestCase):
         feature=self.owner.newObject('Part::Feature','Target');feature.Shape=Part.makeBox(1,1,1);feature.addProperty('App::PropertyLength','Length')
         form=QtWidgets.QWidget();layout=QtWidgets.QFormLayout(form);field=Gui.UiLoader().createWidget('Gui::QuantitySpinBox');field.setProperty('unit','mm')
         field.setProperty('binding',self.doc.Name+'#'+feature.Name+'.Length');layout.addRow('Length',field)
-        dimension_actions.attach(field);self.assertEqual(len(form.findChildren(QtWidgets.QToolButton)),2)
+        dimension_actions.attach(field);self.assertEqual(len(form.findChildren(QtWidgets.QToolButton)),3)
         self.doc.openTransaction('Native edit')
-        dimension_actions.set_field(field,var.Pitch,'in',quantity_links.reference(var,'Pitch'));self.doc.recompute();self.assertAlmostEqual(feature.Length.Value,25.4)
+        dimension_actions.set_field(field,var.Pitch,'in',quantity_links.reference(var,'Pitch'));self.doc.recompute();self.assertAlmostEqual(feature.Length.Value,25.4,msg=field._formula_controller.status.text())
         self.doc.abortTransaction();self.assertFalse(feature.ExpressionEngine);form.close()
 
     def test_position_and_center_of_mass_links_and_missing_sources(self):

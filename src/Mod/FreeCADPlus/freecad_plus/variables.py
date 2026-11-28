@@ -73,6 +73,7 @@ def ref(row,doc):return dict(document=str(doc.Uid),object=row['object'],property
 
 def reference_name(reference):
     doc=next((d for d in App.listDocuments().values() if str(d.Uid)==reference['document']),None)
+    if 'expression' in reference:return display_expression(doc,reference['expression']) if doc else reference['expression']
     if doc:
         row=next((r for r in rows(doc) if r['object']==reference['object'] and r['property']==reference['property']),None)
         if row:return row['name']

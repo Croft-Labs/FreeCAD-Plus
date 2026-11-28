@@ -31,7 +31,8 @@ def set_field(field,value,unit,reference=None):
             field.setProperty('presentationUnit',unit);field.setProperty('rawValue',value.Value)
             if abs(float(field.property('rawValue'))-value.Value)>1e-9:raise ValueError('The value is outside this dimension’s allowed range.')
         field._quantity_reference=reference
-        if target is not None:
+        controller=getattr(field,'_formula_controller',None)
+        if target is not None and controller is None:
             prop=field.property('quantityBindingProperty')
             if reference is None:target.setExpression(prop,None)
             field.setProperty('presentationEdited',True)
@@ -41,6 +42,9 @@ def set_field(field,value,unit,reference=None):
             save(target,metadata)
         from .variables import reference_name
         field.setToolTip(('Linked to '+reference_name(reference)) if reference else '')
+        if controller:
+            controller.reload();controller.dirty=True
+            if target is not None and not controller.property_cell:controller.commit()
         field.editingFinished.emit()
         if hasattr(field,'committed'):field.committed.emit()
     finally:field._setting_reference=False
@@ -57,32 +61,27 @@ def variables(field):
 
 
 def attach(field):
-    if field.property('PlusDimensionActions') or field.isReadOnly() or field.isHidden():return
+    if field.property('PlusDimensionActions') or (field.isReadOnly() and not field.property('quantityBindingProperty')) or field.isHidden():return
     # Native display/grid/preferences controls are not feature dimensions.
     if not hasattr(field,'_dimension') and not field.property('quantityBindingProperty'):
         ancestor=field.parentWidget()
-        while ancestor is not None and not type(ancestor).__module__.startswith('freecad_plus'):
+        while ancestor is not None:
+            if isinstance(ancestor,QtWidgets.QDialog):
+                if 'Preferences' in ancestor.metaObject().className():return
+                break
+            if type(ancestor).__module__.startswith('freecad_plus') or isinstance(ancestor,QtWidgets.QDockWidget) and ancestor.objectName()=='Tasks':break
             ancestor=ancestor.parentWidget()
         if ancestor is None:return
     dim=field_dimension(field)
     if dim not in (App.Units.Length,App.Units.Angle):return
     parent=field.parentWidget()
     if parent is None or parent.layout() is None:return
-    wrap=QtWidgets.QWidget(parent);wrap.setObjectName('PlusDimensionActions');row=QtWidgets.QHBoxLayout(wrap);row.setContentsMargins(0,0,0,0);row.setSpacing(3)
-    old=parent.layout().replaceWidget(field,wrap)
-    if old is None:wrap.deleteLater();return
-    field.setProperty('PlusDimensionActions',True);row.addWidget(field,1)
-    wrap.setSizePolicy(QtWidgets.QSizePolicy.Expanding,QtWidgets.QSizePolicy.Fixed)
-    wrap.setMinimumHeight(max(28,field.minimumSizeHint().height()))
-    row.setSizeConstraint(QtWidgets.QLayout.SetMinimumSize)
-    measure=QtWidgets.QToolButton(wrap);measure.setObjectName('MeasureDimension');measure.setIcon(Gui.getIcon('umf-measurement'));measure.setToolTip('Measure this dimension')
-    var=QtWidgets.QToolButton(wrap);var.setObjectName('VariableDimension');var.setText('{}');var.setToolTip('Use a variable')
-    for button in (measure,var):button.setFixedSize(28,28);row.addWidget(button)
-    from . import measurement_task
-    measure.clicked.connect(lambda:measurement_task.popup(field));var.clicked.connect(lambda:variables(field))
-    if hasattr(field,'valueChanged'):field.valueChanged.connect(lambda *args:clear_reference(field))
-    line=field if isinstance(field,QtWidgets.QLineEdit) else field.findChild(QtWidgets.QLineEdit)
-    if line:line.textEdited.connect(lambda *args:clear_reference(field))
+    placeholder=QtWidgets.QWidget(parent)
+    old=parent.layout().replaceWidget(field,placeholder)
+    if old is None:placeholder.deleteLater();return
+    from .dimension_formula import Editor
+    wrap=Editor(field)
+    parent.layout().replaceWidget(placeholder,wrap);placeholder.deleteLater()
     wrap.show();parent.layout().setSizeConstraint(QtWidgets.QLayout.SetMinimumSize)
     parent.layout().invalidate();parent.updateGeometry()
     container=parent.parentWidget()
