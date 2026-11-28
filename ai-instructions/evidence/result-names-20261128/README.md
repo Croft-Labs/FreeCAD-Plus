@@ -55,7 +55,8 @@ The broad 170-check run had 165 passes, two keyboard-focus failures and three im
 fixture errors. Both keyboard cases pass when rerun without competing GUI processes.
 The three import errors reproduce in the unchanged installed app: the old external
 Extrude, Revolve and Loft fixtures create duplicate component label `Part001`.
-They remain a documented baseline limitation; this task does not modify those fixtures.
+They were a baseline limitation for this delivery. The owner's subsequent request
+repaired all three fixtures; see [follow-up verification](../import-fixtures-20261128/README.md).
 
 The 41-check native run exposed four missing warning-dialog compatibility cases and
 one test using Apply instead of the primitive dialog's Create button. These were

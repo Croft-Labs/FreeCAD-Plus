@@ -1,3 +1,9 @@
+# November 28: External import fixture repair delivered
+
+The three previously blocked Extrude/Revolve/Loft import fixtures now pass, without
+relaxing component-name validation. Installed fixtures and fresh-process reopening
+are verified. See [results and broader-suite limitation](evidence/import-fixtures-20261128/README.md).
+
 # November 28: Feature result naming delivered
 
 Approved editable result names are installed in Preview throughout component History

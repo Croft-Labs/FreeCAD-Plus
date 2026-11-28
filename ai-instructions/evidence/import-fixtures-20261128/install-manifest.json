@@ -1,0 +1,27 @@
+{
+  "protected": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "38b9ab46a04942f9d24dc4a3eae1a545e73338fdfd1c46033c478ab67e080702",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  },
+  "files": [
+    {
+      "name": "TestExtrudeWorkflow.py",
+      "source": "38f1126eb28aaf5640515d3ba5176b52c818bf02ff27c92b94ae9fabbc71c412",
+      "build": "38f1126eb28aaf5640515d3ba5176b52c818bf02ff27c92b94ae9fabbc71c412",
+      "app": "38f1126eb28aaf5640515d3ba5176b52c818bf02ff27c92b94ae9fabbc71c412"
+    },
+    {
+      "name": "TestRevolveWorkflow.py",
+      "source": "6713953a47bb327ff405cdf13053a6018093c9a26c08b3d1e806ca372d331329",
+      "build": "6713953a47bb327ff405cdf13053a6018093c9a26c08b3d1e806ca372d331329",
+      "app": "6713953a47bb327ff405cdf13053a6018093c9a26c08b3d1e806ca372d331329"
+    },
+    {
+      "name": "TestLoftWorkflow.py",
+      "source": "73dc888061a17b7cdd3a1eed2a94577f04840186a6cb9558be94d3775614d35d",
+      "build": "73dc888061a17b7cdd3a1eed2a94577f04840186a6cb9558be94d3775614d35d",
+      "app": "73dc888061a17b7cdd3a1eed2a94577f04840186a6cb9558be94d3775614d35d"
+    }
+  ]
+}

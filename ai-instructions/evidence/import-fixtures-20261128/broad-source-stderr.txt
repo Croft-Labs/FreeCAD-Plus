@@ -1,0 +1,3 @@
+Pad: Wire is not closed.
+Evaluation: Revolve axis intersects the sketch
+Component name "motor" conflicts with "Motor" in Host.cadprt; the other component is in Source.cadprt. Names must be unique within this file and all imported files (Host.cadprt). Rename one component in its defining file.

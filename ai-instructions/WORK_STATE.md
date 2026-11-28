@@ -19,6 +19,13 @@ combined GUI-suite ordering limitations and exact installation hashes are record
 Owner settings and shortcut are unchanged. The unrelated preview configuration remains
 untracked and outside this delivery.
 
+# November 28: Three import fixtures repaired
+
+All three external modeling import tests now pass with valid unique source-component
+names. Installed verification also passes fresh-process persistence checks (4/4).
+The broader run passes 62/63; its separate preview-focus assertion also fails on the
+unchanged installed baseline. See [evidence](evidence/import-fixtures-20261128/README.md).
+
 # November 28: Feature result names installed
 
 The approved Preview name fields cover component History feature workflows, with

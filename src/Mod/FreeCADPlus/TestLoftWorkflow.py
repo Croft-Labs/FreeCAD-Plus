@@ -214,6 +214,7 @@ class TestLoftWorkflow(unittest.TestCase):
         from freecad_plus import external
         document.save_document(self.doc,self.output/'Host.cadprt')
         source=document.new_document('LoftSource');owner=document.validate(source).Definitions[0]
+        owner.Label='Loft source part'  # Must be unique across the host and imported catalog.
         document.save_document(source,self.output/'Source.cadprt');external.import_file(self.doc,source)
         App.setActiveDocument(self.doc.Name);editing.edit_unused(self.doc,owner);self.owner=owner
         refs=self.sections();source.recompute();feature=loft.save(self.doc,refs,{},loft.DEFAULTS)

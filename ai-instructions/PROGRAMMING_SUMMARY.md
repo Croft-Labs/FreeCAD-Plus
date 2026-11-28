@@ -1,5 +1,12 @@
 # FreeCAD Plus: Programming Summary
 
+## External modeling import fixtures repaired — November 28, 2026
+
+Extrude, Revolve and Loft external-source fixtures now use distinct component names,
+so they exercise ownership and recomputation instead of failing import preflight.
+All three repaired tests and fresh-process persistence verification pass. Application
+collision validation remains unchanged. See [verification](evidence/import-fixtures-20261128/README.md).
+
 ## Variable workflow — installed November 28, 2026
 
 The approved editable variable task/popup, stable variable identities and inline

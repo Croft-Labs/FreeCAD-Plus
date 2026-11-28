@@ -1,0 +1,14 @@
+test_shared_task_prefill_blur_manual_and_cancel (TestExtrudeWorkflow.TestExtrudeWorkflow.test_shared_task_prefill_blur_manual_and_cancel) ... FAIL
+
+======================================================================
+FAIL: test_shared_task_prefill_blur_manual_and_cancel (TestExtrudeWorkflow.TestExtrudeWorkflow.test_shared_task_prefill_blur_manual_and_cancel)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudeWorkflow.py", line 362, in test_shared_task_prefill_blur_manual_and_cancel
+    self.assertEqual(task.revisions,revision)
+AssertionError: 2 != 1
+
+----------------------------------------------------------------------
+Ran 1 test in 1.056s
+
+FAILED (failures=1)

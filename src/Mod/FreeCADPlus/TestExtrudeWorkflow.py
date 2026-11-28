@@ -384,6 +384,8 @@ class TestExtrudeWorkflow(TestFeatureCenteredModeling):
     def test_external_extrude_is_source_owned_and_persistent(self):
         document.save_document(self.doc,self.output/'Assembly.cadprt')
         source=document.new_document('ExtrudeSource')
+        # The imported catalog includes its default part as well as unused definitions.
+        document.validate(source).Definitions[0].Label='Extrude source part'
         definition=hierarchy.create_definition(source,'External extrusion')
         document.save_document(source,self.output/'Source.cadprt')
         external.import_file(self.doc,source);App.setActiveDocument(self.doc.Name)

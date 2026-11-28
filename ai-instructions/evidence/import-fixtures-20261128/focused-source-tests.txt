@@ -1,0 +1,8 @@
+test_external_extrude_is_source_owned_and_persistent (TestExtrudeWorkflow.TestExtrudeWorkflow.test_external_extrude_is_source_owned_and_persistent) ... ok
+test_external_source_ownership_and_recompute (TestRevolveWorkflow.TestRevolveWorkflow.test_external_source_ownership_and_recompute) ... ok
+test_external_component_recompute_outside_edit_context (TestLoftWorkflow.TestLoftWorkflow.test_external_component_recompute_outside_edit_context) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 4.376s
+
+OK
