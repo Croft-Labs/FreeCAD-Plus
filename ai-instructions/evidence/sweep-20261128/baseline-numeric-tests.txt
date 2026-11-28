@@ -1,0 +1,26 @@
+test_background_setup_preserves_numeric_draft (TestExtrudeWorkflow.TestExtrudeWorkflow.test_background_setup_preserves_numeric_draft) ... ok
+test_shared_task_prefill_blur_manual_and_cancel (TestExtrudeWorkflow.TestExtrudeWorkflow.test_shared_task_prefill_blur_manual_and_cancel) ... FAIL
+test_task_target_colors_invalid_accept_and_numeric_commit (TestRevolveWorkflow.TestRevolveWorkflow.test_task_target_colors_invalid_accept_and_numeric_commit) ... FAIL
+
+======================================================================
+FAIL: test_shared_task_prefill_blur_manual_and_cancel (TestExtrudeWorkflow.TestExtrudeWorkflow.test_shared_task_prefill_blur_manual_and_cancel)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudeWorkflow.py", line 406, in test_shared_task_prefill_blur_manual_and_cancel
+    self.assertEqual(task.values[field],12.5);self.assertEqual(task.revisions,revision+1)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 8 != 12.5
+
+======================================================================
+FAIL: test_task_target_colors_invalid_accept_and_numeric_commit (TestRevolveWorkflow.TestRevolveWorkflow.test_task_target_colors_invalid_accept_and_numeric_commit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestRevolveWorkflow.py", line 269, in test_task_target_colors_invalid_accept_and_numeric_commit
+    task.reverse.setFocus();QtTest.QTest.qWait(50);self.assertEqual(task.values[field],90)
+                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 360 != 90
+
+----------------------------------------------------------------------
+Ran 3 tests in 3.696s
+
+FAILED (failures=2)

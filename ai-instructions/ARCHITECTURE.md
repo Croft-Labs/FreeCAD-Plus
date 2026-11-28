@@ -1,5 +1,30 @@
 # Component/document architecture
 
+## Combined Sweep — November 28, 2026
+
+`freecad_plus.sweep` constructs native `Part.BRepOffsetAPI.MakePipeShell` snapshots
+in the component frame. Closed planar solid profiles support corresponding hole
+wires, subtracted from the outer swept solid. Sheet profiles may be open/closed;
+the kernel is left uncapped. Matching wire counts are required for Multisection.
+Path graph validation rejects missing/disconnected/branched/duplicate paths. Native
+shape validity and one-solid/Boolean-contact checks reject degenerate output.
+
+New `PartDesign::FeatureAddSubPython` features store `PlusSweepVersion=1`, ordered
+`ProfileReferences`, `PathReferences`, `AuxiliaryReferences`, `Target`, hidden
+`Sweep_*` settings and `SweepError`. Path links are native global subelement lists;
+flattened role/index keys only exist in task/evaluation dictionaries. Shared save
+hooks persist list-valued engine links and hide consumed sketches inside the existing
+transaction. Shared feature execution preserves Body/component placements, appearance,
+stable identities, undo and downstream named references. All sources must be owned
+predecessors; stored external-source recompute does not require an active edit context.
+
+`sweep_task.SweepTask` reuses shared Extrude lifecycle/target presentation and Loft
+section reordering/change handling. Separate path collectors retain selection intent.
+Native Additive/Subtractive Pipe creation dispatches to the combined task only in
+component documents. Existing native Pipes keep native editing. Plus ribbon/task
+cards use one Sweep entry, while Classic labels and ordinary documents stay native.
+See [validation evidence](evidence/sweep-20261128/README.md).
+
 ## Variable rename identity contract — November 28, 2026
 
 Variable UUIDs and their immutable native VarSet property paths are the stored

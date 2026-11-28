@@ -1,0 +1,79 @@
+{
+  "protected": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "5937953aeca36fbd45b8e13b423bf092776efa75e643b2513af03fcae2eec022",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  },
+  "files": [
+    {
+      "path": "Mod/FreeCADPlus/Init.py",
+      "before": "2fbdbd70bf9ddcecbd72c7cc39e80bc0d1815c88b04d45042bcf090cfa770682",
+      "build": "2b75f0b5b5a704014bd29edcbf7217d02ffa1b55eb2f61f63d9aba62d8e60808",
+      "staged": "2b75f0b5b5a704014bd29edcbf7217d02ffa1b55eb2f61f63d9aba62d8e60808",
+      "installed": "2b75f0b5b5a704014bd29edcbf7217d02ffa1b55eb2f61f63d9aba62d8e60808"
+    },
+    {
+      "path": "Mod/FreeCADPlus/InitGui.py",
+      "before": "2674d41267edd37f5bf6194042fe45e0d191850559e2ca5a553aee208e29f09d",
+      "build": "a7f156110f66f2ae54e0e276508112a973bb2da1b79680c03b15f0defae91def",
+      "staged": "a7f156110f66f2ae54e0e276508112a973bb2da1b79680c03b15f0defae91def",
+      "installed": "a7f156110f66f2ae54e0e276508112a973bb2da1b79680c03b15f0defae91def"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestSweepWorkflow.py",
+      "before": null,
+      "build": "899b70d4c1f6d280efc11086888c42b8b108c6288c5c58874acded3bc587a83d",
+      "staged": "899b70d4c1f6d280efc11086888c42b8b108c6288c5c58874acded3bc587a83d",
+      "installed": "899b70d4c1f6d280efc11086888c42b8b108c6288c5c58874acded3bc587a83d"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/sweep.py",
+      "before": null,
+      "build": "4565e745c0595e37f684f87106cee1a5ab584cdee7f1af765c5143495b35f2ac",
+      "staged": "4565e745c0595e37f684f87106cee1a5ab584cdee7f1af765c5143495b35f2ac",
+      "installed": "4565e745c0595e37f684f87106cee1a5ab584cdee7f1af765c5143495b35f2ac"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/sweep_task.py",
+      "before": null,
+      "build": "cab54d245cea0158c025562a17833bde230d70d0b3616711484bc1b2a7e79142",
+      "staged": "cab54d245cea0158c025562a17833bde230d70d0b3616711484bc1b2a7e79142",
+      "installed": "cab54d245cea0158c025562a17833bde230d70d0b3616711484bc1b2a7e79142"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/extrusion.py",
+      "before": "f0b73b414aa8f41981cb5eacdaedcfed932f787c1778c6dca365a5d3005a0a61",
+      "build": "7c2435ccff4d775d0c1f389383e02bbf80e87760e2242332cac37e646abb6a9f",
+      "staged": "7c2435ccff4d775d0c1f389383e02bbf80e87760e2242332cac37e646abb6a9f",
+      "installed": "7c2435ccff4d775d0c1f389383e02bbf80e87760e2242332cac37e646abb6a9f"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/editing.py",
+      "before": "06d44f481324d9794222c49655ec486c81719492bf86f7b2f51ecd2182ad66ff",
+      "build": "56d927537cc28036c036ce5d220e63db2bb51cad9922d7f5dc68b72171404b68",
+      "staged": "56d927537cc28036c036ce5d220e63db2bb51cad9922d7f5dc68b72171404b68",
+      "installed": "56d927537cc28036c036ce5d220e63db2bb51cad9922d7f5dc68b72171404b68"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/history_operations.py",
+      "before": "4e95913f749b9c40de15ac7a4d9e2ecca81ace0e6424ff43f4d13ec3fedecaf4",
+      "build": "4536f6f2fcdac1ccc427ee987553286f96d47dcb994558d75b251b9c59deab45",
+      "staged": "4536f6f2fcdac1ccc427ee987553286f96d47dcb994558d75b251b9c59deab45",
+      "installed": "4536f6f2fcdac1ccc427ee987553286f96d47dcb994558d75b251b9c59deab45"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/toolbar_layout.py",
+      "before": "119667b84ea5cb1ed8485b7d4b9cf4fb715ab3327e09f4a8ac48fed38c6ad303",
+      "build": "cc4375e7dd83d33d2ca5882b71762103aac01377c60646121c821c31b999cda6",
+      "staged": "cc4375e7dd83d33d2ca5882b71762103aac01377c60646121c821c31b999cda6",
+      "installed": "cc4375e7dd83d33d2ca5882b71762103aac01377c60646121c821c31b999cda6"
+    },
+    {
+      "path": "lib/PartDesignGui.pyd",
+      "before": "5d95eaf04c12ff7174464ffe1152603905298fe2d5352ef49f4c396a7403fab6",
+      "build": "81bede065309d0c1245b9c666919f112beb8ed8fd23a8c3c17f3e8b61c833078",
+      "staged": "81bede065309d0c1245b9c666919f112beb8ed8fd23a8c3c17f3e8b61c833078",
+      "installed": "81bede065309d0c1245b9c666919f112beb8ed8fd23a8c3c17f3e8b61c833078"
+    }
+  ]
+}

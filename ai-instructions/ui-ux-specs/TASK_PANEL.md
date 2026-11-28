@@ -1,5 +1,25 @@
 # Task panel
 
+## Unified Sweep — approved November 28, 2026
+
+The owner approved the direct native Qt Sweep preview with **“approved, implement
+it”**. One Sweep creation/edit task shares Loft's Solid/Sheet and New/Add/Subtract
+layout, explicit target/sole eligible target policy, result naming, preview controls,
+OK/Cancel and History editing. Solid/New is the default. Sheet accepts open or closed
+section curves, creates uncapped surfaces without thickness, and locks New while
+clearing/hiding the target. Returning to Solid preserves sections/paths and stays New.
+
+Sections offer Constant (one profile) or Multisection (ordered profiles), with
+Up/Down/drag, Remove and Clear. The independent Sweep path collector accepts a whole
+curve sketch or connected, unbranched edges. Collectors use click-add/Shift-click-remove.
+Sweep options offer Standard, Fixed, Frenet, Auxiliary and Binormal orientation;
+Transformed, Right corner and Round corner transitions; and Refine result. Auxiliary
+shows a separate path collector and Match path length ratios. Binormal shows
+unitless X/Y/Z fields. Preserve inactive drafts when changing options. Do not expose
+unimplemented native scaling-law placeholders. Invalid geometry remains an editable
+error and cannot create a partial feature. Saved native Pipe features keep their
+native editor. See [approval and delivery evidence](../evidence/sweep-20261128/README.md).
+
 ## Trim & Slice — approved November 28, 2026
 
 Rename the Trim Body operation to **Trim & Slice**. At the top place mutually

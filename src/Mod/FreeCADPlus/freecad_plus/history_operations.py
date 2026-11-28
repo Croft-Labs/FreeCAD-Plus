@@ -5,7 +5,7 @@ import json
 from PySide6 import QtGui
 
 COLORS = {'New Solid': '#fce94f', 'Add': '#fce94f', 'Subtract': '#d63e3e'}
-_ENGINES = ('Extrude', 'Revolve', 'Loft', 'Thicken')
+_ENGINES = ('Extrude', 'Revolve', 'Loft', 'Sweep', 'Thicken')
 _PRIMITIVES = ('Box', 'Cylinder', 'Sphere', 'Cone', 'Ellipsoid', 'Torus', 'Prism', 'Wedge')
 _ADDITIVE = frozenset(('PartDesign::Pad', 'PartDesign::Revolution',
                       'PartDesign::AdditiveLoft', 'PartDesign::AdditivePipe',

@@ -644,6 +644,8 @@ def save_feature(doc, refs, links, values, feature, engine):
         feature.ProfileReferences = planes.links(refs)
         for key, prop in engine.LINKS.items():
             setattr(feature, prop, planes.links([links[key]]) if key in links else [])
+        if hasattr(engine, 'store_links'):
+            engine.store_links(feature, links)
         for key, value in values.items():
             setattr(feature, engine.PREFIX + key, value)
         from .quantity_fields import save as save_units
@@ -652,7 +654,8 @@ def save_feature(doc, refs, links, values, feature, engine):
         if getattr(feature, engine.ERROR) or feature.Shape.isNull() or 'Invalid' in feature.State:
             raise ValueError(getattr(feature, engine.ERROR) or engine.NAME+' failed to recompute.')
         # Consuming a face must not hide its entire donor solid/sheet.
-        for source, _ in refs:
+        consumed = engine.consumed_inputs(refs, links) if hasattr(engine, 'consumed_inputs') else refs
+        for source, _ in consumed:
             if source.isDerivedFrom('Sketcher::SketchObject'):
                 source.Visibility = False
         if target:

@@ -1,0 +1,196 @@
+{
+  "ok": true,
+  "kind": "Installed native sweep capability probes, not a Plus implementation",
+  "checks": [
+    {
+      "name": "Standard solid",
+      "solids": 1,
+      "faces": 3,
+      "area": 854.5132017764236,
+      "volume": 1507.9644737231006
+    },
+    {
+      "name": "Standard sheet open",
+      "solids": 0,
+      "faces": 1,
+      "area": 240.0,
+      "volume": null
+    },
+    {
+      "name": "Standard sheet closed",
+      "solids": 0,
+      "faces": 1,
+      "area": 753.9822368615503,
+      "volume": null
+    },
+    {
+      "name": "Frenet solid",
+      "solids": 1,
+      "faces": 3,
+      "area": 854.5132017764236,
+      "volume": 1507.9644737231006
+    },
+    {
+      "name": "Frenet sheet open",
+      "solids": 0,
+      "faces": 1,
+      "area": 240.0,
+      "volume": null
+    },
+    {
+      "name": "Frenet sheet closed",
+      "solids": 0,
+      "faces": 1,
+      "area": 753.9822368615503,
+      "volume": null
+    },
+    {
+      "name": "Fixed solid",
+      "solids": 1,
+      "faces": 3,
+      "area": 854.5132017764236,
+      "volume": 1507.9644737231006
+    },
+    {
+      "name": "Fixed sheet open",
+      "solids": 0,
+      "faces": 1,
+      "area": 240.0,
+      "volume": null
+    },
+    {
+      "name": "Fixed sheet closed",
+      "solids": 0,
+      "faces": 1,
+      "area": 753.9822368615503,
+      "volume": null
+    },
+    {
+      "name": "Binormal solid",
+      "solids": 1,
+      "faces": 3,
+      "area": 854.5132017764236,
+      "volume": 1507.9644737231006
+    },
+    {
+      "name": "Binormal sheet open",
+      "solids": 0,
+      "faces": 1,
+      "area": 240.0,
+      "volume": null
+    },
+    {
+      "name": "Binormal sheet closed",
+      "solids": 0,
+      "faces": 1,
+      "area": 753.9822368615503,
+      "volume": null
+    },
+    {
+      "name": "Auxiliary solid",
+      "solids": 1,
+      "faces": 3,
+      "area": 854.5132017768033,
+      "volume": 1507.9640703354403
+    },
+    {
+      "name": "Auxiliary sheet open",
+      "solids": 0,
+      "faces": 1,
+      "area": 240.0,
+      "volume": null
+    },
+    {
+      "name": "Auxiliary sheet closed",
+      "solids": 0,
+      "faces": 1,
+      "area": 753.9822368615447,
+      "volume": null
+    },
+    {
+      "name": "Multisection solid",
+      "solids": 1,
+      "faces": 3,
+      "area": 629.5737746102083,
+      "volume": 879.645943005142
+    },
+    {
+      "name": "Multisection sheet",
+      "solids": 0,
+      "faces": 1,
+      "area": 180.0,
+      "volume": null
+    },
+    {
+      "name": "Corner 0 solid",
+      "solids": 1,
+      "faces": 4,
+      "area": 783.1379826513514,
+      "volume": 1256.6370614359175
+    },
+    {
+      "name": "Corner 0 sheet",
+      "solids": 0,
+      "faces": 2,
+      "area": 200.00000000000009,
+      "volume": null
+    },
+    {
+      "name": "Corner 1 solid",
+      "solids": 1,
+      "faces": 4,
+      "area": 832.9527183980969,
+      "volume": 1464.8435069658035
+    },
+    {
+      "name": "Corner 1 sheet",
+      "solids": 0,
+      "faces": 2,
+      "area": 233.13708498984766,
+      "volume": null
+    },
+    {
+      "name": "Corner 2 solid",
+      "solids": 1,
+      "faces": 5,
+      "area": 831.5757916350507,
+      "volume": 1463.0076046155536
+    },
+    {
+      "name": "Corner 2 sheet",
+      "solids": 0,
+      "faces": 3,
+      "area": 232.79285329905773,
+      "volume": null
+    },
+    {
+      "name": "Native Part Sweep open sheet",
+      "solids": 0,
+      "faces": 1,
+      "area": 240.0,
+      "volume": null
+    },
+    {
+      "name": "Native Part Sweep solid",
+      "solids": 1,
+      "faces": 3,
+      "area": 854.5132017764236,
+      "volume": 1507.9644737231006
+    },
+    {
+      "name": "Sweep solid Add boolean",
+      "solids": 1,
+      "faces": 8,
+      "area": 1510.6548245743668,
+      "volume": 3165.3096491487336
+    },
+    {
+      "name": "Sweep solid Subtract boolean",
+      "solids": 1,
+      "faces": 8,
+      "area": 1259.3274122871835,
+      "volume": 1657.3451754256332
+    }
+  ],
+  "open_profile_solid_rejected": true
+}

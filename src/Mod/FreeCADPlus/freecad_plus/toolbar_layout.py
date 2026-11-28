@@ -33,6 +33,7 @@ MODELING = (
         ('Extrude', 'large', ('PartDesign_Pad', 'PartDesign_Pocket')),
         ('Revolve', 'large', ('PartDesign_Revolution', 'PartDesign_Groove')),
         ('Loft', 'medium', ('FreeCADPlus_Loft', 'PartDesign_AdditiveLoft', 'PartDesign_SubtractiveLoft')),
+        ('Sweep', 'medium', ('FreeCADPlus_Sweep', 'PartDesign_AdditivePipe', 'PartDesign_SubtractivePipe')),
         ('Helix', 'medium', ('PartDesign_AdditiveHelix', 'PartDesign_SubtractiveHelix')),
     )),
     ('Dress-Up', (

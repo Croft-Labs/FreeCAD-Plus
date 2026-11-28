@@ -1,5 +1,15 @@
 # Toolbars and buttons
 
+## Combined Sweep — approved November 28, 2026
+
+Place one medium **Sweep** entry beside Loft in Plus Design > Modeling. Its primary
+command is `FreeCADPlus_Sweep`, opening Solid/New. Keep the native Additive Pipe and
+Subtractive Pipe aliases; in Plus documents they open the shared task in Add and
+Subtract. Plus task cards for sketches/multiple sketches and both binder types show
+one Sweep entry. Classic task cards keep the original labels. Native features and
+ordinary legacy documents retain native behavior. This decision supersedes older
+Pipe placement entries below. See [task contract](TASK_PANEL.md#unified-sweep--approved-november-28-2026).
+
 ## Transformation routing — approved November 27, 2026
 
 All Plus document Mirror, Linear Pattern, Polar/Circular Pattern and Multi-transform

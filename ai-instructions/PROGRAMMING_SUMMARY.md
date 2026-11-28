@@ -1,5 +1,16 @@
 # FreeCAD Plus: Programming Summary
 
+## Combined Sweep installed — November 28, 2026
+
+The approved combined Sweep workflow is implemented and installed: Solid/Sheet,
+New/Add/Subtract, Constant/Multisection sections, separate path collectors and native
+orientation/corner options. Sheet is uncapped and New-only. Native Pipe features
+retain their editors. All 58 installed checks pass, including source edits, Undo,
+save/reopen, Body-edge paths, downstream faces and native command routing. Fresh
+process editing and the actual ribbon button pass. Ten installed payload hashes,
+owner settings and shortcut preservation are verified. See
+[approval, screenshots and delivery evidence](evidence/sweep-20261128/README.md).
+
 ## Variable renames by immutable identity — installed November 28, 2026
 
 Renaming refreshes open task, sketch, variable-grid and Properties formulas without
