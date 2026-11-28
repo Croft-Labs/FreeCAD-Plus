@@ -6,7 +6,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtCore,QtWidgets
 from . import variables,quantity_links
-from .variable_ui import Formula
+from .variable_ui import Formula,watch_variables
 from .task_status import TaskStatus
 
 _property_editors={}
@@ -24,6 +24,11 @@ def context(field):
         root=next((o for o in target.Document.Objects if 'PlusFormat' in o.PropertiesList),None)
         owner=next((p for p in root.Definitions if document.owned_path(p,target) is not None),None) if root else None
         return target.Document,owner,target
+    pinned=getattr(getattr(field,'_formula_controller',None),'variable_context',None)
+    if pinned:
+        doc=next((d for d in App.listDocuments().values() if str(d.Uid)==pinned[0]),None)
+        if doc is None:raise ValueError('The dimension document is no longer available.')
+        return doc,doc.getObject(pinned[1]) if pinned[1] else None,doc.getObject(pinned[2]) if pinned[2] else None
     from .variable_task import context as active_context
     doc,owner=active_context();return doc,owner,owner or next(iter(doc.Objects),None)
 
@@ -31,7 +36,7 @@ def context(field):
 class Editor(QtWidgets.QWidget):
     def __init__(self,field,property_cell=False):
         super().__init__(field.parentWidget());self.field=field;self.property_cell=property_cell
-        self.busy=True;self.dirty=False;self.valid=True;self.popups=[]
+        self.busy=True;self.dirty=False;self.valid=True;self.popups=[];self.variable_context=None;self.variable_rows=[]
         self.setObjectName('PlusInlineDimension');self.setProperty('PlusDimensionEditor',property_cell)
         self.setAttribute(QtCore.Qt.WA_StyledBackground,True)
         self.setAutoFillBackground(True);self.setSizePolicy(QtWidgets.QSizePolicy.Expanding,QtWidgets.QSizePolicy.Fixed)
@@ -57,6 +62,7 @@ class Editor(QtWidgets.QWidget):
         edit=field if isinstance(field,QtWidgets.QLineEdit) else field.findChild(QtWidgets.QLineEdit)
         if edit:edit.textEdited.connect(self.literal_edited)
         self.busy=False;self.reload()
+        watch_variables(self)
         if property_cell:QtCore.QTimer.singleShot(0,self.initialize_property)
 
     def initialize_property(self):
@@ -69,7 +75,20 @@ class Editor(QtWidgets.QWidget):
 
     def draft(self):
         doc,owner,target=context(self.field)
-        return variables.Draft(doc,owner,copy.deepcopy(getattr(self.field,'_pending_variables',None))),target
+        self.variable_context=(str(doc.Uid),owner.Name if owner else None,target.Name if target else None)
+        pending=getattr(self.field,'_pending_variables',None)
+        draft=variables.Draft(doc,owner,copy.deepcopy(pending))
+        if pending and draft.refresh_names():self.field._pending_variables=draft.payload()
+        return draft,target
+
+    def sync_names(self,draft):
+        mapping=variables.renamed(self.variable_rows,draft.rows)
+        if mapping:
+            with QtCore.QSignalBlocker(self.formula):self.formula.rename(mapping)
+        self.variable_rows=copy.deepcopy(draft.rows)
+
+    def variable_names_changed(self,doc):
+        if not self.busy and self.variable_context and str(doc.Uid)==self.variable_context[0]:self.changed(mark_dirty=False)
 
     def names(self):
         try:return [r['name'] for r in self.draft()[0].rows]
@@ -79,6 +98,7 @@ class Editor(QtWidgets.QWidget):
         if self.busy:return
         self.busy=True
         try:
+            self.variable_rows=copy.deepcopy(self.draft()[0].rows)
             ref=getattr(self.field,'_quantity_reference',None);target,prop=binding(self.field)
             expression=dict(target.ExpressionEngine).get(prop,'') if target and not from_field else ''
             if target and not ref and not from_field:
@@ -118,6 +138,7 @@ class Editor(QtWidgets.QWidget):
 
     def evaluate(self):
         draft,target=self.draft()
+        self.sync_names(draft)
         from .dimension_actions import field_dimension
         value,expression,entered=variables.dimension_expression(draft,self.formula.toPlainText(),self.unit(),field_dimension(self.field),target)
         minimum=self.field.minimum() if hasattr(self.field,'minimum') else self.field.property('minimum')
@@ -237,8 +258,11 @@ class Editor(QtWidgets.QWidget):
             controller=getattr(sibling,'_formula_controller',None)
             if payload and payload['document']==str(draft.doc.Uid):sibling._pending_variables=copy.deepcopy(draft.payload())
             if controller and controller is not self and (getattr(sibling,'_quantity_reference',None) or {}).get('document')==str(draft.doc.Uid):
-                sibling._pending_variables=copy.deepcopy(draft.payload());controller.formula.rename(renamed)
-        self.formula.rename(renamed)
+                sibling._pending_variables=copy.deepcopy(draft.payload())
+                with QtCore.QSignalBlocker(controller.formula):controller.formula.rename(renamed)
+                controller.variable_rows=copy.deepcopy(draft.rows);controller.changed(mark_dirty=False)
+        with QtCore.QSignalBlocker(self.formula):self.formula.rename(renamed)
+        self.variable_rows=copy.deepcopy(draft.rows)
         if replace:self.formula.selectAll()
         self.formula.insert_name(row['name'])
         self.changed();self.formula.setFocus()

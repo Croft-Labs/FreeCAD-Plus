@@ -1,5 +1,24 @@
 # Component/document architecture
 
+## Variable rename identity contract — November 28, 2026
+
+Variable UUIDs and their immutable native VarSet property paths are the stored
+references. Editable names are presentation aliases. Registry source formulas,
+dimension metadata, native expressions and pattern recipes use canonical property
+paths; renaming does not replace properties or rewrite evaluated expression bindings.
+
+The shared variable registry observer refreshes open dimension, sketch and variable
+editors after committed renames and Undo/Redo. Editors compare rows by UUID before
+translating displayed tokens, so reusing or swapping names cannot retarget a draft.
+Unbound dimension editors retain their original document context. Pending drafts
+can rebase name-only changes; concurrent value/type/notes/deletion edits and conflicting
+renames still block acceptance. Invalid, duplicate and unit-symbol names are rejected
+before mutation. Popup sibling editors receive the same identity snapshot once.
+
+Native Properties `toString` methods resolve aliases only for presentation in Plus
+mode. Native binding getters, evaluation and serialization remain canonical. A queued
+viewport update refreshes non-editing cells without writing property values.
+
 ## Single dimension expression editor — November 28, 2026
 
 The visible `variable_ui.Formula` owns every Plus length/angle draft, including

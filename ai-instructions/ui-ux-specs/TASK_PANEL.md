@@ -1886,7 +1886,11 @@ create, edit and select a compatible variable. Use variable stages its changes
 with the parent operation; cancelling the parent leaves no orphan variable. Names
 are editable display identities over immutable opaque keys and stable native
 VarSet property paths. Renaming preserves dependencies and updates displayed names
-in the new editors/formulas. Existing native variable properties are adopted without
+in open task/sketch editors, the variable grid, and both editable and read-only
+Properties formulas. Reusing or swapping names must preserve the original variable
+identities and calculated values. Save/reopen and Undo/Redo preserve those identities.
+Pending drafts absorb nonconflicting name-only changes; competing value edits or
+conflicting renames remain guarded. Existing native variable properties are adopted without
 changing their identity or precise values. Duplicate names, cycles, incompatible
 dimensions and stale simultaneous drafts block acceptance.
 

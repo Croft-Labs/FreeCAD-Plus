@@ -1,0 +1,1 @@
+QWindowsWindow::setGeometry: Unable to set geometry 410x471+1746+974 (frame: 432x527+1735+929) on QWidgetWindow/"QDialogClassWindow" on "NS43DR620NA18". Resulting geometry: 410x495+1746+974 (frame: 432x551+1735+929) margins: 11, 45, 11, 11 minimum size: 273x314 MINMAXINFO(maxSize=POINT(x=0, y=0), maxpos=POINT(x=0, y=0), maxtrack=POINT(x=0, y=0), mintrack=POINT(x=432, y=527)))

@@ -9,7 +9,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtCore,QtWidgets
 from . import variables,quantity_fields,quantity_links,dimension_actions
-from .variable_ui import Formula
+from .variable_ui import Formula,watch_variables
 from .task_status import TaskStatus
 
 _editors={}
@@ -93,6 +93,16 @@ class Editor(QtCore.QObject):
         self.formula.installEventFilter(self)
         self.initializing=False;self.mode(self.fx.isChecked());self.ref_mode(self.reference.isChecked())
         self.formula.selectAll();self.formula.setFocus()
+        watch_variables(self)
+    def variable_names_changed(self,doc):
+        if self.closed or self.doc!=doc:return
+        self.sync_names();self.feedback()
+    def sync_names(self):
+        mapping=self.draft.refresh_names()
+        if mapping:
+            with QtCore.QSignalBlocker(self.formula):self.formula.rename(mapping)
+            if self.name.text() in mapping:self.name.setText(mapping[self.name.text()])
+            if getattr(self.number,'_pending_variables',None):self.number._pending_variables=self.draft.payload()
     def resize_formula(self):
         self.stack.setFixedHeight(self.formula.height())
         self.dialog.layout().activate();self.dialog.adjustSize()
@@ -107,6 +117,7 @@ class Editor(QtCore.QObject):
         self.dialog.adjustSize()
     def feedback(self):
         try:
+            self.sync_names()
             value,expression,entered=variables.dimension_expression(self.draft,self.formula.toPlainText(),self.number._unit,self.dimension.Unit,self.sketch)
             unit=variables.literal_unit(self.formula.toPlainText(),value.Unit)
             if unit:self.number._unit=unit
@@ -155,6 +166,7 @@ class Editor(QtCore.QObject):
     def accept(self):
         try:
             if self.doc.getObject(self.sketch.Name)!=self.sketch:raise ValueError('The sketch is no longer available.')
+            self.sync_names()
             text=self.formula.toPlainText()
             value,expression,entered=variables.dimension_expression(self.draft,text,self.number._unit,self.dimension.Unit,self.sketch)
             name=self.name.text().strip();reference=self.reference.isChecked();working=variables.Draft(self.doc,self.owner,copy.deepcopy(self.draft.payload()))

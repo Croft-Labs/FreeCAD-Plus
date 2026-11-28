@@ -1,0 +1,10 @@
+test_rename_refreshes_open_properties_and_other_windows_by_identity (TestDimensionFormula.TestDimensionFormula.test_rename_refreshes_open_properties_and_other_windows_by_identity) ... ok
+test_reusing_old_name_does_not_retarget_an_open_formula (TestDimensionFormula.TestDimensionFormula.test_reusing_old_name_does_not_retarget_an_open_formula) ... ok
+test_pending_variable_draft_rebases_a_committed_rename_only (TestDimensionFormula.TestDimensionFormula.test_pending_variable_draft_rebases_a_committed_rename_only) ... ok
+test_rename_refreshes_open_sketch_and_grid_and_stores_canonical_sources (TestVariables.TestVariables.test_rename_refreshes_open_sketch_and_grid_and_stores_canonical_sources) ... ok
+test_duplicate_rename_does_not_change_existing_references (TestVariables.TestVariables.test_duplicate_rename_does_not_change_existing_references) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 3.795s
+
+OK

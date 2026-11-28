@@ -69,7 +69,13 @@ class TestVariables(unittest.TestCase):
         task.draft.rows[0]['name']='NotSaved';task.reject();self.assertEqual(variables.rows(self.doc)[0]['name'],'WallThickness')
     def test_stale_editor_does_not_overwrite(self):
         d,r=self.create();stale=variables.Draft(self.doc,self.owner);d.rename(r['id'],'PinPitch');d.apply()
+        stale.apply();self.assertEqual(variables.rows(self.doc)[0]['name'],'PinPitch')
+        stale=variables.Draft(self.doc,self.owner);d.rows[0]['value']='1 in';d.apply()
         with self.assertRaises(ValueError):stale.apply()
+        self.assertAlmostEqual(getattr(self.doc.getObject(r['object']),r['property']).Value,25.4)
+        stale=variables.Draft(self.doc,self.owner);stale.rename(r['id'],'LocalPitch');d.rename(r['id'],'RemotePitch');d.apply()
+        with self.assertRaises(ValueError):stale.apply()
+        self.assertEqual(variables.rows(self.doc)[0]['name'],'RemotePitch')
     def test_formula_completion_growth_and_precision(self):
         self.create();sketch=self.sketch();e=self.editor(sketch,True)
         self.assertAlmostEqual(e.number.value(),28.48)
@@ -247,3 +253,24 @@ class TestVariables(unittest.TestCase):
         path=Path(os.environ['PLUS_TEST_DIR'])/'compact-sketch.cadprt';name=sketch.Name;document.save_document(self.doc,path);App.closeDocument(self.doc.Name)
         self.doc=document.open_document(path);self.root=document.validate(self.doc);self.owner=self.root.Definitions[0];sketch=self.doc.getObject(name)
         e=self.editor(sketch);self.assertEqual(e.formula.toPlainText(),'2 * 2.5');self.assertIn('*',dict(sketch.ExpressionEngine)['Constraints[0]']);e.dialog.reject()
+
+    def test_rename_refreshes_open_sketch_and_grid_and_stores_canonical_sources(self):
+        draft,row=self.create();sketch=self.sketch();editor=self.editor(sketch);editor.formula.setPlainText('Pitch * Count + 2 mm')
+        from freecad_plus.variable_ui import Form
+        form=Form(variables.Draft(self.doc,self.owner));self.dialogs.append(form);form.show()
+        rename=variables.Draft(self.doc,self.owner);rename.rename(row['id'],'PinPitch');rename.apply();QtTest.QTest.qWait(50)
+        self.assertEqual(editor.formula.toPlainText(),'PinPitch * Count + 2 mm');self.assertAlmostEqual(editor.number.value(),27.4)
+        self.assertEqual(form.grid.item(0,0).text(),'PinPitch');self.assertIn('PinPitch',form.grid.item(2,1).text())
+        registry=variables.metadata(self.doc.getObject(row['object']))
+        overall=next(r for r in variables.rows(self.doc) if r['name']=='OverallLength')
+        self.assertIn(row['property'],registry[overall['property']]['text']);self.assertNotIn('PinPitch',registry[overall['property']]['text'])
+        before=[(r['id'],r['property']) for r in variables.rows(self.doc)];path=Path(os.environ['PLUS_TEST_DIR'])/'renamed-variables.cadprt'
+        editor.dialog.reject();form.close();document.save_document(self.doc,path);App.closeDocument(self.doc.Name);self.doc=document.open_document(path)
+        self.assertEqual([(r['id'],r['property']) for r in variables.rows(self.doc)],before)
+        self.assertIn('PinPitch',next(r['value'] for r in variables.rows(self.doc) if r['name']=='OverallLength'))
+
+    def test_duplicate_rename_does_not_change_existing_references(self):
+        draft,row=self.create();before=copy.deepcopy(draft.rows)
+        for name in ('Count','','bad name','mm'):
+            with self.assertRaises(ValueError):draft.rename(row['id'],name)
+        self.assertEqual(draft.rows,before)

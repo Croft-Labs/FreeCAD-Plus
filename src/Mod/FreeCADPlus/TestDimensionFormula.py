@@ -76,6 +76,16 @@ class TestDimensionFormula(unittest.TestCase):
         popup=variable_task.Popup(other);self.widgets.append(popup);popup.draft.rename(self.pitch['id'],'PinPitch');popup.form.grid.fill();popup.form.grid.selectRow(0)
         other._formula_controller.formula.selectAll();popup.use()
         self.assertIn('PinPitch',e.formula.toPlainText());self.assertTrue(e.valid,e.status.text());self.assertAlmostEqual(field.value(),25.4)
+    def test_popup_swapped_names_keep_both_field_identities(self):
+        from freecad_plus import variable_task
+        field,e,_=self.field();other=quantity_fields.QuantityNumber();other.setRange(0,1e6);e.window().layout().addRow('Other',other);other.show();dimension_actions.attach(other)
+        self.formula(e,'Pitch * Copies');self.formula(other._formula_controller,'Pitch')
+        original=field._quantity_reference['expression'];popup=variable_task.Popup(other);self.widgets.append(popup)
+        copies=next(r for r in popup.draft.rows if r['name']=='Copies')
+        popup.draft.rename(self.pitch['id'],'Temporary');popup.draft.rename(copies['id'],'Pitch');popup.draft.rename(self.pitch['id'],'Copies')
+        popup.form.grid.fill();popup.form.grid.selectRow(0);other._formula_controller.formula.selectAll();popup.use()
+        self.assertEqual(e.formula.toPlainText(),'Copies * Pitch');self.assertEqual(field._quantity_reference['expression'],original)
+        self.assertTrue(e.valid,e.status.text());self.assertAlmostEqual(field.value(),25.4)
     def test_move_component_input_accepts_formula_without_changing_move_semantics(self):
         from TestMoveWorkflow import TestMoveWorkflow
         fixture=TestMoveWorkflow();fixture.setUp()
@@ -179,3 +189,35 @@ class TestDimensionFormula(unittest.TestCase):
         self.box.Length=28.4866471234567;self.doc.recompute();view,index,e=self.property_cell()
         self.assertAlmostEqual(e.field.property('rawValue'),28.4866471234567,12);e.close_cell()
         self.assertAlmostEqual(self.box.Length.Value,28.4866471234567,12)
+
+    def test_rename_refreshes_open_properties_and_other_windows_by_identity(self):
+        field,other,_=self.field();self.formula(other,'Pitch * Copies + 2 mm')
+        quantity_fields.save(self.box,quantity_fields.units({'Length':field}));self.doc.recompute()
+        view,index,editor=self.property_cell();self.formula(editor,'Pitch * Copies + 2 mm')
+        before=other.field.value();native=dict(self.box.ExpressionEngine)['Length'];identity=self.pitch['id'];prop=self.pitch['property']
+        self.doc.openTransaction('Rename variable');draft=variables.Draft(self.doc,self.owner);draft.rename(identity,'PinPitch');draft.apply();self.doc.commitTransaction();QtTest.QTest.qWait(60)
+        self.assertEqual(other.formula.toPlainText(),'PinPitch * Copies + 2 mm')
+        self.assertEqual(editor.formula.toPlainText(),'PinPitch * Copies + 2 mm')
+        self.assertIn('PinPitch',str(index.data()));self.assertNotIn(prop,str(index.data()))
+        view.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'properties-variable-renamed.png'))
+        editor.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'variable-renamed-editor.png'))
+        self.assertEqual(dict(self.box.ExpressionEngine)['Length'],native);self.assertAlmostEqual(self.box.Length.Value,before)
+        self.assertEqual(variables.identity(self.doc.getObject(self.pitch['object']),prop),identity)
+        self.doc.undo();QtTest.QTest.qWait(60);self.assertIn('Pitch *',other.formula.toPlainText());self.assertNotIn('PinPitch',other.formula.toPlainText())
+        self.doc.redo();QtTest.QTest.qWait(60);self.assertIn('PinPitch',other.formula.toPlainText());editor.close_cell(True)
+
+    def test_reusing_old_name_does_not_retarget_an_open_formula(self):
+        field,editor,_=self.field();self.formula(editor,'Pitch * 2')
+        original=field._quantity_reference['expression'];draft=variables.Draft(self.doc,self.owner)
+        draft.rename(self.pitch['id'],'OriginalPitch');draft.add('Pitch','8 in');draft.apply()
+        editor.prepare()  # Also safe before the queued repaint runs.
+        self.assertEqual(editor.formula.toPlainText(),'OriginalPitch * 2')
+        self.assertEqual(field._quantity_reference['expression'],original);self.assertAlmostEqual(field.value(),25.4)
+
+    def test_pending_variable_draft_rebases_a_committed_rename_only(self):
+        field,editor,_=self.field();draft=variables.Draft(self.doc,self.owner);row=draft.add('Gap','1 mm')
+        editor.use_variable(draft,row);editor.formula.setPlainText('Pitch + Gap')
+        rename=variables.Draft(self.doc,self.owner);rename.rename(self.pitch['id'],'PinPitch');rename.apply();QtTest.QTest.qWait(40)
+        self.assertEqual(editor.formula.toPlainText(),'PinPitch + Gap');self.assertAlmostEqual(field.value(),13.7)
+        quantity_fields.save(self.box,quantity_fields.units({'Length':field}));self.doc.recompute()
+        self.assertAlmostEqual(self.box.Length.Value,13.7);self.assertEqual(variables.rows(self.doc)[0]['name'],'PinPitch')

@@ -1,5 +1,15 @@
 # FreeCAD Plus: Programming Summary
 
+## Variable renames by immutable identity — installed November 28, 2026
+
+Renaming refreshes open task, sketch, variable-grid and Properties formulas without
+changing stored references or calculated values. Native Properties also displays
+current names outside editing. Canonical source expressions use immutable property
+paths; UUIDs survive name reuse, swaps, save/reopen and Undo/Redo. Conflicting edits
+remain guarded. All 79 installed checks pass; 11 payload hashes and unchanged owner
+settings/shortcut are verified. See
+[delivery evidence](evidence/variable-identity-20261128/README.md).
+
 ## One expression field — installed November 28, 2026
 
 Dimensions, including sketch datums and Properties, now use one expression field.

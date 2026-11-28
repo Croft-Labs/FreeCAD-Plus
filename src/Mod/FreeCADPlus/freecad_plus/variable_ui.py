@@ -2,10 +2,48 @@
 """Shared editable variable grid and inline native-expression editor."""
 from PySide6 import QtCore,QtGui,QtWidgets
 from .task_status import TaskStatus
+import weakref
+
+_views=weakref.WeakSet()
+_observer=None
+
+
+class RegistryObserver:
+    def __init__(self):
+        self.pending=set();self.timer=QtCore.QTimer(QtWidgets.QApplication.instance())
+        self.timer.setSingleShot(True);self.timer.timeout.connect(self.refresh)
+    def queue(self,doc):
+        self.pending.add(doc.Name);self.timer.start(0)
+    def slotChangedObject(self,obj,prop):
+        from .variables import META
+        if prop==META:self.queue(obj.Document)
+    slotUndoDocument=queue
+    slotRedoDocument=queue
+    def refresh(self):
+        import FreeCAD as App
+        import FreeCADGui as Gui
+        pending=self.pending;self.pending=set()
+        for name in pending:
+            doc=App.listDocuments().get(name)
+            if doc is None:continue
+            for view in list(_views):
+                try:view.variable_names_changed(doc)
+                except (RuntimeError,ReferenceError):pass  # Qt may have disposed the editor.
+        if pending:
+            for view in Gui.getMainWindow().findChildren(QtWidgets.QTreeView):
+                if view.inherits('Gui::PropertyEditor::PropertyEditor'):view.viewport().update()
+
+
+def watch_variables(view):
+    global _observer
+    import FreeCAD as App
+    if _observer is None:_observer=RegistryObserver();App.addDocumentObserver(_observer)
+    _views.add(view)
 
 
 class Grid(QtWidgets.QTableWidget):
     edited=QtCore.Signal()
+    rejected=QtCore.Signal(str)
     def __init__(self,draft,full=False):
         super().__init__();self.draft=draft;self.full=full;self.busy=False
         self.setColumnCount(3 if full else 2);self.setHorizontalHeaderLabels(['Variable','Value','Notes'] if full else ['Variable','Value'])
@@ -24,7 +62,10 @@ class Grid(QtWidgets.QTableWidget):
     def changed(self,item):
         if self.busy:return
         row=self.draft.rows[item.row()];key=('name','value','notes')[item.column()]
-        if key=='name':self.draft.rename(row['id'],item.text().strip());self.fill()
+        if key=='name':
+            try:self.draft.rename(row['id'],item.text().strip())
+            except ValueError as error:self.fill();self.rejected.emit(str(error));return
+            self.fill()
         else:row[key]=item.text()
         self.edited.emit()
     def selected(self):
@@ -44,6 +85,7 @@ class Form(QtWidgets.QGroupBox):
             root.addWidget(QtWidgets.QLabel('Notes for selected variable'));self.notes=QtWidgets.QPlainTextEdit();self.notes.setFixedHeight(84);root.addWidget(self.notes)
             self.grid.currentCellChanged.connect(self.select);self.notes.textChanged.connect(self.note_changed)
         self.status=TaskStatus('Changes are pending until applied.');root.addWidget(self.status)
+        self.grid.rejected.connect(self.status.setError);watch_variables(self)
         row=QtWidgets.QHBoxLayout();self.done=QtWidgets.QPushButton('Use variable' if full else 'Done');self.apply=QtWidgets.QPushButton('Apply');self.cancel=QtWidgets.QPushButton('Cancel')
         row.addWidget(self.done)
         if not full:row.addWidget(self.apply)
@@ -65,6 +107,9 @@ class Form(QtWidgets.QGroupBox):
         if row:self.draft.rows.remove(row);self.grid.fill()
     def flush(self):
         self.done.setFocus();QtWidgets.QApplication.processEvents()
+    def variable_names_changed(self,doc):
+        if self.draft.doc!=doc or self.grid.state()==QtWidgets.QAbstractItemView.EditingState:return
+        if self.draft.refresh_names():self.grid.fill()
 
 
 class Formula(QtWidgets.QPlainTextEdit):

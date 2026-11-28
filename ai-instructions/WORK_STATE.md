@@ -1,3 +1,12 @@
+# November 28: Immutable variable rename correction installed
+
+Renaming now refreshes every shared formula editor and native Properties display
+while retaining immutable variable references and calculated values. Name reuse,
+swaps, pending drafts, save/reopen and Undo/Redo are verified. All 79 installed
+checks pass; 11 payload files match and owner settings/shortcut are unchanged.
+See [delivery evidence](evidence/variable-identity-20261128/README.md).
+The unrelated untracked preview configuration remains excluded.
+
 # November 28: Single dimension expression field installed
 
 Owner-approved unified expression entry is implemented and installed across Plus

@@ -63,6 +63,24 @@
 #include <Gui/ViewProviderDocumentObject.h>
 
 // NOLINTBEGIN(cppcoreguidelines-pro-*,cppcoreguidelines-prefer-member-initializer)
+
+// Resolve human-facing names only while painting. ExpressionBinding and the
+// document retain immutable property paths for evaluation and serialization.
+static std::string displayExpression(const App::ObjectIdentifier& path, const std::string& text)
+{
+    auto object = path.getDocumentObject();
+    if (!object || !object->getDocument()) return text;
+    Base::PyGILStateLocker lock;
+    try {
+        Py::Module module(PyImport_ImportModule("freecad_plus.variables"), true);
+        Py::Tuple args(2);
+        args[0] = Py::Object(object->getDocument()->getPyObject(), true);
+        args[1] = Py::String(text);
+        return Py::String(module.callMemberFunction("property_expression", args)).as_string();
+    }
+    catch (Py::Exception&) { PyErr_Clear(); }
+    return text;
+}
 using namespace Gui::PropertyEditor;
 using namespace Gui::Dialog;
 
@@ -999,7 +1017,7 @@ QString PropertyIntegerItem::toString(const QVariant& v) const
     QString string(PropertyItem::toString(v));
 
     if (hasExpression()) {
-        string += QStringLiteral("  ( %1 )").arg(QString::fromStdString(getExpressionString()));
+        string += QStringLiteral("  ( %1 )").arg(QString::fromStdString(displayExpression(getPath(), getExpressionString())));
     }
 
     return string;
@@ -1082,7 +1100,7 @@ QString PropertyIntegerConstraintItem::toString(const QVariant& v) const
     QString string(PropertyItem::toString(v));
 
     if (hasExpression()) {
-        string += QStringLiteral("  ( %1 )").arg(QString::fromStdString(getExpressionString()));
+        string += QStringLiteral("  ( %1 )").arg(QString::fromStdString(displayExpression(getPath(), getExpressionString())));
     }
 
     return string;
@@ -1101,7 +1119,7 @@ QString PropertyFloatItem::toString(const QVariant& prop) const
     QString data = QLocale().toString(value, 'f', decimals());
 
     if (hasExpression()) {
-        data += QStringLiteral("  ( %1 )").arg(QString::fromStdString(getExpressionString()));
+        data += QStringLiteral("  ( %1 )").arg(QString::fromStdString(displayExpression(getPath(), getExpressionString())));
     }
 
     return data;
@@ -1172,7 +1190,7 @@ QString PropertyUnitItem::toString(const QVariant& prop) const
     const Base::Quantity& unit = prop.value<Base::Quantity>();
     std::string str = unit.getUserString();
     if (hasExpression()) {
-        str += fmt::format("  ( {} )", getExpressionString());
+        str += fmt::format("  ( {} )", displayExpression(getPath(), getExpressionString()));
     }
 
     return QString::fromStdString(str);
@@ -1493,7 +1511,7 @@ QString PropertyVectorItem::toString(const QVariant& prop) const
                            loc.toString(value.z, 'f', lowPrec)
                        );
     if (hasExpression()) {
-        data += QStringLiteral("  ( %1 )").arg(QString::fromStdString(getExpressionString()));
+        data += QStringLiteral("  ( %1 )").arg(QString::fromStdString(displayExpression(getPath(), getExpressionString())));
     }
     return data;
 }
@@ -1715,7 +1733,7 @@ QString PropertyVectorListItem::toString(const QVariant& prop) const
                        );
 
     if (hasExpression()) {
-        data += QStringLiteral("  ( %1 )").arg(QString::fromStdString(getExpressionString()));
+        data += QStringLiteral("  ( %1 )").arg(QString::fromStdString(displayExpression(getPath(), getExpressionString())));
     }
     return data;
 }
@@ -1800,7 +1818,7 @@ QString PropertyVectorDistanceItem::toString(const QVariant& prop) const
         Base::Quantity(value.z, Base::Unit::Length).getUserString()
     );
     if (hasExpression()) {
-        str += fmt::format("  ( {} )", getExpressionString());
+        str += fmt::format("  ( {} )", displayExpression(getPath(), getExpressionString()));
     }
     return QString::fromStdString(str);
 }

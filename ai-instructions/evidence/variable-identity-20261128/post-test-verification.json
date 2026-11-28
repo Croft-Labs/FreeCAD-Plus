@@ -1,0 +1,24 @@
+{
+  "installed_tests": {
+    "ok": true,
+    "package": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\__init__.py",
+    "tests": 79,
+    "failures": 0,
+    "errors": 0
+  },
+  "protected_unchanged": true,
+  "verified_files": 11,
+  "payload": {
+    "Mod\\FreeCADPlus\\TestDimensionFormula.py": "d2373b14498f84f989974dd0a503e3c8b276d61681355ea91e28cc747074d93e",
+    "Mod\\FreeCADPlus\\TestVariables.py": "8ce5faf39a165522f3b46e5e78cc4345c31b3c830e6eb50628e39091f7b4ae56",
+    "Mod\\FreeCADPlus\\freecad_plus\\dimension_formula.py": "ba7420848ed1d2e90665d1983542c0ad0e92ff8e551f8abb3a7a1ea6bdd02844",
+    "Mod\\FreeCADPlus\\freecad_plus\\sketch_dimension.py": "425b64c0ea432577d4ae52ab174e9111b80f9a41d2a8b48be79dae0fd7ce98f2",
+    "Mod\\FreeCADPlus\\freecad_plus\\variable_ui.py": "463db70b7bf7a474af8fd2bcc56bbb5bd0773ac0e3ef9713b55dbd5c929e75f7",
+    "Mod\\FreeCADPlus\\freecad_plus\\variables.py": "fd1c5b146f0076b6e7862b8b7956d0d0460d2debed8038e6d7a1132818887490",
+    "bin\\FreeCADBase.dll": "f598d122f2e45938c2052e154301707a4d1d91786cd1ed74ed1f575d13ea42be",
+    "bin\\FreeCADApp.dll": "83457a973e4f6c800ab89aa83caba9c55b0e52d79cf5984467a554b8212fcb0c",
+    "bin\\FreeCADGui.dll": "96ad64638e2bafd6e6b052cf1fec5de4b029e43700c50ee7eec22fecd5a21311",
+    "lib\\SketcherGui.pyd": "c1f43b3113b5a9fb7d68566b4a2e1f6a365750ff1fc03fc6dfd089e88692005a",
+    "data\\Gui\\Stylesheets\\FreeCAD.qss": "5a6f6c96f5a4ec687bb378ba22ab249da1aebbc61f4c9ee223e64b0dd706c931"
+  }
+}

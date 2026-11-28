@@ -64,8 +64,35 @@ def translate(text,mapping):
     return TOKENS.sub(lambda m:mapping.get(m[0],m[0]) if not (m.start() and text[m.start()-1] in '.#') else m[0],text)
 
 
+def canonical_rows(text,records):
+    return translate(text,{r['name']:r['object']+'.'+r['property'] for r in records})
+
+
+def renamed(before,after):
+    names={r['id']:r['name'] for r in after}
+    return {r['name']:names[r['id']] for r in before if r['id'] in names and r['name']!=names[r['id']]}
+
+
+def check_name(name):
+    if not NAME.fullmatch(name):raise ValueError('Use a variable name starting with a letter or underscore, followed by letters, numbers or underscores.')
+    # Use the expression parser: the legacy quantity parser is not safe for
+    # arbitrary identifiers that happen to begin with a unit abbreviation.
+    try:unit=as_quantity(App.DocumentObject.evalExpression('1 '+name)).Unit
+    except Exception:unit=None
+    if unit is not None and unit!=App.Units.Unit():raise ValueError('This name is reserved for a unit: '+name)
+    try:App.DocumentObject.evalExpression(name)
+    except Exception:return
+    raise ValueError('This name is reserved by the expression engine: '+name)
+
+
 def display_expression(doc,text):
     return translate(text,{r['object']+'.'+r['property']:r['name'] for r in rows(doc)})
+
+
+def property_expression(doc,text):
+    """Native Properties presentation only; never used to write a binding."""
+    from .ui_modes import modes
+    return display_expression(doc,text) if modes()[2]=='Plus' else text
 
 
 def ref(row,doc):return dict(document=str(doc.Uid),object=row['object'],property=row['property'],variable=row['id'])
@@ -148,18 +175,43 @@ class Draft:
         except Exception as error:raise ValueError(str(error)) from error
 
     def rename(self,key,name):
+        check_name(name)
+        if any(r['id']!=key and r['name']==name for r in self.rows):raise ValueError('Variable names must be unique: '+name)
         row=next(r for r in self.rows if r['id']==key);old=row['name'];row['name']=name
         for other in self.rows:other['value']=translate(other['value'],{old:name})
 
+    def refresh_names(self):
+        """Rebase only committed name changes, retaining local values and edits.
+
+        A concurrent value/type/notes/add/delete change remains a stale-draft
+        conflict. Names are compared and translated by immutable identity.
+        """
+        current=rows(self.doc)
+        if current==self.original:return {}
+        old={r['id']:r for r in self.original};new={r['id']:r for r in current}
+        if old.keys()!=new.keys():return None
+        for key,row in old.items():
+            other=new[key]
+            if any(row[k]!=other[k] for k in row if k not in ('name','value')):return None
+            if canonical_rows(row['value'],self.original)!=canonical_rows(other['value'],current):return None
+        updated=copy.deepcopy(self.rows)
+        for row in updated:
+            key=row['id']
+            if key not in old:continue
+            if row['name'] not in (old[key]['name'],new[key]['name']) and old[key]['name']!=new[key]['name']:return None
+            if row['name']==old[key]['name']:row['name']=new[key]['name']
+        if len({r['name'] for r in updated})!=len(updated):return None
+        names={r['object']+'.'+r['property']:r['name'] for r in updated}
+        for row in updated:row['value']=translate(canonical_rows(row['value'],self.rows),names)
+        changes=renamed(self.rows,updated);self.rows=updated;self.original=current
+        return changes
+
     def validate(self,consumer=None):
+        self.refresh_names()
         current=rows(self.doc)
         if current!=self.original:raise ValueError('Variables changed elsewhere. Reopen this editor to avoid overwriting them.')
         for row in self.rows:
-            if not NAME.fullmatch(row['name']):raise ValueError('Use a variable name starting with a letter or underscore, followed by letters, numbers or underscores.')
-            # Prevent names that shadow native units/constants/functions.
-            try:App.DocumentObject.evalExpression(row['name'])
-            except Exception:pass
-            else:raise ValueError('This name is reserved by the expression engine: '+row['name'])
+            check_name(row['name'])
         values={r['id']:self.evaluate(r['value'],consumer) for r in self.rows}
         remaining={r['id'] for r in self.rows}
         for old in self.original:
@@ -204,7 +256,7 @@ class Draft:
                 obj=self.doc.getObject(previous['object']);obj.setExpression(previous['property'],None);obj.removeProperty(previous['property']);objects[obj.Name]=obj
         for row in self.rows:
             obj=objects[row['object']];prop=row['property'];q=values[row['id']]
-            if row['id'] not in old or row['value']!=old[row['id']]['value']:
+            if row['id'] not in old or self.canonical(row['value'])!=canonical_rows(old[row['id']]['value'],self.original):
                 expr=self.canonical(row['value'])
                 # A simple literal is stored directly; all other arithmetic uses the native graph.
                 try:plain=as_quantity(App.DocumentObject.evalExpression(expr))
@@ -214,7 +266,7 @@ class Draft:
                 if plain is None:obj.setExpression(prop,expr)
         for name,obj in objects.items():
             if META not in obj.PropertiesList:obj.addProperty('App::PropertyString',META,'Variables');obj.setEditorMode(META,2)
-            registry={r['property']:dict(id=r['id'],name=r['name'],notes=r['notes'],text=r['value'],unit=r.get('unit',''),value=values[r['id']].Value,order=i) for i,r in enumerate(self.rows) if r['object']==name}
+            registry={r['property']:dict(id=r['id'],name=r['name'],notes=r['notes'],text=self.canonical(r['value']),unit=r.get('unit',''),value=values[r['id']].Value,order=i) for i,r in enumerate(self.rows) if r['object']==name}
             setattr(obj,META,json.dumps(registry,sort_keys=True))
         if self.owner:
             root=next(o for o in self.doc.Objects if 'PlusFormat' in o.PropertiesList);root.PlusSchema=max(root.PlusSchema,10)

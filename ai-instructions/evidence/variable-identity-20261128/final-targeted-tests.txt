@@ -1,0 +1,8 @@
+test_popup_swapped_names_keep_both_field_identities (TestDimensionFormula.TestDimensionFormula.test_popup_swapped_names_keep_both_field_identities) ... ok
+test_duplicate_rename_does_not_change_existing_references (TestVariables.TestVariables.test_duplicate_rename_does_not_change_existing_references) ... ok
+test_stale_editor_does_not_overwrite (TestVariables.TestVariables.test_stale_editor_does_not_overwrite) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 1.513s
+
+OK

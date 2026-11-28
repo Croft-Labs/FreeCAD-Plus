@@ -1,0 +1,44 @@
+test_rename_refreshes_open_properties_and_other_windows_by_identity (TestDimensionFormula.TestDimensionFormula.test_rename_refreshes_open_properties_and_other_windows_by_identity) ... FAIL
+test_reusing_old_name_does_not_retarget_an_open_formula (TestDimensionFormula.TestDimensionFormula.test_reusing_old_name_does_not_retarget_an_open_formula) ... FAIL
+test_rename_refreshes_open_sketch_and_grid_and_stores_canonical_sources (TestVariables.TestVariables.test_rename_refreshes_open_sketch_and_grid_and_stores_canonical_sources) ... FAIL
+
+======================================================================
+FAIL: test_rename_refreshes_open_properties_and_other_windows_by_identity (TestDimensionFormula.TestDimensionFormula.test_rename_refreshes_open_properties_and_other_windows_by_identity)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\Mod\FreeCADPlus\TestDimensionFormula.py", line 189, in test_rename_refreshes_open_properties_and_other_windows_by_identity
+    self.assertEqual(other.formula.toPlainText(),'PinPitch * Copies + 2 mm')
+AssertionError: 'Pitch * Copies + 2 mm' != 'PinPitch * Copies + 2 mm'
+- Pitch * Copies + 2 mm
++ PinPitch * Copies + 2 mm
+? +++
+
+
+======================================================================
+FAIL: test_reusing_old_name_does_not_retarget_an_open_formula (TestDimensionFormula.TestDimensionFormula.test_reusing_old_name_does_not_retarget_an_open_formula)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\Mod\FreeCADPlus\TestDimensionFormula.py", line 201, in test_reusing_old_name_does_not_retarget_an_open_formula
+    self.assertEqual(editor.formula.toPlainText(),'OriginalPitch * 2')
+AssertionError: 'Pitch * 2' != 'OriginalPitch * 2'
+- Pitch * 2
++ OriginalPitch * 2
+
+
+======================================================================
+FAIL: test_rename_refreshes_open_sketch_and_grid_and_stores_canonical_sources (TestVariables.TestVariables.test_rename_refreshes_open_sketch_and_grid_and_stores_canonical_sources)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\Mod\FreeCADPlus\TestVariables.py", line 256, in test_rename_refreshes_open_sketch_and_grid_and_stores_canonical_sources
+    self.assertEqual(editor.formula.toPlainText(),'PinPitch * Count + 2 mm');self.assertAlmostEqual(editor.number.value(),27.4)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Pitch * Count + 2 mm' != 'PinPitch * Count + 2 mm'
+- Pitch * Count + 2 mm
++ PinPitch * Count + 2 mm
+? +++
+
+
+----------------------------------------------------------------------
+Ran 3 tests in 2.563s
+
+FAILED (failures=3)

@@ -1,0 +1,15 @@
+Windows fatal exception: code 0xc0000374
+
+Current thread 0x000003a4 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\Mod\FreeCADPlus\freecad_plus\variables.py", line 78 in check_name
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\Mod\FreeCADPlus\freecad_plus\variables.py", line 176 in rename
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\Mod\FreeCADPlus\TestDimensionFormula.py", line 85 in test_popup_swapped_names_keep_both_field_identities
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/measurement-preview/tests.FCMacro", line 21 in run
