@@ -1,0 +1,18 @@
+{
+  "files": [
+    {
+      "path": "Mod/FreeCADPlus/TestVariables.py",
+      "before": "aa5b13ed6f71fafb4d4284fcdebce183fbb4269595d0afea264bcd40b7ac45b0",
+      "build": "b08cd116e5ff25aff2c89f63f86676975add75760e7fd5d97c505a56ac8954d0",
+      "staged": "b08cd116e5ff25aff2c89f63f86676975add75760e7fd5d97c505a56ac8954d0",
+      "installed": "b08cd116e5ff25aff2c89f63f86676975add75760e7fd5d97c505a56ac8954d0"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/variables.py",
+      "before": "e963af20f658b120c73594394bbbf16b14650cc6542747b634c07cf5af5a155c",
+      "build": "1d08f93035a41176b75f475ff52797f8776c1b7917003bbf2bd86290da97418f",
+      "staged": "1d08f93035a41176b75f475ff52797f8776c1b7917003bbf2bd86290da97418f",
+      "installed": "1d08f93035a41176b75f475ff52797f8776c1b7917003bbf2bd86290da97418f"
+    }
+  ]
+}

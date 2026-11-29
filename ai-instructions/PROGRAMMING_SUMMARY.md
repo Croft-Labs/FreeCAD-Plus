@@ -1,5 +1,14 @@
 # FreeCAD Plus: Programming Summary
 
+## Named dimension formula acceptance fixed — November 29, 2026
+
+The valid sketch formula `1.4 mm * 0.7` now saves as the named variable
+`between_tines` with value 0.98 mm. Unit detection no longer mistakes scalar
+arithmetic for a unit suffix. Exact native acceptance, Cancel, save/reopen and
+ordinary/reference-variable regressions pass: 62 staged and 62 installed checks.
+Two Python payloads match build/staged/installed; settings and shortcut unchanged.
+Restart required. See [diagnosis and evidence](evidence/dimension-formula-fix-20261129/README.md).
+
 ## Reference dimension variables installed — November 29, 2026
 
 Reference dimensions can publish live measured variables through the approved

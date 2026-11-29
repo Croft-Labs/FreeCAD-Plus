@@ -176,6 +176,50 @@ class TestVariables(unittest.TestCase):
         sketch.setExpression('Constraints[0]',expression);self.doc.recompute();self.assertAlmostEqual(sketch.getDatum(0).Value,31.75)
         self.doc.abortTransaction();self.assertFalse(variables.rows(self.doc))
 
+    def test_formula_unit_hint_excludes_scalar_arithmetic(self):
+        for text in ('1.4 mm * 0.7','1.4 mm * 2','1.4 mm / 2','1.4 mm - 0.4 mm'):
+            with self.subTest(text=text):
+                self.assertIsNone(variables.literal_unit(text,App.Units.Length))
+                draft=variables.Draft(self.doc,self.owner);row=draft.add('FormulaLength',text);row['unit']='mm'
+                expected=draft.evaluate(text).Value
+                self.doc.openTransaction('Formula variable')
+                try:
+                    draft.apply();self.assertEqual(row['unit'],'mm')
+                    self.assertAlmostEqual(getattr(self.doc.getObject(row['object']),row['property']).Value,expected)
+                finally:self.doc.abortTransaction()
+        for text,unit in (('1.25 in','in'),('2 mm^2','mm^2'),('3 m/s^2','m/s^2')):
+            self.assertEqual(variables.literal_unit(text,App.Units.Quantity(text).Unit),unit)
+
+    def test_native_named_dimension_accepts_arithmetic(self):
+        sketch=self.sketch();Gui.activeDocument().setEdit(sketch.Name)
+        def invoke(action):
+            errors=[]
+            Gui.Selection.clearSelection();Gui.Selection.addSelection(self.doc.Name,sketch.Name,'Constraint1')
+            def interact():
+                e=next(iter(sketch_dimension._editors.values()))
+                try:action(e)
+                except BaseException as error:errors.append(error);e.dialog.reject()
+                finally:
+                    if e.dialog.isVisible():e.dialog.reject()
+            QtCore.QTimer.singleShot(150,interact);Gui.runCommand('Sketcher_ChangeDimensionConstraint',0)
+            if errors:raise errors[0]
+        def create(e):
+            e.publish_toggle.click();e.name.setText('between_tines');e.formula.setPlainText('1.4 mm * 0.7')
+            self.assertAlmostEqual(e.number.value(),.98);e.ok.click()
+            self.assertFalse(e.dialog.isVisible(),e.status.text())
+        invoke(create);self.assertAlmostEqual(sketch.getDatum(0).Value,.98)
+        row=next(r for r in variables.rows(self.doc) if r['name']=='between_tines');identity=row['id']
+        def reopen(e):
+            self.assertEqual(e.name.text(),'between_tines');self.assertIn('0.7',e.formula.toPlainText())
+            e.dialog.adjustSize();Gui.updateGui();QtTest.QTest.qWait(150)
+            e.dialog.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'accepted-formula-reopened.png'))
+            e.formula.setPlainText('1.4 mm * 0.8');e.dialog.reject()
+        invoke(reopen);self.assertAlmostEqual(sketch.getDatum(0).Value,.98)
+        Gui.activeDocument().resetEdit();name=sketch.Name;path=Path(os.environ['PLUS_TEST_DIR'])/'named-formula.cadprt'
+        document.save_document(self.doc,path);App.closeDocument(self.doc.Name);self.doc=document.open_document(path)
+        sketch=self.doc.getObject(name);self.assertAlmostEqual(sketch.getDatum(0).Value,.98)
+        self.assertEqual(next(r for r in variables.rows(self.doc) if r['name']=='between_tines')['id'],identity)
+
     def test_real_native_dimension_command(self):
         sketch=self.sketch();Gui.activeDocument().setEdit(sketch.Name);Gui.Selection.clearSelection();Gui.Selection.addSelection(self.doc.Name,sketch.Name,'Constraint1')
         self.doc.openTransaction('Edit dimension');observed={}

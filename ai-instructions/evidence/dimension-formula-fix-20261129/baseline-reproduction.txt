@@ -1,0 +1,81 @@
+test_native_named_dimension_accepts_arithmetic (TestVariables.TestVariables.test_native_named_dimension_accepts_arithmetic) ... FAIL
+test_formula_unit_hint_excludes_scalar_arithmetic (TestVariables.TestVariables.test_formula_unit_hint_excludes_scalar_arithmetic) ...
+  test_formula_unit_hint_excludes_scalar_arithmetic (TestVariables.TestVariables.test_formula_unit_hint_excludes_scalar_arithmetic) (text='1.4 mm * 0.7') ... ERROR
+  test_formula_unit_hint_excludes_scalar_arithmetic (TestVariables.TestVariables.test_formula_unit_hint_excludes_scalar_arithmetic) (text='1.4 mm * 2') ... ERROR
+  test_formula_unit_hint_excludes_scalar_arithmetic (TestVariables.TestVariables.test_formula_unit_hint_excludes_scalar_arithmetic) (text='1.4 mm / 2') ... ERROR
+  test_formula_unit_hint_excludes_scalar_arithmetic (TestVariables.TestVariables.test_formula_unit_hint_excludes_scalar_arithmetic) (text='1.4 mm - 0.4 mm') ... FAIL
+
+======================================================================
+ERROR: test_formula_unit_hint_excludes_scalar_arithmetic (TestVariables.TestVariables.test_formula_unit_hint_excludes_scalar_arithmetic) (text='1.4 mm * 0.7')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestVariables.py", line 187, in test_formula_unit_hint_excludes_scalar_arithmetic
+    draft.apply();self.assertEqual(row['unit'],'mm')
+    ^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\variables.py", line 251, in apply
+    values=self.validate(consumer);objects={};old={r['id']:r for r in self.original}
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\variables.py", line 238, in validate
+    if App.Units.Quantity('1 '+candidate).Unit==q.Unit:row['unit']=candidate
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: syntax error
+
+======================================================================
+ERROR: test_formula_unit_hint_excludes_scalar_arithmetic (TestVariables.TestVariables.test_formula_unit_hint_excludes_scalar_arithmetic) (text='1.4 mm * 2')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestVariables.py", line 187, in test_formula_unit_hint_excludes_scalar_arithmetic
+    draft.apply();self.assertEqual(row['unit'],'mm')
+    ^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\variables.py", line 251, in apply
+    values=self.validate(consumer);objects={};old={r['id']:r for r in self.original}
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\variables.py", line 238, in validate
+    if App.Units.Quantity('1 '+candidate).Unit==q.Unit:row['unit']=candidate
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: syntax error
+
+======================================================================
+ERROR: test_formula_unit_hint_excludes_scalar_arithmetic (TestVariables.TestVariables.test_formula_unit_hint_excludes_scalar_arithmetic) (text='1.4 mm / 2')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestVariables.py", line 187, in test_formula_unit_hint_excludes_scalar_arithmetic
+    draft.apply();self.assertEqual(row['unit'],'mm')
+    ^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\variables.py", line 251, in apply
+    values=self.validate(consumer);objects={};old={r['id']:r for r in self.original}
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\variables.py", line 238, in validate
+    if App.Units.Quantity('1 '+candidate).Unit==q.Unit:row['unit']=candidate
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: syntax error
+
+======================================================================
+FAIL: test_native_named_dimension_accepts_arithmetic (TestVariables.TestVariables.test_native_named_dimension_accepts_arithmetic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestVariables.py", line 210, in test_native_named_dimension_accepts_arithmetic
+    invoke(create);self.assertAlmostEqual(sketch.getDatum(0).Value,.98)
+    ^^^^^^^^^^^^^^
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestVariables.py", line 205, in invoke
+    if errors:raise errors[0]
+              ^^^^^^^^^^^^^^^
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestVariables.py", line 200, in interact
+    try:action(e)
+        ^^^^^^^^^
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestVariables.py", line 209, in create
+    self.assertFalse(e.dialog.isVisible(),e.status.text())
+AssertionError: True is not false : syntax error
+
+======================================================================
+FAIL: test_formula_unit_hint_excludes_scalar_arithmetic (TestVariables.TestVariables.test_formula_unit_hint_excludes_scalar_arithmetic) (text='1.4 mm - 0.4 mm')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestVariables.py", line 182, in test_formula_unit_hint_excludes_scalar_arithmetic
+    self.assertIsNone(variables.literal_unit(text,App.Units.Length))
+AssertionError: 'mm - 0.4 mm' is not None
+
+----------------------------------------------------------------------
+Ran 2 tests in 2.926s
+
+FAILED (failures=2, errors=3)

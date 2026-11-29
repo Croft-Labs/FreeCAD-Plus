@@ -12,7 +12,10 @@ PENDING='@variables:'
 # Preserve strings/quoted object labels; only whole identifier paths are translated.
 TOKENS=re.compile(r'<<.*?>>|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*')
 NAME=re.compile(r'[A-Za-z_][A-Za-z_0-9]*\Z')
-LITERAL=re.compile(r'''\s*[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?\s*([A-Za-zµ°'\"][A-Za-z0-9µ°'\"/*^ .-]*)\s*\Z''')
+# A presentation unit may contain unit products/powers, never scalar arithmetic.
+_UNIT=r'''[A-Za-zµ°'"][A-Za-z0-9µ°'"]*(?:\s*\^\s*[+-]?\d+)?'''
+LITERAL=re.compile(r'\s*[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?\s*('
+                   +_UNIT+r'(?:\s*(?:[*/]|\s)\s*'+_UNIT+r')*)\s*\Z')
 
 
 def metadata(obj):return json.loads(getattr(obj,META,'{}'))
@@ -232,10 +235,8 @@ class Draft:
                 if row['value']!=original['value']:raise ValueError('A measured variable is controlled by its reference dimension.')
                 continue
             obj=self.doc.getObject(row['object']);q=values[row['id']]
-            match=LITERAL.fullmatch(row['value'])
-            if match:
-                candidate=match[1].strip().replace('°','deg')
-                if App.Units.Quantity('1 '+candidate).Unit==q.Unit:row['unit']=candidate
+            unit=literal_unit(row['value'],q.Unit)
+            if unit:row['unit']=unit
             if obj and row['property'] in obj.PropertiesList and as_quantity(getattr(obj,row['property'])).Unit!=q.Unit:
                 raise ValueError('Keep the existing variable type; its units cannot change to a different dimension.')
             if obj and row['property'] in obj.PropertiesList and obj.getTypeIdOfProperty(row['property'])=='App::PropertyInteger' and q.Value!=int(q.Value):
