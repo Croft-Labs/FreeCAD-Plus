@@ -7,7 +7,7 @@ import FreeCADGui as Gui
 from PySide6 import QtCore,QtWidgets
 from . import variables,quantity_links
 from .variable_ui import Formula,watch_variables
-from .task_status import TaskStatus
+from .task_status import TaskStatus,DimensionError
 
 _property_editors={}
 
@@ -55,6 +55,7 @@ class Editor(QtWidgets.QWidget):
         self.variable=QtWidgets.QToolButton();self.variable.setText('{}');self.variable.setToolTip('Create, edit or use variables');self.variable.setObjectName('VariableDimension')
         for button in (self.fx,self.measure,self.variable):button.setFixedSize(28,28);buttons.addWidget(button)
         root.addLayout(buttons);self.status=TaskStatus('');root.addWidget(self.status);self.status.hide()
+        self.errors=DimensionError(self.formula,self.status,self.resize_editor)
         self.setFocusProxy(self.formula);self.formula.installEventFilter(self)
         self.fx.toggled.connect(self.mode);self.formula.textChanged.connect(self.changed);self.formula.resized.connect(self.resize_editor)
         self.variable.clicked.connect(self.open_variables);self.measure.clicked.connect(self.open_measure)
@@ -160,7 +161,7 @@ class Editor(QtWidgets.QWidget):
             from .sketch_dimension import places
             factor=App.Units.Quantity('1 '+self.unit()).Value
             self.result.setText(format(value.Value/factor,'.'+str(places(self.unit()))+'f')+' '+self.unit())
-            self.field._formula_error=None;self.valid=True;self.status.hide();self.busy=True;self.field._setting_reference=True
+            self.field._formula_error=None;self.valid=True;self.errors.clear();self.busy=True;self.field._setting_reference=True
             try:
                 with QtCore.QSignalBlocker(self.field):
                     if hasattr(self.field,'_unit'):self.field.setValue(value.Value)
@@ -171,7 +172,7 @@ class Editor(QtWidgets.QWidget):
                     self.field._quantity_reference=dict(document=str(draft.doc.Uid),expression=expression,entered=entered,context=target.Name if target else None)
             finally:self.field._setting_reference=False;self.busy=False
         except Exception as error:
-            self.valid=False;self.field._formula_error=str(error);self.result.setText('—');self.status.setError(str(error));self.status.show()
+            self.valid=False;self.field._formula_error=str(error);self.result.setText('—');self.errors.setError(str(error))
         self.enable_actions();self.resize_editor()
 
     def enable_actions(self):
@@ -225,7 +226,7 @@ class Editor(QtWidgets.QWidget):
                 if hasattr(self.field,'committed'):self.field.committed.emit()
             finally:self.busy=False
             return True
-        except Exception as error:self.status.setError(str(error));self.status.show();self.valid=False;return False
+        except Exception as error:self.errors.setError(str(error),confirmed=True);self.valid=False;return False
 
     def literal_edited(self,*unused):
         if self.busy or getattr(self.field,'_setting_reference',False):return

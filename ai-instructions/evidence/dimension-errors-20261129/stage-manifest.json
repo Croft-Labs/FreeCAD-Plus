@@ -1,0 +1,7 @@
+{
+  "Mod/FreeCADPlus/Init.py": "ea83462b8418fdeb8e20736b779c07ae1b62974a1ed1ac0665c5c0d97c82e693",
+  "Mod/FreeCADPlus/TestDimensionErrors.py": "c3780e82d03e11556aa68784ba1b06acc5208809e1685a576cb7911993c4624b",
+  "Mod/FreeCADPlus/freecad_plus/dimension_formula.py": "7a1ac1830c85b119b00ecbf986ded4b53f3d9ea99fe9e51e5fcf5fe62d7aedcf",
+  "Mod/FreeCADPlus/freecad_plus/sketch_dimension.py": "d8c6c1f7ef4cd3442c1b2c565601bc2c0083772a453603d1235fc157d9d270d0",
+  "Mod/FreeCADPlus/freecad_plus/task_status.py": "faa8951e9ec4fb8d20874c23ce98cbb8a5867bf4aa4f159e59de2eb6fd766e83"
+}

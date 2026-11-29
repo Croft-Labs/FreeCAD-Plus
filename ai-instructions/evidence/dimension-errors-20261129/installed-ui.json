@@ -1,0 +1,8 @@
+{
+  "ok": true,
+  "typing_quiet": true,
+  "blur_shows_error": true,
+  "reentry_quiet": true,
+  "correction_clears_error": true,
+  "cancel_preserved_dimension": true
+}

@@ -1,0 +1,13 @@
+test_error_reveal_preserves_focus_and_repeat_does_not_scroll (TestTaskStatus.TestTaskStatus.test_error_reveal_preserves_focus_and_repeat_does_not_scroll) ... ok
+test_long_wrapped_error_reveals_beginning_and_renders_literal_labels (TestTaskStatus.TestTaskStatus.test_long_wrapped_error_reveals_beginning_and_renders_literal_labels) ... ok
+test_recovery_and_destruction_cancel_pending_reveal (TestTaskStatus.TestTaskStatus.test_recovery_and_destruction_cancel_pending_reveal) ... ok
+test_real_native_dimension_command (TestVariables.TestVariables.test_real_native_dimension_command) ... ok
+test_real_native_multiline_formula (TestVariables.TestVariables.test_real_native_multiline_formula) ... ok
+test_formula_invalid_and_self_dependency_leave_document_unchanged (TestVariables.TestVariables.test_formula_invalid_and_self_dependency_leave_document_unchanged) ... ok
+test_native_new_dimension_truncates_and_cancel_is_atomic (TestVariables.TestVariables.test_native_new_dimension_truncates_and_cancel_is_atomic) ... ok
+test_compact_sketch_formula_in_inches_survives_save_reopen (TestVariables.TestVariables.test_compact_sketch_formula_in_inches_survives_save_reopen) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 10.704s
+
+OK

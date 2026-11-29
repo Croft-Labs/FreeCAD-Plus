@@ -1,5 +1,18 @@
 # Component/document architecture
 
+## Deferred dimension errors — November 29, 2026
+
+`task_status.DimensionError` owns the presentation of pending validation errors
+for the shared `dimension_formula.Editor` and `sketch_dimension.Editor`. It hides
+messages during focused editing, checks focus again on queued blur/completion-popup
+hide, and reveals errors on real blur or explicit confirmation. Focus re-entry
+hides an existing message; valid evaluation discards it. The existing validators,
+`_formula_error`/valid state, disabled acceptance and transaction paths remain
+authoritative. No document or preference state is added. Queued error scrolling
+ignores hidden labels, and destroyed-editor callbacks are safe.
+
+See [tests and installed screenshots](evidence/dimension-errors-20261129/README.md).
+
 ## Sketch edit recompute deferral — November 29, 2026
 
 `App/DependentRecompute.h` exposes a transient edit-session gate implemented in

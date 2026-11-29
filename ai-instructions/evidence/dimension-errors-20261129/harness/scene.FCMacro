@@ -1,0 +1,41 @@
+import os,json,traceback
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui
+from PySide6 import QtCore,QtWidgets,QtTest
+from freecad_plus import sketch_dimension,variables
+from TestVariables import TestVariables
+out=Path(os.environ['PLUS_TEST_DIR'])
+def run():
+    result={'ok':False};fixture=TestVariables()
+    try:
+        fixture.setUp();sketch=fixture.sketch();before=sketch.getDatum(0).Value
+        Gui.activeDocument().setEdit(sketch.Name);Gui.Selection.clearSelection();Gui.Selection.addSelection(fixture.doc.Name,sketch.Name,'Constraint1')
+        def interact():
+            try:
+                e=next(iter(sketch_dimension._editors.values()));e.formula.setFocus();QtTest.QTest.qWait(80)
+                assert e.formula.hasFocus();e.formula.setPlainText('1 +');QtTest.QTest.qWait(80)
+                assert e.status.isHidden() and not e.ok.isEnabled()
+                e.dialog.grab().save(str(out/'typing.png'))
+                e.name.setFocus();QtTest.QTest.qWait(100)
+                assert e.status.isVisible() and e.status.error
+                e.dialog.grab().save(str(out/'after-exit.png'))
+                e.formula.setFocus();QtTest.QTest.qWait(40);assert e.status.isHidden()
+                e.formula.setPlainText('12.3456789 mm');QtTest.QTest.qWait(80)
+                assert e.ok.isEnabled() and not e.status.error
+                e.dialog.grab().save(str(out/'corrected.png'))
+                result.update(typing_quiet=True,blur_shows_error=True,reentry_quiet=True,correction_clears_error=True)
+            except BaseException:result['error']=traceback.format_exc()
+            finally:
+                for dlg in QtWidgets.QApplication.topLevelWidgets():
+                    if isinstance(dlg,QtWidgets.QDialog) and dlg.objectName()=='PlusSketchDatumDialog' and dlg.isVisible():dlg.reject()
+        QtCore.QTimer.singleShot(200,interact);Gui.runCommand('Sketcher_ChangeDimensionConstraint',0)
+        assert 'error' not in result,result.get('error')
+        assert abs(sketch.getDatum(0).Value-before)<1e-9 and not variables.rows(fixture.doc)
+        Gui.activeDocument().resetEdit();result.update(ok=True,cancel_preserved_dimension=True)
+    except BaseException:result['error']=traceback.format_exc()
+    finally:
+        if App.getActiveTransaction():App.closeActiveTransaction(True)
+        fixture.tearDown()
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1600,run)

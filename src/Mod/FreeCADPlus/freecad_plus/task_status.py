@@ -2,6 +2,42 @@
 """Shared prominent inline errors, with bounded reveal and ordinary status recovery."""
 from PySide6 import QtCore, QtWidgets
 
+
+class DimensionError(QtCore.QObject):
+    """Keep draft validation active, but reveal its message on blur or confirmation."""
+    def __init__(self, field, status, resize):
+        super().__init__(field)
+        self.field=field;self.status=status;self.resize=resize;self.pending=None
+        field.installEventFilter(self)
+        self.popup=field.completer.popup()
+        self.popup.installEventFilter(self)
+
+    def editing(self):
+        return self.field.hasFocus() or self.popup.isVisible()
+
+    def clear(self):
+        self.pending=None;self.status.setText('');self.status.hide()
+
+    def setError(self, text, *, confirmed=False):
+        self.pending=text
+        if not confirmed and self.editing():self.status.hide()
+        else:self.status.setError(text);self.status.show()
+        self.resize()
+
+    def reveal(self):
+        try:
+            if self.pending is not None and not self.editing():self.setError(self.pending)
+        except RuntimeError:pass  # The editor can close before the queued blur.
+
+    def eventFilter(self, obj, event):
+        if obj==self.field and event.type()==QtCore.QEvent.FocusIn and self.pending is not None:
+            self.status.hide();self.resize()
+        if (obj==self.field and event.type()==QtCore.QEvent.FocusOut
+                or obj==self.popup and event.type()==QtCore.QEvent.Hide):
+            QtCore.QTimer.singleShot(0,self.reveal)
+        return False
+
+
 class TaskStatus(QtWidgets.QLabel):
     def __init__(self, text=''):
         super().__init__(text)
@@ -24,7 +60,7 @@ class TaskStatus(QtWidgets.QLabel):
 
     def revealError(self, settle=True):
         try:
-            if not self.error:return
+            if not self.error or not self.isVisible():return
             parent=self.parentWidget()
             while parent is not None:
                 if isinstance(parent,QtWidgets.QScrollArea):

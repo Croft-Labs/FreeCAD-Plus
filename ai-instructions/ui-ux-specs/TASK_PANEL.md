@@ -1,5 +1,21 @@
 # Task panel
 
+## Dimension error timing — November 29, 2026
+
+Owner requested that error messages wait until a dimension field is exited.
+Shared Plus task/property dimension editors and the sketch dimension dialog keep
+validity checks active while typing but hide the draft's error message. Leaving
+the field reveals any remaining error. Enter/OK/Apply remain explicit validation
+attempts and may report an error rather than accept an invalid value. Refocusing
+an invalid field hides its message while it is edited again; correcting it clears
+the pending error. Completion popups remain part of editing.
+
+Preserve existing error wording/style, layout, result feedback, acceptance guards,
+units/precision, variables, formulas, Cancel and Undo. Unrelated task errors retain
+their normal timing. This owner-specified feedback-timing correction reuses the
+approved error presentation without adding controls or changing navigation.
+See [installed verification](../evidence/dimension-errors-20261129/README.md).
+
 ## Sketch dependency updates — November 29, 2026
 
 Owner reported dependent Extrude and other feature errors while temporarily

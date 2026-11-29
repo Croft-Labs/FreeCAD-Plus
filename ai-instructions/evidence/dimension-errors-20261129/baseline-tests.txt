@@ -1,0 +1,15 @@
+test_task_draft_errors_wait_for_focus_exit (TestDimensionErrors.TestDimensionErrors.test_task_draft_errors_wait_for_focus_exit) ... FAIL
+
+======================================================================
+FAIL: test_task_draft_errors_wait_for_focus_exit (TestDimensionErrors.TestDimensionErrors.test_task_draft_errors_wait_for_focus_exit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestDimensionErrors.py", line 26, in test_task_draft_errors_wait_for_focus_exit
+    self.assertFalse(e.valid);self.assertFalse(apply.isEnabled());self.assertTrue(e.status.isHidden())
+                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 1 test in 1.000s
+
+FAILED (failures=1)

@@ -1,5 +1,19 @@
 # FreeCAD Plus: Programming Summary
 
+## Dimension error timing installed — November 29, 2026
+
+Plus dimension draft errors stay hidden while the field has focus. Blur reveals
+remaining errors; correcting the value clears them. Explicit Enter/OK/Apply still
+validates, and invalid drafts cannot be applied. Shared task/property fields,
+native quantity adapters and sketch dimension dialogs use the same timing.
+
+All 41 staged and installed checks pass, including formulas, units/precision,
+properties, native sketch commands, Cancel, Undo and save/reopen. The actual native
+dialog verifies quiet typing, blur, re-entry, correction and unchanged Cancel.
+Five source/build/staged/installed hashes match; settings and shortcuts are
+preserved. Restart FreeCAD Plus for the Python update. See
+[delivery evidence and screenshots](evidence/dimension-errors-20261129/README.md).
+
 ## Deferred sketch dependencies installed — November 29, 2026
 
 Dependent feature recomputation is deferred while a Plus sketch is being edited.

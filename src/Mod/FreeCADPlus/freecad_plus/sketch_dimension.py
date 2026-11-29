@@ -10,7 +10,7 @@ import FreeCADGui as Gui
 from PySide6 import QtCore,QtWidgets
 from . import variables,quantity_fields,quantity_links,dimension_actions
 from .variable_ui import Formula,watch_variables
-from .task_status import TaskStatus
+from .task_status import TaskStatus,DimensionError
 
 _editors={}
 
@@ -83,6 +83,7 @@ class Editor(QtCore.QObject):
             existing=next(r for r in self.draft.rows if r['id']==self.variable_id);self.name.setText(existing['name']);self.notes.setPlainText(existing['notes'])
             self.formula.setPlainText(existing['value'])
         self.status=TaskStatus('Enter a value, measure geometry or use a variable.');root_layout.addWidget(self.status)
+        self.errors=DimensionError(self.formula,self.status,self.dialog.adjustSize)
         buttons=QtWidgets.QHBoxLayout();self.ok=QtWidgets.QPushButton('OK');self.ok.setObjectName('PlusSketchAccept');self.ok.setDefault(True);cancel=QtWidgets.QPushButton('Cancel');buttons.addWidget(self.ok);buttons.addWidget(cancel);root_layout.addLayout(buttons)
         dialog.layout().insertWidget(0,self.form);self.form.show();dialog.setMinimumWidth(470)
         self.fx.toggled.connect(self.mode);self.reference.toggled.connect(self.ref_mode);self.formula.textChanged.connect(self.feedback);self.formula.resized.connect(self.resize_formula)
@@ -127,8 +128,8 @@ class Editor(QtCore.QObject):
             finally:self.number._setting_reference=False
             factor=App.Units.Quantity('1 '+self.number._unit).Value if self.number._unit else 1
             self.result.setText(format(value.Value/factor,'.'+str(places(self.number._unit))+'f')+' '+self.number._unit)
-            self.status.setText('Calculated value. Choose OK to apply.');self.ok.setEnabled(True)
-        except Exception as error:self.result.setText('—');self.status.setError(str(error));self.ok.setEnabled(False)
+            self.errors.clear();self.status.setText('Calculated value. Choose OK to apply.');self.status.show();self.ok.setEnabled(True)
+        except Exception as error:self.result.setText('—');self.errors.setError(str(error));self.ok.setEnabled(False)
     def measure_value(self):
         from . import measurement_task
         task=measurement_task.popup(self.number)
@@ -195,7 +196,7 @@ class Editor(QtCore.QObject):
             self.native.setProperty('PlusInlineDatum',True);self.native.setProperty('PlusExpression',expression if not reference else '')
             self.driving.setChecked(reference)
             self.dialog.accept()
-        except Exception as error:self.status.setError(str(error))
+        except Exception as error:self.errors.setError(str(error),confirmed=True)
 
 
 def attach(docname,sketchname,index,new):
