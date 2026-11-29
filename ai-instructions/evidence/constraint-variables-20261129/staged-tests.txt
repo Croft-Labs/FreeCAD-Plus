@@ -1,0 +1,8 @@
+test_external_rename_refresh_and_invalid_names (TestVariables.TestConstraintVariableList.test_external_rename_refresh_and_invalid_names) ... ok
+test_names_marker_tooltips_checkbox_and_native_identity (TestVariables.TestConstraintVariableList.test_names_marker_tooltips_checkbox_and_native_identity) ... ok
+test_native_list_rename_undo_redo_and_reopen (TestVariables.TestConstraintVariableList.test_native_list_rename_undo_redo_and_reopen) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 9.942s
+
+OK

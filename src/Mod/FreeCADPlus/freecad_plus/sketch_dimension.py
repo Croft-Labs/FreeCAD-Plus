@@ -35,6 +35,24 @@ def leader_names(sketch):
     return names
 
 
+def rename_variable(sketch,index,name):
+    """Rename the published variable, not its persistent constraint/property path."""
+    from . import reference_dimensions
+    constraints=sketch.Constraints
+    constraint=constraints[index]
+    if constraint.Driving:
+        expression=reference_dimensions.expressions(sketch).get(index,'')
+        row=next((r for r in variables.rows(sketch.Document)
+                  if r['object']+'.'+r['property']==expression),None)
+    else:
+        row=next((r for r in reference_dimensions.rows(sketch)
+                  if r['property']=='Constraints.'+constraint.Name),None)
+    if row is None:raise ValueError('This dimension is no longer bound to a variable.')
+    draft=variables.Draft(sketch.Document)
+    draft.rename(row['id'],name)
+    draft.apply()
+
+
 def places(unit):
     prefs=App.ParamGet('User parameter:BaseApp/Preferences/Units')
     result=prefs.GetInt('Decimals',2)

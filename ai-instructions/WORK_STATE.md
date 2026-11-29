@@ -1,3 +1,10 @@
+# Constraint variable list installed — November 29, 2026
+
+The list shows variable names plus `[Variable]`, with driving/driven status intact.
+All 47 installed checks pass. Save and restart FreeCAD Plus. Other property/completion
+name surfaces and the Start-tab preview remain pending. See
+[delivery evidence](evidence/constraint-variables-20261129/README.md).
+
 # Copy part correction installed — November 29, 2026
 
 Inactive-component Extrude/Revolve copying and recomputation are corrected. The

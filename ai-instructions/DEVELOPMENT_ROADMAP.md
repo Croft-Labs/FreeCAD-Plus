@@ -1,3 +1,8 @@
+# Constraint variable list — November 29, 2026
+
+Implemented, built, tested and installed names/variable markers with identity-safe
+rename and Undo/Redo. See [47 installed checks and native screenshot](evidence/constraint-variables-20261129/README.md).
+
 # Copy part correction — November 29, 2026
 
 Implemented and installed owning-component recomputation for copied Extrude and

@@ -1,5 +1,11 @@
 # FreeCAD Plus: Programming Summary
 
+## Constraint variable markers installed — November 29, 2026
+
+TaskSketcherConstraints resolves shared variable aliases and shows `[Variable]` with
+native driving/driven icons. Public rename preserves solver identities. See the
+[implementation and 47 installed checks](evidence/constraint-variables-20261129/README.md).
+
 ## Copy part ownership correction — November 29, 2026
 
 Extrude/Revolve saved-input evaluation uses `planes.canonical(..., stored=True)`;

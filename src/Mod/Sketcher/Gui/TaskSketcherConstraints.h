@@ -200,6 +200,7 @@ protected:
     ViewProviderSketch* sketchView;
     using Connection = boost::signals2::connection;
     Connection connectionConstraintsChanged;
+    boost::signals2::scoped_connection variableNamesChanged;
 
 private:
     void onChangedSketchView(const Gui::ViewProvider&, const App::Property&);

@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "rows": [
+    "tine_span [Variable] (4.76 mm)",
+    "tine_pitch [Variable] (2.00 mm)",
+    "OrdinaryName (3.00 mm)",
+    "Constraint4 (0.98 mm)"
+  ],
+  "runtime": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\\\",
+  "native": true
+}

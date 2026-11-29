@@ -38,6 +38,7 @@
 #include <cstring>
 #include <limits>
 
+#include <Base/Interpreter.h>
 #include <App/Application.h>
 #include <App/Document.h>
 #include <App/Expression.h>
@@ -143,6 +144,8 @@ public:
         if (role == Qt::EditRole) {
             if (value.isValid())
                 return value;
+            else if (!variableName.isEmpty())
+                return variableName;
             else
                 return QString::fromStdString(
                     Sketcher::PropertyConstraintList::getConstraintName(constraint->Name,
@@ -152,6 +155,8 @@ public:
             QString name =
                 QString::fromStdString(Sketcher::PropertyConstraintList::getConstraintName(
                     constraint->Name, ConstraintNbr));
+            if (!variableName.isEmpty())
+                name = variableName + QObject::tr(" [Variable]");
 
             switch (constraint->Type) {
                 case Sketcher::Horizontal:
@@ -354,6 +359,10 @@ public:
             }
         }
         else if (role == Qt::ToolTipRole) {
+            if (!variableName.isEmpty())
+                return constraint->isDriving
+                    ? QObject::tr("Variable: %1\nDriving dimension").arg(variableName)
+                    : QObject::tr("Variable: %1\nDriven (measured) dimension").arg(variableName);
             App::ObjectIdentifier path = sketch->Constraints.createPath(ConstraintNbr);
             App::PropertyExpressionEngine::ExpressionInfo expr_info = sketch->getExpression(path);
 
@@ -449,6 +458,7 @@ public:
     const ViewProviderSketch* sketchView;
     int ConstraintNbr;
     QVariant value;
+    QString variableName;
 };
 
 class ExpressionDelegate: public QStyledItemDelegate
@@ -989,6 +999,20 @@ TaskSketcherConstraints::TaskSketcherConstraints(ViewProviderSketch* sketchView)
         std::bind(&SketcherGui::TaskSketcherConstraints::slotConstraintsChanged, this));
     //NOLINTEND
 
+    variableNamesChanged = App::GetApplication().signalChangedObject.connect(
+        [this](const App::DocumentObject& obj, const App::Property& prop) {
+            if (obj.getDocument() != this->sketchView->getSketchObject()->getDocument()) return;
+            const std::string name = prop.getName();
+            if (name != "PlusVariableRegistry" && name != "PlusReferenceVariables") return;
+            if (!updateListPending) {
+                updateListPending = true;
+                QTimer::singleShot(0, this, [this]() {
+                    slotConstraintsChanged();
+                    updateListPending = false;
+                });
+            }
+        });
+
     this->groupLayout()->addWidget(proxy);
 
     // Initialize special filters
@@ -1231,7 +1255,8 @@ void TaskSketcherConstraints::onListWidgetConstraintsItemChanged(QListWidgetItem
     const Sketcher::SketchObject* sketch = sketchView->getSketchObject();
     const std::vector<Sketcher::Constraint*>& vals = sketch->Constraints.getValues();
     const Sketcher::Constraint* v = vals[it->ConstraintNbr];
-    const std::string currConstraintName = v->Name;
+    const std::string currConstraintName = it->variableName.isEmpty()
+        ? v->Name : it->variableName.toStdString();
 
     const std::string basename = it->data(Qt::EditRole).toString().toStdString();
 
@@ -1244,14 +1269,24 @@ void TaskSketcherConstraints::onListWidgetConstraintsItemChanged(QListWidgetItem
     // otherwise a checkbox change will trigger a rename on the first execution, bloating the
     // constraint icons with the default constraint name "constraint1, constraint2"
     if (newName != currConstraintName && !basename.empty()) {
-        if (!SketcherGui::checkConstraintName(sketch, newName)) {
+        if (it->variableName.isEmpty() && !SketcherGui::checkConstraintName(sketch, newName)) {
             newName = currConstraintName;
         }
 
         Gui::Command::openCommand(QT_TRANSLATE_NOOP("Command", "Rename sketch constraint"));
         try {
-            Gui::cmdAppObjectArgs(
-                sketch, "renameConstraint(%d, u'%s')", it->ConstraintNbr, newName.c_str());
+            if (!it->variableName.isEmpty()) {
+                Gui::Command::doCommand(Gui::Command::App, "from freecad_plus import sketch_dimension");
+                Gui::Command::doCommand(Gui::Command::App,
+                    "sketch_dimension.rename_variable(App.getDocument('%s').getObject('%s'), %d, '%s')",
+                    Base::InterpreterSingleton::strToPython(sketch->getDocument()->getName()).c_str(),
+                    Base::InterpreterSingleton::strToPython(sketch->getNameInDocument()).c_str(),
+                    it->ConstraintNbr, Base::InterpreterSingleton::strToPython(newName).c_str());
+            }
+            else {
+                Gui::cmdAppObjectArgs(
+                    sketch, "renameConstraint(%d, u'%s')", it->ConstraintNbr, newName.c_str());
+            }
             Gui::Command::commitCommand();
         }
         catch (const Base::Exception& e) {
@@ -1262,8 +1297,11 @@ void TaskSketcherConstraints::onListWidgetConstraintsItemChanged(QListWidgetItem
         }
     }
 
-    std::vector<int> constraintNum = {it->ConstraintNbr};
-    doSetVirtualSpace(constraintNum, (item->checkState() == Qt::Checked) == sketchView->getIsShownVirtualSpace());
+    const bool virtualSpace = (item->checkState() == Qt::Checked) == sketchView->getIsShownVirtualSpace();
+    if (virtualSpace != it->isInVirtualSpace()) {
+        std::vector<int> constraintNum = {it->ConstraintNbr};
+        doSetVirtualSpace(constraintNum, virtualSpace);
+    }
 
     inEditMode = false;
 }
@@ -1750,7 +1788,8 @@ bool TaskSketcherConstraints::isConstraintFiltered(QListWidgetItem* item)
                 break;
         }
 
-        visible |= !constraint->Name.empty() && checkFilterBitset(multiFilterStatus, FilterValue::Named);
+        visible |= (!constraint->Name.empty() || !it->variableName.isEmpty())
+            && checkFilterBitset(multiFilterStatus, FilterValue::Named);
 
         // Then we re-filter based on selected/associated if such mode selected.
         if (visible && specialFilterMode == SpecialFilterType::Selected) {
@@ -1809,11 +1848,25 @@ void TaskSketcherConstraints::slotConstraintsChanged()
     for (std::size_t i = ui->listWidgetConstraints->count(); i < vals.size(); ++i)
         ui->listWidgetConstraints->addItem(new ConstraintItem(sketch, sketchView, i));
 
+    // Resolve aliases once per refresh, preserving native identity and icon roles.
+    QStringList variableNames;
+    {
+        Base::PyGILStateLocker lock;
+        try {
+            Py::Module module(PyImport_ImportModule("freecad_plus.sketch_dimension"), true);
+            Py::List names(module.callMemberFunction("leader_names", Py::TupleN(
+                Py::Object(const_cast<Sketcher::SketchObject*>(sketch)->getPyObject(), true))));
+            for (Py_ssize_t i = 0; i < names.size(); ++i)
+                variableNames.append(QString::fromStdString(Py::String(names[i]).as_std_string()));
+        }
+        catch (Py::Exception&) { PyErr_Clear(); }
+    }
     /* Update the states */
     auto tmpBlock = ui->listWidgetConstraints->blockSignals(true);
     for (int i = 0; i < ui->listWidgetConstraints->count(); ++i) {
         auto* it = static_cast<ConstraintItem*>(ui->listWidgetConstraints->item(i));
         it->ConstraintNbr = i;
+        it->variableName = variableNames.value(i);
         it->value = QVariant();
         constraintMap[it->ConstraintNbr] = it;
         it->updateVirtualSpaceStatus();
@@ -1840,7 +1893,8 @@ void TaskSketcherConstraints::slotConstraintsChanged()
         it->setFlags(constraint->PatternGroup.empty() ? (it->flags() | Qt::ItemIsEditable)
                                                     : (it->flags() & ~Qt::ItemIsEditable));
         it->setHidden(!visible);
-        it->setData(Qt::EditRole, QString::fromStdString(constraint->Name));
+        it->setData(Qt::EditRole, it->variableName.isEmpty()
+            ? QString::fromStdString(constraint->Name) : it->variableName);
         model->blockSignals(tmpBlock);
     }
     // Saved recipes also represent linked and free-copy patterns. Give each

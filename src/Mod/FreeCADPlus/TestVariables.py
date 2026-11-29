@@ -401,3 +401,77 @@ class TestVariables(unittest.TestCase):
         for name in ('Count','','bad name','mm'):
             with self.assertRaises(ValueError):draft.rename(row['id'],name)
         self.assertEqual(draft.rows,before)
+
+
+class TestConstraintVariableList(unittest.TestCase):
+    def setUp(self):
+        from freecad_plus import reference_dimensions
+        self.doc=App.newDocument('ConstraintVariableList');self.doc.UndoMode=1
+        self.sketch=self.doc.addObject('Sketcher::SketchObject','Sketch')
+        for i,length in enumerate((4.76,2,3,.98)):
+            self.sketch.addGeometry(Part.LineSegment(App.Vector(0,i*5,0),App.Vector(length,i*5,0)))
+            self.sketch.addConstraint(Sketcher.Constraint('Distance',i,length))
+        self.sketch.setDriving(0,False)
+        reference_dimensions.publish(self.sketch,0,'tine_span',unit='mm')
+        self.sketch.renameConstraint(1,'OldDrivingName');self.sketch.renameConstraint(2,'OrdinaryName')
+        draft=variables.Draft(self.doc);self.row=draft.add('tine_pitch','2 mm');draft.apply()
+        self.sketch.setExpression('Constraints[1]',self.row['object']+'.'+self.row['property'])
+        self.doc.recompute();self.names=[c.Name for c in self.sketch.Constraints]
+        self.expressions=list(self.sketch.ExpressionEngine)
+        Gui.activeDocument().setEdit(self.sketch.Name);self.wait()
+        self.listing=Gui.getMainWindow().findChild(QtWidgets.QListWidget,'listWidgetConstraints')
+        self.assertIsNotNone(self.listing)
+
+    def wait(self):
+        Gui.updateGui();QtTest.QTest.qWait(150)
+
+    def tearDown(self):
+        if Gui.activeDocument() and Gui.activeDocument().getInEdit():Gui.activeDocument().resetEdit()
+        if self.doc.Name in App.listDocuments():App.closeDocument(self.doc.Name)
+
+    def test_names_marker_tooltips_checkbox_and_native_identity(self):
+        self.assertIn('tine_span [Variable]',self.listing.item(0).text())
+        self.assertIn('tine_pitch [Variable]',self.listing.item(1).text())
+        self.assertIn('OrdinaryName',self.listing.item(2).text())
+        self.assertIn('Constraint4',self.listing.item(3).text())
+        for i in (2,3):self.assertNotIn('[Variable]',self.listing.item(i).text())
+        self.assertIn('Driven (measured)',self.listing.item(0).toolTip())
+        self.assertIn('Driving dimension',self.listing.item(1).toolTip())
+        self.assertNotEqual(self.listing.item(0).icon().cacheKey(),self.listing.item(1).icon().cacheKey())
+        for i in (0,1,2,3):
+            item=self.listing.item(i);previous=item.checkState()
+            item.setCheckState(QtCore.Qt.Unchecked if previous==QtCore.Qt.Checked else QtCore.Qt.Checked)
+            self.wait();self.listing.item(i).setCheckState(previous);self.wait()
+        self.assertEqual(self.names,[c.Name for c in self.sketch.Constraints])
+        self.assertEqual(self.expressions,list(self.sketch.ExpressionEngine))
+        self.listing.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'constraints-installed.png'))
+
+    def test_native_list_rename_undo_redo_and_reopen(self):
+        for i,new in ((0,'measured_span'),(1,'driving_pitch')):
+            self.assertNotIn('[Variable]',self.listing.item(i).data(QtCore.Qt.EditRole))
+            self.listing.item(i).setData(QtCore.Qt.EditRole,new);self.wait()
+            self.assertIn(new+' [Variable]',self.listing.item(i).text())
+            self.assertEqual(self.names,[c.Name for c in self.sketch.Constraints])
+            self.assertEqual(self.expressions,list(self.sketch.ExpressionEngine))
+        Gui.activeDocument().resetEdit();self.doc.undo();self.wait()
+        self.assertEqual(sketch_dimension.leader_names(self.sketch)[1],'tine_pitch')
+        self.doc.redo();self.wait()
+        self.assertEqual(sketch_dimension.leader_names(self.sketch)[1],'driving_pitch')
+        path=Path(os.environ['PLUS_TEST_DIR'])/'constraint-variables.FCStd'
+        self.doc.recompute();self.doc.saveAs(str(path));name=self.doc.Name;App.closeDocument(name)
+        self.doc=App.openDocument(str(path));self.sketch=self.doc.getObject('Sketch')
+        Gui.activeDocument().setEdit(self.sketch.Name);self.wait()
+        self.listing=Gui.getMainWindow().findChild(QtWidgets.QListWidget,'listWidgetConstraints')
+        self.assertIn('measured_span [Variable]',self.listing.item(0).text())
+        self.assertIn('driving_pitch [Variable]',self.listing.item(1).text())
+        self.assertEqual(self.names,[c.Name for c in self.sketch.Constraints])
+        self.assertEqual(self.expressions,list(self.sketch.ExpressionEngine))
+
+    def test_external_rename_refresh_and_invalid_names(self):
+        draft=variables.Draft(self.doc);draft.rename(self.row['id'],'new_pitch');draft.apply();self.wait()
+        self.assertIn('new_pitch [Variable]',self.listing.item(1).text())
+        for bad in ('tine_span','bad name','mm',''):
+            with self.assertRaises(ValueError):sketch_dimension.rename_variable(self.sketch,1,bad)
+        self.assertEqual(self.names,[c.Name for c in self.sketch.Constraints])
+        self.assertEqual(self.expressions,list(self.sketch.ExpressionEngine))
+        self.assertIn('new_pitch [Variable]',self.listing.item(1).text())

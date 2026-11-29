@@ -1,0 +1,30 @@
+{
+  "protected": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "fba1ab4b60992c7f8004b88e249aec9958ca3753cb4f54bcec61d944cf9f7629",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  },
+  "files": [
+    {
+      "path": "Mod/FreeCADPlus/TestVariables.py",
+      "before": "10f677c146560d053a58af4bb92715671291879661c0b344fb59cc570f3a2190",
+      "build": "7cc2c8994fd6d53845461584def23dc8e357d5528c15392942490fb98eedc63c",
+      "staged": "7cc2c8994fd6d53845461584def23dc8e357d5528c15392942490fb98eedc63c",
+      "installed": "7cc2c8994fd6d53845461584def23dc8e357d5528c15392942490fb98eedc63c"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/sketch_dimension.py",
+      "before": "625b33ab9128e2bf1f29392de76d667ea511763825f406afbbbdb2622be501c0",
+      "build": "41e84b046c4ed4fb2c2ab15a9708f5b8c06ea8de21324110c65b2f747773fccb",
+      "staged": "41e84b046c4ed4fb2c2ab15a9708f5b8c06ea8de21324110c65b2f747773fccb",
+      "installed": "41e84b046c4ed4fb2c2ab15a9708f5b8c06ea8de21324110c65b2f747773fccb"
+    },
+    {
+      "path": "lib/SketcherGui.pyd",
+      "before": "5d61d706a8ea8e3bf7210840fb185d193fa40f218e285182b20cd8163dc881bf",
+      "build": "d9972fdae9640098f66f7eaad59f2088f44c0ae37b5365841808b25f21dd61cb",
+      "staged": "d9972fdae9640098f66f7eaad59f2088f44c0ae37b5365841808b25f21dd61cb",
+      "installed": "d9972fdae9640098f66f7eaad59f2088f44c0ae37b5365841808b25f21dd61cb"
+    }
+  ]
+}

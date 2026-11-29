@@ -2093,6 +2093,18 @@ Existing internal constraint names
 and unrelated expressions remain intact. Reference mode offers "Set measured value
 as a variable" with a read-only measured value, following the same expansion rules.
 
+Owner direction November 29, 2026: the sketch Constraints list uses the published
+variable name followed by `[Variable]`, independently of the existing driving/driven
+icon and state. Tooltips explicitly identify a driving or driven (measured) variable.
+An ordinary named constraint has no variable marker; unnamed constraints retain the
+native `ConstraintN` fallback. Renaming a variable through the list changes its public
+variable name, preserving internal constraint/property identities and expression links.
+Checkboxes remain visibility controls and never rename a constraint or variable.
+The owner requested the marker as an addition to the earlier variable-name preview,
+then explicitly instructed implementation. Review `9ecc652f14e2` was recaptured with
+the marker; this authorizes the Constraints-list portion. Other property/completion
+surfaces and the separate Start-tab proposal remain separate pending work.
+
 New measured driving values truncate toward zero to the preference decimal count
 in the displayed units. Manually entered additional precision is retained; opening
 existing precise dimensions and viewing references do not round their geometry.
