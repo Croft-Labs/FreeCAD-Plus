@@ -1,0 +1,181 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "kind": "Fillet",
+      "mode": 0,
+      "refs": [
+        "Edge1"
+      ],
+      "all_edges": false,
+      "flip": false,
+      "size": 1,
+      "valid": true,
+      "expected": true,
+      "passed": true,
+      "status": "Valid"
+    },
+    {
+      "kind": "Fillet",
+      "mode": 0,
+      "refs": [
+        "Face1"
+      ],
+      "all_edges": false,
+      "flip": false,
+      "size": 1,
+      "valid": true,
+      "expected": true,
+      "passed": true,
+      "status": "Valid"
+    },
+    {
+      "kind": "Fillet",
+      "mode": 0,
+      "refs": [],
+      "all_edges": true,
+      "flip": false,
+      "size": 1,
+      "valid": true,
+      "expected": true,
+      "passed": true,
+      "status": "Valid"
+    },
+    {
+      "kind": "Fillet",
+      "mode": 0,
+      "refs": [],
+      "all_edges": false,
+      "flip": false,
+      "size": 1,
+      "valid": false,
+      "expected": false,
+      "passed": true,
+      "status": "Fillet not possible on selected shapes"
+    },
+    {
+      "kind": "Fillet",
+      "mode": 0,
+      "refs": [
+        "Edge1"
+      ],
+      "all_edges": false,
+      "flip": false,
+      "size": 100,
+      "valid": false,
+      "expected": false,
+      "passed": true,
+      "status": "BRep_API: command not done"
+    },
+    {
+      "kind": "Chamfer",
+      "mode": 0,
+      "refs": [
+        "Edge1"
+      ],
+      "all_edges": false,
+      "flip": false,
+      "size": 1,
+      "valid": true,
+      "expected": true,
+      "passed": true,
+      "status": "Valid"
+    },
+    {
+      "kind": "Chamfer",
+      "mode": 1,
+      "refs": [
+        "Edge1"
+      ],
+      "all_edges": false,
+      "flip": false,
+      "size": 1,
+      "valid": true,
+      "expected": true,
+      "passed": true,
+      "status": "Valid"
+    },
+    {
+      "kind": "Chamfer",
+      "mode": 1,
+      "refs": [
+        "Edge1"
+      ],
+      "all_edges": false,
+      "flip": true,
+      "size": 1,
+      "valid": true,
+      "expected": true,
+      "passed": true,
+      "status": "Valid"
+    },
+    {
+      "kind": "Chamfer",
+      "mode": 2,
+      "refs": [
+        "Edge1"
+      ],
+      "all_edges": false,
+      "flip": false,
+      "size": 1,
+      "valid": true,
+      "expected": true,
+      "passed": true,
+      "status": "Valid"
+    },
+    {
+      "kind": "Chamfer",
+      "mode": 2,
+      "refs": [
+        "Edge1"
+      ],
+      "all_edges": false,
+      "flip": true,
+      "size": 1,
+      "valid": true,
+      "expected": true,
+      "passed": true,
+      "status": "Valid"
+    },
+    {
+      "kind": "Chamfer",
+      "mode": 0,
+      "refs": [
+        "Face1"
+      ],
+      "all_edges": false,
+      "flip": false,
+      "size": 1,
+      "valid": true,
+      "expected": true,
+      "passed": true,
+      "status": "Valid"
+    },
+    {
+      "kind": "Chamfer",
+      "mode": 0,
+      "refs": [],
+      "all_edges": true,
+      "flip": false,
+      "size": 1,
+      "valid": true,
+      "expected": true,
+      "passed": true,
+      "status": "Valid"
+    },
+    {
+      "kind": "Chamfer",
+      "mode": 0,
+      "refs": [
+        "Edge1"
+      ],
+      "all_edges": false,
+      "flip": false,
+      "size": 100,
+      "valid": false,
+      "expected": false,
+      "passed": true,
+      "status": "BRep_API: command not done"
+    }
+  ]
+}

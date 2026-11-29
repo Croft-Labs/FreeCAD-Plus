@@ -1,3 +1,13 @@
+# November 28: Combined Fillet & Chamfer installed
+
+The combined solid dress-up workflow is implemented and installed, with
+Fillet/Chamfer switching, an inferred source-solid collector, all three native
+chamfer modes and precision-preserving quantity fields. All 57 focused staged and
+17 installed checks pass, as do actual ribbon and fresh-process reopen/recompute/
+Cancel checks. See [delivery evidence](evidence/fillet-chamfer-20261128/README.md).
+Variable radius and sheets are outside this scope; Boolean and Copy Part previews
+and the existing full-suite backlog remain separate work.
+
 # November 28: Combined Helix installed
 
 Combined Solid/Sheet Helix with New/Add/Subtract, four native definition modes,

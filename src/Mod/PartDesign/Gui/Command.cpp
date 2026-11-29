@@ -2246,6 +2246,20 @@ void finishDressupFeature(
 
 bool makeChamferOrFillet(Gui::Command* cmd, const std::string& which)
 {
+    if (Gui::isComponentModelingDocument(cmd->getDocument())) {
+        Base::PyGILStateLocker lock;
+        try {
+            Py::Module tasks(PyImport_ImportModule("freecad_plus.dressup_task"), true);
+            tasks.callMemberFunction("dispatch", Py::TupleN(Py::String(which)));
+        }
+        catch (Py::Exception&) {
+            Base::PyException error;
+            QMessageBox::warning(Gui::getMainWindow(), QObject::tr("Ineligible geometry"),
+                                 QString::fromUtf8(error.what()));
+        }
+        return false;
+    }
+
     bool useAllEdges = false;
     bool noSelection = false;
     Gui::SelectionObject selected;

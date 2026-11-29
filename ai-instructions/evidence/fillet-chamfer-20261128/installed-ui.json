@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "phase": "installed",
+  "preference_decimals_visible": true,
+  "extra_precision_saved": true,
+  "all_chamfer_modes": true,
+  "switch_preserves_identity": true,
+  "ribbon": "Actual Fillet & Chamfer button opens Fillet"
+}

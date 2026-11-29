@@ -1,5 +1,35 @@
 # Task panel
 
+## Unified Fillet & Chamfer — approved November 28, 2026
+
+The owner approved implementation of the combined preview, with dimension defaults
+following Settings decimal places while accepting additional precision. Top radio
+buttons choose Fillet or Chamfer. The operation modifies one existing solid;
+there are no Solid/Sheet or New/Add/Subtract selectors. This scope includes
+constant-radius fillets and the three native chamfer modes, not variable radius
+or sheet dress-ups.
+
+Use a five-row edge/face collector with click-add, Shift-click-remove, Delete,
+Remove and Clear. Faces select eligible native boundary edges. References infer
+the source solid. Whole-solid selection or a sole eligible component result sets
+context without selecting all edges. Multiple solids require a pick; never use
+the ambient active Body. Reject mixed-solid additions while retaining valid picks.
+Clear releases context, and clicking the list resumes picking.
+
+Use all edges is initially unchecked and requires a resolved solid. It disables
+manual collection while retaining the draft; unchecking restores the draft.
+Clear resets both modes. Fillet shows Radius. Chamfer offers Equal distance,
+Two distances and Distance and angle; Flip direction appears only for asymmetric
+modes. Preserve inactive parameter drafts. All dimension defaults follow the
+applicable primary/secondary decimal preference; entered extra precision and
+formula bindings survive Accept, editing, saving and reopening.
+
+Use shared Refine, result naming, preview visibility, automatic/manual update,
+error feedback and read-only Cancel. Invalid inputs cannot save a stale preview.
+The same saved feature may switch between Fillet and Chamfer without changing
+identity. Existing native features retain their native editors. See
+[delivery evidence](../evidence/fillet-chamfer-20261128/README.md).
+
 ## Unified Helix — approved November 28, 2026
 
 The owner requested the combined Helix workflow, then approved implementation with

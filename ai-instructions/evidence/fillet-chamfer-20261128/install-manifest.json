@@ -1,0 +1,72 @@
+{
+  "protected": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "96a222cbe9f4b9c5d1307ed3dd7c63bb1424e02587a4dfb21885ab3d36f7aa0d",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  },
+  "files": [
+    {
+      "path": "Mod/FreeCADPlus/Init.py",
+      "before": "0b8426f152b61617beba75e6323249108a358e88531bc92a2c6d255d0a742b06",
+      "build": "0b8426f152b61617beba75e6323249108a358e88531bc92a2c6d255d0a742b06",
+      "staged": "0b8426f152b61617beba75e6323249108a358e88531bc92a2c6d255d0a742b06",
+      "installed": "0b8426f152b61617beba75e6323249108a358e88531bc92a2c6d255d0a742b06"
+    },
+    {
+      "path": "Mod/FreeCADPlus/InitGui.py",
+      "before": "66ee9f3a2e360bc2a6a6250eeb038e83d8e36789b7d2409b887ecc0b7bb223c4",
+      "build": "66ee9f3a2e360bc2a6a6250eeb038e83d8e36789b7d2409b887ecc0b7bb223c4",
+      "staged": "66ee9f3a2e360bc2a6a6250eeb038e83d8e36789b7d2409b887ecc0b7bb223c4",
+      "installed": "66ee9f3a2e360bc2a6a6250eeb038e83d8e36789b7d2409b887ecc0b7bb223c4"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestCombinedDressUp.py",
+      "before": "1979f3157574cd0b4796daa5fa510e9a9ef889da18eef3f5564906a3ad4a47fe",
+      "build": "0d1638912606dcb35f71fa869b72ebaec3171ec4081abe25592502bff9a305e7",
+      "staged": "0d1638912606dcb35f71fa869b72ebaec3171ec4081abe25592502bff9a305e7",
+      "installed": "0d1638912606dcb35f71fa869b72ebaec3171ec4081abe25592502bff9a305e7"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestFilletWorkflow.py",
+      "before": "5d666e633a6cd150d38f2b86c2fa142039e86584d2deb3949bc0783e3f306a9c",
+      "build": "5d666e633a6cd150d38f2b86c2fa142039e86584d2deb3949bc0783e3f306a9c",
+      "staged": "5d666e633a6cd150d38f2b86c2fa142039e86584d2deb3949bc0783e3f306a9c",
+      "installed": "5d666e633a6cd150d38f2b86c2fa142039e86584d2deb3949bc0783e3f306a9c"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/dressup.py",
+      "before": "11d6b97250216e17fbdf1e6df113f7ae9b563efe61ed716e33ef8bf3f2e55d08",
+      "build": "11d6b97250216e17fbdf1e6df113f7ae9b563efe61ed716e33ef8bf3f2e55d08",
+      "staged": "11d6b97250216e17fbdf1e6df113f7ae9b563efe61ed716e33ef8bf3f2e55d08",
+      "installed": "11d6b97250216e17fbdf1e6df113f7ae9b563efe61ed716e33ef8bf3f2e55d08"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/dressup_task.py",
+      "before": "dde78f8c57944d78298be988de347fdb1a9f5665b26a92b4e7c3d1eadf1b2f59",
+      "build": "dde78f8c57944d78298be988de347fdb1a9f5665b26a92b4e7c3d1eadf1b2f59",
+      "staged": "dde78f8c57944d78298be988de347fdb1a9f5665b26a92b4e7c3d1eadf1b2f59",
+      "installed": "dde78f8c57944d78298be988de347fdb1a9f5665b26a92b4e7c3d1eadf1b2f59"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/editing.py",
+      "before": "63ddcd33cf7db3bcae4d64276feeb01069c378699d84d83807927962a74779ce",
+      "build": "63ddcd33cf7db3bcae4d64276feeb01069c378699d84d83807927962a74779ce",
+      "staged": "63ddcd33cf7db3bcae4d64276feeb01069c378699d84d83807927962a74779ce",
+      "installed": "63ddcd33cf7db3bcae4d64276feeb01069c378699d84d83807927962a74779ce"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/toolbar_layout.py",
+      "before": "22cde16279e9a65c7009bdac9b3438f93c8d4f0b1afd36afbf9da66254ccfcf5",
+      "build": "22cde16279e9a65c7009bdac9b3438f93c8d4f0b1afd36afbf9da66254ccfcf5",
+      "staged": "22cde16279e9a65c7009bdac9b3438f93c8d4f0b1afd36afbf9da66254ccfcf5",
+      "installed": "22cde16279e9a65c7009bdac9b3438f93c8d4f0b1afd36afbf9da66254ccfcf5"
+    },
+    {
+      "path": "lib/PartDesignGui.pyd",
+      "before": "cf787353a011f25c37fd378df63f87313b1cd67b876fab1f49712941d11c4696",
+      "build": "073d805d1f2809274ca0335323a66955198f655bc200c0cffda6f0ec86c201a7",
+      "staged": "073d805d1f2809274ca0335323a66955198f655bc200c0cffda6f0ec86c201a7",
+      "installed": "073d805d1f2809274ca0335323a66955198f655bc200c0cffda6f0ec86c201a7"
+    }
+  ]
+}

@@ -37,7 +37,7 @@ MODELING = (
         ('Helix', 'medium', ('FreeCADPlus_Helix', 'PartDesign_AdditiveHelix', 'PartDesign_SubtractiveHelix')),
     )),
     ('Dress-Up', (
-        ('Fillet and Chamfer', 'large', ('PartDesign_Fillet', 'PartDesign_Chamfer')),
+        ('Fillet & Chamfer', 'large', ('FreeCADPlus_FilletChamfer', 'PartDesign_Fillet', 'PartDesign_Chamfer')),
         ('Draft', 'medium', ('PartDesign_Draft',)),
         ('Shell', 'medium', ('PartDesign_Thickness',)),
     )),

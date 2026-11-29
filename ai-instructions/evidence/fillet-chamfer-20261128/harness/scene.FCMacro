@@ -1,0 +1,55 @@
+import os,json,traceback
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui,Part
+from PySide6 import QtCore,QtWidgets,QtTest
+from freecad_plus import document,editing,dressup,dressup_task,dimension_actions,extrude_task
+out=Path(os.environ['PLUS_TEST_DIR']);base=out.parent;task=None
+
+def shot(name):
+    if Gui.getMainWindow().focusWidget():Gui.getMainWindow().focusWidget().clearFocus()
+    task.pick=None;task.render();assert task.valid,task.status.text()
+    view=Gui.activeDocument().activeView();view.viewAxonometric();view.fitAll();Gui.updateGui();QtTest.QTest.qWait(600)
+    Gui.getMainWindow().findChild(QtWidgets.QDockWidget,'Tasks').grab().save(str(out/(name+'-panel.png')))
+    view.saveImage(str(out/(name+'-geometry.png')),1000,800,'White')
+
+def run():
+    global task
+    result={'ok':False,'phase':os.environ['PLUS_TEST_PHASE']}
+    try:
+        win=Gui.getMainWindow();win.showNormal();win.resize(1500,1150);Gui.activateWorkbench('PartDesignWorkbench')
+        App.ParamGet('User parameter:BaseApp/Preferences/Units').SetInt('Decimals',2)
+        if os.environ['PLUS_TEST_PHASE']=='fresh':
+            doc=App.openDocument(str(base/'dressup-delivery.cadprt'));editing.edit((document.validate(doc).Group[0],))
+            f=next(o for o in doc.Objects if dressup.is_dressup(o));f.touch();doc.recompute();assert f.Shape.isValid() and not f.DressUpError
+            assert abs(f.DressUp_radius-2.123456789)<1e-12 and abs(f.DressUp_distance-1.123456789)<1e-12
+            before=(doc.UndoCount,len(doc.Objects),f.ID,f.Shape.Volume);task=editing.edit_feature(doc,f);shot('fresh-edit');task.reject()
+            assert before==(doc.UndoCount,len(doc.Objects),f.ID,f.Shape.Volume)
+            result.update(fresh_reopen_precision=True,fresh_recompute=True,edit_cancel_unchanged=True)
+        else:
+            doc=document.new_document('DressUpDemo');owner=document.validate(doc).Definitions[0];owner.Label='Mounting bracket'
+            editing.edit((document.validate(doc).Group[0],));body=owner.newObject('PartDesign::Body','Body');source=body.newObject('PartDesign::Feature','Block')
+            source.Label='Mounting block';source.Shape=Part.makeBox(20,16,12);doc.recompute()
+            Gui.Selection.addSelection(source,'Edge5');Gui.runCommand('FreeCADPlus_FilletChamfer');task=extrude_task._active;assert isinstance(task,dressup_task.DressUpTask)
+            field=task.dimensions['radius'];dimension_actions.attach(field);editor=field._formula_controller
+            assert editor.formula.toPlainText()=='2.00 mm';shot('fillet-default')
+            editor.formula.setPlainText('2.123456789 mm');assert editor.commit();task.commit_numbers();shot('fillet-precision')
+            assert task.accept();f=task.result;identity=f.ID;assert abs(f.DressUp_radius-2.123456789)<1e-12
+            task=dressup_task.show(f);task.kinds['Chamfer'].click();shot('chamfer-equal')
+            task.chamfer.setCurrentIndex(1);shot('chamfer-two-distances');task.chamfer.setCurrentIndex(2);shot('chamfer-angle')
+            field=task.dimensions['distance'];dimension_actions.attach(field);editor=field._formula_controller
+            editor.formula.setPlainText('1.123456789 mm');assert editor.commit();task.commit_numbers();shot('chamfer-precision')
+            assert task.accept();assert task.result.ID==identity;f=task.result;assert f.Shape.isValid() and not f.DressUpError
+            document.save_document(doc,base/'dressup-delivery.cadprt')
+            result.update(preference_decimals_visible=True,extra_precision_saved=True,all_chamfer_modes=True,switch_preserves_identity=True)
+        from freecad_plus import ui_modes,toolbars
+        App.ParamGet('User parameter:BaseApp/Preferences/General').SetInt('ToolbarUIMode',0)
+        ui_modes.apply_modes();toolbars._controller.tab='Modeling';toolbars._controller.refresh();QtTest.QTest.qWait(600)
+        button=next(b for b in toolbars._controller.bar.findChildren(QtWidgets.QToolButton) if b.isVisible() and b.defaultAction() and 'Fillet' in b.defaultAction().text() and 'Chamfer' in b.defaultAction().text())
+        assert button.isEnabled();button.click();task=extrude_task._active;assert isinstance(task,dressup_task.DressUpTask)
+        assert task.settings()['kind']=='Fillet';task.reject();result.update(ok=True,ribbon='Actual Fillet & Chamfer button opens Fillet')
+    except BaseException:result['error']=traceback.format_exc()
+    if task and not task.closed:task.reject()
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    for name in list(App.listDocuments()):App.closeDocument(name)
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1800,run)

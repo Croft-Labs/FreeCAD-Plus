@@ -1,5 +1,15 @@
 # Toolbars and buttons
 
+## Combined Fillet & Chamfer — approved November 28, 2026
+
+The Plus Modeling ribbon's Fillet & Chamfer entry opens
+`FreeCADPlus_FilletChamfer` in Fillet mode. Retain native Fillet/Chamfer menu
+commands; within Plus documents they enter the combined task in the matching
+mode. Plus edge, single-face and multiple-face task cards show one combined entry.
+Classic cards retain native labels. Ordinary documents and existing native
+feature editing retain native behavior. See
+[task contract](TASK_PANEL.md#unified-fillet--chamfer--approved-november-28-2026).
+
 ## Combined Helix — approved November 28, 2026
 
 The Plus Modeling Helix button opens `FreeCADPlus_Helix` in Solid/New. Keep native

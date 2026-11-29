@@ -1,5 +1,15 @@
 # Component panel
 
+## Combined Fillet & Chamfer editing — approved November 28, 2026
+
+New combined dress-ups reopen the shared task from History, with their source
+solid, edge/face references, all-edge choice, operation and dimension drafts.
+Changing Fillet to Chamfer retains feature identity and downstream references.
+An existing native Fillet or Chamfer still opens its native editor. Clear in the
+task releases the inferred solid so the owner can pick another eligible solid;
+History and viewport picks use the established collector gestures. See
+[delivery evidence](../evidence/fillet-chamfer-20261128/README.md).
+
 ## Combined Helix history — approved November 28, 2026
 
 New Plus Helix features use the shared operation suffix and yellow New/Add or red

@@ -1,5 +1,19 @@
 # FreeCAD Plus: Programming Summary
 
+## Combined Fillet & Chamfer installed — November 28, 2026
+
+The approved combined task is implemented and installed: Fillet/Chamfer radio
+buttons, one-solid edge/face collector, explicit all-edge selection, constant
+radius and all three chamfer modes. Defaults follow Settings decimals while
+retaining extra entered precision, units and formulas through save/edit/reopen.
+Operation switching retains feature identity. All 57 focused staged and 17
+installed checks pass, including original native kernel tests; the actual ribbon
+and fresh-process precision/recompute/Cancel checks pass. Nine installed hashes
+match; owner settings and shortcuts are unchanged. Restart FreeCAD to load the
+native routing update. See [screenshots and evidence](evidence/fillet-chamfer-20261128/README.md).
+Two unrelated pattern-editor errors reproduce on the unchanged baseline and
+remain in the full regression backlog. Boolean and Copy Part previews remain pending.
+
 ## Combined Helix and preferred decimal display installed — November 28, 2026
 
 The approved Helix workflow is implemented and installed: Solid/Sheet,

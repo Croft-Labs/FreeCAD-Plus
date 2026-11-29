@@ -307,6 +307,10 @@ def edit_feature(doc, feature):
         from . import plane_task
         return plane_task.show(feature)
     from . import extrusion, revolution, thicken, loft, sweep, helix
+    from . import dressup
+    if dressup.is_dressup(feature):
+        from . import dressup_task
+        return dressup_task.show(feature)
     if helix.is_helix(feature):
         from . import helix_task
         return helix_task.show(feature)

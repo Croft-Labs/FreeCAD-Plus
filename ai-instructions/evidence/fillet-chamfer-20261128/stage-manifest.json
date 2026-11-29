@@ -1,0 +1,11 @@
+{
+  "Mod/FreeCADPlus/Init.py": "0b8426f152b61617beba75e6323249108a358e88531bc92a2c6d255d0a742b06",
+  "Mod/FreeCADPlus/InitGui.py": "66ee9f3a2e360bc2a6a6250eeb038e83d8e36789b7d2409b887ecc0b7bb223c4",
+  "Mod/FreeCADPlus/TestCombinedDressUp.py": "0d1638912606dcb35f71fa869b72ebaec3171ec4081abe25592502bff9a305e7",
+  "Mod/FreeCADPlus/TestFilletWorkflow.py": "5d666e633a6cd150d38f2b86c2fa142039e86584d2deb3949bc0783e3f306a9c",
+  "Mod/FreeCADPlus/freecad_plus/dressup.py": "11d6b97250216e17fbdf1e6df113f7ae9b563efe61ed716e33ef8bf3f2e55d08",
+  "Mod/FreeCADPlus/freecad_plus/dressup_task.py": "dde78f8c57944d78298be988de347fdb1a9f5665b26a92b4e7c3d1eadf1b2f59",
+  "Mod/FreeCADPlus/freecad_plus/editing.py": "63ddcd33cf7db3bcae4d64276feeb01069c378699d84d83807927962a74779ce",
+  "Mod/FreeCADPlus/freecad_plus/toolbar_layout.py": "22cde16279e9a65c7009bdac9b3438f93c8d4f0b1afd36afbf9da66254ccfcf5",
+  "lib/PartDesignGui.pyd": "073d805d1f2809274ca0335323a66955198f655bc200c0cffda6f0ec86c201a7"
+}

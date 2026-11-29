@@ -1,3 +1,16 @@
+# November 28: Combined Fillet & Chamfer installed
+
+Owner approved implementation with default dimensions following Settings decimals
+and support for extra entered precision. The shared task, all chamfer modes,
+reference collector, native geometry and persistent edit/switch lifecycle are
+installed. All 57 focused staged and 17 installed checks pass; actual ribbon and
+fresh-process precision/recompute/Cancel checks pass. Nine payload hashes match
+source/build/staged/installed; owner settings and shortcuts remain unchanged.
+Restart FreeCAD for the new native routing. See
+[direct screenshots and delivery evidence](evidence/fillet-chamfer-20261128/README.md).
+Two pattern-editor failures reproduce on the unchanged baseline. Boolean and
+Copy Part previews remain separate pending work.
+
 # November 28: Combined Helix and preferred decimals installed
 
 Owner approved the combined Helix workflow with default dimension display following

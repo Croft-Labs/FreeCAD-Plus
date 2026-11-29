@@ -25,6 +25,7 @@
 #include <Base/Interpreter.h>
 #include <Gui/Application.h>
 #include <Gui/Command.h>
+#include <Gui/ComponentModeling.h>
 #include <Gui/Control.h>
 #include <Gui/MDIView.h>
 #include <Mod/Sketcher/Gui/Workbench.h>
@@ -172,9 +173,10 @@ class ModelingTaskWatcher : public Gui::TaskView::TaskWatcherCommands
 {
 public:
     ModelingTaskWatcher(const char* commands[], bool plus,
-                        const char* filter = "SELECT Sketcher::SketchObject COUNT 1")
-        : TaskWatcherCommands(filter, commands,
-                              "Modeling Tools", "PartDesign_Body"), plus(plus) {}
+                        const char* filter = "SELECT Sketcher::SketchObject COUNT 1",
+                        const char* title = "Modeling Tools", bool componentOnly = false)
+        : TaskWatcherCommands(filter, commands, title, "PartDesign_Body"),
+          plus(plus), componentOnly(componentOnly) {}
 
     bool shouldShow() override
     {
@@ -190,10 +192,14 @@ public:
         catch (Py::Exception&) {
             PyErr_Clear(); // Upstream-only installations retain native command labels.
         }
+        if (componentOnly && !Gui::isComponentModelingDocument(App::GetApplication().getActiveDocument())) {
+            plusMode = false;
+        }
         return plus == plusMode;
     }
 private:
     bool plus;
+    bool componentOnly;
 };
 }
 
@@ -237,12 +243,9 @@ void Workbench::activated()
         "Part_CoordinateSystem",
         nullptr
     };
-    Watcher.push_back(new Gui::TaskView::TaskWatcherCommands(
-        "SELECT Part::Feature SUBELEMENT Edge COUNT 1..",
-        Edge,
-        "Edge Tools",
-        "PartDesign_Body"
-    ));
+    Watcher.push_back(new ModelingTaskWatcher(Edge, false, "SELECT Part::Feature SUBELEMENT Edge COUNT 1..", "Edge Tools", true));
+    const char* componentEdge[] = {"FreeCADPlus_FilletChamfer", "Part_DatumPoint", "Part_DatumLine", "Part_DatumPlane", "Part_CoordinateSystem", nullptr};
+    Watcher.push_back(new ModelingTaskWatcher(componentEdge, true, "SELECT Part::Feature SUBELEMENT Edge COUNT 1..", "Edge Tools", true));
 
     const char* Edge1[] = {
         "PartDesign_Point",
@@ -270,12 +273,9 @@ void Workbench::activated()
         "Part_CoordinateSystem",
         nullptr
     };
-    Watcher.push_back(new Gui::TaskView::TaskWatcherCommands(
-        "SELECT Part::Feature SUBELEMENT Face COUNT 1",
-        Face,
-        "Face Tools",
-        "PartDesign_Body"
-    ));
+    Watcher.push_back(new ModelingTaskWatcher(Face, false, "SELECT Part::Feature SUBELEMENT Face COUNT 1", "Face Tools", true));
+    const char* componentFace[] = {"PartDesign_NewSketch", "FreeCADPlus_FilletChamfer", "PartDesign_Draft", "PartDesign_Thickness", "Part_DatumPoint", "Part_DatumLine", "Part_DatumPlane", "Part_CoordinateSystem", nullptr};
+    Watcher.push_back(new ModelingTaskWatcher(componentFace, true, "SELECT Part::Feature SUBELEMENT Face COUNT 1", "Face Tools", true));
 
     const char* Face1[] = {
         "PartDesign_Point",
@@ -417,12 +417,9 @@ void Workbench::activated()
         "PartDesign_Thickness",
         nullptr
     };
-    Watcher.push_back(new Gui::TaskView::TaskWatcherCommands(
-        "SELECT Part::Feature SUBELEMENT Face COUNT 2..",
-        Faces,
-        "Face Tools",
-        "PartDesign_Body"
-    ));
+    Watcher.push_back(new ModelingTaskWatcher(Faces, false, "SELECT Part::Feature SUBELEMENT Face COUNT 2..", "Face Tools", true));
+    const char* componentFaces[] = {"FreeCADPlus_FilletChamfer", "PartDesign_Draft", "PartDesign_Thickness", nullptr};
+    Watcher.push_back(new ModelingTaskWatcher(componentFaces, true, "SELECT Part::Feature SUBELEMENT Face COUNT 2..", "Face Tools", true));
 
     const char* Sketch[] = {
         "PartDesign_NewSketch",

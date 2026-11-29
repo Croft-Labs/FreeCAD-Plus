@@ -1,0 +1,22 @@
+test_cancel_restores_visibility_and_transparency (TestCombinedDressUp.TestCombinedDressUp.test_cancel_restores_visibility_and_transparency) ... ok
+test_empty_whole_solid_sole_and_ambiguous_entry (TestCombinedDressUp.TestCombinedDressUp.test_empty_whole_solid_sole_and_ambiguous_entry) ... ok
+test_invalid_geometry_and_mixed_inputs_atomic (TestCombinedDressUp.TestCombinedDressUp.test_invalid_geometry_and_mixed_inputs_atomic) ... ok
+test_invalid_manual_preview_cannot_accept_stale_result (TestCombinedDressUp.TestCombinedDressUp.test_invalid_manual_preview_cannot_accept_stale_result) ... ok
+test_list_remove_all_edges_and_drafts (TestCombinedDressUp.TestCombinedDressUp.test_list_remove_all_edges_and_drafts) ... ok
+test_native_dispatch_and_legacy_edit (TestCombinedDressUp.TestCombinedDressUp.test_native_dispatch_and_legacy_edit) ... ok
+test_native_modes_faces_all_edges_and_flip (TestCombinedDressUp.TestCombinedDressUp.test_native_modes_faces_all_edges_and_flip) ... ok
+test_plus_and_classic_task_cards (TestCombinedDressUp.TestCombinedDressUp.test_plus_and_classic_task_cards) ... ok
+test_preference_decimals_all_fields_and_extra_precision (TestCombinedDressUp.TestCombinedDressUp.test_preference_decimals_all_fields_and_extra_precision) ... ok
+test_retarget_keeps_identity_and_other_solid (TestCombinedDressUp.TestCombinedDressUp.test_retarget_keeps_identity_and_other_solid) ... ok
+test_save_switch_identity_undo_redo_reopen (TestCombinedDressUp.TestCombinedDressUp.test_save_switch_identity_undo_redo_reopen) ... ok
+test_shift_and_connected_selection (TestCombinedDressUp.TestCombinedDressUp.test_shift_and_connected_selection) ... ok
+test_source_recompute_and_downstream_identity (TestCombinedDressUp.TestCombinedDressUp.test_source_recompute_and_downstream_identity) ... ok
+test_transformed_body_and_external_owner (TestCombinedDressUp.TestCombinedDressUp.test_transformed_body_and_external_owner) ... ok
+test_units_formula_dependencies_and_invalid_expression (TestCombinedDressUp.TestCombinedDressUp.test_units_formula_dependencies_and_invalid_expression) ... ok
+testFilletCubeToSphere (PartDesignTests.TestFillet.TestFillet.testFilletCubeToSphere) ... ok
+testChamferCubeToOctahedron (PartDesignTests.TestChamfer.TestChamfer.testChamferCubeToOctahedron) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 18.877s
+
+OK

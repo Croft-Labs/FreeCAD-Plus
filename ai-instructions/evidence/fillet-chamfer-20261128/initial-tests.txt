@@ -1,0 +1,212 @@
+test_cancel_restores_visibility_and_transparency (TestCombinedDressUp.TestCombinedDressUp.test_cancel_restores_visibility_and_transparency) ... ok
+test_empty_whole_solid_sole_and_ambiguous_entry (TestCombinedDressUp.TestCombinedDressUp.test_empty_whole_solid_sole_and_ambiguous_entry) ... ok
+test_invalid_geometry_and_mixed_inputs_atomic (TestCombinedDressUp.TestCombinedDressUp.test_invalid_geometry_and_mixed_inputs_atomic) ... ok
+test_invalid_manual_preview_cannot_accept_stale_result (TestCombinedDressUp.TestCombinedDressUp.test_invalid_manual_preview_cannot_accept_stale_result) ... ok
+test_list_remove_all_edges_and_drafts (TestCombinedDressUp.TestCombinedDressUp.test_list_remove_all_edges_and_drafts) ... ok
+test_native_dispatch_and_legacy_edit (TestCombinedDressUp.TestCombinedDressUp.test_native_dispatch_and_legacy_edit) ... ok
+test_native_modes_faces_all_edges_and_flip (TestCombinedDressUp.TestCombinedDressUp.test_native_modes_faces_all_edges_and_flip) ... ok
+test_plus_and_classic_task_cards (TestCombinedDressUp.TestCombinedDressUp.test_plus_and_classic_task_cards) ... ok
+test_preference_decimals_all_fields_and_extra_precision (TestCombinedDressUp.TestCombinedDressUp.test_preference_decimals_all_fields_and_extra_precision) ... ok
+test_save_switch_identity_undo_redo_reopen (TestCombinedDressUp.TestCombinedDressUp.test_save_switch_identity_undo_redo_reopen) ... ok
+test_shift_and_connected_selection (TestCombinedDressUp.TestCombinedDressUp.test_shift_and_connected_selection) ... ok
+test_source_recompute_and_downstream_identity (TestCombinedDressUp.TestCombinedDressUp.test_source_recompute_and_downstream_identity) ... ERROR
+test_transformed_body_and_external_owner (TestCombinedDressUp.TestCombinedDressUp.test_transformed_body_and_external_owner) ... ERROR
+test_clear_and_connected_pick_drains_native_notifications_once (TestFilletWorkflow.TestFilletWorkflow.test_clear_and_connected_pick_drains_native_notifications_once) ... FAIL
+test_legacy_whole_solid_still_offers_native_all_edges (TestFilletWorkflow.TestFilletWorkflow.test_legacy_whole_solid_still_offers_native_all_edges) ... ok
+test_queued_chain_cannot_select_after_task_cancel (TestFilletWorkflow.TestFilletWorkflow.test_queued_chain_cannot_select_after_task_cancel) ... ok
+test_real_shift_extrude_and_shell_viewport (TestFilletWorkflow.TestFilletWorkflow.test_real_shift_extrude_and_shell_viewport) ... ok
+test_real_shift_viewport_removes_connected_edges (TestFilletWorkflow.TestFilletWorkflow.test_real_shift_viewport_removes_connected_edges) ... ok
+test_real_viewport_pick_after_clearing_edges (TestFilletWorkflow.TestFilletWorkflow.test_real_viewport_pick_after_clearing_edges) ... FAIL
+test_selected_solid_ignores_other_active_body (TestFilletWorkflow.TestFilletWorkflow.test_selected_solid_ignores_other_active_body) ... ok
+test_shift_native_lists_and_delayed_chain (TestFilletWorkflow.TestFilletWorkflow.test_shift_native_lists_and_delayed_chain) ... FAIL
+test_shift_placement_references_and_history_clicks (TestFilletWorkflow.TestFilletWorkflow.test_shift_placement_references_and_history_clicks) ... ok
+test_shift_python_profiles_and_single_references (TestFilletWorkflow.TestFilletWorkflow.test_shift_python_profiles_and_single_references) ... ok
+test_tangent_pick_and_shared_chamfer_collector (TestFilletWorkflow.TestFilletWorkflow.test_tangent_pick_and_shared_chamfer_collector) ... FAIL
+test_whole_solid_and_empty_entry_require_explicit_edges (TestFilletWorkflow.TestFilletWorkflow.test_whole_solid_and_empty_entry_require_explicit_edges) ... ERROR
+test_dressup_pick_cleanup_undo_and_reopen (TestComponentDressUpInputs.TestComponentDressUpInputs.test_dressup_pick_cleanup_undo_and_reopen) ... ok
+test_legacy_dressup_and_transformed_bypass (TestComponentDressUpInputs.TestComponentDressUpInputs.test_legacy_dressup_and_transformed_bypass) ... ERROR
+test_transformed_originals_cleanup_undo_and_reopen (TestComponentDressUpInputs.TestComponentDressUpInputs.test_transformed_originals_cleanup_undo_and_reopen) ... ERROR
+test_whole_edge_routes_context_loss_and_cancel (TestComponentDressUpInputs.TestComponentDressUpInputs.test_whole_edge_routes_context_loss_and_cancel) ... ok
+test_angle_formula_and_scalar_exclusion (TestDimensionFormula.TestDimensionFormula.test_angle_formula_and_scalar_exclusion) ... ok
+test_bound_native_formula_button_uses_inline_editor (TestDimensionFormula.TestDimensionFormula.test_bound_native_formula_button_uses_inline_editor) ... ok
+test_bound_native_task_formula_cancel (TestDimensionFormula.TestDimensionFormula.test_bound_native_task_formula_cancel) ... ok
+test_compact_angle_and_invalid_collapse (TestDimensionFormula.TestDimensionFormula.test_compact_angle_and_invalid_collapse) ... ok
+test_compact_arithmetic_and_fx_are_one_persisted_expression (TestDimensionFormula.TestDimensionFormula.test_compact_arithmetic_and_fx_are_one_persisted_expression) ... ok
+test_compact_mixed_units_whitespace_and_precise_literals (TestDimensionFormula.TestDimensionFormula.test_compact_mixed_units_whitespace_and_precise_literals) ... ok
+test_initial_native_value_keeps_precision_without_edit (TestDimensionFormula.TestDimensionFormula.test_initial_native_value_keeps_precision_without_edit) ... ok
+test_modal_dimension_releases_viewer_for_measurement_and_restores_cancel (TestDimensionFormula.TestDimensionFormula.test_modal_dimension_releases_viewer_for_measurement_and_restores_cancel) ... ok
+test_move_component_input_accepts_formula_without_changing_move_semantics (TestDimensionFormula.TestDimensionFormula.test_move_component_input_accepts_formula_without_changing_move_semantics) ... ok
+test_native_expression_save_rename_reopen_and_undo (TestDimensionFormula.TestDimensionFormula.test_native_expression_save_rename_reopen_and_undo) ... ok
+test_pattern_recipe_formula_updates_and_reopens (TestDimensionFormula.TestDimensionFormula.test_pattern_recipe_formula_updates_and_reopens) ... ok
+test_pending_popup_variables_materialize_with_formula_only_on_apply (TestDimensionFormula.TestDimensionFormula.test_pending_popup_variables_materialize_with_formula_only_on_apply) ... ok
+test_pending_variable_draft_rebases_a_committed_rename_only (TestDimensionFormula.TestDimensionFormula.test_pending_variable_draft_rebases_a_committed_rename_only) ... ok
+test_popup_rename_updates_other_inline_fields (TestDimensionFormula.TestDimensionFormula.test_popup_rename_updates_other_inline_fields) ... ok
+test_popup_swapped_names_keep_both_field_identities (TestDimensionFormula.TestDimensionFormula.test_popup_swapped_names_keep_both_field_identities) ... ok
+test_properties_compact_bare_value_and_formula_reopen (TestDimensionFormula.TestDimensionFormula.test_properties_compact_bare_value_and_formula_reopen) ... ok
+test_properties_formula_to_literal_and_invalid_close (TestDimensionFormula.TestDimensionFormula.test_properties_formula_to_literal_and_invalid_close) ... ok
+test_properties_placement_angle (TestDimensionFormula.TestDimensionFormula.test_properties_placement_angle) ... ok
+test_real_properties_enter_escape_reopen_and_height (TestDimensionFormula.TestDimensionFormula.test_real_properties_enter_escape_reopen_and_height) ... ok
+test_rename_refreshes_open_properties_and_other_windows_by_identity (TestDimensionFormula.TestDimensionFormula.test_rename_refreshes_open_properties_and_other_windows_by_identity) ... ok
+test_reusing_old_name_does_not_retarget_an_open_formula (TestDimensionFormula.TestDimensionFormula.test_reusing_old_name_does_not_retarget_an_open_formula) ... ok
+test_task_formula_completion_units_invalid_and_reset (TestDimensionFormula.TestDimensionFormula.test_task_formula_completion_units_invalid_and_reset) ... ok
+test_unbound_native_dimension_dialog_and_empty_document (TestDimensionFormula.TestDimensionFormula.test_unbound_native_dimension_dialog_and_empty_document) ... ok
+test_image_size_position_calibration_reopen_cancel_and_edit (TestUnitPersistence.TestImageUnits.test_image_size_position_calibration_reopen_cancel_and_edit) ... ok
+test_component_pattern_recipe_reopen_and_cancel (TestUnitPersistence.TestInstanceUnits.test_component_pattern_recipe_reopen_and_cancel) ... ok
+test_advanced_length_models_keep_units_and_legacy_is_readable (TestUnitPersistence.TestMeshUnits.test_advanced_length_models_keep_units_and_legacy_is_readable) ... ok
+test_mesh_recipe_defaults_and_equal_value_unit_edit (TestUnitPersistence.TestMeshUnits.test_mesh_recipe_defaults_and_equal_value_unit_edit) ... ok
+test_sketch_offset_task_save_reopen_and_undo (TestUnitPersistence.TestSketchOffsetUnits.test_sketch_offset_task_save_reopen_and_undo) ... ok
+
+======================================================================
+ERROR: test_source_recompute_and_downstream_identity (TestCombinedDressUp.TestCombinedDressUp.test_source_recompute_and_downstream_identity)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\dressup28\runtime\Mod\FreeCADPlus\TestCombinedDressUp.py", line 110, in test_source_recompute_and_downstream_identity
+    self.assertTrue(down.Shape.isValid());identity=f.ID
+                    ^^^^^^^^^^^^^^^^^^^^
+Part.OCCError: class Standard_NullObject BRepCheck_Analyzer::Init() - NULL shape
+
+======================================================================
+ERROR: test_transformed_body_and_external_owner (TestCombinedDressUp.TestCombinedDressUp.test_transformed_body_and_external_owner)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\dressup28\runtime\Mod\FreeCADPlus\TestCombinedDressUp.py", line 118, in test_transformed_body_and_external_owner
+    self.assertLess((expected.CenterOfMass-actual.CenterOfMass).Length,1e-6)
+                     ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Part.Compound' object has no attribute 'CenterOfMass'
+
+======================================================================
+ERROR: test_whole_solid_and_empty_entry_require_explicit_edges (TestFilletWorkflow.TestFilletWorkflow.test_whole_solid_and_empty_entry_require_explicit_edges)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\dressup28\runtime\Mod\FreeCADPlus\TestFilletWorkflow.py", line 90, in test_whole_solid_and_empty_entry_require_explicit_edges
+    self.pick('Edge1');self.assertEqual(feature.Base[1],['Edge1'])
+                                        ^^^^^^^^^^^^
+AttributeError: 'FeaturePython' object has no attribute 'Base'
+
+======================================================================
+ERROR: test_legacy_dressup_and_transformed_bypass (TestComponentDressUpInputs.TestComponentDressUpInputs.test_legacy_dressup_and_transformed_bypass)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\dressup28\runtime\Mod\FreeCADPlus\TestComponentDressUpInputs.py", line 170, in test_legacy_dressup_and_transformed_bypass
+    self.pick('buttonAddFeature', self.boss, legacy=True)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\dressup28\runtime\Mod\FreeCADPlus\TestComponentDressUpInputs.py", line 64, in pick
+    widget = self.control(QtWidgets.QAbstractButton, button)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\dressup28\runtime\Mod\FreeCADPlus\TestComponentReferences.py", line 22, in control
+    return next(w for w in Gui.getMainWindow().findChildren(kind,name) if w.isVisible())
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+StopIteration
+
+======================================================================
+ERROR: test_transformed_originals_cleanup_undo_and_reopen (TestComponentDressUpInputs.TestComponentDressUpInputs.test_transformed_originals_cleanup_undo_and_reopen)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\dressup28\runtime\Mod\FreeCADPlus\TestComponentDressUpInputs.py", line 145, in test_transformed_originals_cleanup_undo_and_reopen
+    self.fixture('LinearPattern')
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\dressup28\runtime\Mod\FreeCADPlus\TestComponentDressUpInputs.py", line 55, in fixture
+    editing.edit_feature(doc, self.target)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\dressup28\runtime\Mod\FreeCADPlus\freecad_plus\editing.py", line 344, in edit_feature
+    raise ValueError("This item has no available native editor")
+ValueError: This item has no available native editor
+
+======================================================================
+FAIL: test_clear_and_connected_pick_drains_native_notifications_once (TestFilletWorkflow.TestFilletWorkflow.test_clear_and_connected_pick_drains_native_notifications_once)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\dressup28\runtime\Mod\FreeCADPlus\TestFilletWorkflow.py", line 99, in test_clear_and_connected_pick_drains_native_notifications_once
+    self.assertEqual(set(self.refs()),{'Edge'+str(i) for i in range(1,13)})
+AssertionError: Items in the first set but not the second:
+';PlusExtrude1_1338_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge4;:H,E.Edge4'
+';PlusExtrude1_1338_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge5;:H,E.Edge5'
+';PlusExtrude1_1338_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge7;:H,E.Edge7'
+';PlusExtrude1_1338_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge10;:H,E.Edge10'
+';PlusExtrude1_1338_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge3;:H,E.Edge3'
+';PlusExtrude1_1338_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge8;:H,E.Edge8'
+';PlusExtrude1_1338_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge11;:H,E.Edge11'
+';PlusExtrude1_1338_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge12;:H,E.Edge12'
+';PlusExtrude1_1338_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge6;:H,E.Edge6'
+';PlusExtrude1_1338_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge9;:H,E.Edge9'
+';PlusExtrude1_1338_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge2;:H,E.Edge2'
+';PlusExtrude1_1338_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge1;:H,E.Edge1'
+Items in the second set but not the first:
+'Edge8'
+'Edge4'
+'Edge1'
+'Edge9'
+'Edge6'
+'Edge7'
+'Edge12'
+'Edge10'
+'Edge11'
+'Edge3'
+'Edge5'
+'Edge2'
+
+======================================================================
+FAIL: test_real_viewport_pick_after_clearing_edges (TestFilletWorkflow.TestFilletWorkflow.test_real_viewport_pick_after_clearing_edges)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\dressup28\runtime\Mod\FreeCADPlus\TestFilletWorkflow.py", line 162, in test_real_viewport_pick_after_clearing_edges
+    self.assertEqual(set(self.refs()),{'Edge'+str(i) for i in range(1,13)})
+AssertionError: Items in the first set but not the second:
+';PlusExtrude1_3485_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge6;:H,E.Edge6'
+';PlusExtrude1_3485_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge11;:H,E.Edge11'
+';PlusExtrude1_3485_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge8;:H,E.Edge8'
+';PlusExtrude1_3485_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge5;:H,E.Edge5'
+';PlusExtrude1_3485_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge10;:H,E.Edge10'
+';PlusExtrude1_3485_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge1;:H,E.Edge1'
+';PlusExtrude1_3485_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge3;:H,E.Edge3'
+';PlusExtrude1_3485_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge4;:H,E.Edge4'
+';PlusExtrude1_3485_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge2;:H,E.Edge2'
+';PlusExtrude1_3485_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge7;:H,E.Edge7'
+';PlusExtrude1_3485_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge12;:H,E.Edge12'
+';PlusExtrude1_3485_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge9;:H,E.Edge9'
+Items in the second set but not the first:
+'Edge8'
+'Edge4'
+'Edge1'
+'Edge9'
+'Edge6'
+'Edge7'
+'Edge12'
+'Edge10'
+'Edge11'
+'Edge3'
+'Edge5'
+'Edge2'
+
+======================================================================
+FAIL: test_shift_native_lists_and_delayed_chain (TestFilletWorkflow.TestFilletWorkflow.test_shift_native_lists_and_delayed_chain)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\dressup28\runtime\Mod\FreeCADPlus\TestFilletWorkflow.py", line 184, in test_shift_native_lists_and_delayed_chain
+    self.assertEqual(self.refs(),refs)
+AssertionError: Lists differ: [';PlusExtrude1_4540_Whole_8_Plane4w1_Plane[154 chars]ge2'] != ['Edge1', 'Edge2']
+
+First differing element 0:
+';PlusExtrude1_4540_Whole_8_Plane4w1_Plane[52 chars]dge1'
+'Edge1'
+
++ ['Edge1', 'Edge2']
+- [';PlusExtrude1_4540_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge1;:H,E.Edge1',
+-  ';PlusExtrude1_4540_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge2;:H,E.Edge2']
+
+======================================================================
+FAIL: test_tangent_pick_and_shared_chamfer_collector (TestFilletWorkflow.TestFilletWorkflow.test_tangent_pick_and_shared_chamfer_collector)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\dressup28\runtime\Mod\FreeCADPlus\TestFilletWorkflow.py", line 120, in test_tangent_pick_and_shared_chamfer_collector
+    self.assertEqual(self.refs(),['Edge1'])
+AssertionError: Lists differ: [';PlusExtrude1_1745_Whole_8_Plane4w1_Plane[53 chars]ge1'] != ['Edge1']
+
+First differing element 0:
+';PlusExtrude1_1745_Whole_8_Plane4w1_Plane[52 chars]dge1'
+'Edge1'
+
+- [';PlusExtrude1_1745_Whole_8_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Plane4w1_Edge1;:H,E.Edge1']
++ ['Edge1']
+
+----------------------------------------------------------------------
+Ran 57 tests in 90.978s
+
+FAILED (failures=4, errors=5)

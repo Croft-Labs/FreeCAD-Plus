@@ -1,5 +1,29 @@
 # Component/document architecture
 
+## Combined Fillet & Chamfer — November 28, 2026
+
+`dressup.py` evaluates native `PartDesign::Fillet` / `PartDesign::Chamfer` snapshots
+in `extrusion.kernel_document()`. Native Base edges/faces, UseAllEdges, Radius,
+three ChamferType modes, Size/Size2/Angle, FlipDirection and Refine own geometry
+semantics. Resolve mapped references against the exact source shape before making
+the isolated snapshot. Existing native objects and geometry code are unchanged.
+
+New `PartDesign::FeatureAddSubPython` objects persist `PlusDressUpVersion=1`,
+`ProfileReferences`, `Target`, `DressUp_*` settings and `DressUpError`. The shared
+save/execute lifecycle handles transactions, stable identity, source-local versus
+component coordinates, downstream references, retargeting and Undo/Redo. Stored
+reference evaluation checks ownership without requiring an active edit context;
+interactive picks still enforce occurrence eligibility and History predecessors.
+
+`dressup_task.DressUpTask` reuses shared quantity/formula fields, temporary target
+presentation, overlays, result naming and task teardown. It replaces Extrude's
+operation/profile controls with the approved two-operation, one-solid collector.
+Manual preview changes clear stale results; acceptance always evaluates current
+inputs. `PlusPreferenceDecimals` enables preferred literal display without
+reducing stored precision. Native creation commands dispatch to this task only
+for Plus documents, while saved native dress-ups retain their native editors.
+See [verification](evidence/fillet-chamfer-20261128/README.md).
+
 ## Combined Helix — November 28, 2026
 
 `helix.py` evaluates native `PartDesign::AdditiveHelix` snapshots in the shared

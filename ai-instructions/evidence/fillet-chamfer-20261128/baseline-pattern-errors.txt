@@ -1,0 +1,33 @@
+test_legacy_dressup_and_transformed_bypass (TestComponentDressUpInputs.TestComponentDressUpInputs.test_legacy_dressup_and_transformed_bypass) ... ERROR
+test_transformed_originals_cleanup_undo_and_reopen (TestComponentDressUpInputs.TestComponentDressUpInputs.test_transformed_originals_cleanup_undo_and_reopen) ... ERROR
+
+======================================================================
+ERROR: test_legacy_dressup_and_transformed_bypass (TestComponentDressUpInputs.TestComponentDressUpInputs.test_legacy_dressup_and_transformed_bypass)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentDressUpInputs.py", line 170, in test_legacy_dressup_and_transformed_bypass
+    self.pick('buttonAddFeature', self.boss, legacy=True)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentDressUpInputs.py", line 64, in pick
+    widget = self.control(QtWidgets.QAbstractButton, button)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentReferences.py", line 22, in control
+    return next(w for w in Gui.getMainWindow().findChildren(kind,name) if w.isVisible())
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+StopIteration
+
+======================================================================
+ERROR: test_transformed_originals_cleanup_undo_and_reopen (TestComponentDressUpInputs.TestComponentDressUpInputs.test_transformed_originals_cleanup_undo_and_reopen)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentDressUpInputs.py", line 145, in test_transformed_originals_cleanup_undo_and_reopen
+    self.fixture('LinearPattern')
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentDressUpInputs.py", line 55, in fixture
+    editing.edit_feature(doc, self.target)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\editing.py", line 340, in edit_feature
+    raise ValueError("This item has no available native editor")
+ValueError: This item has no available native editor
+
+----------------------------------------------------------------------
+Ran 2 tests in 3.394s
+
+FAILED (errors=2)

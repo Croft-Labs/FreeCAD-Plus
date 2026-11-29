@@ -14,6 +14,7 @@ class TestFilletWorkflow(unittest.TestCase):
     def setUp(self):
         TestFeatureCenteredModeling.setUp(self)
         Gui.activateWorkbench('PartDesignWorkbench')
+        self.task = None
         self.intent = curve_selection.intent()
         curve_selection.apply(True)
         self.sketch = modeling.new_sketch(self.doc)
@@ -25,6 +26,7 @@ class TestFilletWorkflow(unittest.TestCase):
         self.body = self.solid.getParentGeoFeatureGroup()
 
     def tearDown(self):
+        if self.task and not self.task.closed:self.task.reject()
         curve_selection._controller.end_pick()
         QtTest.QTest.keyRelease(Gui.getMainWindow(),QtCore.Qt.Key_Shift)
         selection_toolbar.preferences().SetString('CurveIntent', self.intent)
@@ -38,14 +40,27 @@ class TestFilletWorkflow(unittest.TestCase):
         with messages() as errors:Gui.runCommand(command)
         self.assertFalse(errors, errors)
         QtTest.QTest.qWait(100)
+        from freecad_plus import extrude_task,dressup_task
+        self.task = extrude_task._active if isinstance(extrude_task._active,dressup_task.DressUpTask) else None
+        if self.task:
+            self.items=self.task.profiles;self.feature=None;self.button=None
+            return self.task.links['target'][0]
         self.feature = Gui.activeDocument().getInEdit().Object
         self.button = Gui.getMainWindow().findChild(QtWidgets.QToolButton,'buttonRefSel')
         self.items = Gui.getMainWindow().findChild(QtWidgets.QListWidget,'listWidgetReferences')
         return self.feature
 
+    def refs(self):return [Part.splitSubname(sub)[2] for _,sub in self.task.refs] if self.task else list(self.feature.Base[1])
+    def source(self):return self.task.links['target'][0] if self.task else self.feature.Base[0]
+    def all_edges(self):return self.task.all_edges.isChecked() if self.task else self.feature.UseAllEdges
+    def shape(self):return self.task.result_shape if self.task else self.feature.Shape
+    def activate(self):
+        if self.task:self.task.activate_list()
+        else:self.button.setChecked(True)
+
     def pick(self, edge, mode='Single Curve'):
         selection_toolbar.preferences().SetString('CurveIntent', mode)
-        self.button.setChecked(True)
+        self.activate()
         controller = curve_selection._controller
         controller.picking = True
         QtCore.QTimer.singleShot(0, controller.end_pick)
@@ -54,10 +69,12 @@ class TestFilletWorkflow(unittest.TestCase):
 
     def clear(self):
         self.items.selectAll()
-        next(a for a in self.items.actions() if a.text()=='Remove').trigger()
-        self.assertFalse(self.feature.Base[1])
+        if self.task:self.task.remove_profile()
+        else:next(a for a in self.items.actions() if a.text()=='Remove').trigger()
+        self.assertFalse(self.refs())
 
     def cancel(self):
+        if self.task:self.task.reject();return
         box=next(box for box in Gui.getMainWindow().findChildren(QtWidgets.QDialogButtonBox)
                  if box.isVisible() and box.button(QtWidgets.QDialogButtonBox.Cancel))
         QtTest.QTest.mouseClick(box.button(QtWidgets.QDialogButtonBox.Cancel),QtCore.Qt.LeftButton)
@@ -67,11 +84,11 @@ class TestFilletWorkflow(unittest.TestCase):
         for selected in (self.solid, self.body, None):
             Gui.activeDocument().activeView().setActiveObject('pdbody',None)
             feature = self.enter(selected)
-            self.assertEqual(feature.Base[0],self.solid)
-            self.assertFalse(feature.Base[1]);self.assertFalse(feature.UseAllEdges)
-            self.assertTrue(self.button.isChecked());self.assertTrue(self.items.isEnabled())
-            self.pick('Edge1');self.assertEqual(feature.Base[1],['Edge1'])
-            self.assertTrue(feature.Shape.isValid())
+            self.assertEqual(self.source(),self.solid)
+            self.assertFalse(self.refs());self.assertFalse(self.all_edges())
+            self.assertTrue(self.task.pick=='profile' if self.task else self.button.isChecked());self.assertTrue(self.items.isEnabled())
+            self.pick('Edge1');self.assertEqual(self.refs(),['Edge1'])
+            self.assertTrue(self.shape().isValid())
             self.cancel()
 
     def test_clear_and_connected_pick_drains_native_notifications_once(self):
@@ -79,15 +96,18 @@ class TestFilletWorkflow(unittest.TestCase):
         for _ in range(3):
             self.clear()
             self.pick('Edge1','Connected Curves')
-            self.assertEqual(set(self.feature.Base[1]),{'Edge'+str(i) for i in range(1,13)})
+            self.assertEqual(set(self.refs()),{'Edge'+str(i) for i in range(1,13)})
             self.assertEqual(self.items.count(),12)
-            self.assertFalse(self.feature.UseAllEdges)
-            self.assertTrue(self.feature.Shape.isValid())
+            self.assertFalse(self.all_edges())
+            self.assertTrue(self.shape().isValid())
             self.assertFalse(curve_selection._controller.pending)
         self.clear();self.pick('Edge1')
-        self.assertEqual(self.feature.Base[1],['Edge1'])
-        volume=self.feature.Shape.Volume;name=self.feature.Name;identity=self.feature.ID
-        accept_task();self.doc.undo();self.assertIsNone(self.doc.getObject(name))
+        self.assertEqual(self.refs(),['Edge1'])
+        volume=self.shape().Volume
+        if self.task:self.assertTrue(self.task.accept());self.feature=self.task.result
+        else:accept_task()
+        name=self.feature.Name;identity=self.feature.ID
+        self.doc.undo();self.assertIsNone(self.doc.getObject(name))
         self.doc.redo();self.assertEqual(self.doc.getObject(name).ID,identity)
         self.assertAlmostEqual(self.doc.getObject(name).Shape.Volume,volume)
         document.save_document(self.doc,self.output/'Fillet.cadprt')
@@ -97,10 +117,10 @@ class TestFilletWorkflow(unittest.TestCase):
             Gui.activeDocument().activeView().setActiveObject('pdbody',self.body)
             self.enter(self.solid,'Edge1',command)
             self.clear();self.pick('Edge1','Tangent Curves')
-            self.assertEqual(self.feature.Base[1],['Edge1'])
+            self.assertEqual(self.refs(),['Edge1'])
             self.clear();self.pick('Edge1','Connected Curves')
-            self.assertEqual(len(self.feature.Base[1]),12)
-            self.assertTrue(self.feature.Shape.isValid())
+            self.assertEqual(len(self.refs()),12)
+            self.assertTrue(self.shape().isValid())
             self.cancel()
 
     def test_selected_solid_ignores_other_active_body(self):
@@ -113,7 +133,7 @@ class TestFilletWorkflow(unittest.TestCase):
         self.assertEqual(Gui.activeDocument().activeView().getActiveObject('pdbody'),other)
 
     def test_queued_chain_cannot_select_after_task_cancel(self):
-        self.enter(self.solid,'Edge1');self.clear();self.button.setChecked(True)
+        self.enter(self.solid,'Edge1');self.clear();self.activate()
         selection_toolbar.preferences().SetString('CurveIntent','Connected Curves')
         curve_selection._controller.picking=True
         Gui.Selection.addSelection(self.solid,'Edge1')
@@ -123,7 +143,7 @@ class TestFilletWorkflow(unittest.TestCase):
         self.assertFalse(curve_selection._controller.pending)
 
     def test_real_viewport_pick_after_clearing_edges(self):
-        self.enter(self.solid,'Edge1');self.clear();self.button.setChecked(True)
+        self.enter(self.solid,'Edge1');self.clear();self.activate()
         for obj in self.doc.Objects:
             if obj.TypeId in ('App::Origin','App::Line','App::Plane'):obj.Visibility=False
         selection_toolbar.preferences().SetString('CurveIntent','Connected Curves')
@@ -139,8 +159,8 @@ class TestFilletWorkflow(unittest.TestCase):
         QtWidgets.QApplication.sendEvent(widget,event);QtTest.QTest.qWait(80)
         QtTest.QTest.mouseClick(widget,QtCore.Qt.LeftButton,QtCore.Qt.NoModifier,position)
         QtTest.QTest.qWait(150)
-        self.assertEqual(set(self.feature.Base[1]),{'Edge'+str(i) for i in range(1,13)})
-        self.assertTrue(self.feature.Shape.isValid())
+        self.assertEqual(set(self.refs()),{'Edge'+str(i) for i in range(1,13)})
+        self.assertTrue(self.shape().isValid())
         Gui.getMainWindow().findChild(QtWidgets.QDockWidget,'Tasks').grab().save(
             str(self.output/'fillet-after-clear.png'))
 
@@ -161,15 +181,15 @@ class TestFilletWorkflow(unittest.TestCase):
             selection_toolbar.preferences().SetString('CurveIntent','Single Curve')
             self.gesture(self.solid,refs[0]);self.gesture(self.solid,refs[1])
             self.gesture(self.solid,refs[0])
-            self.assertEqual(self.feature.Base[1],refs)
-            self.gesture(self.solid,refs[0],True);self.assertEqual(self.feature.Base[1],[refs[1]])
-            self.gesture(self.solid,refs[0],True);self.assertEqual(self.feature.Base[1],[refs[1]])
-            self.gesture(self.solid,refs[1],True);self.assertFalse(self.feature.Base[1])
+            self.assertEqual(self.refs(),refs)
+            self.gesture(self.solid,refs[0],True);self.assertEqual(self.refs(),[refs[1]])
+            self.gesture(self.solid,refs[0],True);self.assertEqual(self.refs(),[refs[1]])
+            self.gesture(self.solid,refs[1],True);self.assertFalse(self.refs())
             if not command.endswith('Draft'):
                 selection_toolbar.preferences().SetString('CurveIntent','Connected Curves')
-                self.gesture(self.solid,'Edge1',chain=True);self.assertEqual(len(self.feature.Base[1]),12)
-                self.gesture(self.solid,'Edge1',chain=True);self.assertEqual(len(self.feature.Base[1]),12)
-                self.gesture(self.solid,'Edge1',True,True);self.assertFalse(self.feature.Base[1])
+                self.gesture(self.solid,'Edge1',chain=True);self.assertEqual(len(self.refs()),12)
+                self.gesture(self.solid,'Edge1',chain=True);self.assertEqual(len(self.refs()),12)
+                self.gesture(self.solid,'Edge1',True,True);self.assertFalse(self.refs())
                 self.assertFalse(curve_selection._controller.pending)
                 self.assertFalse(curve_selection._controller.busy)
             if command.endswith('Draft'):
@@ -265,12 +285,12 @@ class TestFilletWorkflow(unittest.TestCase):
             QtTest.QTest.mouseClick(widget,QtCore.Qt.LeftButton,
                                    QtCore.Qt.ShiftModifier if shift else QtCore.Qt.NoModifier,position)
             QtTest.QTest.qWait(150)
-        click();self.assertEqual(len(self.feature.Base[1]),12)
-        click();self.assertEqual(len(self.feature.Base[1]),12)
-        click(True);self.assertFalse(self.feature.Base[1])
-        click(True);self.assertFalse(self.feature.Base[1])
-        click();self.assertEqual(len(self.feature.Base[1]),12)
-        self.assertTrue(self.feature.Shape.isValid())
+        click();self.assertEqual(len(self.refs()),12)
+        click();self.assertEqual(len(self.refs()),12)
+        click(True);self.assertFalse(self.refs())
+        click(True);self.assertFalse(self.refs())
+        click();self.assertEqual(len(self.refs()),12)
+        self.assertTrue(self.shape().isValid())
 
     def test_real_shift_extrude_and_shell_viewport(self):
         from freecad_plus import extrude_task,shell_task
