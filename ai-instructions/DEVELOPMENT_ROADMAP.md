@@ -1,3 +1,10 @@
+# Pattern projection and measured-input corrections — November 29, 2026
+
+Implemented and installed persistent curve lookup after pattern edits and phased
+same-sketch measured pattern inputs, with feedback rejection. Native regression
+and saved-model recovery results are in the
+[validation record](evidence/pattern-projections-20261129/README.md).
+
 # Variable dimension labels installed — November 29, 2026
 
 Sketch dimension leaders display the user variable name while preserving native

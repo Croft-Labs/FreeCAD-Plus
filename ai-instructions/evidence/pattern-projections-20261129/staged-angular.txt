@@ -1,0 +1,6 @@
+test_measured_angle_drives_circular_pattern_without_unit_drift (TestReferenceVariables.TestReferenceVariables.test_measured_angle_drives_circular_pattern_without_unit_drift) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.564s
+
+OK

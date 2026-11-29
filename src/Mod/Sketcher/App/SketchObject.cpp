@@ -10258,6 +10258,16 @@ std::string SketchObject::validateExpression(const App::ObjectIdentifier& path,
             return "Reference constraints cannot be set!";
     }
 
+    bool patternInput = false;
+    if (getPropertyByName("QuantityReferenceBindings") && std::string(prop->getName()).starts_with("PlusQuantity")) {
+        Base::PyGILStateLocker gil;
+        try {
+            Py::Module module(PyImport_ImportModule("freecad_plus.reference_dimensions"), true);
+            patternInput = module.callMemberFunction("is_pattern_input", Py::TupleN(
+                Py::Object(getPyObject(), true), Py::String(path.toString()))).isTrue();
+        }
+        catch (Py::Exception&) { Base::PyException error; return error.what(); }
+    }
     auto deps = expr->getDeps();
     auto it = deps.find(this);
     if (it != deps.end()) {
@@ -10268,7 +10278,7 @@ std::string SketchObject::validateExpression(const App::ObjectIdentifier& path,
 
                 if (!constraint->isDriving) {
                     auto* published = dynamic_cast<App::PropertyMap*>(getPropertyByName("PlusReferenceVariables"));
-                    if (prop != &Constraints || !published || !published->getValues().contains(constraint->Name))
+                    if ((prop != &Constraints && !patternInput) || !published || !published->getValues().contains(constraint->Name))
                         return "Publish this reference dimension as a variable before using it in this sketch.";
                 }
             }
@@ -10289,7 +10299,7 @@ std::string SketchObject::validateExpression(const App::ObjectIdentifier& path,
         }
         updateGeoHistory();
     }
-    if (prop == &Constraints && getPropertyByName("PlusReferenceVariables")) {
+    if ((prop == &Constraints || patternInput) && getPropertyByName("PlusReferenceVariables")) {
         Base::PyGILStateLocker gil;
         try {
             Py::Module module(PyImport_ImportModule("freecad_plus.reference_dimensions"), true);
@@ -11746,8 +11756,41 @@ App::ElementNamePair SketchObject::getElementName(
         return ret;
     }
 
-    if(hasSketchMarker(name))
-        return Part2DObject::getElementName(name,type);
+    if (const char* marker = hasSketchMarker(name)) {
+        auto resolved = Part2DObject::getElementName(name, type);
+        if (!resolved.oldName.empty() && !App::GeoFeature::hasMissingElement(resolved.oldName.c_str()))
+            return resolved;
+        // Wire healing can change the suffix of a public sketch element name
+        // without deleting its source geometry. Match that persistent geometry
+        // identity against the current exposed shape, never an old edge index.
+        const char* mapped = Data::isMappedElement(name);
+        if (mapped && mapped[0] == 'g' && marker > mapped) {
+            const std::string identity(mapped, marker - mapped);
+            const auto index = checkSubName(name);
+            const auto& shape = Shape.getShape();
+            if (index && (std::string(index.getType()) == "Edge" || std::string(index.getType()) == "Vertex")) {
+                const char* kind = index.getType();
+                std::string recovered;
+                for (unsigned long i = 1; i <= shape.countSubElements(kind); ++i) {
+                    const auto current = Data::IndexedName::fromConst(kind, i);
+                    std::string candidate;
+                    shape.getMappedName(current).appendToBuffer(candidate);
+                    const char* currentMarker = hasSketchMarker(candidate.c_str());
+                    if (currentMarker && std::string(candidate.c_str(), currentMarker - candidate.c_str()) == identity) {
+                        if (!recovered.empty()) return resolved; // Ambiguous split: do not retarget.
+                        recovered = current.toString();
+                    }
+                }
+                if (!recovered.empty()) {
+                    // Keep the saved reference key so ExternalGeo IDs and
+                    // constraints on the projection survive this recovery.
+                    resolved.newName = name;
+                    resolved.oldName = recovered;
+                }
+            }
+        }
+        return resolved;
+    }
 
     const char *mapped = Data::isMappedElement(name);
     Data::IndexedName index = checkSubName(name);

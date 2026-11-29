@@ -64,11 +64,13 @@ int SketchObject::solveLinkedPatterns(bool updateGeometry, bool fromSolver)
         std::map<int, double> referenceValues;
         for (Py_ssize_t n = 0; n < phases.length(); ++n) {
             Py::Tuple phase(phases[n]);
+            Py::Dict measured;
+            for (const auto& [id, value] : referenceValues) measured[Py::Long(id)] = Py::Float(value);
             Py::List groups(phase[2]);
             if (groups.length()) {
                 Py::List geometry;
                 for (auto& geo : working) geometry.append(Py::Object(geo->getPyObject(), true));
-                Py::List replacements(module.callMemberFunction("generate", Py::TupleN(self, geometry, groups)));
+                Py::List replacements(module.callMemberFunction("generate", Py::TupleN(self, geometry, groups, measured)));
                 for (Py_ssize_t i = 0; i < replacements.length(); ++i) {
                     Py::Tuple pair(replacements[i]);
                     const int index = int(Py::Long(pair[0]));
@@ -87,8 +89,6 @@ int SketchObject::solveLinkedPatterns(bool updateGeometry, bool fromSolver)
             }
             Py::List active(phase[0]), enabled(phase[1]);
             if (!active.length() && !enabled.length()) continue;
-            Py::Dict measured;
-            for (const auto& [id, value] : referenceValues) measured[Py::Long(id)] = Py::Float(value);
             Py::List driven(dimensions.callMemberFunction("values", Py::TupleN(self, enabled, measured)));
             std::map<int, double> drivingValues;
             for (Py_ssize_t i = 0; i < driven.length(); ++i) {
@@ -136,6 +136,7 @@ int SketchObject::solveLinkedPatterns(bool updateGeometry, bool fromSolver)
             return -1;
         }
         for (const auto& [id, value] : referenceValues) Constraints.getValues()[id]->setValue(value);
+        dimensions.callMemberFunction("sync_pattern_inputs", Py::TupleN(self));
         solverNeedsUpdate = false;
         lastSolverStatus = GCS::Success;
         FullyConstrained.setValue(lastDoF == 0);

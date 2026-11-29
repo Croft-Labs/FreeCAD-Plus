@@ -115,6 +115,13 @@ def apply(feature,metadata,paths=None,preserve_other=False):
                 if typ is None:raise ValueError('This dimension type cannot be linked.')
                 feature.addProperty('App::Property'+typ,target,'Dimension references')
                 setattr(feature,target,value);feature.setEditorMode(target,2)
+        new[key]=dict(target=target,reference=ref,path=paths.get(key) if paths is not None else None)
+        if paths is not None and feature.isDerivedFrom('Sketcher::SketchObject') and 'PatternDefinitions' in feature.PropertiesList:
+            # Register recipe ownership before native expression validation.
+            # The caller owns the surrounding transaction and rollback.
+            if 'QuantityReferenceBindings' not in feature.PropertiesList:
+                feature.addProperty('App::PropertyString','QuantityReferenceBindings','Dimension references');feature.setEditorMode('QuantityReferenceBindings',2)
+            feature.QuantityReferenceBindings=json.dumps(new,sort_keys=True)
         feature.setExpression(target,ref.get('expression') or obj.Name+'.'+prop)
         if 'expression' in ref:
             ref['saved_expression']=dict(feature.ExpressionEngine).get(target,'')
@@ -167,7 +174,9 @@ def materialize(feature,metadata):
         del metadata[key]
 
 
-def recipe(feature,values):
+def recipe(feature,values,measured=None):
+    from . import reference_dimensions
+    inputs=reference_dimensions.pattern_inputs(feature) if feature.isDerivedFrom('Sketcher::SketchObject') else {}
     for entry in json.loads(getattr(feature,'QuantityReferenceBindings','{}')).values():
         path=entry['path']
         if path is None:continue
@@ -176,7 +185,12 @@ def recipe(feature,values):
             for key in path[:-1]:parent=parent[key]
         except (KeyError,IndexError):continue
         resolve(entry['reference'],feature.Document,feature)
-        parent[path[-1]]=getattr(feature,entry['target']).Value
+        text=inputs.get(entry['target'],('', ''))[1]
+        if text and reference_dimensions.expression_refs(feature,text):
+            value=reference_dimensions.evaluate(feature,text,measured or {})
+            if value.Unit!=getattr(feature,entry['target']).Unit:raise ValueError('Use compatible units for the pattern dimension.')
+            parent[path[-1]]=value.Value
+        else:parent[path[-1]]=getattr(feature,entry['target']).Value
     return values
 
 

@@ -1,0 +1,20 @@
+test_measured_variable_drives_same_sketch_pattern (TestReferenceVariables.TestReferenceVariables.test_measured_variable_drives_same_sketch_pattern) ... ERROR
+test_projection_keeps_curve_identity_when_pattern_wires_disconnect (TestLinkedSketchPattern.TestLinkedSketchPattern.test_projection_keeps_curve_identity_when_pattern_wires_disconnect) ... ok
+
+======================================================================
+ERROR: test_measured_variable_drives_same_sketch_pattern (TestReferenceVariables.TestReferenceVariables.test_measured_variable_drives_same_sketch_pattern)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestReferenceVariables.py", line 103, in test_measured_variable_drives_same_sketch_pattern
+    key=linked.save(s,[circle],value)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_linked.py", line 328, in save
+    bind_quantities(sketch,metadata,paths,preserve_other=True)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\quantity_links.py", line 118, in apply
+    feature.setExpression(target,ref.get('expression') or obj.Name+'.'+prop)
+RuntimeError: Publish this reference dimension as a variable before using it in this sketch.
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.432s
+
+FAILED (errors=1)

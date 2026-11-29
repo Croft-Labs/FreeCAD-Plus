@@ -12,9 +12,9 @@ from . import sketch_pattern as pattern
 from . import sketch_pattern_edit as editing
 
 
-def records(sketch):
+def records(sketch,measured=None):
     from .quantity_links import recipe
-    return recipe(sketch,{key:json.loads(value) for key,value in getattr(sketch,editing.PROPERTY,{}).items()})
+    return recipe(sketch,{key:json.loads(value) for key,value in getattr(sketch,editing.PROPERTY,{}).items()},measured)
 
 
 def is_linked(record):return record.get('behavior')=='linked'
@@ -90,16 +90,21 @@ def plan(sketch,expression_override=None):
             raise ValueError('Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.')
         for i in editable:nodes[root(i)].update(owned[g] for g in generated)
     measurement_nodes={}
+    def measurement(source):
+        if not constraints[source].IsActive:raise ValueError('A measured variable requires an active reference dimension.')
+        dependencies={owned[g] if g in owned else root(g) for g in geos(constraints[source])}
+        node='measure_'+str(source);measurement_nodes[source]=node;nodes[node]=dependencies
+        return node
     for target,sources in reference_dimensions.dependencies(sketch,expression_override).items():
         if not sources:continue
         if target is None or not constraints[target].Driving:raise ValueError('Reference dimensions cannot be driven by an expression.')
         for source in sources:
-            if not constraints[source].IsActive:raise ValueError('A measured variable requires an active reference dimension.')
-            dependencies={owned[g] if g in owned else root(g) for g in geos(constraints[source])}
-            node='measure_'+str(source);measurement_nodes[source]=node;nodes[node]=dependencies
+            node=measurement(source)
             for g in geos(constraints[target]):
                 if g in owned:raise ValueError('Edit the original pattern geometry, not its generated curves.')
                 nodes[root(g)].add(node)
+    for group,sources in reference_dimensions.pattern_dependencies(sketch,expression_override).items():
+        for source in sources:nodes[group].add(measurement(source))
     levels={};visiting=set()
     def level(node):
         if node in levels:return levels[node]
@@ -136,9 +141,9 @@ class WorkingSketch:
         raise ValueError('Choose a supported point or curve center for the pattern')
 
 
-def generate(sketch,geometry,groups):
+def generate(sketch,geometry,groups,measured=None):
     """Return replacements only; the native caller retains destination IDs/extensions."""
-    definitions=records(sketch);index=editing.identities(sketch)
+    definitions=records(sketch,measured);index=editing.identities(sketch)
     working=WorkingSketch(sketch,list(geometry));result=[]
     for key in groups:
         record=definitions[key];options=editing.options_refs(sketch,active_options(record['options']),False)
@@ -317,6 +322,7 @@ def save(sketch,ids,options,group=None,*,_transaction=True):
         definitions[key]=dict(version=1,behavior='linked',inputs=source_tags,options=encoded,dimensions=False,
                               helpers=[],instances=instances,label=old.get('label','Pattern') if old else 'Pattern %d'%(len(definitions)+1))
         write_records(sketch,definitions);index=editing.identities(sketch)
+        mark(sketch,[index[t] for t in generated],True)
         from .quantity_links import apply as bind_quantities
         paths={};metadata={}
         for axis in ('d1','d2','angular','radial'):
@@ -334,7 +340,7 @@ def save(sketch,ids,options,group=None,*,_transaction=True):
                     raw=metadata.get(prefix+key+'_'+axis+'_'+field)
                     if raw:units[prefix+field]=raw
         write_records(sketch,definitions)
-        mark(sketch,[index[t] for t in generated],True);plan(sketch)
+        plan(sketch)
         if sketch.solve()!=0:raise ValueError('The linked pattern could not be solved')
         doc.recompute()
         if _transaction:doc.commitTransaction()

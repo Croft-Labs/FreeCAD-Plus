@@ -1,0 +1,47 @@
+{
+  "files": [
+    {
+      "path": "Mod/FreeCADPlus/TestLinkedSketchPattern.py",
+      "before": "1afe19f5bfac9408deb0932dda501744c388d00d29ffb01ee79c22df333d3e82",
+      "build": "1afe19f5bfac9408deb0932dda501744c388d00d29ffb01ee79c22df333d3e82",
+      "staged": "1afe19f5bfac9408deb0932dda501744c388d00d29ffb01ee79c22df333d3e82",
+      "installed": "1afe19f5bfac9408deb0932dda501744c388d00d29ffb01ee79c22df333d3e82"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestReferenceVariables.py",
+      "before": "303ad62fa890d8eed68eaabdc4fe2579f711212b07d5c0d17f6bd82d75c94013",
+      "build": "16628cea5f97687109ea224f0efbfcfdf7add59914ea98d66b57237d834d7ca5",
+      "staged": "16628cea5f97687109ea224f0efbfcfdf7add59914ea98d66b57237d834d7ca5",
+      "installed": "16628cea5f97687109ea224f0efbfcfdf7add59914ea98d66b57237d834d7ca5"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/reference_dimensions.py",
+      "before": "ba21f76421dc6d753aa4df56d20c501d41b5f6f606978d135afe1311fe74ccc7",
+      "build": "061a656ba0edfd9ce280065c01b3a448c2988f85efb592d37a894e40d73e103f",
+      "staged": "061a656ba0edfd9ce280065c01b3a448c2988f85efb592d37a894e40d73e103f",
+      "installed": "061a656ba0edfd9ce280065c01b3a448c2988f85efb592d37a894e40d73e103f"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/quantity_links.py",
+      "before": "aa95d1dc4569c4456cb40cb247e3f6697369fbd95eb162677cca39c010f3474a",
+      "build": "aa95d1dc4569c4456cb40cb247e3f6697369fbd95eb162677cca39c010f3474a",
+      "staged": "aa95d1dc4569c4456cb40cb247e3f6697369fbd95eb162677cca39c010f3474a",
+      "installed": "aa95d1dc4569c4456cb40cb247e3f6697369fbd95eb162677cca39c010f3474a"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/sketch_pattern_linked.py",
+      "before": "a19bac9443ae3a0ef8ca2344f93d78a2a24503aba4cdae7a2a090724005c9e3c",
+      "build": "a19bac9443ae3a0ef8ca2344f93d78a2a24503aba4cdae7a2a090724005c9e3c",
+      "staged": "a19bac9443ae3a0ef8ca2344f93d78a2a24503aba4cdae7a2a090724005c9e3c",
+      "installed": "a19bac9443ae3a0ef8ca2344f93d78a2a24503aba4cdae7a2a090724005c9e3c"
+    },
+    {
+      "path": "lib/Sketcher.pyd",
+      "before": "88b5451f002653949caefde6c681ab652a3bf862ad69f42d6046d7312d160ccc",
+      "build": "88b5451f002653949caefde6c681ab652a3bf862ad69f42d6046d7312d160ccc",
+      "staged": "88b5451f002653949caefde6c681ab652a3bf862ad69f42d6046d7312d160ccc",
+      "installed": "88b5451f002653949caefde6c681ab652a3bf862ad69f42d6046d7312d160ccc"
+    }
+  ],
+  "settings_and_shortcuts_preserved": true
+}

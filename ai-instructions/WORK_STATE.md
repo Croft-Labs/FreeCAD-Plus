@@ -1,3 +1,10 @@
+# Pattern projection and measured-input fixes installed — November 29, 2026
+
+Pattern edits preserve dependent projection identities. Published reference
+variables such as `tine_span` can drive same-sketch pattern dimensions. Save work,
+restart the installed runtime, then reopen/recompute affected documents. Original
+model files are untouched. See [checks and recovery evidence](evidence/pattern-projections-20261129/README.md).
+
 # Variable dimension labels installed — November 29, 2026
 
 Sketch dimension leaders display the user variable name while preserving native

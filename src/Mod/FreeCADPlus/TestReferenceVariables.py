@@ -91,6 +91,108 @@ class TestReferenceVariables(unittest.TestCase):
         self.assertEqual(s.solve(),0);self.assertAlmostEqual(s.Geometry[1].Radius,8);self.assertAlmostEqual(s.Geometry[2].Radius,9)
         self.assertAlmostEqual(target.Length.Value,16)
 
+    def test_measured_variable_drives_same_sketch_pattern(self):
+        import json
+        from freecad_plus import sketch_pattern_linked as linked,sketch_pattern_edit as edit
+        from TestLinkedSketchPattern import options
+        s=self.sketch();s.setDatum(0,App.Units.Quantity('4.76 mm'))
+        index=s.addConstraint(Sketcher.Constraint('Distance',0,4.76));s.setDriving(index,False);self.doc.recompute()
+        row=measured.publish(s,index,'tine_span',unit='mm')
+        circle=s.addGeometry(Part.Circle(App.Vector(0,20,0),App.Vector(0,0,1),1));self.doc.recompute()
+        value=options(3,4.76);value['d1']['units']={'@reference:value':json.dumps(dict(document=str(self.doc.Uid),context=s.Name,expression=s.Name+'.'+row['property'],entered='tine_span'))}
+        key=linked.save(s,[circle],value)
+        def check(pitch):
+            ids=edit.identities(s);record=linked.records(s)[key]
+            for n,instance in enumerate(record['instances'],1):
+                copy=ids[next(iter(instance['geometry'].values()))]
+                self.assertAlmostEqual(s.Geometry[copy].Center.x,n*pitch)
+            self.assertAlmostEqual(record['options']['d1']['value'],pitch)
+            self.assertEqual(s.solve(),0)
+        check(4.76)
+        s.setDatum(0,App.Units.Quantity('7 mm'));self.doc.recompute();check(7)
+        s.setDatum(0,App.Units.Quantity('9 mm'));self.doc.recompute();check(9)
+        self.doc.openTransaction('Rename measured pitch');draft=variables.Draft(self.doc,self.owner);draft.rename(row['id'],'RenamedPitch');draft.apply();self.doc.commitTransaction();check(9)
+        name=s.Name;path=Path(os.environ['PLUS_TEST_DIR'])/'measured-pattern.cadprt';document.save_document(self.doc,path)
+        App.closeDocument(self.doc.Name);self.doc=document.open_document(path);s=self.doc.getObject(name)
+        s.setDatum(0,App.Units.Quantity('6 mm'));self.doc.recompute();check(6)
+        # A measurement of this pattern's output cannot drive its own spacing.
+        generated=edit.identities(s)[next(iter(linked.records(s)[key]['instances'][0]['geometry'].values()))]
+        dim=s.addConstraint(Sketcher.Constraint('Diameter',generated,2));s.setDriving(dim,False);self.doc.recompute()
+        output=measured.publish(s,dim,'OutputDiameter',unit='mm')
+        bad=options(3,2);bad['d1']['units']={'@reference:value':json.dumps(dict(document=str(self.doc.Uid),context=s.Name,expression=s.Name+'.'+output['property'],entered='OutputDiameter'))}
+        before=(dict(s.PatternDefinitions),list(s.ExpressionEngine),s.GeometryCount)
+        with self.assertRaisesRegex(Exception,'[Cc]ircular|cycle'):linked.save(s,[circle],bad,key)
+        self.assertEqual(before,(dict(s.PatternDefinitions),list(s.ExpressionEngine),s.GeometryCount));check(6)
+
+    def test_pattern_indirect_measurement_edit_rejects_feedback(self):
+        import json
+        from freecad_plus import sketch_pattern_linked as linked,sketch_pattern_edit as edit
+        from TestLinkedSketchPattern import options
+        s,a,b=self.setup_measurement()
+        value=options(3,2);value['d1']['units']={'@reference:value':json.dumps(dict(document=str(self.doc.Uid),context=s.Name,expression=s.Name+'.Constraints[2]',entered='Constraints[2]'))}
+        key=linked.save(s,[2],value)
+        # A valid measurement can drive a separate dimension used as pattern pitch.
+        s.setExpression('Constraints[2]',a['object']+'.'+a['property']);self.doc.recompute()
+        self.assertAlmostEqual(linked.records(s)[key]['options']['d1']['value'],8)
+        generated=edit.identities(s)[next(iter(linked.records(s)[key]['instances'][0]['geometry'].values()))]
+        dim=s.addConstraint(Sketcher.Constraint('Diameter',generated,2));s.setDriving(dim,False);self.doc.recompute()
+        output=measured.publish(s,dim,'PatternOutput',unit='mm')
+        before=list(s.ExpressionEngine)
+        with self.assertRaisesRegex(Exception,'[Cc]ircular|cycle'):
+            s.setExpression('Constraints[2]',output['object']+'.'+output['property'])
+        self.assertEqual(before,list(s.ExpressionEngine));self.assertEqual(s.solve(),0)
+        s.setDatum(0,App.Units.Quantity('6 mm'));self.doc.recompute()
+        self.assertAlmostEqual(linked.records(s)[key]['options']['d1']['value'],12)
+
+    def test_native_pattern_accepts_measured_pitch_and_chains(self):
+        from freecad_plus import sketch_pattern_linked as linked,sketch_pattern_edit as edit
+        from TestLinkedSketchPattern import options
+        s,a,b=self.setup_measurement()
+        first=linked.save(s,[0],options(2,20))
+        generated=edit.identities(s)[next(iter(linked.records(s)[first]['instances'][0]['geometry'].values()))]
+        dim=s.addConstraint(Sketcher.Constraint('Diameter',generated,8));s.setDriving(dim,False);self.doc.recompute()
+        measured.publish(s,dim,'tine_span',unit='mm')
+        Gui.activeDocument().setEdit(s.Name);Gui.Selection.clearSelection();Gui.Selection.addSelection(self.doc.Name,s.Name,'Edge3')
+        Gui.runCommand('Sketcher_Translate');QtTest.QTest.qWait(150)
+        task=Gui.getMainWindow().findChild(QtWidgets.QWidget,'SketchPatternPanel')
+        self.assertIsNotNone(task);task.d1.method.setCurrentText('Vector');task.d1.count.setValue(2)
+        field=task.d1.value._formula_controller;field.formula.setPlainText('tine_span + 2 mm');field.prepare();task.sync()
+        self.assertTrue(task.apply.isEnabled(),task.status.text());self.assertTrue(task.apply_pattern(),task.status.text())
+        key=next(k for k in linked.records(s) if k!=first)
+        task.notify('finish');QtTest.QTest.qWait(100);Gui.activeDocument().resetEdit();self.doc.recompute()
+        s.setDatum(0,App.Units.Quantity('6 mm'));self.doc.recompute()
+        output=edit.identities(s)[next(iter(linked.records(s)[key]['instances'][0]['geometry'].values()))]
+        self.assertAlmostEqual(s.Geometry[output].Center.x,s.Geometry[2].Center.x+14)
+        self.assertAlmostEqual(linked.records(s)[key]['options']['d1']['value'],14)
+        Gui.activeDocument().setEdit(s.Name);QtTest.QTest.qWait(100)
+        listing=Gui.getMainWindow().findChild(QtWidgets.QListWidget,'listWidgetConstraints')
+        row=next(listing.item(i) for i in range(listing.count()) if listing.item(i).data(QtCore.Qt.UserRole+1)==key)
+        listing.itemActivated.emit(row);QtTest.QTest.qWait(150)
+        task=Gui.getMainWindow().findChild(QtWidgets.QWidget,'SketchPatternPanel')
+        self.assertIn('tine_span',task.d1.value._formula_controller.formula.toPlainText())
+        task.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'measured-pattern-dialog.png'))
+        before=list(s.ExpressionEngine);task.notify('cancel');QtTest.QTest.qWait(100)
+        self.assertEqual(before,list(s.ExpressionEngine));Gui.activeDocument().resetEdit()
+
+    def test_measured_angle_drives_circular_pattern_without_unit_drift(self):
+        import json
+        from freecad_plus import sketch_pattern_linked as linked,sketch_pattern_edit as edit
+        s=self.owner.newObject('Sketcher::SketchObject','AngularPattern')
+        s.addGeometry(Part.LineSegment(App.Vector(),App.Vector(8,4,0)))
+        s.addConstraint(Sketcher.Constraint('Angle',0,math.radians(30)))
+        s.addConstraint(Sketcher.Constraint('Angle',0,math.radians(30)));s.setDriving(1,False)
+        s.addGeometry(Part.Circle(App.Vector(10,0,0),App.Vector(0,0,1),1));self.doc.recompute()
+        row=measured.publish(s,1,'MeasuredAngle',unit='deg')
+        ref=dict(document=str(self.doc.Uid),context=s.Name,expression=s.Name+'.'+row['property']+' / 2',entered='MeasuredAngle / 2')
+        value=dict(pattern='Circular',directions='Angular',center=(-1,1),angular=dict(mode='One dimension',count=3,value=15,spacing='Pitch',units={'@reference:value':json.dumps(ref)}))
+        key=linked.save(s,[1],value)
+        for angle in (80,40):
+            s.setDatum(0,App.Units.Quantity(str(angle)+' deg'));self.doc.recompute()
+            for n,instance in enumerate(linked.records(s)[key]['instances'],1):
+                g=s.Geometry[edit.identities(s)[next(iter(instance['geometry'].values()))]]
+                self.assertAlmostEqual(g.Center.x,10*math.cos(math.radians(angle*n/2)))
+                self.assertAlmostEqual(g.Center.y,10*math.sin(math.radians(angle*n/2)))
+
     def test_feedback_rejected_before_mutation(self):
         s,a,b=self.setup_measurement();before=list(s.ExpressionEngine)
         with self.assertRaises(Exception):s.setExpression('Constraints[0]',a['object']+'.'+a['property'])

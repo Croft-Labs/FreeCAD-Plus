@@ -90,7 +90,8 @@ def expression_refs(sketch,text):
 def expressions(sketch,override=None):
     result={constraint_index(sketch,path):str(expr) for path,expr in sketch.ExpressionEngine
             if constraint_index(sketch,path) is not None}
-    if override:result[constraint_index(sketch,override[0])]=override[1]
+    if override and constraint_index(sketch,override[0]) is not None:
+        result[constraint_index(sketch,override[0])]=override[1]
     return result
 
 def dependencies(sketch,override=None):
@@ -109,27 +110,72 @@ def validate_expression(sketch,path,expression):
     from . import sketch_pattern_linked
     sketch_pattern_linked.plan(sketch,(path,expression))
 
-def values(sketch,enabled,measured):
-    """Evaluate native formulas using measurements from preceding solve phases."""
+def pattern_inputs(sketch,override=None):
+    """Native quantity inputs belonging to linked sketch-pattern recipes only."""
+    definitions={k:json.loads(v) for k,v in getattr(sketch,'PatternDefinitions',{}).items()}
+    exprs={p.removeprefix('.'):str(e) for p,e in sketch.ExpressionEngine}
+    if override:exprs[override[0].removeprefix('.')]=override[1]
+    result={}
+    for entry in json.loads(getattr(sketch,'QuantityReferenceBindings','{}')).values():
+        path=entry['path'];target=entry['target']
+        if (path and len(path)==4 and path[1]=='options' and path[2] in ('d1','d2','angular','radial')
+                and path[3] in ('value','value2') and definitions.get(path[0],{}).get('behavior')=='linked'):
+            result[target]=(path[0],exprs.get(target,''))
+    return result
+
+
+def is_pattern_input(sketch,path):return path.removeprefix('.') in pattern_inputs(sketch)
+
+
+def pattern_dependencies(sketch,override=None):
+    exprs=expressions(sketch,override);result={}
+    def refs(text,trail=()):
+        found=set()
+        for _,i in expression_refs(sketch,text):
+            if i is None:raise ValueError('A pattern expression references a missing dimension.')
+            if i in trail:raise ValueError('Circular dimension expression dependency.')
+            if not sketch.Constraints[i].Driving:
+                if sketch.Constraints[i].Name not in registry(sketch):raise ValueError('Publish this reference dimension as a variable before using it in this sketch.')
+                found.add(i)
+            else:found.update(refs(exprs.get(i,''),(*trail,i)))
+        return found
+    for group,text in pattern_inputs(sketch,override).values():result.setdefault(group,set()).update(refs(text))
+    return result
+
+
+def evaluate(sketch,text,measured):
+    """Evaluate using measurements from completed solve phases, never stale inputs."""
     from . import variables
-    exprs=expressions(sketch);dependencies_=dependencies(sketch)
-    def evaluate(index,trail=()):
-        if index in trail:raise ValueError('Circular dimension expression dependency.')
-        text=exprs[index]
-        for match,other in reversed(expression_refs(sketch,text)):
-            if other in exprs:q=evaluate(other,(*trail,index))
+    exprs=expressions(sketch)
+    def expand(text,trail=()):
+        for match,i in reversed(expression_refs(sketch,text)):
+            if i is None:raise ValueError('A dimension expression references a missing constraint.')
+            if i in trail:raise ValueError('Circular dimension expression dependency.')
+            if i in exprs:q=expand(exprs[i],(*trail,i))
             else:
-                q=sketch.getDatum(other)
-                if other in measured:
-                    value=measured[other]
-                    if q.Unit==App.Units.Angle:value=math.degrees(value)
-                    q=App.Units.Quantity(value,q.Unit)
+                q=sketch.getDatum(i)
+                if i in measured:
+                    value=measured[i]
+                    q=App.Units.Quantity(math.degrees(value) if q.Unit==App.Units.Angle else value,q.Unit)
             text=text[:match.start()]+'('+variables.literal(q)+')'+text[match.end():]
         return variables.as_quantity(sketch.evalExpression(text))
+    return expand(text)
+
+
+def sync_pattern_inputs(sketch):
+    for target,(_,text) in pattern_inputs(sketch).items():
+        if not text or not expression_refs(sketch,text):continue
+        value=evaluate(sketch,text,{})
+        if getattr(sketch,target)!=value:setattr(sketch,target,value)
+
+
+def values(sketch,enabled,measured):
+    """Evaluate native formulas using measurements from preceding solve phases."""
+    exprs=expressions(sketch);dependencies_=dependencies(sketch)
     result=[]
     for i in enabled:
         if not dependencies_.get(i):continue
-        q=evaluate(i);expected=sketch.getDatum(i).Unit
+        q=evaluate(sketch,exprs[i],measured);expected=sketch.getDatum(i).Unit
         if q.Unit!=expected:raise ValueError('Use compatible units for this dimension.')
         result.append((i,math.radians(q.Value) if expected==App.Units.Angle else q.Value))
     return result

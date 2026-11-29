@@ -18,10 +18,26 @@ can use it. Changing source geometry updates its consumers automatically.
 
 Same-sketch source and consumer constraint groups must form an acyclic graph;
 direct and indirect feedback are rejected before accepting the expression.
+This includes linked sketch-pattern pitch, distance and angular inputs. A pattern
+may use a published measurement from independent source geometry or an earlier
+pattern in the same sketch. Evaluate the measurement before generating its consumer
+copies; reject a pattern whose input depends on its own output. Reopening preserves
+the variable formula, and later source changes update the copies in the same solve.
 Later sketches/features use ordinary native dependencies. Preserve units, native
 constraint identity, rename, Cancel, Undo/Redo and save/reopen. Removing a variable
 that is still used is rejected. Published dimensions remain reference dimensions;
 edit their geometry to change their values.
+
+## Projection links through sketch-pattern edits — November 29, 2026
+
+Changing pattern spacing, direction or count must preserve dependent projections
+of surviving source curves. Native wire reconstruction/healing must not turn those
+projections red/missing when the persistent sketch curve identity still exists.
+Recover saved references only from one matching exposed curve identity; never
+substitute the old edge index or nearby geometry. Truly removed or ambiguous
+sources remain missing. Preserve projection identities, constraints, geometry
+updates, Undo/Redo and save/reopen. Source editing still defers downstream updates
+until the sketch is exited.
 
 ## Dimension error timing — November 29, 2026
 

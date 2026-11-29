@@ -1,0 +1,14 @@
+test_projection_keeps_curve_identity_when_pattern_wires_disconnect (TestLinkedSketchPattern.TestLinkedSketchPattern.test_projection_keeps_curve_identity_when_pattern_wires_disconnect) ... FAIL
+
+======================================================================
+FAIL: test_projection_keeps_curve_identity_when_pattern_wires_disconnect (TestLinkedSketchPattern.TestLinkedSketchPattern.test_projection_keeps_curve_identity_when_pattern_wires_disconnect)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestLinkedSketchPattern.py", line 284, in test_projection_keeps_curve_identity_when_pattern_wires_disconnect
+    self.assertFalse(any(Sketcher.ExternalGeometryFacade(g).testFlag('Missing') for g in target.ExternalGeo[2:]))
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 1 test in 1.091s
+
+FAILED (failures=1)

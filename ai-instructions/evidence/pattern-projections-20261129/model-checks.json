@@ -1,0 +1,94 @@
+{
+  "baseline-model": {
+    "ok": true,
+    "cases": [
+      {
+        "change": "pitch",
+        "missing_before": 0,
+        "missing_after": 72,
+        "geometry_mismatches": 72,
+        "identities_preserved": true
+      },
+      {
+        "change": "count",
+        "missing_before": 0,
+        "missing_after": 0,
+        "geometry_mismatches": 0,
+        "identities_preserved": true
+      },
+      {
+        "change": "reverse",
+        "missing_before": 0,
+        "missing_after": 0,
+        "geometry_mismatches": 0,
+        "identities_preserved": true
+      }
+    ]
+  },
+  "staged-model": {
+    "ok": true,
+    "cases": [
+      {
+        "change": "pitch",
+        "missing_before": 0,
+        "missing_after": 0,
+        "geometry_mismatches": 0,
+        "identities_preserved": true
+      },
+      {
+        "change": "count",
+        "missing_before": 0,
+        "missing_after": 0,
+        "geometry_mismatches": 0,
+        "identities_preserved": true
+      },
+      {
+        "change": "reverse",
+        "missing_before": 0,
+        "missing_after": 0,
+        "geometry_mismatches": 0,
+        "identities_preserved": true
+      }
+    ]
+  },
+  "staged-recovery": {
+    "ok": true,
+    "previous_missing": 72,
+    "missing": 0,
+    "geometry_mismatches": 0,
+    "identities_preserved": true
+  },
+  "installed-model": {
+    "ok": true,
+    "cases": [
+      {
+        "change": "pitch",
+        "missing_before": 0,
+        "missing_after": 0,
+        "geometry_mismatches": 0,
+        "identities_preserved": true
+      },
+      {
+        "change": "count",
+        "missing_before": 0,
+        "missing_after": 0,
+        "geometry_mismatches": 0,
+        "identities_preserved": true
+      },
+      {
+        "change": "reverse",
+        "missing_before": 0,
+        "missing_after": 0,
+        "geometry_mismatches": 0,
+        "identities_preserved": true
+      }
+    ]
+  },
+  "installed-recovery": {
+    "ok": true,
+    "previous_missing": 72,
+    "missing": 0,
+    "geometry_mismatches": 0,
+    "identities_preserved": true
+  }
+}

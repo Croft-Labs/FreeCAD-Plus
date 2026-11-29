@@ -1,5 +1,12 @@
 # FreeCAD Plus: Programming Summary
 
+## Pattern projections and measured pattern inputs — November 29, 2026
+
+Persistent sketch element recovery lives in `SketchObject::getElementName`.
+Same-sketch pattern measurements use `reference_dimensions`, `quantity_links`,
+`sketch_pattern_linked` and the native phased solver. See
+[diagnosis, tests and installation](evidence/pattern-projections-20261129/README.md).
+
 ## Variable dimension labels installed — November 29, 2026
 
 Sketch dimension leaders display the user variable name while preserving native

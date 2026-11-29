@@ -214,6 +214,103 @@ class TestLinkedSketchPattern(unittest.TestCase):
         linked.independent(self.s,key);self.s.toggleConstruction(copy)
         self.assertFalse(self.s.getConstruction(copy))
 
+    def test_pattern_edit_updates_dependent_projection(self):
+        key=linked.save(self.s,[0],options(4))
+        target=self.doc.addObject('Sketcher::SketchObject','Projection');self.doc.recompute()
+        Gui.activeDocument().setEdit(target.Name);QtTest.QTest.qWait(250)
+        Gui.runCommand('Sketcher_Projection');QtTest.QTest.qWait(150)
+        for i in range(4):
+            Gui.Selection.clearSelection();Gui.Selection.addSelection(self.doc.Name,self.s.Name,'Edge'+str(i+1))
+            QtTest.QTest.qWait(100)
+        Gui.activeDocument().resetEdit();self.doc.recompute()
+        self.assertEqual(len(target.Shape.Edges),4)
+        Gui.activeDocument().setEdit(self.s.Name);QtTest.QTest.qWait(250)
+        listing=Gui.getMainWindow().findChild(QtWidgets.QListWidget,'listWidgetConstraints')
+        row=next(listing.item(i) for i in range(listing.count())
+                 if listing.item(i).data(QtCore.Qt.UserRole+1)==key)
+        listing.itemActivated.emit(row);QtTest.QTest.qWait(250)
+        task=Gui.getMainWindow().findChild(QtWidgets.QWidget,'SketchPatternPanel')
+        self.assertIsNotNone(task);task.d1.value.setValue(15);task.done.click();QtTest.QTest.qWait(250)
+        Gui.activeDocument().resetEdit();self.doc.recompute()
+        self.assertEqual(len(target.Shape.Edges),4)
+        centers=sorted(round(edge.Curve.Center.x,6) for edge in target.Shape.Edges)
+        self.assertEqual(centers,[2,17,32,47])
+        self.s.moveGeometry(0,3,App.Vector(5,7,0));self.doc.recompute()
+        self.assertEqual(sorted(round(edge.Curve.Center.x,6) for edge in target.Shape.Edges),[5,20,35,50])
+
+    def test_component_pattern_projection_survives_edit_and_reload(self):
+        from freecad_plus import document,editing as components,hierarchy
+        self.doc=document.new_document('PatternProjection');root=document.validate(self.doc);owner=root.Definitions[0]
+        instance=root.Group[0];components.edit((instance,))
+        self.s=owner.newObject('Sketcher::SketchObject','Source')
+        self.s.addGeometry(Part.Circle(App.Vector(2,3,0),App.Vector(0,0,1),2));self.doc.recompute()
+        key=linked.save(self.s,[0],options(4))
+        target=owner.newObject('Sketcher::SketchObject','Projection');self.doc.recompute()
+        components.edit_feature(self.doc,target);QtTest.QTest.qWait(200);Gui.runCommand('Sketcher_Projection');QtTest.QTest.qWait(100)
+        for i in range(4):
+            Gui.Selection.clearSelection();Gui.Selection.addSelection(self.doc.Name,root.Name,hierarchy.subname((instance,))+self.s.Name+'.Edge'+str(i+1));QtTest.QTest.qWait(80)
+        Gui.runCommand('Sketcher_LeaveSketch');QtTest.QTest.qWait(150);self.doc.recompute()
+        self.assertEqual(len(target.Shape.Edges),4)
+        path=self.out/'component-pattern-projection.cadprt';names=(self.s.Name,target.Name)
+        document.save_document(self.doc,path);App.closeDocument(self.doc.Name);self.doc=document.open_document(path)
+        root=document.validate(self.doc);components.edit((root.Group[0],));self.s=self.doc.getObject(names[0]);target=self.doc.getObject(names[1])
+        for count,pitch,x,y in ((4,15,1,0),(6,8,1,0),(6,11,0,1)):
+            components.edit_feature(self.doc,self.s);QtTest.QTest.qWait(200)
+            value=options(count,pitch);value['d1'].update(x=x,y=y);linked.save(self.s,[0],value,key)
+            Gui.runCommand('Sketcher_LeaveSketch');QtTest.QTest.qWait(150);self.doc.recompute()
+            self.assertNotIn('Invalid',target.State)
+            self.assertFalse(any(Sketcher.ExternalGeometryFacade(g).testFlag('Missing') for g in target.ExternalGeo[2:]))
+            centers=sorted((round(e.Curve.Center.x,6),round(e.Curve.Center.y,6)) for e in target.Shape.Edges)
+            self.assertEqual(centers,sorted((2+i*pitch*x,3+i*pitch*y) for i in range(4)))
+
+    def test_projection_keeps_curve_identity_when_pattern_wires_disconnect(self):
+        self.s.delGeometry(0)
+        self.s.addGeometry(Part.LineSegment(App.Vector(0,0,0),App.Vector(10,0,0)))
+        key=linked.save(self.s,[0],options(4,10))
+        target=self.doc.addObject('Sketcher::SketchObject','Projection');self.doc.recompute()
+        # Saved sketches can expose wire-healed names. Rebuilding wires may
+        # drop the healing suffix while keeping the exact same geometry IDs.
+        shape=self.s.Shape.copy()
+        for i in range(1,5):
+            edge='Edge'+str(i);shape.setElementName(edge,shape.getElementMappedName(edge)+';:H,E',overwrite=True)
+        self.s.Shape=shape;self.s.purgeTouched()
+        for i in range(4):target.addExternal(self.s.Name,'Edge'+str(i+1),True,False)
+        self.assertTrue(all(';:H,E' in Sketcher.ExternalGeometryFacade(g).Ref for g in target.ExternalGeo[2:]))
+        self.doc.recompute();ids=[Sketcher.ExternalGeometryFacade(g).Id for g in target.ExternalGeo[2:]]
+        path=self.out/'projection-wires.FCStd';self.doc.saveAs(str(path));name=self.doc.Name
+        App.closeDocument(name);self.doc=App.openDocument(str(path));self.s=self.doc.getObject('Sketch');target=self.doc.getObject('Projection')
+        for pitch in (12,10,8):
+            linked.save(self.s,[0],options(4,pitch),key);self.doc.recompute()
+            self.assertFalse(any(Sketcher.ExternalGeometryFacade(g).testFlag('Missing') for g in target.ExternalGeo[2:]))
+            self.assertEqual([Sketcher.ExternalGeometryFacade(g).Id for g in target.ExternalGeo[2:]],ids)
+            self.assertEqual(sorted(round(e.CenterOfMass.x,6) for e in target.Shape.Edges),[5+i*pitch for i in range(4)])
+        self.doc.undo();self.doc.recompute();self.assertFalse(any(Sketcher.ExternalGeometryFacade(g).testFlag('Missing') for g in target.ExternalGeo[2:]))
+        self.doc.redo();self.doc.recompute();self.assertEqual([Sketcher.ExternalGeometryFacade(g).Id for g in target.ExternalGeo[2:]],ids)
+        linked.independent(self.s,key);self.s.delGeometry(1);self.doc.recompute()
+        self.assertTrue(any(Sketcher.ExternalGeometryFacade(g).testFlag('Missing') for g in target.ExternalGeo[2:]))
+
+    def test_dialog_edit_preserves_live_link(self):
+        key=linked.save(self.s,[0],options(4))
+        Gui.activeDocument().setEdit(self.s.Name);QtTest.QTest.qWait(250)
+        for count,pitch in ((6,12),(3,8)):
+            listing=Gui.getMainWindow().findChild(QtWidgets.QListWidget,'listWidgetConstraints')
+            row=next(listing.item(i) for i in range(listing.count())
+                     if listing.item(i).data(QtCore.Qt.UserRole+1)==key)
+            listing.itemActivated.emit(row);QtTest.QTest.qWait(250)
+            task=Gui.getMainWindow().findChild(QtWidgets.QWidget,'SketchPatternPanel')
+            self.assertIsNotNone(task);self.assertEqual(task.edit_group,key);self.assertTrue(task.linked)
+            task.d1.count.setValue(count);task.d1.value.setValue(pitch)
+            QtTest.QTest.qWait(100);self.assertTrue(task.done.isEnabled())
+            task.done.click();QtTest.QTest.qWait(250)
+            self.assertEqual(set(linked.records(self.s)),{key})
+            self.assertTrue(linked.is_linked(linked.records(self.s)[key]))
+            self.assertEqual(self.s.GeometryCount,count)
+            self.s.moveGeometry(0,3,App.Vector(count,7,0));self.doc.recompute()
+            for n,i in enumerate(self.generated(key),1):
+                self.assertTrue(self.s.GeometryFacadeList[i].testGeometryMode('PatternGenerated'))
+                self.assertAlmostEqual(self.s.Geometry[i].Center.x,count+pitch*n)
+                self.assertAlmostEqual(self.s.Geometry[i].Center.y,7)
+
     def test_linked_layout_edits(self):
         import TestSketchPattern as fixture
         cases=[fixture.linear(d1=fixture.extent(mode='Symmetric',count=5,value=3.175,unit='in')),
