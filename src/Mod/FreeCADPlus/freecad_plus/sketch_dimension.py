@@ -44,7 +44,9 @@ class Editor(QtCore.QObject):
         if isinstance(expression,tuple):expression=expression[0]
         self.expression=str(expression);self.variable_id=None
         for row in self.draft.rows:
-            if self.expression==row['object']+'.'+row['property']:self.variable_id=row['id']
+            if not row.get('reference') and self.expression==row['object']+'.'+row['property']:self.variable_id=row['id']
+            if row.get('reference') and row['object']==sketch.Name and row['property']=='Constraints.'+sketch.Constraints[index].Name:
+                self.variable_id=row['id']
         # Keep backend native widgets alive, but hide the retired form and buttons.
         for widget in dialog.findChildren(QtWidgets.QWidget):widget.hide()
         self.form=QtWidgets.QGroupBox();self.form.setObjectName('PlusSketchDimensionForm')
@@ -69,6 +71,8 @@ class Editor(QtCore.QObject):
         saved=json.loads(saved) if saved else {}
         entered=saved.get('entered') if saved.get('saved_expression')==self.expression else None
         self.formula.setPlainText(variables.display_expression(self.doc,entered or self.expression) if self.expression else self.number.text())
+        from .reference_dimensions import display_expression
+        if self.expression:self.formula.setPlainText(display_expression(self.sketch,self.formula.toPlainText()))
         self.stack=QtWidgets.QStackedWidget();self.stack.setSizePolicy(QtWidgets.QSizePolicy.Expanding,QtWidgets.QSizePolicy.Ignored);self.stack.addWidget(self.number);self.stack.addWidget(self.formula);grid.addWidget(self.stack,0,1);grid.setColumnStretch(1,1);root_layout.addLayout(grid)
         row=QtWidgets.QHBoxLayout();self.reference=QtWidgets.QCheckBox('Reference');self.reference.setChecked(self.driving.isChecked());row.addWidget(self.reference);row.addStretch()
         self.fx=QtWidgets.QToolButton();self.fx.setIcon(Gui.getIcon('bound-expression'));self.fx.setToolTip('Expand or collapse expression editor');self.fx.setCheckable(True)
@@ -124,10 +128,11 @@ class Editor(QtCore.QObject):
         self.stack.setCurrentIndex(1);self.icon.show();self.result.show();self.caption.setText('=');self.formula.setExpanded(enabled)
         self.resize_formula();self.feedback()
     def ref_mode(self,enabled):
-        self.publish.setVisible(not enabled);self.number.setReadOnly(enabled);self.formula.setReadOnly(enabled)
+        self.publish.setVisible(True);self.number.setReadOnly(enabled);self.formula.setReadOnly(enabled)
+        self.publish_toggle.setText('Set measured value as a variable' if enabled else 'Set value as a variable')
         for button in (self.fx,self.measure,self.variable):button.setEnabled(not enabled)
         if enabled:
-            self.number.setValue(self.dimension.Value);self.formula.setPlainText(self.number.text());self.status.setText('Measured reference value. Geometry remains unchanged.')
+            self.number.setValue(self.dimension.Value);self.formula.setPlainText(self.number.text());self.status.setText('Measured from geometry. A named variable follows this value.')
         self.dialog.adjustSize()
     def feedback(self):
         try:
@@ -191,7 +196,19 @@ class Editor(QtCore.QObject):
                 else:row=working.add(name,variables.translate(expression,{r['object']+'.'+r['property']:r['name'] for r in working.rows}),self.notes.toPlainText())
                 row['unit']=self.number._unit;expression=row['object']+'.'+row['property']
             if not reference:working.validate(self.sketch)
+            from . import reference_dimensions
+            if not reference:reference_dimensions.validate_expression(self.sketch,'Constraints['+str(self.index)+']',expression)
+            if self.variable_id and not reference and any(r['id']==self.variable_id and r.get('reference') for r in working.rows):
+                raise ValueError('This dimension publishes a measured variable. Keep it as a reference dimension.')
             metadata=quantity_fields.units({'Constraints['+str(self.index)+']':self.number})
+            if reference and self.variable_id and not name:
+                raise ValueError('Enter a variable name. To remove the variable, use the Variables list.')
+            if reference and name:
+                variables.check_name(name)
+                if any(r['name']==name and r['id']!=self.variable_id for r in working.rows):raise ValueError('Variable names must be unique: '+name)
+                self.driving.setChecked(True)
+                reference_dimensions.publish(self.sketch,self.index,name,self.notes.toPlainText(),self.number._unit)
+                self.dialog.findChild(QtWidgets.QLineEdit,'name').setText(self.sketch.Constraints[self.index].Name)
             if not reference:
                 # Materialize only now, within the native datum operation's transaction.
                 if working.rows!=working.original:working.apply(self.sketch)

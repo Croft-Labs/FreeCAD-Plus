@@ -83,7 +83,7 @@ class TestVariables(unittest.TestCase):
         e.fx.setChecked(True);e.formula.setPlainText('Pitch * 2 + 2 mm');e.feedback();self.assertTrue(e.ok.isEnabled());self.assertIn('1.08',e.result.text())
         height=e.formula.height();e.formula.setPlainText('Pitch +\nPitch +\nPitch +\nPitch +\nPitch');self.assertGreater(e.formula.height(),height)
         e.formula.setPlainText('Pit');cursor=e.formula.textCursor();cursor.movePosition(QtGui.QTextCursor.End);e.formula.setTextCursor(cursor);e.formula.suggest();QtTest.QTest.keyClick(e.formula,QtCore.Qt.Key_Tab);self.assertEqual(e.formula.toPlainText(),'Pitch')
-        e.reference.setChecked(True);self.assertFalse(e.publish.isVisible());self.assertFalse(e.form.findChildren(QtWidgets.QLineEdit,'name'))
+        e.reference.setChecked(True);self.assertTrue(e.publish.isVisible());self.assertTrue(e.formula.isReadOnly());self.assertFalse(e.form.findChildren(QtWidgets.QLineEdit,'name'))
     def test_existing_precision_and_dimension_cancel(self):
         sketch=self.sketch();e=self.editor(sketch);self.assertAlmostEqual(e.number.value(),28.486647)
         e.name.setText('NewLength');e.dialog.reject();self.assertFalse(variables.rows(self.doc));self.assertAlmostEqual(sketch.getDatum(0).Value,28.486647)
@@ -101,7 +101,7 @@ class TestVariables(unittest.TestCase):
             QtTest.QTest.mouseClick(e.publish_toggle,QtCore.Qt.LeftButton);QtTest.QTest.qWait(80)
             self.assertEqual(e.dialog.height(),compact);self.assertFalse(e.name.isVisible())
             self.assertEqual(e.name.text(),'OverallLength');self.assertEqual(e.notes.toPlainText(),'Optional length description')
-            e.reference.setChecked(True);self.assertFalse(e.publish.isVisible())
+            e.reference.setChecked(True);self.assertTrue(e.publish.isVisible());self.assertTrue(e.formula.isReadOnly())
             e.reference.setChecked(False);self.assertTrue(e.publish.isVisible());self.assertFalse(e.name.isVisible())
             e.dialog.reject()
         self.assertFalse(variables.rows(self.doc));self.assertAlmostEqual(sketch.getDatum(0).Value,before)

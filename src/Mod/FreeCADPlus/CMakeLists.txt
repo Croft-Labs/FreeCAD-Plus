@@ -23,6 +23,7 @@ set(FreeCADPlus_SRCS
     TestApprovedWorkflows.py
     TestMeshSettings.py
     TestLinkedSketchPattern.py
+    TestReferenceVariables.py
     TestBodyPatternUnits.py
     TestWorkflowUnits.py
     TestTrimSlice.py
@@ -212,6 +213,7 @@ set(FreeCADPlus_SRCS
     freecad_plus/sketch_task.py
     freecad_plus/sketch_pattern.py
     freecad_plus/sketch_pattern_linked.py
+    freecad_plus/reference_dimensions.py
     freecad_plus/sketch_pattern_task.py
     freecad_plus/sketch_pattern_edit.py
     freecad_plus/sketch_pattern_legacy.py
@@ -359,6 +361,8 @@ install(FILES TestApprovedNative.py TestApprovedWorkflows.py DESTINATION Mod/Fre
 install(FILES TestMeshSettings.py TestActivePartBookmark.py DESTINATION Mod/FreeCADPlus)
 install(FILES freecad_plus/sketch_pattern_linked.py DESTINATION Mod/FreeCADPlus/freecad_plus)
 install(FILES TestLinkedSketchPattern.py DESTINATION Mod/FreeCADPlus)
+install(FILES TestReferenceVariables.py DESTINATION Mod/FreeCADPlus)
+install(FILES freecad_plus/reference_dimensions.py DESTINATION Mod/FreeCADPlus/freecad_plus)
 install(FILES TestBodyPatternUnits.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestWorkflowUnits.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestTrimSlice.py DESTINATION Mod/FreeCADPlus)

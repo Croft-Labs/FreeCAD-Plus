@@ -52,7 +52,7 @@ def option_ids(options):
         if ref and 'id' in ref:yield ref['id']
 
 
-def plan(sketch):
+def plan(sketch,expression_override=None):
     """Topologically ordered solve/generation phases; reject feedback constraints."""
     definitions={key:r for key,r in records(sketch).items() if is_linked(r)}
     index=editing.identities(sketch);count=sketch.GeometryCount
@@ -65,7 +65,7 @@ def plan(sketch):
             owned[index[tag]]=key
     flagged={i for i,f in enumerate(sketch.GeometryFacadeList) if f.testGeometryMode('PatternGenerated')}
     if flagged!=owned.keys():raise ValueError('The linked pattern geometry and its saved definition do not match. Undo the last change.')
-    if not definitions:return []
+    from . import reference_dimensions
     # Driving constraints connect editable curves into ordinary solver components.
     parent=list(range(count))
     def root(i):
@@ -89,10 +89,21 @@ def plan(sketch):
         if generated and not editable:
             raise ValueError('Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.')
         for i in editable:nodes[root(i)].update(owned[g] for g in generated)
+    measurement_nodes={}
+    for target,sources in reference_dimensions.dependencies(sketch,expression_override).items():
+        if not sources:continue
+        if target is None or not constraints[target].Driving:raise ValueError('Reference dimensions cannot be driven by an expression.')
+        for source in sources:
+            if not constraints[source].IsActive:raise ValueError('A measured variable requires an active reference dimension.')
+            dependencies={owned[g] if g in owned else root(g) for g in geos(constraints[source])}
+            node='measure_'+str(source);measurement_nodes[source]=node;nodes[node]=dependencies
+            for g in geos(constraints[target]):
+                if g in owned:raise ValueError('Edit the original pattern geometry, not its generated curves.')
+                nodes[root(g)].add(node)
     levels={};visiting=set()
     def level(node):
         if node in levels:return levels[node]
-        if node in visiting:raise ValueError('A pattern copy cannot constrain its source or direction: this creates a dependency cycle.')
+        if node in visiting:raise ValueError('Circular dependency cycle: a dimension or pattern cannot drive the geometry it measures or copies.')
         visiting.add(node)
         levels[node]=max((level(n)+1 for n in nodes[node]),default=0)
         visiting.remove(node);return levels[node]
@@ -106,6 +117,7 @@ def plan(sketch):
         ids=geos(c);editable=ids-owned.keys()
         at=max((levels[root(g)] for g in editable),default=0)
         at=max(at,max((levels[owned[g]] for g in ids & owned.keys()),default=0))
+        if i in measurement_nodes:at=levels[measurement_nodes[i]]
         phases[at]['constraints'].append(i)
     return [(p['geometry'],p['constraints'],p['generate']) for p in phases]
 

@@ -8,6 +8,11 @@ PREFIX='@reference:'
 
 
 def quantity(obj,prop):
+    if obj.isDerivedFrom('Sketcher::SketchObject') and prop.startswith('Constraints.'):
+        from .reference_dimensions import constraint_index
+        index=constraint_index(obj,prop)
+        if index is None:raise ValueError('The measured reference dimension no longer exists.')
+        return obj.getDatum(index)
     if prop.endswith('.Base.x') or prop.endswith('.Base.y') or prop.endswith('.Base.z'):
         value=obj.evalExpression(prop)
         return App.Units.Quantity(value.Value if isinstance(value,App.Units.Quantity) else value,App.Units.Length)
@@ -45,7 +50,9 @@ def resolve(ref,doc=None,consumer=None):
         return context,None,variables.as_quantity(context.evalExpression(ref['expression']))
     obj=doc.getObject(ref['object']);prop=ref['property']
     if obj is None or prop.split('.')[0] not in obj.PropertiesList:raise ValueError('The selected variable or measurement no longer exists.')
-    if consumer is not None and (obj==consumer or obj in consumer.InListRecursive):raise ValueError('This reference would create a circular dependency.')
+    from .reference_dimensions import is_reference
+    if consumer is not None and (obj==consumer or obj in consumer.InListRecursive) and not (obj==consumer and is_reference(obj,prop)):
+        raise ValueError('This reference would create a circular dependency.')
     if 'Invalid' in obj.State:raise ValueError('The selected source has an invalid result.')
     if obj.isDerivedFrom('Measure::MeasureBase'):
         from .measurements import results

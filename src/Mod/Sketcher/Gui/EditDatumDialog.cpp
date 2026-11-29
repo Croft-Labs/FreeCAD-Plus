@@ -235,6 +235,9 @@ int EditDatumDialog::exec(bool atCursor, bool newDimension)
 
 void EditDatumDialog::accepted()
 {
+    // Publishing or changing driving state can replace the native constraint
+    // while this dialog is open. Resolve it again before reading its type.
+    Constr = sketch->Constraints.getValues()[ConstrNbr];
     Base::Quantity newQuant = ui_ins_datum->labelEdit->value();
     if (Constr->Type == Sketcher::SnellsLaw || Constr->Type == Sketcher::Weight
         || !newQuant.isDimensionless()) {

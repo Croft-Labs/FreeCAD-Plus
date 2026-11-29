@@ -11,6 +11,11 @@ _active=None
 _popup=None
 
 
+def release_popup(popup):
+    global _popup
+    if _popup is popup:_popup=None
+
+
 def context():
     doc=App.ActiveDocument
     if doc is None:raise ValueError('Open a document first.')
@@ -64,6 +69,8 @@ def show():
 class Popup(QtWidgets.QDialog):
     def __init__(self,field):
         super().__init__(field.window(),QtCore.Qt.Tool);self.field=field;self.doc,self.owner=context()
+        self.finished.connect(lambda *_:release_popup(self))
+        self.destroyed.connect(lambda *_:release_popup(self))
         controller=getattr(field,'_formula_controller',None)
         if controller:
             from .dimension_formula import context as field_context

@@ -16,7 +16,7 @@ class RegistryObserver:
         self.pending.add(doc.Name);self.timer.start(0)
     def slotChangedObject(self,obj,prop):
         from .variables import META
-        if prop==META:self.queue(obj.Document)
+        if prop in (META,'PlusReferenceVariables'):self.queue(obj.Document)
     slotUndoDocument=queue
     slotRedoDocument=queue
     def refresh(self):
@@ -56,6 +56,9 @@ class Grid(QtWidgets.QTableWidget):
         for i,row in enumerate(self.draft.rows):
             for j,key in enumerate(('name','value','notes')[:self.columnCount()]):
                 item=QtWidgets.QTableWidgetItem(row[key]);item.setData(QtCore.Qt.UserRole,row['id']);self.setItem(i,j,item)
+                if key=='value' and row.get('reference'):
+                    item.setFlags(item.flags() & ~QtCore.Qt.ItemIsEditable)
+                    item.setToolTip('Measured from a reference dimension; edit its source geometry to change it.')
             self.setRowHeight(i,48 if self.full else 32)
         self.busy=False
         if 0<=selected<self.rowCount():self.selectRow(selected)

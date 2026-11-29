@@ -1,3 +1,15 @@
+# Reference dimension variables installed — November 29, 2026
+
+Reference dimensions can publish live measured variables through the approved
+collapsed variable section. Their values stay read-only and can drive independent
+geometry within the same sketch, later sketches and downstream features. Native
+phased solving orders measurements and consumers; feedback cycles are rejected.
+All 100 installed checks passed, including normal variables/formulas, linked
+patterns, sketch error timing, deferred recomputation, rename, Undo/Redo and
+save/reopen. Twelve installed files match build/staged hashes. Owner settings and
+the verified desktop shortcut are unchanged; restart required.
+See [implementation and native evidence](evidence/reference-variables-20261129/README.md).
+
 # Sketch visibility and pattern deletion installed — November 29, 2026
 
 The approved History eye stays on while editing a sketch and native visibility

@@ -15,6 +15,9 @@ using namespace Sketcher;
 
 bool SketchObject::hasLinkedPatterns() const
 {
+    if (auto* published = dynamic_cast<App::PropertyMap*>(getPropertyByName("PlusReferenceVariables"));
+        published && !published->getValues().empty())
+        return true;
     for (const auto* geo : Geometry.getValues())
         if (GeometryFacade::getFacade(geo)->testGeometryMode(GeometryMode::PatternGenerated))
             return true;
@@ -43,6 +46,7 @@ int SketchObject::solveLinkedPatterns(bool updateGeometry, bool fromSolver)
     try {
         Py::Module module(PyImport_ImportModule("freecad_plus.sketch_pattern_linked"), true);
         Py::Object self(getPyObject(), true);
+        Py::Module dimensions(PyImport_ImportModule("freecad_plus.reference_dimensions"), true);
         Py::List phases(module.callMemberFunction("plan", Py::TupleN(self)));
         std::vector<std::unique_ptr<Part::Geometry>> working;
         if (fromSolver) {
@@ -83,6 +87,14 @@ int SketchObject::solveLinkedPatterns(bool updateGeometry, bool fromSolver)
             }
             Py::List active(phase[0]), enabled(phase[1]);
             if (!active.length() && !enabled.length()) continue;
+            Py::Dict measured;
+            for (const auto& [id, value] : referenceValues) measured[Py::Long(id)] = Py::Float(value);
+            Py::List driven(dimensions.callMemberFunction("values", Py::TupleN(self, enabled, measured)));
+            std::map<int, double> drivingValues;
+            for (Py_ssize_t i = 0; i < driven.length(); ++i) {
+                Py::Tuple pair(driven[i]);
+                drivingValues[int(Py::Long(pair[0]))] = double(Py::Float(pair[1]));
+            }
             std::set<int> fixed, enabledIds;
             for (int i = 0; i < int(working.size()); ++i) fixed.insert(i);
             for (Py_ssize_t i = 0; i < active.length(); ++i) fixed.erase(int(Py::Long(active[i])));
@@ -92,6 +104,7 @@ int SketchObject::solveLinkedPatterns(bool updateGeometry, bool fromSolver)
             int index = 0;
             for (const auto* c : Constraints.getValues()) {
                 copies.emplace_back(c->clone());
+                if (drivingValues.contains(index)) copies.back()->setValue(drivingValues[index]);
                 if (!enabledIds.contains(index++)) copies.back()->isActive = false;
                 constraints.push_back(copies.back().get());
             }
@@ -106,13 +119,15 @@ int SketchObject::solveLinkedPatterns(bool updateGeometry, bool fromSolver)
             lastSolveTime += solvedSketch.getSolveTime();
             if (lastSolverStatus) { signalSolverUpdate(); return -1; }
             for (int id : enabledIds)
-                if (!copies[id]->isDriving) referenceValues[id] = copies[id]->getValue();
+                if (!copies[id]->isDriving || drivingValues.contains(id))
+                    referenceValues[id] = copies[id]->getValue();
             auto output = solvedSketch.extractGeometry();
             working.clear();
             for (auto* geo : output) working.emplace_back(geo);
         }
         // Leave the normal native solver in sync for display, hit testing and drag.
         // Generated curves are fixed parameters, with no substitute constraints.
+        for (const auto& [id, value] : referenceValues) Constraints.getValues()[id]->setValue(value);
         lastDoF = solvedSketch.setUpSketch(complete(), Constraints.getValues(), getExternalGeometryCount());
         retrieveSolverDiagnostics();
         if (lastDoF < 0 || lastHasConflict || lastHasRedundancies || lastHasMalformedConstraints) {

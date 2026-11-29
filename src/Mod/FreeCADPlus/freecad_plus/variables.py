@@ -39,6 +39,10 @@ def literal(q,unit=None):
 def rows(doc):
     result=[]
     for obj in doc.Objects:
+        if obj.isDerivedFrom('Sketcher::SketchObject'):
+            from .reference_dimensions import rows as measured_rows
+            offset=len(result)
+            result.extend(dict(row,order=offset+i) for i,row in enumerate(measured_rows(obj)))
         if obj.TypeId!='App::VarSet':continue
         registry=metadata(obj);expressions=dict(obj.ExpressionEngine)
         for prop in obj.PropertiesList:
@@ -223,6 +227,10 @@ class Draft:
                         if path in tokens or obj.Name==old['object'] and old['property'] in tokens:raise ValueError('Cannot remove '+old['name']+': it is used by '+obj.Label+'.')
                 if any(path in self.canonical(r['value']) for r in self.rows):raise ValueError('This variable is still used by another variable.')
         for row in self.rows:
+            if row.get('reference'):
+                original=next(r for r in self.original if r['id']==row['id'])
+                if row['value']!=original['value']:raise ValueError('A measured variable is controlled by its reference dimension.')
+                continue
             obj=self.doc.getObject(row['object']);q=values[row['id']]
             match=LITERAL.fullmatch(row['value'])
             if match:
@@ -241,7 +249,10 @@ class Draft:
 
     def apply(self,consumer=None):
         values=self.validate(consumer);objects={};old={r['id']:r for r in self.original}
+        from .reference_dimensions import update_rows
+        update_rows(self.doc,self.original,self.rows)
         for row in self.rows:
+            if row.get('reference'):continue
             obj=self.doc.getObject(row['object'])
             if obj is None:obj=self.doc.addObject('App::VarSet',row['object'])
             objects[obj.Name]=obj
@@ -252,9 +263,11 @@ class Draft:
                 obj.addProperty('App::Property'+kind,row['property'],'Variables',row['notes'])
                 setattr(obj,row['property'],q.Value if kind=='Float' else q)
         for previous in self.original:
+            if previous.get('reference'):continue
             if not any(r['id']==previous['id'] for r in self.rows):
                 obj=self.doc.getObject(previous['object']);obj.setExpression(previous['property'],None);obj.removeProperty(previous['property']);objects[obj.Name]=obj
         for row in self.rows:
+            if row.get('reference'):continue
             obj=objects[row['object']];prop=row['property'];q=values[row['id']]
             if row['id'] not in old or self.canonical(row['value'])!=canonical_rows(old[row['id']]['value'],self.original):
                 expr=self.canonical(row['value'])

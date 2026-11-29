@@ -1,5 +1,23 @@
 # Task panel
 
+## Reference dimension variables — November 29, 2026
+
+Owner approved publishing reference (driven) dimensions as live measured variables,
+explicitly including use by independent geometry in the same sketch. Keep the
+reference value read-only. Show "Set measured value as a variable" using the same
+collapsed-by-default section, variable name and notes as driving dimensions.
+Reopening retains the name/notes and starts collapsed. Normal dimension leaders
+remain unchanged. The Variables list exposes the measured value as read-only;
+names and notes remain editable. Existing variable completion/picker and formulas
+can use it. Changing source geometry updates its consumers automatically.
+
+Same-sketch source and consumer constraint groups must form an acyclic graph;
+direct and indirect feedback are rejected before accepting the expression.
+Later sketches/features use ordinary native dependencies. Preserve units, native
+constraint identity, rename, Cancel, Undo/Redo and save/reopen. Removing a variable
+that is still used is rejected. Published dimensions remain reference dimensions;
+edit their geometry to change their values.
+
 ## Dimension error timing — November 29, 2026
 
 Owner requested that error messages wait until a dimension field is exited.

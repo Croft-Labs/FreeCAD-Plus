@@ -10266,9 +10266,11 @@ std::string SketchObject::validateExpression(const App::ObjectIdentifier& path,
             for (auto& oid : it2->second) {
                 const Constraint* constraint = Constraints.getConstraint(oid);
 
-                if (!constraint->isDriving)
-                    return "Reference constraint from this sketch cannot be used in this "
-                           "expression.";
+                if (!constraint->isDriving) {
+                    auto* published = dynamic_cast<App::PropertyMap*>(getPropertyByName("PlusReferenceVariables"));
+                    if (prop != &Constraints || !published || !published->getValues().contains(constraint->Name))
+                        return "Publish this reference dimension as a variable before using it in this sketch.";
+                }
             }
         }
         geoMap.clear();
@@ -10286,6 +10288,15 @@ std::string SketchObject::validateExpression(const App::ObjectIdentifier& path,
             }
         }
         updateGeoHistory();
+    }
+    if (prop == &Constraints && getPropertyByName("PlusReferenceVariables")) {
+        Base::PyGILStateLocker gil;
+        try {
+            Py::Module module(PyImport_ImportModule("freecad_plus.reference_dimensions"), true);
+            module.callMemberFunction("validate_expression", Py::TupleN(
+                Py::Object(getPyObject(), true), Py::String(path.toString()), Py::String(expr->toString())));
+        }
+        catch (Py::Exception&) { Base::PyException error; return error.what(); }
     }
     return "";
 }
@@ -10325,6 +10336,17 @@ double SketchObject::calculateAngleViaPoint(int GeoId1, int GeoId2, double px, d
 void SketchObject::constraintsRenamed(
     const std::map<App::ObjectIdentifier, App::ObjectIdentifier>& renamed)
 {
+    if (getPropertyByName("PlusReferenceVariables")) {
+        Base::PyGILStateLocker gil;
+        try {
+            Py::Module module(PyImport_ImportModule("freecad_plus.reference_dimensions"), true);
+            Py::Dict paths;
+            for (const auto& [oldPath, newPath] : renamed)
+                paths[Py::String(oldPath.toString())] = Py::String(newPath.toString());
+            module.callMemberFunction("source_changed", Py::TupleN(Py::Object(getPyObject(), true), paths, Py::List()));
+        }
+        catch (Py::Exception&) { Base::PyException().reportException(); }
+    }
     ExpressionEngine.renameExpressions(renamed);
 
     for (auto doc : App::GetApplication().getDocuments())
@@ -10333,6 +10355,16 @@ void SketchObject::constraintsRenamed(
 
 void SketchObject::constraintsRemoved(const std::set<App::ObjectIdentifier>& removed)
 {
+    if (getPropertyByName("PlusReferenceVariables")) {
+        Base::PyGILStateLocker gil;
+        try {
+            Py::Module module(PyImport_ImportModule("freecad_plus.reference_dimensions"), true);
+            Py::List paths;
+            for (const auto& path : removed) paths.append(Py::String(path.toString()));
+            module.callMemberFunction("source_changed", Py::TupleN(Py::Object(getPyObject(), true), Py::Dict(), paths));
+        }
+        catch (Py::Exception&) { Base::PyException().reportException(); }
+    }
     std::set<App::ObjectIdentifier>::const_iterator i = removed.begin();
 
     while (i != removed.end()) {
