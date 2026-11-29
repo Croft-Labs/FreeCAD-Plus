@@ -399,12 +399,13 @@ class TestExtrudeWorkflow(TestFeatureCenteredModeling):
         before=self.snapshot();task=extrude_task.show();QtTest.QTest.qWait(100)
         self.assertTrue(task.valid,task.status.text())
         self.assertTrue(all(isinstance(w,QtWidgets.QRadioButton) for w in task.modes.values()))
-        field=task.end1['length'];field.setFocus();field.selectAll();revision=task.revisions
-        QtTest.QTest.keyClicks(field,'12.5');QtTest.QTest.qWait(60)
+        field=task.end1['length'];editor=field._formula_controller.formula
+        self.assertTrue(editor.isVisible());editor.setFocus();editor.selectAll();revision=task.revisions
+        QtTest.QTest.keyClicks(editor,'12.5');QtTest.QTest.qWait(60)
         self.assertEqual(task.revisions,revision)
         task.refresh_button.setFocus();QtTest.QTest.qWait(100)
         self.assertEqual(task.values[field],12.5);self.assertEqual(task.revisions,revision+1)
-        task.automatic.setChecked(False);field.setFocus();field.selectAll();QtTest.QTest.keyClicks(field,'7')
+        task.automatic.setChecked(False);editor.setFocus();editor.selectAll();QtTest.QTest.keyClicks(editor,'7')
         task.profiles.setFocus();QtTest.QTest.qWait(60)
         self.assertEqual(task.revisions,revision+1)
         task.reject();self.assertEqual(self.snapshot(),before)

@@ -1253,6 +1253,7 @@ class TestPlusToolbars(unittest.TestCase):
             if not dialog or dialog.objectName() != 'SketcherGui__InsertDatum':
                 return
             timer.stop()
+            watchdog.stop()
             seen.append(dialog.windowTitle())
             try:
                 if text is not None:
@@ -1277,6 +1278,16 @@ class TestPlusToolbars(unittest.TestCase):
                 dialog.reject()
         timer.timeout.connect(respond)
         timer.start(25)
+        watchdog = QtCore.QTimer()
+        watchdog.setSingleShot(True)
+        def timeout():
+            modal = QtWidgets.QApplication.activeModalWidget()
+            errors.append('Expected SketcherGui__InsertDatum within five seconds; active dialog: '
+                          + (modal.objectName() if modal else 'none'))
+            if modal:
+                modal.reject()
+        watchdog.timeout.connect(timeout)
+        watchdog.start(5000)
         try:
             if invoke:
                 invoke()
@@ -1288,6 +1299,8 @@ class TestPlusToolbars(unittest.TestCase):
         finally:
             timer.stop()
             timer.deleteLater()
+            watchdog.stop()
+            watchdog.deleteLater()
         self.assertEqual(errors, [])
         self.assertEqual(len(seen), 1)
         settle()

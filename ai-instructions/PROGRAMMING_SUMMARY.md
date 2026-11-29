@@ -1,5 +1,20 @@
 # FreeCAD Plus: Programming Summary
 
+## Full Plus regression audit — November 28, 2026
+
+All 95 current Plus test modules were attempted: 1,127 cases, with 1,005 passes,
+70 assertion failures, 46 errors, five timeouts and one fixture-dependent skip
+in the first pass. The 43 fresh-process verifiers produced 29 passes, four
+failures and ten blocked checks whose prerequisite fixtures were not saved.
+The suite is not clean. Isolated follow-up outcomes and traces are recorded in
+the [audit report](evidence/full-regression-20261128/README.md).
+
+The preview-focus fixture now exercises the visible expression editor; all 34
+Extrude checks pass with that correction. Legacy toolbar datum expectations have
+a bounded timeout and remain explicit failures. Installed Python files match
+source. Concurrent Sweep and clone updates mean this audit spans the recorded
+runtime revisions, rather than one immutable build.
+
 ## Cloned pattern union seams fixed — November 28, 2026
 
 Cloning now preserves analytic planes and cylinders through rigid placements,
@@ -8,7 +23,7 @@ installed checks pass. The reported model remains one valid solid, with its
 redundant seams removed and object identities preserved; a corrected local copy
 is available and the original is unchanged. Existing cached clones need a
 recompute. See [delivery evidence](evidence/pattern-union-20261128/README.md).
-The separately requested full regression run is still in progress and is not clean.
+The separate full regression audit above is complete and is not clean.
 
 ## Combined Sweep installed — November 28, 2026
 

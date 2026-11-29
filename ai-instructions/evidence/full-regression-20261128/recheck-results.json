@@ -1,0 +1,233 @@
+[
+  {
+    "ok": true,
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "case": "TestAssemblyEyes.TestAssemblyEyes.test_inline_eyes_toggle_without_selection_edit_or_expansion_changes",
+    "path": "<validation>\\retry\\1",
+    "seconds": 7.7,
+    "details": "test_inline_eyes_toggle_without_selection_edit_or_expansion_changes (TestAssemblyEyes.TestAssemblyEyes.test_inline_eyes_toggle_without_selection_edit_or_expansion_changes) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 1.928s\n\nOK\n"
+  },
+  {
+    "ok": false,
+    "tests": 1,
+    "failures": 1,
+    "errors": 0,
+    "skips": 0,
+    "case": "TestComponentBodiesOnly.TestComponentBodiesOnly.test_persistence_native_visibility_and_cleanup",
+    "path": "<validation>\\retry\\2",
+    "seconds": 7.91,
+    "details": "test_persistence_native_visibility_and_cleanup (TestComponentBodiesOnly.TestComponentBodiesOnly.test_persistence_native_visibility_and_cleanup) ... FAIL\n\n======================================================================\nFAIL: test_persistence_native_visibility_and_cleanup (TestComponentBodiesOnly.TestComponentBodiesOnly.test_persistence_native_visibility_and_cleanup)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestComponentBodiesOnly.py\", line 110, in test_persistence_native_visibility_and_cleanup\n    self.assertIsNotNone(hit(view, 8)); self.assertIsNotNone(hit(view, 33))\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: unexpectedly None\n\n----------------------------------------------------------------------\nRan 1 test in 2.081s\n\nFAILED (failures=1)\n"
+  },
+  {
+    "ok": true,
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "case": "TestComponentBodiesOnly.TestComponentBodiesOnly.test_unused_self_nested_and_undo",
+    "path": "<validation>\\retry\\3",
+    "seconds": 7.66,
+    "details": "test_unused_self_nested_and_undo (TestComponentBodiesOnly.TestComponentBodiesOnly.test_unused_self_nested_and_undo) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 1.904s\n\nOK\n"
+  },
+  {
+    "ok": false,
+    "tests": 1,
+    "failures": 1,
+    "errors": 0,
+    "skips": 0,
+    "case": "TestComponentClipboard.TestComponentClipboard.test_context_copy_paste_shared_geometry_movement_and_persistence",
+    "path": "<validation>\\retry\\4",
+    "seconds": 7.42,
+    "details": "test_context_copy_paste_shared_geometry_movement_and_persistence (TestComponentClipboard.TestComponentClipboard.test_context_copy_paste_shared_geometry_movement_and_persistence) ... FAIL\n\n======================================================================\nFAIL: test_context_copy_paste_shared_geometry_movement_and_persistence (TestComponentClipboard.TestComponentClipboard.test_context_copy_paste_shared_geometry_movement_and_persistence)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestComponentClipboard.py\", line 54, in test_context_copy_paste_shared_geometry_movement_and_persistence\n    self.assertEqual(len(added), 1)\nAssertionError: 0 != 1\n\n----------------------------------------------------------------------\nRan 1 test in 1.642s\n\nFAILED (failures=1)\n"
+  },
+  {
+    "ok": false,
+    "tests": 1,
+    "failures": 0,
+    "errors": 1,
+    "skips": 0,
+    "case": "TestComponentClipboard.TestComponentClipboard.test_external_parent_ownership_save_and_import_boundaries",
+    "path": "<validation>\\retry\\5",
+    "seconds": 7.31,
+    "details": "test_external_parent_ownership_save_and_import_boundaries (TestComponentClipboard.TestComponentClipboard.test_external_parent_ownership_save_and_import_boundaries) ... ERROR\n\n======================================================================\nERROR: test_external_parent_ownership_save_and_import_boundaries (TestComponentClipboard.TestComponentClipboard.test_external_parent_ownership_save_and_import_boundaries)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestComponentClipboard.py\", line 146, in test_external_parent_ownership_save_and_import_boundaries\n    external.import_file(self.doc,source)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\freecad_plus\\external.py\", line 163, in import_file\n    root, target = prepare_import(doc, source)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\freecad_plus\\external.py\", line 157, in prepare_import\n    naming.check_imports(doc, [target])\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\freecad_plus\\naming.py\", line 78, in check_imports\n    _check([(part, part.Label, part.Document) for part in [*definitions, *incoming]], root.Document)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\freecad_plus\\naming.py\", line 55, in _check\n    raise ValueError(f'Component name \"{label}\" conflicts with \"{previous[1]}\" in '\nValueError: Component name \"Part001\" conflicts with \"Part001\" in Assembly.cadprt; the other component is in Hardware.cadprt. Names must be unique within this file and all imported files (Assembly.cadprt). Rename one component in its defining file.\n\n----------------------------------------------------------------------\nRan 1 test in 1.577s\n\nFAILED (errors=1)\n"
+  },
+  {
+    "ok": false,
+    "tests": 1,
+    "failures": 1,
+    "errors": 0,
+    "skips": 0,
+    "case": "TestComponentFading.TestComponentFading.test_identity_recompute_undo_hidden_unused_and_save",
+    "path": "<validation>\\retry\\6",
+    "seconds": 7.64,
+    "details": "test_identity_recompute_undo_hidden_unused_and_save (TestComponentFading.TestComponentFading.test_identity_recompute_undo_hidden_unused_and_save) ... FAIL\n\n======================================================================\nFAIL: test_identity_recompute_undo_hidden_unused_and_save (TestComponentFading.TestComponentFading.test_identity_recompute_undo_hidden_unused_and_save)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestComponentFading.py\", line 170, in test_identity_recompute_undo_hidden_unused_and_save\n    self.assertIsNone(self.view.getObjectInfoRay(App.Vector(.3,.2,20),App.Vector(0,0,-1)))\nAssertionError: {'PickedPoint': Vector (0.30000001192092896, 0.20000000298023224, 8.0), 'Document': 'PanelFixture', 'Object': 'OpacityFace', 'ParentObject': 'File', 'Component': 'Face1', 'SubName': 'Part001Instance.ComponentInstance.OpacityFace.Face1'} is not None\n\n----------------------------------------------------------------------\nRan 1 test in 1.926s\n\nFAILED (failures=1)\n"
+  },
+  {
+    "ok": false,
+    "tests": 1,
+    "failures": 1,
+    "errors": 0,
+    "skips": 0,
+    "case": "TestComponentFading.TestComponentFading.test_independent_views_authored_transparency_and_cleanup",
+    "path": "<validation>\\retry\\7",
+    "seconds": 10.22,
+    "details": "test_independent_views_authored_transparency_and_cleanup (TestComponentFading.TestComponentFading.test_independent_views_authored_transparency_and_cleanup) ... FAIL\n\n======================================================================\nFAIL: test_independent_views_authored_transparency_and_cleanup (TestComponentFading.TestComponentFading.test_independent_views_authored_transparency_and_cleanup)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestComponentFading.py\", line 119, in test_independent_views_authored_transparency_and_cleanup\n    self.assertGreater(max(abs(a-b) for a,b in zip(sample(self.view,restored,0),sample(self.view,original,0))),20)\nAssertionError: 0 not greater than 20\n\n----------------------------------------------------------------------\nRan 1 test in 4.539s\n\nFAILED (failures=1)\n"
+  },
+  {
+    "ok": false,
+    "tests": 1,
+    "failures": 1,
+    "errors": 0,
+    "skips": 0,
+    "case": "TestComponentPlanes.TestComponentPlanes.test_cancel_and_deferred_numeric_task",
+    "path": "<validation>\\retry\\8",
+    "seconds": 6.58,
+    "details": "test_cancel_and_deferred_numeric_task (TestComponentPlanes.TestComponentPlanes.test_cancel_and_deferred_numeric_task) ... FAIL\n\n======================================================================\nFAIL: test_cancel_and_deferred_numeric_task (TestComponentPlanes.TestComponentPlanes.test_cancel_and_deferred_numeric_task)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestComponentPlanes.py\", line 87, in test_cancel_and_deferred_numeric_task\n    self.assertEqual(task.revisions,revision+1)\nAssertionError: 1 != 2\n\n----------------------------------------------------------------------\nRan 1 test in 0.860s\n\nFAILED (failures=1)\n"
+  },
+  {
+    "ok": false,
+    "tests": 1,
+    "failures": 1,
+    "errors": 0,
+    "skips": 0,
+    "case": "TestComponentVisibility.TestComponentVisibility.test_filtered_view_close_preserves_other_view_and_reopen",
+    "path": "<validation>\\retry\\9",
+    "seconds": 7.31,
+    "details": "test_filtered_view_close_preserves_other_view_and_reopen (TestComponentVisibility.TestComponentVisibility.test_filtered_view_close_preserves_other_view_and_reopen) ... FAIL\n\n======================================================================\nFAIL: test_filtered_view_close_preserves_other_view_and_reopen (TestComponentVisibility.TestComponentVisibility.test_filtered_view_close_preserves_other_view_and_reopen)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestComponentVisibility.py\", line 52, in test_filtered_view_close_preserves_other_view_and_reopen\n    self.assertIsNone(self.hit(view,0));self.assertIsNotNone(self.hit(other,0))\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'PickedPoint': Vector (0.30000001192092896, 0.20000000298023224, 5.0), 'Document': 'PanelFixture', 'Object': 'Pad', 'ParentObject': 'File', 'Component': 'Face3', 'SubName': 'Part001Instance.ComponentInstance.Body.Pad.Face3'} is not None\n\n----------------------------------------------------------------------\nRan 1 test in 1.632s\n\nFAILED (failures=1)\n"
+  },
+  {
+    "ok": false,
+    "tests": 1,
+    "failures": 1,
+    "errors": 0,
+    "skips": 0,
+    "case": "TestComponentWindows.TestComponentWindows.test_unused_windows_have_independent_isolation_and_close_cleanup",
+    "path": "<validation>\\retry\\10",
+    "seconds": 7.49,
+    "details": "test_unused_windows_have_independent_isolation_and_close_cleanup (TestComponentWindows.TestComponentWindows.test_unused_windows_have_independent_isolation_and_close_cleanup) ... FAIL\n\n======================================================================\nFAIL: test_unused_windows_have_independent_isolation_and_close_cleanup (TestComponentWindows.TestComponentWindows.test_unused_windows_have_independent_isolation_and_close_cleanup)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestComponentWindows.py\", line 128, in test_unused_windows_have_independent_isolation_and_close_cleanup\n    self.assertTrue(first.closed)\nAssertionError: False is not true\n\n----------------------------------------------------------------------\nRan 1 test in 1.792s\n\nFAILED (failures=1)\n"
+  },
+  {
+    "ok": false,
+    "tests": 1,
+    "failures": 0,
+    "errors": 1,
+    "skips": 0,
+    "case": "TestDesignInteractions.TestDesignInteractions.test_external_sketch_preserves_source_and_host_render_visibility",
+    "path": "<validation>\\retry\\11",
+    "seconds": 6.48,
+    "details": "test_external_sketch_preserves_source_and_host_render_visibility (TestDesignInteractions.TestDesignInteractions.test_external_sketch_preserves_source_and_host_render_visibility) ... ERROR\n\n======================================================================\nERROR: test_external_sketch_preserves_source_and_host_render_visibility (TestDesignInteractions.TestDesignInteractions.test_external_sketch_preserves_source_and_host_render_visibility)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestDesignInteractions.py\", line 248, in test_external_sketch_preserves_source_and_host_render_visibility\n    document.save_document(source,folder/'Source.cadprt');external.import_file(self.doc,source)\n                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\freecad_plus\\external.py\", line 163, in import_file\n    root, target = prepare_import(doc, source)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\freecad_plus\\external.py\", line 157, in prepare_import\n    naming.check_imports(doc, [target])\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\freecad_plus\\naming.py\", line 78, in check_imports\n    _check([(part, part.Label, part.Document) for part in [*definitions, *incoming]], root.Document)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\freecad_plus\\naming.py\", line 55, in _check\n    raise ValueError(f'Component name \"{label}\" conflicts with \"{previous[1]}\" in '\nValueError: Component name \"Part001\" conflicts with \"Part001\" in Assembly.cadprt; the other component is in Source.cadprt. Names must be unique within this file and all imported files (Assembly.cadprt). Rename one component in its defining file.\n\n----------------------------------------------------------------------\nRan 1 test in 0.779s\n\nFAILED (errors=1)\n"
+  },
+  {
+    "ok": true,
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "case": "TestExtrudeWorkflow.TestExtrudeWorkflow.test_shared_task_prefill_blur_manual_and_cancel",
+    "path": "<validation>\\retry\\12",
+    "seconds": 7.25,
+    "details": "test_shared_task_prefill_blur_manual_and_cancel (TestExtrudeWorkflow.TestExtrudeWorkflow.test_shared_task_prefill_blur_manual_and_cancel) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 1.583s\n\nOK\n"
+  },
+  {
+    "ok": false,
+    "tests": 1,
+    "failures": 1,
+    "errors": 0,
+    "skips": 0,
+    "case": "TestMeshSettings.TestMeshSettings.test_defaults_cancel_apply_and_new_task",
+    "path": "<validation>\\retry\\13",
+    "seconds": 7.11,
+    "details": "test_defaults_cancel_apply_and_new_task (TestMeshSettings.TestMeshSettings.test_defaults_cancel_apply_and_new_task) ... FAIL\n\n======================================================================\nFAIL: test_defaults_cancel_apply_and_new_task (TestMeshSettings.TestMeshSettings.test_defaults_cancel_apply_and_new_task)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestMeshSettings.py\", line 51, in test_defaults_cancel_apply_and_new_task\n    saved=json.loads(task.result.MeshSettings);self.assertAlmostEqual(saved['parameters']['LinearDeflection'],.025)\n                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 0.08 != 0.025 within 7 places (0.055 difference)\n\n----------------------------------------------------------------------\nRan 1 test in 1.394s\n\nFAILED (failures=1)\n"
+  },
+  {
+    "ok": false,
+    "tests": 1,
+    "failures": 1,
+    "errors": 0,
+    "skips": 0,
+    "case": "TestMoveWorkflow.TestMoveWorkflow.test_invalid_values_readonly_expression_constraint_and_scale",
+    "path": "<validation>\\retry\\14",
+    "seconds": 7.06,
+    "details": "test_invalid_values_readonly_expression_constraint_and_scale (TestMoveWorkflow.TestMoveWorkflow.test_invalid_values_readonly_expression_constraint_and_scale) ... FAIL\n\n======================================================================\nFAIL: test_invalid_values_readonly_expression_constraint_and_scale (TestMoveWorkflow.TestMoveWorkflow.test_invalid_values_readonly_expression_constraint_and_scale)\n----------------------------------------------------------------------\nValueError: Use compatible units for this dimension.\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestMoveWorkflow.py\", line 192, in test_invalid_values_readonly_expression_constraint_and_scale\n    with self.assertRaisesRegex(ValueError, 'valid'): task.apply()\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: \"valid\" does not match \"Use compatible units for this dimension.\"\n\n----------------------------------------------------------------------\nRan 1 test in 1.296s\n\nFAILED (failures=1)\n"
+  },
+  {
+    "ok": false,
+    "tests": 1,
+    "failures": 6,
+    "errors": 0,
+    "skips": 0,
+    "case": "TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_preselected_length",
+    "path": "<validation>\\retry\\15",
+    "seconds": 52.89,
+    "details": "test_contextual_dimension_preselected_length (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_preselected_length) ... \n  test_contextual_dimension_preselected_length (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_preselected_length) (command='Sketcher_Dimension', names=('Edge1',), classic=False, persistent=True) ... FAIL\n  test_contextual_dimension_preselected_length (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_preselected_length) (command='Sketcher_Dimension', names=('Edge1',), classic=False, persistent=False) ... FAIL\n  test_contextual_dimension_preselected_length (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_preselected_length) (command='Sketcher_Dimension', names=('Edge1',), classic=True, persistent=True) ... FAIL\n  test_contextual_dimension_preselected_length (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_preselected_length) (command='Sketcher_Dimension', names=('Edge1',), classic=False, persistent=True) ... FAIL\n  test_contextual_dimension_preselected_length (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_preselected_length) (command='Sketcher_Dimension', names=('Edge1',), classic=False, persistent=False) ... FAIL\n  test_contextual_dimension_preselected_length (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_preselected_length) (command='Sketcher_Dimension', names=('Edge1',), classic=True, persistent=True) ... FAIL\n\n======================================================================\nFAIL: test_contextual_dimension_preselected_length (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_preselected_length) (command='Sketcher_Dimension', names=('Edge1',), classic=False, persistent=True)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 686, in check_constraint_retention\n    dispatch(command, classic)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1788, in dispatch\n    self.contextual_action(view, classic, continuous, text='22 mm')\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1725, in contextual_action\n    self.dimension_action(command, text=text, accept=accept, reference=reference, invoke=finish)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1304, in dimension_action\n    self.assertEqual(errors, [])\nAssertionError: Lists differ: ['Expected SketcherGui__InsertDatum within[48 chars]log'] != []\n\nFirst list contains 1 additional elements.\nFirst extra element 0:\n'Expected SketcherGui__InsertDatum within five seconds; active dialog: PlusSketchDatumDialog'\n\n+ []\n- ['Expected SketcherGui__InsertDatum within five seconds; active dialog: '\n-  'PlusSketchDatumDialog']\n\n======================================================================\nFAIL: test_contextual_dimension_preselected_length (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_preselected_length) (command='Sketcher_Dimension', names=('Edge1',), classic=False, persistent=False)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 686, in check_constraint_retention\n    dispatch(command, classic)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1788, in dispatch\n    self.contextual_action(view, classic, continuous, text='22 mm')\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1725, in contextual_action\n    self.dimension_action(command, text=text, accept=accept, reference=reference, invoke=finish)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1304, in dimension_action\n    self.assertEqual(errors, [])\nAssertionError: Lists differ: ['Expected SketcherGui__InsertDatum within[48 chars]log'] != []\n\nFirst list contains 1 additional elements.\nFirst extra element 0:\n'Expected SketcherGui__InsertDatum within five seconds; active dialog: PlusSketchDatumDialog'\n\n+ []\n- ['Expected SketcherGui__InsertDatum within five seconds; active dialog: '\n-  'PlusSketchDatumDialog']\n\n======================================================================\nFAIL: test_contextual_dimension_preselected_length (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_preselected_length) (command='Sketcher_Dimension', names=('Edge1',), classic=True, persistent=True)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 686, in check_constraint_retention\n    dispatch(command, classic)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1788, in dispatch\n    self.contextual_action(view, classic, continuous, text='22 mm')\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1725, in contextual_action\n    self.dimension_action(command, text=text, accept=accept, reference=reference, invoke=finish)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1304, in dimension_action\n    self.assertEqual(errors, [])\nAssertionError: Lists differ: ['Expected SketcherGui__InsertDatum within[48 chars]log'] != []\n\nFirst list contains 1 additional elements.\nFirst extra element 0:\n'Expected SketcherGui__InsertDatum within five seconds; active dialog: PlusSketchDatumDialog'\n\n+ []\n- ['Expected SketcherGui__InsertDatum within five seconds; active dialog: '\n-  'PlusSketchDatumDialog']\n\n======================================================================\nFAIL: test_contextual_dimension_preselected_length (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_preselected_length) (command='Sketcher_Dimension', names=('Edge1',), classic=False, persistent=True)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 686, in check_constraint_retention\n    dispatch(command, classic)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1788, in dispatch\n    self.contextual_action(view, classic, continuous, text='22 mm')\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1725, in contextual_action\n    self.dimension_action(command, text=text, accept=accept, reference=reference, invoke=finish)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1304, in dimension_action\n    self.assertEqual(errors, [])\nAssertionError: Lists differ: ['Expected SketcherGui__InsertDatum within[48 chars]log'] != []\n\nFirst list contains 1 additional elements.\nFirst extra element 0:\n'Expected SketcherGui__InsertDatum within five seconds; active dialog: PlusSketchDatumDialog'\n\n+ []\n- ['Expected SketcherGui__InsertDatum within five seconds; active dialog: '\n-  'PlusSketchDatumDialog']\n\n======================================================================\nFAIL: test_contextual_dimension_preselected_length (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_preselected_length) (command='Sketcher_Dimension', names=('Edge1',), classic=False, persistent=False)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 686, in check_constraint_retention\n    dispatch(command, classic)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1788, in dispatch\n    self.contextual_action(view, classic, continuous, text='22 mm')\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1725, in contextual_action\n    self.dimension_action(command, text=text, accept=accept, reference=reference, invoke=finish)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1304, in dimension_action\n    self.assertEqual(errors, [])\nAssertionError: Lists differ: ['Expected SketcherGui__InsertDatum within[48 chars]log'] != []\n\nFirst list contains 1 additional elements.\nFirst extra element 0:\n'Expected SketcherGui__InsertDatum within five seconds; active dialog: PlusSketchDatumDialog'\n\n+ []\n- ['Expected SketcherGui__InsertDatum within five seconds; active dialog: '\n-  'PlusSketchDatumDialog']\n\n======================================================================\nFAIL: test_contextual_dimension_preselected_length (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_preselected_length) (command='Sketcher_Dimension', names=('Edge1',), classic=True, persistent=True)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 686, in check_constraint_retention\n    dispatch(command, classic)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1788, in dispatch\n    self.contextual_action(view, classic, continuous, text='22 mm')\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1725, in contextual_action\n    self.dimension_action(command, text=text, accept=accept, reference=reference, invoke=finish)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1304, in dimension_action\n    self.assertEqual(errors, [])\nAssertionError: Lists differ: ['Expected SketcherGui__InsertDatum within[48 chars]log'] != []\n\nFirst list contains 1 additional elements.\nFirst extra element 0:\n'Expected SketcherGui__InsertDatum within five seconds; active dialog: PlusSketchDatumDialog'\n\n+ []\n- ['Expected SketcherGui__InsertDatum within five seconds; active dialog: '\n-  'PlusSketchDatumDialog']\n\n----------------------------------------------------------------------\nRan 1 test in 47.170s\n\nFAILED (failures=6)\n"
+  },
+  {
+    "ok": false,
+    "tests": 1,
+    "failures": 3,
+    "errors": 0,
+    "skips": 0,
+    "case": "TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_reference_and_no_dialog",
+    "path": "<validation>\\retry\\16",
+    "seconds": 43.27,
+    "details": "test_contextual_dimension_reference_and_no_dialog (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_reference_and_no_dialog) ... \n  test_contextual_dimension_reference_and_no_dialog (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_reference_and_no_dialog) (command='Sketcher_Dimension', names=('Edge1',), classic=False, persistent=True) ... FAIL\n  test_contextual_dimension_reference_and_no_dialog (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_reference_and_no_dialog) (command='Sketcher_Dimension', names=('Edge1',), classic=False, persistent=False) ... FAIL\n  test_contextual_dimension_reference_and_no_dialog (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_reference_and_no_dialog) (command='Sketcher_Dimension', names=('Edge1',), classic=True, persistent=True) ... FAIL\n\n======================================================================\nFAIL: test_contextual_dimension_reference_and_no_dialog (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_reference_and_no_dialog) (command='Sketcher_Dimension', names=('Edge1',), classic=False, persistent=True)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 686, in check_constraint_retention\n    dispatch(command, classic)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1840, in reference\n    self.contextual_action(view, classic, reference=True)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1725, in contextual_action\n    self.dimension_action(command, text=text, accept=accept, reference=reference, invoke=finish)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1304, in dimension_action\n    self.assertEqual(errors, [])\nAssertionError: Lists differ: ['Expected SketcherGui__InsertDatum within[48 chars]log'] != []\n\nFirst list contains 1 additional elements.\nFirst extra element 0:\n'Expected SketcherGui__InsertDatum within five seconds; active dialog: PlusSketchDatumDialog'\n\n+ []\n- ['Expected SketcherGui__InsertDatum within five seconds; active dialog: '\n-  'PlusSketchDatumDialog']\n\n======================================================================\nFAIL: test_contextual_dimension_reference_and_no_dialog (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_reference_and_no_dialog) (command='Sketcher_Dimension', names=('Edge1',), classic=False, persistent=False)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 686, in check_constraint_retention\n    dispatch(command, classic)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1840, in reference\n    self.contextual_action(view, classic, reference=True)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1725, in contextual_action\n    self.dimension_action(command, text=text, accept=accept, reference=reference, invoke=finish)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1304, in dimension_action\n    self.assertEqual(errors, [])\nAssertionError: Lists differ: ['Expected SketcherGui__InsertDatum within[48 chars]log'] != []\n\nFirst list contains 1 additional elements.\nFirst extra element 0:\n'Expected SketcherGui__InsertDatum within five seconds; active dialog: PlusSketchDatumDialog'\n\n+ []\n- ['Expected SketcherGui__InsertDatum within five seconds; active dialog: '\n-  'PlusSketchDatumDialog']\n\n======================================================================\nFAIL: test_contextual_dimension_reference_and_no_dialog (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_reference_and_no_dialog) (command='Sketcher_Dimension', names=('Edge1',), classic=True, persistent=True)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 686, in check_constraint_retention\n    dispatch(command, classic)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1840, in reference\n    self.contextual_action(view, classic, reference=True)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1725, in contextual_action\n    self.dimension_action(command, text=text, accept=accept, reference=reference, invoke=finish)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1304, in dimension_action\n    self.assertEqual(errors, [])\nAssertionError: Lists differ: ['Expected SketcherGui__InsertDatum within[48 chars]log'] != []\n\nFirst list contains 1 additional elements.\nFirst extra element 0:\n'Expected SketcherGui__InsertDatum within five seconds; active dialog: PlusSketchDatumDialog'\n\n+ []\n- ['Expected SketcherGui__InsertDatum within five seconds; active dialog: '\n-  'PlusSketchDatumDialog']\n\n----------------------------------------------------------------------\nRan 1 test in 37.500s\n\nFAILED (failures=3)\n"
+  },
+  {
+    "ok": false,
+    "tests": 1,
+    "failures": 1,
+    "errors": 0,
+    "skips": 0,
+    "case": "TestRevolveWorkflow.TestRevolveWorkflow.test_task_target_colors_invalid_accept_and_numeric_commit",
+    "path": "<validation>\\retry\\17",
+    "seconds": 7.33,
+    "details": "test_task_target_colors_invalid_accept_and_numeric_commit (TestRevolveWorkflow.TestRevolveWorkflow.test_task_target_colors_invalid_accept_and_numeric_commit) ... FAIL\n\n======================================================================\nFAIL: test_task_target_colors_invalid_accept_and_numeric_commit (TestRevolveWorkflow.TestRevolveWorkflow.test_task_target_colors_invalid_accept_and_numeric_commit)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestRevolveWorkflow.py\", line 269, in test_task_target_colors_invalid_accept_and_numeric_commit\n    task.reverse.setFocus();QtTest.QTest.qWait(50);self.assertEqual(task.values[field],90)\n                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 360 != 90\n\n----------------------------------------------------------------------\nRan 1 test in 1.646s\n\nFAILED (failures=1)\n"
+  },
+  {
+    "ok": false,
+    "tests": 1,
+    "failures": 1,
+    "errors": 0,
+    "skips": 0,
+    "case": "TestShellWorkflow.TestShellWorkflow.test_list_delete_remove_clear_and_parameter_focus",
+    "path": "<validation>\\retry\\18",
+    "seconds": 6.78,
+    "details": "test_list_delete_remove_clear_and_parameter_focus (TestShellWorkflow.TestShellWorkflow.test_list_delete_remove_clear_and_parameter_focus) ... FAIL\n\n======================================================================\nFAIL: test_list_delete_remove_clear_and_parameter_focus (TestShellWorkflow.TestShellWorkflow.test_list_delete_remove_clear_and_parameter_focus)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestShellWorkflow.py\", line 64, in test_list_delete_remove_clear_and_parameter_focus\n    self.assertIsNone(task.pick)\nAssertionError: 'profile' is not None\n\n----------------------------------------------------------------------\nRan 1 test in 1.058s\n\nFAILED (failures=1)\n"
+  },
+  {
+    "ok": false,
+    "tests": 1,
+    "failures": 1,
+    "errors": 0,
+    "skips": 0,
+    "case": "TestTaskEntryWorkflows.TestTaskEntryWorkflows.test_sketch_watchers_switch_without_workbench_reactivation",
+    "path": "<validation>\\retry\\19",
+    "seconds": 7.53,
+    "details": "test_sketch_watchers_switch_without_workbench_reactivation (TestTaskEntryWorkflows.TestTaskEntryWorkflows.test_sketch_watchers_switch_without_workbench_reactivation) ... FAIL\n\n======================================================================\nFAIL: test_sketch_watchers_switch_without_workbench_reactivation (TestTaskEntryWorkflows.TestTaskEntryWorkflows.test_sketch_watchers_switch_without_workbench_reactivation)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestTaskEntryWorkflows.py\", line 87, in test_sketch_watchers_switch_without_workbench_reactivation\n    self.assertEqual(labels[4:] if task_mode == 0 else labels[6:],\nAssertionError: Lists differ: ['Loft', 'Sweep', 'Additive Helix', 'Subtractive Helix'] != ['Loft', 'Additive Pipe', 'Subtractive Pipe', 'Addi[28 chars]lix']\n\nFirst differing element 1:\n'Sweep'\n'Additive Pipe'\n\nSecond list contains 1 additional elements.\nFirst extra element 4:\n'Subtractive Helix'\n\n- ['Loft', 'Sweep', 'Additive Helix', 'Subtractive Helix']\n+ ['Loft',\n+  'Additive Pipe',\n+  'Subtractive Pipe',\n+  'Additive Helix',\n+  'Subtractive Helix']\n\n----------------------------------------------------------------------\nRan 1 test in 1.870s\n\nFAILED (failures=1)\n"
+  },
+  {
+    "ok": true,
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "case": "TestPartsFiles.TestPartsFilesFresh.test_fresh_saved_copy",
+    "path": "<validation>\\retry\\20",
+    "seconds": 6.03,
+    "details": "test_fresh_saved_copy (TestPartsFiles.TestPartsFilesFresh.test_fresh_saved_copy) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.311s\n\nOK\n"
+  },
+  {
+    "ok": false,
+    "tests": 1,
+    "failures": 1,
+    "errors": 0,
+    "skips": 0,
+    "case": "TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_cancel_and_noop",
+    "path": "<validation>\\retry\\21",
+    "seconds": 16.66,
+    "details": "test_contextual_dimension_cancel_and_noop (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_cancel_and_noop) ... FAIL\n\n======================================================================\nFAIL: test_contextual_dimension_cancel_and_noop (TestPlusToolbars.TestPlusToolbars.test_contextual_dimension_cancel_and_noop)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1828, in test_contextual_dimension_cancel_and_noop\n    self.contextual_action(view, classic, continuous, text='24 mm',\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1725, in contextual_action\n    self.dimension_action(command, text=text, accept=accept, reference=reference, invoke=finish)\n  File \"<runtime>\\app\\Mod\\FreeCADPlus\\TestPlusToolbars.py\", line 1304, in dimension_action\n    self.assertEqual(errors, [])\nAssertionError: Lists differ: ['Expected SketcherGui__InsertDatum within[48 chars]log'] != []\n\nFirst list contains 1 additional elements.\nFirst extra element 0:\n'Expected SketcherGui__InsertDatum within five seconds; active dialog: PlusSketchDatumDialog'\n\n+ []\n- ['Expected SketcherGui__InsertDatum within five seconds; active dialog: '\n-  'PlusSketchDatumDialog']\n\n----------------------------------------------------------------------\nRan 1 test in 10.956s\n\nFAILED (failures=1)\n"
+  }
+]

@@ -1,0 +1,39 @@
+test_add_subtract_identity_and_target_routing (FocusFixtureUpdate.TestExtrudeWorkflow.test_add_subtract_identity_and_target_routing) ... ok
+test_background_setup_preserves_numeric_draft (FocusFixtureUpdate.TestExtrudeWorkflow.test_background_setup_preserves_numeric_draft) ... ok
+test_context_and_pending_transaction_rejection (FocusFixtureUpdate.TestExtrudeWorkflow.test_context_and_pending_transaction_rejection) ... ok
+test_external_extrude_is_source_owned_and_persistent (FocusFixtureUpdate.TestExtrudeWorkflow.test_external_extrude_is_source_owned_and_persistent) ... ok
+test_external_unused_result_is_owned_and_undone_in_source (FocusFixtureUpdate.TestExtrudeWorkflow.test_external_unused_result_is_owned_and_undone_in_source) ... ok
+test_extrusion_creates_body_atomically_and_recomputes (FocusFixtureUpdate.TestExtrudeWorkflow.test_extrusion_creates_body_atomically_and_recomputes) ... ok
+test_holes_curves_and_open_profile_errors (FocusFixtureUpdate.TestExtrudeWorkflow.test_holes_curves_and_open_profile_errors) ... ok
+test_independent_results_do_not_reuse_active_body (FocusFixtureUpdate.TestExtrudeWorkflow.test_independent_results_do_not_reuse_active_body) ... ok
+test_invalid_geometry_and_lengths_leave_no_body (FocusFixtureUpdate.TestExtrudeWorkflow.test_invalid_geometry_and_lengths_leave_no_body) ... ok
+test_operation_rerouting_and_cycles_preserve_identity (FocusFixtureUpdate.TestExtrudeWorkflow.test_operation_rerouting_and_cycles_preserve_identity) ... ok
+test_preview_is_read_only_and_new_result_is_associative (FocusFixtureUpdate.TestExtrudeWorkflow.test_preview_is_read_only_and_new_result_is_associative) ... ok
+test_preview_result_does_not_change_visibility_or_undo (FocusFixtureUpdate.TestExtrudeWorkflow.test_preview_result_does_not_change_visibility_or_undo) ... ok
+test_real_commands_and_in_place_accept (FocusFixtureUpdate.TestExtrudeWorkflow.test_real_commands_and_in_place_accept) ... ok
+test_reference_start_end_and_saved_limit_follow (FocusFixtureUpdate.TestExtrudeWorkflow.test_reference_start_end_and_saved_limit_follow) ... ok
+test_region_picker_keeps_holes_and_native_edge_references (FocusFixtureUpdate.TestExtrudeWorkflow.test_region_picker_keeps_holes_and_native_edge_references) ... ok
+test_rejection_is_atomic (FocusFixtureUpdate.TestExtrudeWorkflow.test_rejection_is_atomic) ... ok
+test_save_reopen_fixture_with_downstream (FocusFixtureUpdate.TestExtrudeWorkflow.test_save_reopen_fixture_with_downstream) ... ok
+test_shared_task_prefill_blur_manual_and_cancel (FocusFixtureUpdate.TestExtrudeWorkflow.test_shared_task_prefill_blur_manual_and_cancel) ... ok
+test_sketch_without_body_and_undo (FocusFixtureUpdate.TestExtrudeWorkflow.test_sketch_without_body_and_undo) ... ok
+test_start_offsets_symmetric_and_independent_sides (FocusFixtureUpdate.TestExtrudeWorkflow.test_start_offsets_symmetric_and_independent_sides) ... ok
+test_taper_and_custom_direction_measurement (FocusFixtureUpdate.TestExtrudeWorkflow.test_taper_and_custom_direction_measurement) ... ok
+test_target_body_transform_and_native_pattern_polarity (FocusFixtureUpdate.TestExtrudeWorkflow.test_target_body_transform_and_native_pattern_polarity) ... ok
+test_task_cleanup_on_document_close (FocusFixtureUpdate.TestExtrudeWorkflow.test_task_cleanup_on_document_close) ... ok
+test_through_all_first_last_and_shape (FocusFixtureUpdate.TestExtrudeWorkflow.test_through_all_first_last_and_shape) ... ok
+test_closed_curves_are_uncapped_and_mode_edits_keep_identity (FocusFixtureUpdate.TestSheetExtrude.test_closed_curves_are_uncapped_and_mode_edits_keep_identity) ... ok
+test_curve_visibility_and_revolve_scope (FocusFixtureUpdate.TestSheetExtrude.test_curve_visibility_and_revolve_scope) ... ok
+test_edge_and_face_inputs_and_new_only_boundary (FocusFixtureUpdate.TestSheetExtrude.test_edge_and_face_inputs_and_new_only_boundary) ... ok
+test_existing_features_without_output_remain_solid (FocusFixtureUpdate.TestSheetExtrude.test_existing_features_without_output_remain_solid) ... ok
+test_limits_taper_and_degenerate_profile (FocusFixtureUpdate.TestSheetExtrude.test_limits_taper_and_degenerate_profile) ... ok
+test_line_sheet_preview_save_edit_undo_and_associativity (FocusFixtureUpdate.TestSheetExtrude.test_line_sheet_preview_save_edit_undo_and_associativity) ... ok
+test_multiple_curves_and_open_taper (FocusFixtureUpdate.TestSheetExtrude.test_multiple_curves_and_open_taper) ... ok
+test_offsets_reverse_symmetric_two_sides_and_direction (FocusFixtureUpdate.TestSheetExtrude.test_offsets_reverse_symmetric_two_sides_and_direction) ... ok
+test_task_switching_cancel_accept_and_edit (FocusFixtureUpdate.TestSheetExtrude.test_task_switching_cancel_accept_and_edit) ... ok
+test_tilted_limit_start_reference_and_rotated_sketch (FocusFixtureUpdate.TestSheetExtrude.test_tilted_limit_start_reference_and_rotated_sketch) ... ok
+
+----------------------------------------------------------------------
+Ran 34 tests in 22.520s
+
+OK

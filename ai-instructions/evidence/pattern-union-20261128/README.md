@@ -42,7 +42,8 @@ Existing cached clones need a recompute to regenerate analytic surfaces. A
 corrected copy of the supplied model was saved locally without changing the
 original. No automatic document migration or original-file overwrite is performed.
 
-The separately requested full regression run remains in progress and has exposed
-unrelated failures. Another workspace update changed installed scripts during
-that run; its report must identify that limitation rather than claim one immutable
-build was tested.
+The separately requested [full regression audit](../full-regression-20261128/README.md)
+is complete and records remaining failures. Another workspace update changed
+installed scripts during that run; the report identifies that limitation rather
+than claiming one immutable build was tested. The focused pattern checks above
+remain clean.

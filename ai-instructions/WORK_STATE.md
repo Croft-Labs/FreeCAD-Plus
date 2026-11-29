@@ -1,3 +1,15 @@
+# November 28: Full Plus regression audit complete
+
+All 95 Plus test modules were attempted. First pass: 1,005 of 1,127 cases passed;
+70 assertion failures, 46 errors, five timeouts and one fixture-dependent skip.
+The 43 separate reopen verifiers yielded 29 passes, four failures and ten blocked
+checks. The suite is not clean; see the
+[audit and isolated follow-up results](evidence/full-regression-20261128/README.md).
+The Extrude preview-focus fixture was updated for the visible expression editor
+(34 checks pass); stale toolbar datum expectations now fail with a bounded
+timeout. Application behavior is unchanged by those two test-only corrections.
+The report identifies concurrent runtime updates and retains all initial failures.
+
 # November 28: Combined Sweep installed
 
 The approved combined Sweep workflow is implemented and installed: Solid/Sheet,
@@ -15,8 +27,8 @@ Rigid clone transforms preserve planes/cylinders instead of converting them to
 splines. Merged patterns now remove redundant coplanar seams. All 37 focused
 installed checks pass; the reported model passes recompute/save/reopen with
 identities preserved, and the original remains unchanged. See
-[evidence](evidence/pattern-union-20261128/README.md). The full regression inventory
-continues separately with unrelated failures to report.
+[evidence](evidence/pattern-union-20261128/README.md). The separate full regression
+audit above records remaining failures.
 
 # November 28: Immutable variable rename correction installed
 
