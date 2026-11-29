@@ -1,0 +1,17 @@
+test_open_profile_auto_full_forced_and_direct_recompute_wait (TestSketchDeferredUpdates.TestSketchDeferredUpdates.test_open_profile_auto_full_forced_and_direct_recompute_wait) ... FAIL
+
+======================================================================
+FAIL: test_open_profile_auto_full_forced_and_direct_recompute_wait (TestSketchDeferredUpdates.TestSketchDeferredUpdates.test_open_profile_auto_full_forced_and_direct_recompute_wait)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestSketchDeferredUpdates.py", line 58, in test_open_profile_auto_full_forced_and_direct_recompute_wait
+    settle();self.untouched_results();self.assertEqual(self.sketch.GeometryCount,3)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestSketchDeferredUpdates.py", line 49, in untouched_results
+    self.assertNotIn((self.doc.Name,obj.Name),self.observer.objects)
+AssertionError: ('DeferredSketch', 'Extrude') unexpectedly found in [('DeferredSketch', 'Sketch'), ('DeferredSketch', 'Extrude'), ('DeferredSketch', 'DownstreamMirror')]
+
+----------------------------------------------------------------------
+Ran 1 test in 3.725s
+
+FAILED (failures=1)

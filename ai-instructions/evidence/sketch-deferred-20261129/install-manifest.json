@@ -1,0 +1,37 @@
+{
+  "protected": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "14931e573be3230c94666594e76c6e211054dd46232533da0defe25b31e183b4",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  },
+  "files": [
+    {
+      "path": "Mod/FreeCADPlus/Init.py",
+      "before": "2a7770eb15330b2594343180c5467781cbcdd7a05aaffe721001a69e83798044",
+      "build": "2a7770eb15330b2594343180c5467781cbcdd7a05aaffe721001a69e83798044",
+      "staged": "2a7770eb15330b2594343180c5467781cbcdd7a05aaffe721001a69e83798044",
+      "installed": "2a7770eb15330b2594343180c5467781cbcdd7a05aaffe721001a69e83798044"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestSketchDeferredUpdates.py",
+      "before": "77c486c8d27f70ab85043d0c68222bed99289698b3f83b411522714fb53ae8c1",
+      "build": "5d5743af42007a8a84cb327c7d7288cfe3684781025709c74ad7aa00652202c6",
+      "staged": "5d5743af42007a8a84cb327c7d7288cfe3684781025709c74ad7aa00652202c6",
+      "installed": "5d5743af42007a8a84cb327c7d7288cfe3684781025709c74ad7aa00652202c6"
+    },
+    {
+      "path": "bin/FreeCADApp.dll",
+      "before": "615a9f30e81ef7387091d0dbfa7fedba2fe09526551990c806ec28c11e1966b2",
+      "build": "615a9f30e81ef7387091d0dbfa7fedba2fe09526551990c806ec28c11e1966b2",
+      "staged": "615a9f30e81ef7387091d0dbfa7fedba2fe09526551990c806ec28c11e1966b2",
+      "installed": "615a9f30e81ef7387091d0dbfa7fedba2fe09526551990c806ec28c11e1966b2"
+    },
+    {
+      "path": "lib/SketcherGui.pyd",
+      "before": "377b55d65042474401e26b37b1624e1878ba45efcaf66e97750f12c11cbd17af",
+      "build": "377b55d65042474401e26b37b1624e1878ba45efcaf66e97750f12c11cbd17af",
+      "staged": "377b55d65042474401e26b37b1624e1878ba45efcaf66e97750f12c11cbd17af",
+      "installed": "377b55d65042474401e26b37b1624e1878ba45efcaf66e97750f12c11cbd17af"
+    }
+  ]
+}

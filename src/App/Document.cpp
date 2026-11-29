@@ -64,6 +64,8 @@
 #include <Base/UnitsApi.h>
 
 #include "Document.h"
+#include "DependentRecompute.h"
+#include "DocumentObserver.h"
 #include "DocumentFormat.h"
 #include "private/DocumentP.h"
 #include "Application.h"
@@ -108,6 +110,35 @@ namespace App
 {
 
 static bool globalIsRestoring;
+
+namespace
+{
+std::vector<DocumentObjectWeakPtrT> deferredRecomputeRoots;
+
+std::set<DocumentObject*> deferredDependents()
+{
+    std::set<DocumentObject*> result;
+    for (const auto& root : deferredRecomputeRoots) {
+        if (*root) {
+            root->getInListEx(result, true);
+        }
+    }
+    for (const auto& root : deferredRecomputeRoots) {
+        result.erase(*root);
+    }
+    return result;
+}
+}
+
+void deferDependentRecompute(DocumentObject* root, bool defer)
+{
+    std::erase_if(deferredRecomputeRoots, [root](const auto& item) {
+        return item.expired() || *item == root;
+    });
+    if (defer && root) {
+        deferredRecomputeRoots.emplace_back(root);
+    }
+}
 static bool globalIsRelabeling;
 
 DocumentP::DocumentP()
@@ -2717,8 +2748,11 @@ int Document::recompute(const std::vector<DocumentObject*>& objs,
 
     FC_TIME_INIT(t2);
 
+    const auto deferred = deferredDependents();
     try {
-        std::set<DocumentObject*> filter;
+        // Deferred objects must not execute OR have their touched flags purged.
+        // Rebuild the dependency closure each time to include newly linked items.
+        std::set<DocumentObject*> filter = deferred;
         size_t idx = 0;
         // maximum two passes to allow some form of dependency inversion
         for (int passes = 0; passes < 2 && idx < topoSortedObjects.size(); ++passes) {
@@ -2807,7 +2841,7 @@ int Document::recompute(const std::vector<DocumentObject*>& objs,
     if (!d->_RecomputeLog.empty()) {
         if (!testStatus(Status::IgnoreErrorOnRecompute)) {
             for (auto it : topoSortedObjects) {
-                if (it->isError()) {
+                if (it->isError() && !deferred.contains(it)) {
                     const char* text = getErrorDescription(it);
                     if (text) {
                         Base::Console().error("%s: %s\n", it->Label.getValue(), text);
@@ -3079,6 +3113,11 @@ int Document::_recomputeFeature(DocumentObject* Feat) // NOLINT
 
 bool Document::recomputeFeature(DocumentObject* feature, bool recursive)
 {
+    // Direct/forced object recomputes must honor the same edit-session gate.
+    if (deferredDependents().contains(feature)) {
+        feature->enforceRecompute();
+        return feature->isValid();
+    }
     // delete recompute log
     d->clearRecomputeLog(feature);
 

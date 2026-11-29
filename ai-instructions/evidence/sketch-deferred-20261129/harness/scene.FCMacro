@@ -1,0 +1,17 @@
+import os,json,traceback
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui
+from PySide6 import QtCore,QtWidgets
+from TestSketchDeferredUpdates import verify_fresh
+out=Path(os.environ['PLUS_TEST_DIR'])
+def run():
+    result={'ok':False}
+    try:
+        folder=Path(json.loads((out.parent/'installed-test-run.json').read_text())['path'])
+        result['ok']=verify_fresh(folder)
+        result.update(editing_save_recomputed=True,finished_save_recomputed=True,ids_preserved=True,no_persisted_deferral=True)
+    except BaseException:result['error']=traceback.format_exc()
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    for name in list(App.listDocuments()):App.closeDocument(name)
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1600,run)

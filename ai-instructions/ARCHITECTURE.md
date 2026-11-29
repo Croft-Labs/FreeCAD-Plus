@@ -1,5 +1,25 @@
 # Component/document architecture
 
+## Sketch edit recompute deferral — November 29, 2026
+
+`App/DependentRecompute.h` exposes a transient edit-session gate implemented in
+`Document.cpp`. It holds native weak references to active roots, derives their
+complete incoming dependency closure (including external links) on each recompute,
+and excludes those downstream objects from execution and touched-flag clearing.
+Direct and forced recomputes honor the same gate; the edited root and unrelated
+objects remain eligible. No properties, read-only state, serialized freeze flags
+or preferences are changed. Native deletion invalidates weak roots automatically.
+
+`ViewProviderSketch` enables the gate after successful editor entry for Plus
+component documents, releases it before exit recompute, and removes it on view
+provider destruction. Exit recomputes the source and open dependent documents,
+honoring manual recompute freeze. Classic documents retain native live updates.
+Normal feature validation remains active after exit; temporary open profiles do
+not replace last valid downstream geometry while the user is drawing.
+
+See [acceptance evidence](evidence/sketch-deferred-20261129/README.md) and
+`TestSketchDeferredUpdates.py` for editor, geometry, Undo and persistence coverage.
+
 ## Assembly visibility gates — November 28, 2026
 
 `assembly_visibility.AssemblyTree.drawBranches` paints the active root eye in the

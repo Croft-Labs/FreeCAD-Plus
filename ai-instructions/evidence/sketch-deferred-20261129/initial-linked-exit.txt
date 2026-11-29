@@ -1,0 +1,17 @@
+test_linked_dependents_in_another_open_file_wait (TestSketchDeferredUpdates.TestSketchDeferredUpdates.test_linked_dependents_in_another_open_file_wait) ... FAIL
+test_native_pad_and_new_dependents_are_also_deferred (TestSketchDeferredUpdates.TestSketchDeferredUpdates.test_native_pad_and_new_dependents_are_also_deferred) ... ok
+test_undo_redo_in_editor_and_after_exit (TestSketchDeferredUpdates.TestSketchDeferredUpdates.test_undo_redo_in_editor_and_after_exit) ... ok
+
+======================================================================
+FAIL: test_linked_dependents_in_another_open_file_wait (TestSketchDeferredUpdates.TestSketchDeferredUpdates.test_linked_dependents_in_another_open_file_wait)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\sketchdeferred29\runtime\Mod\FreeCADPlus\TestSketchDeferredUpdates.py", line 132, in test_linked_dependents_in_another_open_file_wait
+    rectangle(self.sketch,20);self.leave();self.assertAlmostEqual(mirror.Shape.Volume,1000)
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 499.9999999999999 != 1000 within 7 places (500.0000000000001 difference)
+
+----------------------------------------------------------------------
+Ran 3 tests in 10.195s
+
+FAILED (failures=1)

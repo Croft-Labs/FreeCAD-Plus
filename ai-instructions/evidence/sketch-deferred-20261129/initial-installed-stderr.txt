@@ -1,0 +1,56 @@
+Part::Mirroring: Link(s) to object(s) 'Extrude' go out of the allowed scope 'DownstreamMirror'. Instead, the linked object(s) reside within 'File Part001 File Part001'.
+Part::Mirroring: Link(s) to object(s) 'Extrude' go out of the allowed scope 'DownstreamMirror'. Instead, the linked object(s) reside within 'File Part001 File Part001'.
+Part::Mirroring: Link(s) to object(s) 'Extrude' go out of the allowed scope 'DownstreamMirror'. Instead, the linked object(s) reside within 'Part001 File Part001 File'.
+Part::Mirroring: Link(s) to object(s) 'Extrude' go out of the allowed scope 'DownstreamMirror'. Instead, the linked object(s) reside within 'Part001 File Part001 File'.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 558, in execute
+    result, tool, _ = self.evaluated(obj, definition)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 551, in evaluated
+    return engine.evaluate(definition, planes.flatten(obj.ProfileReferences),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 303, in evaluate
+    face, placement, edges = profile_shape(definition, refs)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 188, in profile_shape
+    raise ValueError('The selected curves are open; choose Sheet or complete a closed region.')
+<class 'ValueError'>: The selected curves are open; choose Sheet or complete a closed region.
+Extrude: The selected curves are open; choose Sheet or complete a closed region.
+Part::Mirroring: Link(s) to object(s) 'Extrude' go out of the allowed scope 'DownstreamMirror'. Instead, the linked object(s) reside within 'Part001 File Part001 File'.
+Part::Mirroring: Link(s) to object(s) 'Extrude' go out of the allowed scope 'DownstreamMirror'. Instead, the linked object(s) reside within 'Part001 File Part001 File'.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 558, in execute
+    result, tool, _ = self.evaluated(obj, definition)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 551, in evaluated
+    return engine.evaluate(definition, planes.flatten(obj.ProfileReferences),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 303, in evaluate
+    face, placement, edges = profile_shape(definition, refs)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 188, in profile_shape
+    raise ValueError('The selected curves are open; choose Sheet or complete a closed region.')
+<class 'ValueError'>: The selected curves are open; choose Sheet or complete a closed region.
+Extrude: The selected curves are open; choose Sheet or complete a closed region.
+Part::Mirroring: Link(s) to object(s) 'Extrude' go out of the allowed scope 'DownstreamMirror'. Instead, the linked object(s) reside within 'Part001 File Part001 File'.
+Part::Mirroring: Link(s) to object(s) 'Extrude' go out of the allowed scope 'DownstreamMirror'. Instead, the linked object(s) reside within 'Part001 File Part001 File'.
+Part::Mirroring: Link(s) to object(s) 'Extrude' go out of the allowed scope 'DownstreamMirror'. Instead, the linked object(s) reside within 'Part001 File Part001 File'.
+Part::Mirroring: Link(s) to object(s) 'Extrude' go out of the allowed scope 'DownstreamMirror'. Instead, the linked object(s) reside within 'Part001 File Part001 File'.
+Part::Mirroring: Link(s) to object(s) 'Extrude' go out of the allowed scope 'DownstreamMirror'. Instead, the linked object(s) reside within 'Part001 File Part001 File'.
+Part::Mirroring: Link(s) to object(s) 'Extrude' go out of the allowed scope 'DownstreamMirror'. Instead, the linked object(s) reside within 'Part001 File Part001 File'.
+Part::Mirroring: Link(s) to object(s) 'Extrude' go out of the allowed scope 'DownstreamMirror'. Instead, the linked object(s) reside within 'Part001 File Part001 File'.
+Part::Mirroring: Link(s) to object(s) 'Extrude' go out of the allowed scope 'DownstreamMirror'. Instead, the linked object(s) reside within 'Part001 File Part001 File'.
+Part::Mirroring: Link(s) to object(s) 'Extrude' go out of the allowed scope 'DownstreamMirror'. Instead, the linked object(s) reside within 'Part001 File Part001 File'.
+Part::Mirroring: Link(s) to object(s) 'Pad' go out of the allowed scope 'NewDependent'. Instead, the linked object(s) reside within 'Part001 File Part001 File'.
+Part::Mirroring: Link(s) to object(s) 'Pad' go out of the allowed scope 'NewDependent'. Instead, the linked object(s) reside within 'Part001 File Part001 File'.
+Part::Mirroring: Link(s) to object(s) 'Extrude' go out of the allowed scope 'DownstreamMirror'. Instead, the linked object(s) reside within 'Part001 File Part001 File'.
+Part::Mirroring: Link(s) to object(s) 'Extrude' go out of the allowed scope 'DownstreamMirror'. Instead, the linked object(s) reside within 'Part001 File Part001 File'.
+Part::Mirroring: Link(s) to object(s) 'Extrude' go out of the allowed scope 'DownstreamMirror'. Instead, the linked object(s) reside within 'Part001 File Part001 File'.
+Part::Mirroring: Link(s) to object(s) 'Extrude' go out of the allowed scope 'DownstreamMirror'. Instead, the linked object(s) reside within 'Part001 File Part001 File'.
+Part::Mirroring: Link(s) to object(s) 'Extrude' go out of the allowed scope 'DownstreamMirror'. Instead, the linked object(s) reside within 'Part001 File Part001 File'.
+Unhandled Base::Exception caught in GUIApplication::notify.
+The error message is: Access violation
+QWindowsGLContext::makeCurrent: wglMakeCurrent() failed for existing context data (Unknown error 0xc0070000.)
+QRhiGles2: Failed to make context current. Expect bad things to happen.
+QOpenGLWidget: Failed to create wrapper texture
+Part::Mirroring: Link(s) to object(s) 'Extrude' go out of the allowed scope 'DownstreamMirror'. Instead, the linked object(s) reside within 'Part001 File Part001 File'.

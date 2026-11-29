@@ -1,0 +1,6 @@
+{
+  "Mod/FreeCADPlus/Init.py": "2a7770eb15330b2594343180c5467781cbcdd7a05aaffe721001a69e83798044",
+  "Mod/FreeCADPlus/TestSketchDeferredUpdates.py": "5d5743af42007a8a84cb327c7d7288cfe3684781025709c74ad7aa00652202c6",
+  "bin/FreeCADApp.dll": "615a9f30e81ef7387091d0dbfa7fedba2fe09526551990c806ec28c11e1966b2",
+  "lib/SketcherGui.pyd": "377b55d65042474401e26b37b1624e1878ba45efcaf66e97750f12c11cbd17af"
+}

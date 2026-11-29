@@ -1,0 +1,42 @@
+test_classic_document_keeps_native_live_recompute (TestSketchDeferredUpdates.TestSketchDeferredUpdates.test_classic_document_keeps_native_live_recompute) ... ok
+test_document_close_in_editor_releases_gate (TestSketchDeferredUpdates.TestSketchDeferredUpdates.test_document_close_in_editor_releases_gate) ... ok
+test_invalid_profile_errors_only_after_exit_and_recovers (TestSketchDeferredUpdates.TestSketchDeferredUpdates.test_invalid_profile_errors_only_after_exit_and_recovers) ... ok
+test_linked_dependents_in_another_open_file_wait (TestSketchDeferredUpdates.TestSketchDeferredUpdates.test_linked_dependents_in_another_open_file_wait) ... ERROR
+test_manual_recompute_freeze_preference_is_preserved (TestSketchDeferredUpdates.TestSketchDeferredUpdates.test_manual_recompute_freeze_preference_is_preserved) ... ok
+test_native_pad_and_new_dependents_are_also_deferred (TestSketchDeferredUpdates.TestSketchDeferredUpdates.test_native_pad_and_new_dependents_are_also_deferred) ... FAIL
+test_open_profile_auto_full_forced_and_direct_recompute_wait (TestSketchDeferredUpdates.TestSketchDeferredUpdates.test_open_profile_auto_full_forced_and_direct_recompute_wait) ... ok
+test_save_reopen_does_not_persist_deferral (TestSketchDeferredUpdates.TestSketchDeferredUpdates.test_save_reopen_does_not_persist_deferral) ... ok
+test_undo_redo_in_editor_and_after_exit (TestSketchDeferredUpdates.TestSketchDeferredUpdates.test_undo_redo_in_editor_and_after_exit) ... FAIL
+test_unrelated_objects_and_sketch_solver_still_update (TestSketchDeferredUpdates.TestSketchDeferredUpdates.test_unrelated_objects_and_sketch_solver_still_update) ... ok
+
+======================================================================
+ERROR: test_linked_dependents_in_another_open_file_wait (TestSketchDeferredUpdates.TestSketchDeferredUpdates.test_linked_dependents_in_another_open_file_wait)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\sketchdeferred29\runtime\Mod\FreeCADPlus\TestSketchDeferredUpdates.py", line 118, in test_linked_dependents_in_another_open_file_wait
+    link=host.addObject('App::Link','LinkedResult');link.setLink(self.feature)
+                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Owner document not saved
+
+======================================================================
+FAIL: test_native_pad_and_new_dependents_are_also_deferred (TestSketchDeferredUpdates.TestSketchDeferredUpdates.test_native_pad_and_new_dependents_are_also_deferred)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\sketchdeferred29\runtime\Mod\FreeCADPlus\TestSketchDeferredUpdates.py", line 83, in test_native_pad_and_new_dependents_are_also_deferred
+    self.assertAlmostEqual(pad.Shape.Volume,500);self.assertTrue(extra.Shape.isNull())
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_undo_redo_in_editor_and_after_exit (TestSketchDeferredUpdates.TestSketchDeferredUpdates.test_undo_redo_in_editor_and_after_exit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\sketchdeferred29\runtime\Mod\FreeCADPlus\TestSketchDeferredUpdates.py", line 94, in test_undo_redo_in_editor_and_after_exit
+    self.doc.undo();self.doc.recompute();self.assertAlmostEqual(self.feature.Shape.Volume,500)
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 999.9999999999998 != 500 within 7 places (499.9999999999998 difference)
+
+----------------------------------------------------------------------
+Ran 10 tests in 31.494s
+
+FAILED (failures=2, errors=1)

@@ -57,6 +57,7 @@
 #include <Gui/CommandT.h>
 #include <Gui/Control.h>
 #include <Gui/ComponentModeling.h>
+#include <App/DependentRecompute.h>
 #include <Gui/Document.h>
 #include <Gui/MainWindow.h>
 #include <Gui/MenuManager.h>
@@ -666,6 +667,7 @@ ViewProviderSketch::ViewProviderSketch()
 
 ViewProviderSketch::~ViewProviderSketch()
 {
+    App::deferDependentRecompute(getObject(), false);
     connectionToolWidget.disconnect();
 }
 
@@ -3688,6 +3690,9 @@ bool ViewProviderSketch::setEdit(int ModNum)
     // Else pressing ESC right after starting edit will not be caught to exit edit mode.
     ensureFocus();
 
+    if (Gui::isComponentModelingDocument(sketch->getDocument())) {
+        App::deferDependentRecompute(sketch, true);
+    }
     return true;
 }
 
@@ -3849,11 +3854,29 @@ void ViewProviderSketch::unsetEdit(int ModNum)
         selection.reset();
         this->detachSelection();
 
+        App::deferDependentRecompute(getSketchObject(), false);
         App::AutoTransaction trans("Sketch recompute");
         try {
-            // and update the sketch
-            // getSketchObject()->getDocument()->recompute();
-            Gui::Command::updateActive();
+            auto* source = getSketchObject()->getDocument();
+            if (Gui::isComponentModelingDocument(source)) {
+                // Editing an imported sketch can leave a different host active.
+                // Finish its source first, then each open downstream document.
+                std::set<App::Document*> dependentDocuments;
+                for (auto* object : getSketchObject()->getInListEx(true)) {
+                    if (object->getDocument() != source) {
+                        dependentDocuments.insert(object->getDocument());
+                    }
+                }
+                source->recompute();
+                if (!source->testStatus(App::Document::SkipRecompute)) {
+                    for (auto* document : dependentDocuments) {
+                        document->recompute();
+                    }
+                }
+            }
+            else {
+                Gui::Command::updateActive();
+            }
         }
         catch (...) {
         }

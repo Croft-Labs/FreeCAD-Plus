@@ -1,5 +1,19 @@
 # FreeCAD Plus: Programming Summary
 
+## Deferred sketch dependencies installed — November 29, 2026
+
+Dependent feature recomputation is deferred while a Plus sketch is being edited.
+The solver stays live; exiting updates the sketch source and open dependent files.
+Invalid profiles report normal feature errors after exit. Native Classic documents
+and manual recompute-freeze settings retain their existing behavior.
+
+All 34 focused staged and installed checks passed, including the ten new lifecycle
+checks. Fresh-process reopening of files saved during and after editing passed.
+Four installed payload hashes match the staged/build outputs; owner settings and
+shortcuts are unchanged. Restart FreeCAD Plus to load the updated native modules.
+Two existing placement-test failures reproduce on the unchanged baseline; see
+[delivery evidence](evidence/sketch-deferred-20261129/README.md).
+
 ## Assembly visibility installed — November 28, 2026
 
 The approved active assembly root now stays expanded and uses a visibility eye

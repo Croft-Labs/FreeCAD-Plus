@@ -1,5 +1,19 @@
 # Task panel
 
+## Sketch dependency updates — November 29, 2026
+
+Owner reported dependent Extrude and other feature errors while temporarily
+opening a profile during sketch editing and requested that all dependent items
+wait until the sketch is exited. In a Plus document, entering the existing sketch
+editor defers downstream feature recomputation. Sketch geometry, constraints and
+solver feedback remain live; unrelated objects may still update. Exiting releases
+the dependency chain and recomputes the finished profile. If it is still invalid,
+normal feature errors are reported at that point. Preserve Undo/Redo, manual
+recompute-freeze settings, file formats and native Classic document behavior.
+
+This is a recompute-lifecycle correction authorized by the owner's request, with
+no new controls, layout, navigation or visual styling. No UI mockup is required.
+
 ## Combined solid Boolean — approved November 28, 2026
 
 Owner instruction: implement Plus Boolean Union, Subtract and Intersection.

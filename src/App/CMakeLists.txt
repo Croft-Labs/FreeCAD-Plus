@@ -199,6 +199,7 @@ SET(Document_HPP_SRCS
     Document.h
     DocumentFormat.h
     DocumentObject.h
+    DependentRecompute.h
     Extension.h
     ExtensionContainer.h
     GroupExtension.h
