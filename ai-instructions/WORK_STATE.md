@@ -1,3 +1,11 @@
+# November 29: Mesh History edit lock fixed
+
+Imported mesh History edits now stop before entering native mode 0, which opens
+no dialog and previously left other edits blocked. Plus-generated mesh editors
+remain available. All 13 staged and installed checks pass; two Python payloads
+match source/build/staged/installed and owner settings/shortcut are preserved.
+Restart required. See [evidence](evidence/mesh-history-edit-20261129/README.md).
+
 # November 29: Dimension error timing installed
 
 Plus dimension draft errors stay hidden while the field has focus. Blur reveals

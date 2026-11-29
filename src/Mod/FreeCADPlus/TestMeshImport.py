@@ -81,6 +81,57 @@ class TestMeshImport(unittest.TestCase):
         Gui.activateWorkbench('MeshWorkbench')
         self._native_import('Mesh_Import')
 
+    def test_imported_mesh_history_edit_leaves_no_native_editor(self):
+        mesh = self.insert()
+        before = (mesh.Mesh.Topology, self.doc.UndoCount, tuple(o.Name for o in self.doc.Objects))
+        try:
+            for _ in range(2):
+                with self.assertRaisesRegex(ValueError, 'mesh has no feature editor'):
+                    editing.edit_feature(self.doc, mesh)
+                self.assertIsNone(Gui.getDocument(self.doc.Name).getInEdit())
+                self.assertFalse(Gui.Control.activeDialog())
+                self.assertFalse(self.doc.HasPendingTransaction)
+                self.assertFalse(App.getActiveTransaction())
+            self.assertEqual(before, (mesh.Mesh.Topology, self.doc.UndoCount,
+                                      tuple(o.Name for o in self.doc.Objects)))
+            # Ordinary component changes remain available after the rejected edit.
+            editing.edit_file(self.doc)
+            editing.edit(self.path)
+            self.assertEqual(editing.context_path(self.doc), (self.owner, self.path))
+        finally:
+            if Gui.getDocument(self.doc.Name).getInEdit():
+                Gui.getDocument(self.doc.Name).resetEdit()
+
+    def test_imported_mesh_double_click_keeps_history_and_navigation_usable(self):
+        from freecad_plus import toolbars
+        mesh = self.insert(); mesh.Label = 'Wires-Organizer'
+        Gui.activateWorkbench('MeshWorkbench')
+        widget = panel.show_panel();widget.tabs.setCurrentIndex(2);widget.refresh()
+        tree = widget.trees[2]
+        item = next(item for item in widget._maps[2].values()
+                    if item.data(0, panel._ROLE).ref == panel.identity(mesh))
+        tree.scrollToItem(item);QtTest.QTest.qWait(100)
+        position = tree.visualItemRect(item).center()
+        try:
+            QtTest.QTest.mouseClick(tree.viewport(), QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, position)
+            QtTest.QTest.mouseDClick(tree.viewport(), QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, position)
+            QtTest.QTest.qWait(100)
+            self.assertIsNone(Gui.getDocument(self.doc.Name).getInEdit())
+            self.assertIn('mesh has no feature editor', widget.message.text())
+            self.assertFalse(self.doc.HasPendingTransaction)
+            widget._clipboard_guard()
+            self.assertTrue(toolbars._controller._navigate('PartDesignWorkbench'))
+            self.assertEqual(Gui.activeWorkbench().name(), 'PartDesignWorkbench')
+            row = item.data(0, panel._ROLE)
+            shown = panel.history_row_visible(self.owner, row)
+            widget.toggle_history_visibility(row)
+            self.assertNotEqual(panel.history_row_visible(self.owner, row), shown)
+            self.doc.undo()
+            self.assertEqual(panel.history_row_visible(self.owner, row), shown)
+        finally:
+            if Gui.getDocument(self.doc.Name).getInEdit():
+                Gui.getDocument(self.doc.Name).resetEdit()
+
     def test_child_target_not_parent_or_native_body(self):
         parent = self.owner
         self.owner = hierarchy.create_definition(self.doc, 'Child')

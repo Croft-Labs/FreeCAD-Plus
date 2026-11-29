@@ -1,0 +1,24 @@
+test_imported_mesh_history_edit_leaves_no_native_editor (TestMeshImport.TestMeshImport.test_imported_mesh_history_edit_leaves_no_native_editor) ... FAIL
+test_imported_mesh_double_click_keeps_history_and_navigation_usable (TestMeshImport.TestMeshImport.test_imported_mesh_double_click_keeps_history_and_navigation_usable) ... FAIL
+
+======================================================================
+FAIL: test_imported_mesh_history_edit_leaves_no_native_editor (TestMeshImport.TestMeshImport.test_imported_mesh_history_edit_leaves_no_native_editor)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestMeshImport.py", line 89, in test_imported_mesh_history_edit_leaves_no_native_editor
+    with self.assertRaisesRegex(ValueError, 'mesh has no feature editor'):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_imported_mesh_double_click_keeps_history_and_navigation_usable (TestMeshImport.TestMeshImport.test_imported_mesh_double_click_keeps_history_and_navigation_usable)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestMeshImport.py", line 119, in test_imported_mesh_double_click_keeps_history_and_navigation_usable
+    self.assertIsNone(Gui.getDocument(self.doc.Name).getInEdit())
+AssertionError: <View provider geometry object at 00000190FAA47990> is not None
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.887s
+
+FAILED (failures=2)

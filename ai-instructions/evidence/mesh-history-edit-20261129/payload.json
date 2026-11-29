@@ -1,0 +1,16 @@
+[
+  {
+    "path": "Mod/FreeCADPlus/TestMeshImport.py",
+    "before": "b76dbbba0dcf7014bcfecf02c577316fa714041a835d5be1e50509d8497813f2",
+    "build": "673bf448d8bd600c069f943b5f9bdc3611ee147e85443b60d6adb32bfa38856b",
+    "staged": "673bf448d8bd600c069f943b5f9bdc3611ee147e85443b60d6adb32bfa38856b",
+    "installed": "673bf448d8bd600c069f943b5f9bdc3611ee147e85443b60d6adb32bfa38856b"
+  },
+  {
+    "path": "Mod/FreeCADPlus/freecad_plus/editing.py",
+    "before": "60822afd90e2cd6cd5afca7c3a19eb0b440393c90c5db4fd0714681adcc3a179",
+    "build": "2d8df509cb49d20c34053693fd0fc88194862f3b41f0773c810f5ddaf4968515",
+    "staged": "2d8df509cb49d20c34053693fd0fc88194862f3b41f0773c810f5ddaf4968515",
+    "installed": "2d8df509cb49d20c34053693fd0fc88194862f3b41f0773c810f5ddaf4968515"
+  }
+]

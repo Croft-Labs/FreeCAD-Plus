@@ -1,0 +1,18 @@
+test_child_target_not_parent_or_native_body (TestMeshImport.TestMeshImport.test_child_target_not_parent_or_native_body) ... ok
+test_classic_document_retains_native_mesh_import (TestMeshImport.TestMeshImport.test_classic_document_retains_native_mesh_import) ... ok
+test_external_unused_target_uses_defining_document (TestMeshImport.TestMeshImport.test_external_unused_target_uses_defining_document) ... ok
+test_failed_or_cancelled_reader_rolls_back (TestMeshImport.TestMeshImport.test_failed_or_cancelled_reader_rolls_back) ... ok
+test_imported_mesh_double_click_keeps_history_and_navigation_usable (TestMeshImport.TestMeshImport.test_imported_mesh_double_click_keeps_history_and_navigation_usable) ... ok
+test_imported_mesh_history_edit_leaves_no_native_editor (TestMeshImport.TestMeshImport.test_imported_mesh_history_edit_leaves_no_native_editor) ... ok
+test_mesh_workbench_import_dialog_history_and_atomic_undo (TestMeshImport.TestMeshImport.test_mesh_workbench_import_dialog_history_and_atomic_undo) ... ok
+test_missing_edit_does_not_create_orphan (TestMeshImport.TestMeshImport.test_missing_edit_does_not_create_orphan) ... ok
+test_native_import_dialog_history_and_atomic_undo (TestMeshImport.TestMeshImport.test_native_import_dialog_history_and_atomic_undo) ... ok
+test_pending_edit_is_preserved (TestMeshImport.TestMeshImport.test_pending_edit_is_preserved) ... ok
+test_save_reopen_preserves_mesh_and_identity (TestMeshImport.TestMeshImport.test_save_reopen_preserves_mesh_and_identity) ... ok
+test_saved_recipe_reopens_in_history_without_overwriting_defaults (TestMeshSettings.TestMeshSettings.test_saved_recipe_reopens_in_history_without_overwriting_defaults) ... ok
+test_transformation_and_trim_history_edit_routing (TestMeshSettings.TestMeshSettings.test_transformation_and_trim_history_edit_routing) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 7.969s
+
+OK

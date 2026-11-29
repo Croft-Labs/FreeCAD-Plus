@@ -1,3 +1,11 @@
+# November 29: Mesh History edit lock fixed
+
+Delivered the imported-mesh double-click guard: no empty native edit session or
+transaction, with existing Plus mesh recipe editing preserved. All 13 staged and
+installed checks pass. Source/build/staged/installed hashes match for both Python
+files; owner settings and shortcut are unchanged. Restart required.
+See [evidence](evidence/mesh-history-edit-20261129/README.md).
+
 # November 29: Dimension error timing installed
 
 Plus dimension draft errors stay hidden while the field has focus. Blur reveals

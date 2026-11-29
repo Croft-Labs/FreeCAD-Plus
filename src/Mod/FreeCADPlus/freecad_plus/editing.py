@@ -291,6 +291,11 @@ def edit_feature(doc, feature):
     if isinstance(proxy, mesh_shape.Meshed):
         from . import mesh_task
         return mesh_task.show(feature)
+    if feature.TypeId == 'Mesh::Feature':
+        # Native meshes accept setEdit(0) without opening an editor or task.
+        # Do not leave History in an invisible edit session/transaction.
+        raise ValueError('This mesh has no feature editor. Select it to inspect its properties, '
+                         'or use the Mesh tools.')
     from . import reference_image
     if reference_image.is_image(feature):
         from . import reference_image_task

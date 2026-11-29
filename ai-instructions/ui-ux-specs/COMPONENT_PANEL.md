@@ -1138,3 +1138,12 @@ separately from the edited component. Saved choices override workspace history;
 unavailable targets do not bind by label or a reused object name. Different views
 retain their choices; saving uses the current view for that file. Older files remain
 readable. See `evidence/components-20261127` for implementation validation.
+
+## Imported mesh History editing — November 29, 2026
+
+Owner troubleshooting request: prevent the blocked session caused by editing an
+imported mesh from History. A plain mesh has no feature editor: its History
+double-click must leave editing/navigation available and explain that properties
+or Mesh tools can be used. It must not open an invisible native edit session or
+transaction. Meshes created by the Plus meshing operation retain their existing
+settings editor. Native mesh commands and deletion behavior are unchanged.

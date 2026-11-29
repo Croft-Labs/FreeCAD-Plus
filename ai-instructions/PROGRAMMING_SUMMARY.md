@@ -1,5 +1,14 @@
 # FreeCAD Plus: Programming Summary
 
+## Mesh History edit lock fixed — November 29, 2026
+
+Double-clicking an imported mesh no longer starts an invisible native editor.
+History explains that the mesh has no feature editor; Plus-generated meshes
+retain their saved settings task. All 13 staged and installed checks pass.
+The two Python payload hashes match source/build/staged/installed, and owner
+settings and shortcut are preserved. Restart FreeCAD Plus for this update.
+See [diagnosis and delivery evidence](evidence/mesh-history-edit-20261129/README.md).
+
 ## Dimension error timing installed — November 29, 2026
 
 Plus dimension draft errors stay hidden while the field has focus. Blur reveals
