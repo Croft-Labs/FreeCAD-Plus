@@ -1,3 +1,13 @@
+# Variable dimension labels installed — November 29, 2026
+
+Sketch dimension leaders display the user variable name while preserving native
+constraint identities and expression links. Existing variables open with their
+section expanded; new/unbound dimensions remain collapsed. Named constraint paths
+are recognized when reopening. All 63 staged and 63 installed checks pass, including
+rename, Undo/Redo, save/reopen, formulas and reference variables. Four payload hashes
+match and settings/shortcut are preserved. Restart required. See
+[implementation and native screenshots](evidence/variable-labels-20261129/README.md).
+
 # Named dimension formula acceptance fixed — November 29, 2026
 
 The valid sketch formula `1.4 mm * 0.7` now saves as the named variable

@@ -48,6 +48,8 @@
 
 #include <Base/Converter.h>
 #include <Base/Exception.h>
+#include <Base/Interpreter.h>
+#include <Base/PyObjectBase.h>
 #include <Base/Tools.h>
 #include <Base/UnitsApi.h>
 #include <Base/Vector3D.h>
@@ -123,6 +125,27 @@ void EditModeConstraintCoinManager::processConstraints(const GeoListFacade& geol
     using std::numbers::pi;
 
     const auto& constrlist = ViewProviderSketchCoinAttorney::getConstraints(viewProvider);
+
+    // Resolve once per redraw, including metadata-only renames. The aliases are
+    // presentation data; native constraint identities and expressions stay intact.
+    variableNames.clear();
+    if (constraintParameters.bShowDimensionalName) {
+        Base::PyGILStateLocker lock;
+        try {
+            Py::Module module(PyImport_ImportModule("freecad_plus.sketch_dimension"), true);
+            Py::List names(module.callMemberFunction("leader_names", Py::TupleN(
+                Py::Object(viewProvider.getObject()->getPyObject(), true))));
+            for (Py_ssize_t i = 0; i < names.size() && i < static_cast<Py_ssize_t>(constrlist.size()); ++i) {
+                const auto name = Py::String(names[i]).as_std_string();
+                if (!name.empty()) variableNames[constrlist[i]] = QString::fromStdString(name);
+            }
+        }
+        catch (Py::Exception&) {
+            // Retain the native name if optional Plus metadata is unavailable.
+            PyErr_Clear();
+            variableNames.clear();
+        }
+    }
 
     auto zConstrH = ViewProviderSketchCoinAttorney::getViewOrientationFactor(viewProvider)
         * drawingParameters.zConstr;
@@ -2135,7 +2158,10 @@ QString EditModeConstraintCoinManager::getPresentationString(
         fixedValueStr.prepend(QString::fromStdString(prefix));
     }
 
-    if (constraintParameters.bShowDimensionalName && !constraint->Name.empty()) {
+    const auto alias = variableNames.find(constraint);
+    const auto displayName = alias != variableNames.end()
+        ? alias->second : QString::fromStdString(constraint->Name);
+    if (constraintParameters.bShowDimensionalName && !displayName.isEmpty()) {
         /**
          * Create the representation string from the user defined format string
          * Format options are:
@@ -2146,11 +2172,11 @@ QString EditModeConstraintCoinManager::getPresentationString(
         if (!sDimFmt.contains(QLatin1String("%V"))
             && !sDimFmt.contains(QLatin1String("%N"))) {  // using default format "%N = %V"
 
-            fixedValueStr = QString::fromStdString(constraint->Name) + QString::fromLatin1(" = ")
+            fixedValueStr = displayName + QString::fromLatin1(" = ")
                 + fixedValueStr;
         }
         else {
-            sDimFmt.replace(QLatin1String("%N"), QString::fromStdString(constraint->Name));
+            sDimFmt.replace(QLatin1String("%N"), displayName);
             sDimFmt.replace(QLatin1String("%V"), fixedValueStr);
             fixedValueStr = sDimFmt;
         }

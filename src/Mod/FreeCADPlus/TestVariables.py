@@ -132,8 +132,8 @@ class TestVariables(unittest.TestCase):
             row=variables.rows(self.doc)[0];self.assertEqual(row['name'],'OverallLength');self.assertEqual(row['notes'],'Precise length')
             self.assertIn('V_',dict(sketch.ExpressionEngine)['Constraints[0]'])
         finally:Gui.activeDocument().resetEdit()
-        e=self.editor(sketch);self.assertFalse(e.publish_toggle.isChecked())
-        e.publish_toggle.click();self.assertEqual(e.name.text(),'OverallLength');self.assertEqual(e.notes.toPlainText(),'Precise length');e.dialog.reject()
+        e=self.editor(sketch);self.assertTrue(e.publish_toggle.isChecked())
+        self.assertTrue(e.name.isVisible());self.assertEqual(e.name.text(),'OverallLength');self.assertEqual(e.notes.toPlainText(),'Precise length');e.dialog.reject()
         name=sketch.Name;path=Path(os.environ['PLUS_TEST_DIR'])/'variable-section.cadprt'
         document.save_document(self.doc,path);App.closeDocument(self.doc.Name);self.doc=document.open_document(path)
         self.assertAlmostEqual(self.doc.getObject(name).getDatum(0).Value,12.3456789)

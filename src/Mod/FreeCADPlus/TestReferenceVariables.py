@@ -34,6 +34,51 @@ class TestReferenceVariables(unittest.TestCase):
         second=measured.publish(sketch,3,'NextWidth',unit='mm')
         return sketch,first,second
 
+    def test_native_variable_leader_names_and_edit_expansion(self):
+        s,a,b=self.setup_measurement()
+        draft=variables.Draft(self.doc,self.owner);row=draft.add('tine_radius','4 mm','Driving dimension');draft.apply()
+        expr=row['object']+'.'+row['property'];s.setExpression('Constraints[0]',expr)
+        s.renameConstraint(0,'ArbitraryName');s.renameConstraint(4,'OrdinaryName');self.doc.recompute()
+        before=([c.Name for c in s.Constraints],list(s.ExpressionEngine))
+        prefs=App.ParamGet('User parameter:BaseApp/Preferences/Mod/Sketcher');old=prefs.GetBool('ShowDimensionalName',True)
+        prefs.SetBool('ShowDimensionalName',True)
+        def labels():
+            result=[]
+            def visit(node):
+                if node.getTypeId().getName()=='SoDatumLabel':result.append(' '.join(node.getField('string').getValues()))
+                if hasattr(node,'getNumChildren'):
+                    for i in range(node.getNumChildren()):visit(node.getChild(i))
+            visit(Gui.activeDocument().activeView().getSceneGraph());return ' | '.join(result)
+        def edit(e,name,expanded):
+            self.assertEqual(e.publish_toggle.isChecked(),expanded,(e.index,e.expression,list(s.ExpressionEngine),e.variable_id))
+            self.assertEqual(e.name.isVisible(),expanded);self.assertEqual(e.name.text(),name)
+            e.dialog.reject()
+        try:
+            Gui.activeDocument().setEdit(s.Name);QtTest.QTest.qWait(100)
+            text=labels();self.assertIn('tine_radius = ',text);self.assertNotIn('ArbitraryName',text)
+            self.assertIn('(MeasuredWidth = ',text);self.assertNotIn('Measured_',text);self.assertIn('OrdinaryName = ',text)
+            self.invoke_dimension(s,0,lambda e:edit(e,'tine_radius',True))
+            self.invoke_dimension(s,1,lambda e:edit(e,'MeasuredWidth',True))
+            self.invoke_dimension(s,4,lambda e:edit(e,'',False))
+            self.assertEqual(before,([c.Name for c in s.Constraints],list(s.ExpressionEngine)))
+            self.doc.openTransaction('Rename displayed variables');draft=variables.Draft(self.doc,self.owner)
+            draft.rename(a['id'],'tine_span');draft.rename(row['id'],'pin_radius');draft.apply();self.doc.commitTransaction();QtTest.QTest.qWait(100)
+            text=labels();self.assertIn('(tine_span = ',text);self.assertIn('pin_radius = ',text)
+            self.assertNotIn('MeasuredWidth',text);self.assertNotIn('tine_radius',text)
+            self.assertEqual(before,([c.Name for c in s.Constraints],list(s.ExpressionEngine)))
+            self.doc.undo();QtTest.QTest.qWait(100);self.assertIn('MeasuredWidth = ',labels());self.assertIn('tine_radius = ',labels())
+            self.doc.redo();QtTest.QTest.qWait(100);self.assertIn('tine_span = ',labels())
+            Gui.activeDocument().resetEdit();prefs.SetBool('ShowDimensionalName',False)
+            Gui.activeDocument().setEdit(s.Name);QtTest.QTest.qWait(100)
+            self.assertNotIn('tine_span',labels());self.assertNotIn('pin_radius',labels())
+            Gui.activeDocument().resetEdit();prefs.SetBool('ShowDimensionalName',True)
+            name=s.Name;path=Path(os.environ['PLUS_TEST_DIR'])/'variable-leader-names.cadprt'
+            document.save_document(self.doc,path);App.closeDocument(self.doc.Name);self.doc=document.open_document(path);s=self.doc.getObject(name)
+            Gui.activeDocument().setEdit(s.Name);QtTest.QTest.qWait(100);self.assertIn('tine_span = ',labels())
+            self.invoke_dimension(s,1,lambda e:edit(e,'tine_span',True))
+        finally:
+            Gui.activeDocument().resetEdit();prefs.SetBool('ShowDimensionalName',old)
+
     def test_same_sketch_chain_and_downstream_updates(self):
         s,a,b=self.setup_measurement()
         s.setExpression('Constraints[2]',a['object']+'.'+a['property']+' / 2 + 1 mm')

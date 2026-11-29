@@ -24,6 +24,7 @@
 #define SKETCHERGUI_EditModeConstraintCoinManager_H
 
 #include <functional>
+#include <map>
 #include <vector>
 
 #include <QColor>
@@ -271,6 +272,7 @@ private:
 
 private:
     ViewProviderSketch& viewProvider;
+    std::map<const Sketcher::Constraint*, QString> variableNames;
 
     DrawingParameters& drawingParameters;
     GeometryLayerParameters& geometryLayerParameters;

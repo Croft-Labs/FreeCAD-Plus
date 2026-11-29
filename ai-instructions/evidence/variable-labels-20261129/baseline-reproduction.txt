@@ -1,0 +1,15 @@
+test_native_variable_leader_names_and_edit_expansion (TestReferenceVariables.TestReferenceVariables.test_native_variable_leader_names_and_edit_expansion) ... FAIL
+
+======================================================================
+FAIL: test_native_variable_leader_names_and_edit_expansion (TestReferenceVariables.TestReferenceVariables.test_native_variable_leader_names_and_edit_expansion)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestReferenceVariables.py", line 58, in test_native_variable_leader_names_and_edit_expansion
+    text=labels();self.assertIn('tine_radius = ',text);self.assertNotIn('ArbitraryName',text)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'tine_radius = ' not found in 'ArbitraryName = R4.00 mm | (Measured_59cd458e9d1e4e5eb7b06bb7f7cd420f = ⌀8.00 mm) | R2.00 mm | (Measured_f357b908a8ab4fd492d1ee4802a1d5d1 = ⌀4.00 mm) | OrdinaryName = R1.00 mm'
+
+----------------------------------------------------------------------
+Ran 1 test in 3.345s
+
+FAILED (failures=1)

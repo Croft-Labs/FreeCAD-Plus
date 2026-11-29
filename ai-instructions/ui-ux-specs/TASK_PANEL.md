@@ -5,9 +5,14 @@
 Owner approved publishing reference (driven) dimensions as live measured variables,
 explicitly including use by independent geometry in the same sketch. Keep the
 reference value read-only. Show "Set measured value as a variable" using the same
-collapsed-by-default section, variable name and notes as driving dimensions.
-Reopening retains the name/notes and starts collapsed. Normal dimension leaders
-remain unchanged. The Variables list exposes the measured value as read-only;
+section, variable name and notes as driving dimensions. New/unbound dimensions
+start collapsed; editing an existing variable starts expanded with its name/notes.
+Owner approved November 29: dimension leaders display the user variable name
+instead of the generated constraint identifier, for published reference variables
+and direct driving-variable bindings. Preserve native name-display preferences,
+units, reference parentheses, symbols and colors; ordinary named constraints keep
+their names. Internal names and formula paths remain unchanged. Formulas merely
+consuming measured variables do not become variable definitions. The Variables list exposes the measured value as read-only;
 names and notes remain editable. Existing variable completion/picker and formulas
 can use it. Changing source geometry updates its consumers automatically.
 
@@ -2063,12 +2068,14 @@ dimensions and stale simultaneous drafts block acceptance.
 
 The sketch dimension dialog has no constraint-name field. Below its value input,
 Reference is on the left and fx / measurement / `{}` buttons are on the right.
-When Reference is off, a "Set value as a variable" disclosure starts collapsed.
+The "Set value as a variable" disclosure starts collapsed for new/unbound dimensions
+and expanded when editing an existing variable, with its saved name and notes.
 Expanding it reveals optional Variable name and Notes fields to create or edit a
 linked variable in the dimension's transaction. Collapsing it shrinks the dialog
 and retains entered fields; it does not cancel variable creation or remove a link.
 Existing internal constraint names
-and unrelated expressions remain intact. Reference mode hides variable creation.
+and unrelated expressions remain intact. Reference mode offers "Set measured value
+as a variable" with a read-only measured value, following the same expansion rules.
 
 New measured driving values truncate toward zero to the preference decimal count
 in the displayed units. Manually entered additional precision is retained; opening

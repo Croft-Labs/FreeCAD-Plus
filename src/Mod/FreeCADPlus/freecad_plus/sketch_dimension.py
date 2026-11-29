@@ -15,6 +15,26 @@ from .task_status import TaskStatus,DimensionError
 _editors={}
 
 
+def leader_names(sketch):
+    """Display aliases only; never rename solver constraints or expression paths."""
+    from . import reference_dimensions
+    constraints=sketch.Constraints
+    names=['']*len(constraints)
+    records=reference_dimensions.registry(sketch)
+    for i,c in enumerate(constraints):
+        if not c.Driving and c.Name in records:names[i]=records[c.Name]['name']
+    bindings={}
+    for obj in sketch.Document.Objects:
+        if obj.TypeId=='App::VarSet':
+            bindings.update({obj.Name+'.'+prop:info['name'] for prop,info in variables.metadata(obj).items()
+                             if prop in obj.PropertiesList})
+    for path,expression in sketch.ExpressionEngine:
+        index=reference_dimensions.constraint_index(sketch,path)
+        if index is not None and index<len(names) and constraints[index].Driving:
+            names[index]=bindings.get(str(expression),'')
+    return names
+
+
 def places(unit):
     prefs=App.ParamGet('User parameter:BaseApp/Preferences/Units')
     result=prefs.GetInt('Decimals',2)
@@ -39,8 +59,8 @@ class Editor(QtCore.QObject):
         self.native=dialog.findChild(QtWidgets.QWidget,'labelEdit');self.native.setProperty('PlusDimensionActions',True)
         self.driving=dialog.findChild(QtWidgets.QCheckBox,'cbDriving')
         label=dialog.findChild(QtWidgets.QLabel,'label').text();self.label=label;self.dimension=sketch.getDatum(index)
-        expressions=dict(sketch.ExpressionEngine)
-        expression=expressions.get('Constraints['+str(index)+']',expressions.get('Constraints.'+sketch.Constraints[index].Name,''))
+        from .reference_dimensions import constraint_index
+        expression=next((expr for path,expr in sketch.ExpressionEngine if constraint_index(sketch,path)==index),'')
         if isinstance(expression,tuple):expression=expression[0]
         self.expression=str(expression);self.variable_id=None
         for row in self.draft.rows:
@@ -104,6 +124,7 @@ class Editor(QtCore.QObject):
         self.number.lineEdit().textEdited.connect(lambda *_:dimension_actions.clear_reference(self.number))
         self.formula.installEventFilter(self)
         self.initializing=False;self.mode(self.fx.isChecked());self.ref_mode(self.reference.isChecked())
+        self.publish_toggle.setChecked(bool(self.variable_id))
         self.formula.selectAll();self.formula.setFocus()
         watch_variables(self)
     def toggle_publish(self,expanded):
