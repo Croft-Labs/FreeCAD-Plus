@@ -57,6 +57,8 @@ public:
     App::PropertyEnumeration Mode;
     App::PropertyBool Outside;
     App::PropertyBool HasBeenEdited;
+    // Internal evaluator option: legacy native features keep their solid behavior.
+    App::PropertyBool MakeSolid;
     App::PropertyFloatConstraint Tolerance;
 
     /** if this property is set to a valid link, both Axis and Base properties

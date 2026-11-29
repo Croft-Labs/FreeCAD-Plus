@@ -1,0 +1,15 @@
+{
+  "Mod/FreeCADPlus/Init.py": "0606775ce10cf92a32962e2425329260b15d5d03e37f55720a8cb78fedc3f57a",
+  "Mod/FreeCADPlus/InitGui.py": "f96b00e7f9a50dd74fc5c82bfb768979b07ff6dc143ce6808f388fcbf12bfe4f",
+  "Mod/FreeCADPlus/TestHelixWorkflow.py": "a0f32f394b8e94c86499c586bc7ec410547f65a93be82057c03812bf0183f678",
+  "Mod/FreeCADPlus/freecad_plus/helix.py": "e94be1d6db7b2d8a1a05649cd036b8740ff0944048ee0346e7005d217ec48910",
+  "Mod/FreeCADPlus/freecad_plus/helix_task.py": "e314964ce1ac91947799722e8ddba3248187d0355b08ff41b8245100b73bd8e3",
+  "Mod/FreeCADPlus/freecad_plus/quantity_fields.py": "68ef455a83aa313b9b8e3395cf8cad8cbbd90cf4fbe082c4e983569b10f722af",
+  "Mod/FreeCADPlus/freecad_plus/dimension_formula.py": "0208ed03bfb8d7550b7311e812e53636524fde5f36e3b84b3fb70bcea40c9c24",
+  "Mod/FreeCADPlus/freecad_plus/dimension_actions.py": "0a7741613ea9b7715d1f644970680127114e0cbaccfcee2300f8b8887ddfb3e8",
+  "Mod/FreeCADPlus/freecad_plus/editing.py": "6cceb720e7d4e05f6ccff82e645c1fee81bb8296441955c5ca881fbf42c06c8f",
+  "Mod/FreeCADPlus/freecad_plus/history_operations.py": "c099c135b35f35791fc07dd321f459800d58d6428f1ebebb8188899c69b70c89",
+  "Mod/FreeCADPlus/freecad_plus/toolbar_layout.py": "8d7d4674825a99905eaf87a7cd2665ab3fdcf21b40dc902445f9ca0312e56299",
+  "lib/PartDesignGui.pyd": "efc41a934fb13e8cda7e346f94d3893cbe68df32210b54bbc977c3a6f04099ee",
+  "lib/_PartDesign.pyd": "71e327804a6a3c0525329aeee6c8d020a1a72e174c568a2c61034d6c883cf882"
+}

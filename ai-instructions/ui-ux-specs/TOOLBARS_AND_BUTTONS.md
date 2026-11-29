@@ -1,5 +1,14 @@
 # Toolbars and buttons
 
+## Combined Helix — approved November 28, 2026
+
+The Plus Modeling Helix button opens `FreeCADPlus_Helix` in Solid/New. Keep native
+Additive and Subtractive Helix entries in its menu; in Plus component documents
+they open the combined task in Add or Subtract. Plus task cards show one Helix
+entry. Classic task cards retain native labels and ordinary documents retain
+native behavior. This supersedes the older pending Helix placements below.
+See [task contract](TASK_PANEL.md#unified-helix--approved-november-28-2026).
+
 ## Combined Sweep — approved November 28, 2026
 
 Place one medium **Sweep** entry beside Loft in Plus Design > Modeling. Its primary

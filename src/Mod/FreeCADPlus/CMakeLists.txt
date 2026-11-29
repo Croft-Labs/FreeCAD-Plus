@@ -100,6 +100,7 @@ set(FreeCADPlus_SRCS
     TestSketchPlacement.py
     TestLoftWorkflow.py
     TestSweepWorkflow.py
+    TestHelixWorkflow.py
     TestThickenWorkflow.py
     TestRevolveWorkflow.py
     TestExtrudeWorkflow.py
@@ -184,6 +185,8 @@ set(FreeCADPlus_SRCS
     freecad_plus/loft_task.py
     freecad_plus/sweep.py
     freecad_plus/sweep_task.py
+    freecad_plus/helix.py
+    freecad_plus/helix_task.py
     freecad_plus/derived_geometry.py
     freecad_plus/clone_ui.py
     freecad_plus/clone_task.py
@@ -235,6 +238,7 @@ install(FILES
     TestShellWorkflow.py
     TestLoftWorkflow.py
     TestSweepWorkflow.py
+    TestHelixWorkflow.py
     TestThickenWorkflow.py TestFeatureCenteredModeling.py TestComponentPlanes.py TestSketchPlacement.py TestRevolveWorkflow.py TestExtrudeWorkflow.py TestTargetCoordinateWorkflow.py TestPlaneHistoryWorkflow.py TestTaskStatus.py TestTaskEntryWorkflows.py TestExtrudeVisibility.py TestDesignInteractions.py DESTINATION Mod/FreeCADPlus)
 install(FILES
     freecad_plus/__init__.py
@@ -281,6 +285,8 @@ install(FILES
     freecad_plus/loft_task.py
     freecad_plus/sweep.py
     freecad_plus/sweep_task.py
+    freecad_plus/helix.py
+    freecad_plus/helix_task.py
     freecad_plus/derived_geometry.py
     freecad_plus/clone_ui.py
     freecad_plus/clone_task.py

@@ -1,5 +1,13 @@
 # Component panel
 
+## Combined Helix history — approved November 28, 2026
+
+New Plus Helix features use the shared operation suffix and yellow New/Add or red
+Subtract glyph. Sheets display `(new surface)`. Double-click reopens the combined
+Helix task with saved settings, profile and axis references. Editing retains the
+feature identity and downstream links. Existing native Helix features retain
+their native editor. See [delivery evidence](../evidence/helix-20261128/README.md).
+
 ## Opening and activation camera stability — corrected November 27, 2026
 
 Ordinary component activation preserves the current camera. Opening an additional

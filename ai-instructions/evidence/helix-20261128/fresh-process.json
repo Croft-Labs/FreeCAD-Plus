@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "phase": "fresh",
+  "fresh_reopen_precision": true,
+  "fresh_recompute": true,
+  "edit_cancel_unchanged": true,
+  "valid_shape": true,
+  "ribbon": "Actual Helix button opens Solid/New"
+}

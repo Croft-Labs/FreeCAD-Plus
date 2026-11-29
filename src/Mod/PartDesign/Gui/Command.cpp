@@ -1878,6 +1878,20 @@ CmdPartDesignAdditiveHelix::CmdPartDesignAdditiveHelix()
 
 void CmdPartDesignAdditiveHelix::activated(int iMsg)
 {
+    if (Gui::isComponentModelingDocument(getDocument())) {
+        Base::PyGILStateLocker lock;
+        try {
+            Py::Module tasks(PyImport_ImportModule("freecad_plus.helix_task"), true);
+            tasks.callMemberFunction("dispatch", Py::TupleN(Py::String("AdditiveHelix")));
+        }
+        catch (Py::Exception&) {
+            Base::PyException error;
+            QMessageBox::warning(Gui::getMainWindow(), QObject::tr("Ineligible geometry"),
+                                 QString::fromUtf8(error.what()));
+        }
+        return;
+    }
+
     Q_UNUSED(iMsg);
 
     PartDesign::Body* pcActiveBody = PartDesignGui::getBody(true);
@@ -1962,6 +1976,20 @@ CmdPartDesignSubtractiveHelix::CmdPartDesignSubtractiveHelix()
 
 void CmdPartDesignSubtractiveHelix::activated(int iMsg)
 {
+    if (Gui::isComponentModelingDocument(getDocument())) {
+        Base::PyGILStateLocker lock;
+        try {
+            Py::Module tasks(PyImport_ImportModule("freecad_plus.helix_task"), true);
+            tasks.callMemberFunction("dispatch", Py::TupleN(Py::String("SubtractiveHelix")));
+        }
+        catch (Py::Exception&) {
+            Base::PyException error;
+            QMessageBox::warning(Gui::getMainWindow(), QObject::tr("Ineligible geometry"),
+                                 QString::fromUtf8(error.what()));
+        }
+        return;
+    }
+
     Q_UNUSED(iMsg);
 
     PartDesign::Body* pcActiveBody = PartDesignGui::getBody(true);

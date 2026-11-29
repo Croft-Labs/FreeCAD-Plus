@@ -1,5 +1,19 @@
 # FreeCAD Plus: Programming Summary
 
+## Combined Helix and preferred decimal display installed — November 28, 2026
+
+The approved Helix workflow is implemented and installed: Solid/Sheet,
+New/Add/Subtract, four native parameter modes, axes, handedness, reverse and shared
+preview/edit lifecycle. Dimension defaults follow Settings decimal places while
+retaining additional entered precision through save/edit/reopen and recompute.
+All 77 focused staged checks and 16 installed Helix checks pass. The actual ribbon
+button and fresh-process precision/recompute/Cancel checks pass; 13 payload hashes
+match and owner settings/shortcuts remain unchanged. Restart FreeCAD to load the
+new native modules. See [direct screenshots and evidence](evidence/helix-20261128/README.md).
+Four failures from expanded test discovery reproduce on the unchanged baseline
+and remain in the existing regression backlog. Other modeling previews remain
+outside this Helix implementation.
+
 ## Pattern colors and separate-copy placements installed — November 28, 2026
 
 Linear, Polar, Mirror and Multi-transform preserve source body/face appearance.

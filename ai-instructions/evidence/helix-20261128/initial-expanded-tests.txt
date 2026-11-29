@@ -1,0 +1,212 @@
+test_axis_frames_and_selected_reference (TestHelixWorkflow.TestHelixWorkflow.test_axis_frames_and_selected_reference) ... ok
+test_boolean_target_outside_and_no_contact (TestHelixWorkflow.TestHelixWorkflow.test_boolean_target_outside_and_no_contact) ... ok
+test_downstream_links_and_late_reference_rejection (TestHelixWorkflow.TestHelixWorkflow.test_downstream_links_and_late_reference_rejection) ... ok
+test_handedness_reverse_closed_sheet_and_holes (TestHelixWorkflow.TestHelixWorkflow.test_handedness_reverse_closed_sheet_and_holes) ... ok
+test_invalid_inputs_are_atomic (TestHelixWorkflow.TestHelixWorkflow.test_invalid_inputs_are_atomic) ... ok
+test_native_and_plus_dispatch (TestHelixWorkflow.TestHelixWorkflow.test_native_and_plus_dispatch) ... ok
+test_native_four_modes_solid_sheet_and_flat_spiral (TestHelixWorkflow.TestHelixWorkflow.test_native_four_modes_solid_sheet_and_flat_spiral) ... ok
+test_native_solid_parity_and_sheet_default (TestHelixWorkflow.TestHelixWorkflow.test_native_solid_parity_and_sheet_default) ... ok
+test_preference_decimals_extra_precision_and_save (TestHelixWorkflow.TestHelixWorkflow.test_preference_decimals_extra_precision_and_save) ... ok
+test_quantity_units_and_dimensionless_precision (TestHelixWorkflow.TestHelixWorkflow.test_quantity_units_and_dimensionless_precision) ... ok
+test_save_edit_undo_source_and_reopen (TestHelixWorkflow.TestHelixWorkflow.test_save_edit_undo_source_and_reopen) ... ok
+test_saved_sheet_and_edit_cancel (TestHelixWorkflow.TestHelixWorkflow.test_saved_sheet_and_edit_cancel) ... ok
+test_sheet_switch_and_parameter_drafts (TestHelixWorkflow.TestHelixWorkflow.test_sheet_switch_and_parameter_drafts) ... ok
+test_angle_formula_and_scalar_exclusion (TestDimensionFormula.TestDimensionFormula.test_angle_formula_and_scalar_exclusion) ... ok
+test_bound_native_formula_button_uses_inline_editor (TestDimensionFormula.TestDimensionFormula.test_bound_native_formula_button_uses_inline_editor) ... ok
+test_bound_native_task_formula_cancel (TestDimensionFormula.TestDimensionFormula.test_bound_native_task_formula_cancel) ... ok
+test_compact_angle_and_invalid_collapse (TestDimensionFormula.TestDimensionFormula.test_compact_angle_and_invalid_collapse) ... ok
+test_compact_arithmetic_and_fx_are_one_persisted_expression (TestDimensionFormula.TestDimensionFormula.test_compact_arithmetic_and_fx_are_one_persisted_expression) ... ok
+test_compact_mixed_units_whitespace_and_precise_literals (TestDimensionFormula.TestDimensionFormula.test_compact_mixed_units_whitespace_and_precise_literals) ... ok
+test_initial_native_value_keeps_precision_without_edit (TestDimensionFormula.TestDimensionFormula.test_initial_native_value_keeps_precision_without_edit) ... ok
+test_modal_dimension_releases_viewer_for_measurement_and_restores_cancel (TestDimensionFormula.TestDimensionFormula.test_modal_dimension_releases_viewer_for_measurement_and_restores_cancel) ... ok
+test_move_component_input_accepts_formula_without_changing_move_semantics (TestDimensionFormula.TestDimensionFormula.test_move_component_input_accepts_formula_without_changing_move_semantics) ... ok
+test_native_expression_save_rename_reopen_and_undo (TestDimensionFormula.TestDimensionFormula.test_native_expression_save_rename_reopen_and_undo) ... ok
+test_pattern_recipe_formula_updates_and_reopens (TestDimensionFormula.TestDimensionFormula.test_pattern_recipe_formula_updates_and_reopens) ... ok
+test_pending_popup_variables_materialize_with_formula_only_on_apply (TestDimensionFormula.TestDimensionFormula.test_pending_popup_variables_materialize_with_formula_only_on_apply) ... ok
+test_pending_variable_draft_rebases_a_committed_rename_only (TestDimensionFormula.TestDimensionFormula.test_pending_variable_draft_rebases_a_committed_rename_only) ... ok
+test_popup_rename_updates_other_inline_fields (TestDimensionFormula.TestDimensionFormula.test_popup_rename_updates_other_inline_fields) ... ok
+test_popup_swapped_names_keep_both_field_identities (TestDimensionFormula.TestDimensionFormula.test_popup_swapped_names_keep_both_field_identities) ... ok
+test_properties_compact_bare_value_and_formula_reopen (TestDimensionFormula.TestDimensionFormula.test_properties_compact_bare_value_and_formula_reopen) ... ok
+test_properties_formula_to_literal_and_invalid_close (TestDimensionFormula.TestDimensionFormula.test_properties_formula_to_literal_and_invalid_close) ... ok
+test_properties_placement_angle (TestDimensionFormula.TestDimensionFormula.test_properties_placement_angle) ... ok
+test_real_properties_enter_escape_reopen_and_height (TestDimensionFormula.TestDimensionFormula.test_real_properties_enter_escape_reopen_and_height) ... ok
+test_rename_refreshes_open_properties_and_other_windows_by_identity (TestDimensionFormula.TestDimensionFormula.test_rename_refreshes_open_properties_and_other_windows_by_identity) ... ok
+test_reusing_old_name_does_not_retarget_an_open_formula (TestDimensionFormula.TestDimensionFormula.test_reusing_old_name_does_not_retarget_an_open_formula) ... ok
+test_task_formula_completion_units_invalid_and_reset (TestDimensionFormula.TestDimensionFormula.test_task_formula_completion_units_invalid_and_reset) ... ok
+test_unbound_native_dimension_dialog_and_empty_document (TestDimensionFormula.TestDimensionFormula.test_unbound_native_dimension_dialog_and_empty_document) ... ok
+test_image_size_position_calibration_reopen_cancel_and_edit (TestUnitPersistence.TestImageUnits.test_image_size_position_calibration_reopen_cancel_and_edit) ... ok
+test_cycles_invalid_batches_and_rollback_leave_no_definition_or_import (TestInstanceQuantity.TestInstanceQuantity.test_cycles_invalid_batches_and_rollback_leave_no_definition_or_import) ... ok
+test_external_parent_pattern_shared_across_occurrences (TestInstanceQuantity.TestInstanceQuantity.test_external_parent_pattern_shared_across_occurrences) ... ok
+test_external_patterns_export_and_saved_fixtures (TestInstanceQuantity.TestInstanceQuantity.test_external_patterns_export_and_saved_fixtures) ... ok
+test_indirect_member_reference_blocks_reduction (TestInstanceQuantity.TestInstanceQuantity.test_indirect_member_reference_blocks_reduction) ... ok
+test_linear_grid_circular_math_and_invalid_inputs (TestInstanceQuantity.TestInstanceQuantity.test_linear_grid_circular_math_and_invalid_inputs) ... ok
+test_navigator_next_and_new_component_cancel_never_mutate (TestInstanceQuantity.TestInstanceQuantity.test_navigator_next_and_new_component_cancel_never_mutate) ... ok
+test_older_schema_upgrades_only_for_pattern_and_undo_restores_it (TestInstanceQuantity.TestInstanceQuantity.test_older_schema_upgrades_only_for_pattern_and_undo_restores_it) ... ok
+test_pattern_edit_preserves_ids_undo_and_movement_constraint_guards (TestInstanceQuantity.TestInstanceQuantity.test_pattern_edit_preserves_ids_undo_and_movement_constraint_guards) ... ok
+test_quantity_and_new_component_are_atomic_shared_and_independent (TestInstanceQuantity.TestInstanceQuantity.test_quantity_and_new_component_are_atomic_shared_and_independent) ... ok
+test_real_navigator_next_change_parts_and_quantity_commit (TestInstanceQuantity.TestInstanceQuantity.test_real_navigator_next_change_parts_and_quantity_commit) ... ok
+test_reduction_preserves_edited_occurrence (TestInstanceQuantity.TestInstanceQuantity.test_reduction_preserves_edited_occurrence) ... ok
+test_reference_updates_and_dependency_reduction_block (TestInstanceQuantity.TestInstanceQuantity.test_reference_updates_and_dependency_reduction_block) ... ok
+test_task_create_preview_cancel_edit_and_stale_context (TestInstanceQuantity.TestInstanceQuantity.test_task_create_preview_cancel_edit_and_stale_context) ... ok
+test_ui_all_arrangements_previews_and_errors_preserve_model (TestInstanceQuantity.TestInstanceQuantity.test_ui_all_arrangements_previews_and_errors_preserve_model) ... ok
+test_ui_reference_pick_and_context_menu_edit (TestInstanceQuantity.TestInstanceQuantity.test_ui_reference_pick_and_context_menu_edit) ... ok
+test_component_pattern_recipe_reopen_and_cancel (TestUnitPersistence.TestInstanceUnits.test_component_pattern_recipe_reopen_and_cancel) ... ok
+test_defaults_cancel_apply_and_new_task (TestMeshSettings.TestMeshSettings.test_defaults_cancel_apply_and_new_task) ... FAIL
+test_mixed_exact_sources_and_duplicate_coverage (TestMeshSettings.TestMeshSettings.test_mixed_exact_sources_and_duplicate_coverage) ... ok
+test_modeling_ribbon_buttons_open_whole_shape_tasks (TestMeshSettings.TestMeshSettings.test_modeling_ribbon_buttons_open_whole_shape_tasks) ... ok
+test_nonstandard_fields_and_defaults_reset (TestMeshSettings.TestMeshSettings.test_nonstandard_fields_and_defaults_reset) ... ok
+test_old_quantity_recipe_and_invalid_saved_control (TestMeshSettings.TestMeshSettings.test_old_quantity_recipe_and_invalid_saved_control) ... ok
+test_promoted_sheet_preserves_face_material_and_transparency (TestMeshSettings.TestMeshSettings.test_promoted_sheet_preserves_face_material_and_transparency) ... ok
+test_saved_recipe_reopens_in_history_without_overwriting_defaults (TestMeshSettings.TestMeshSettings.test_saved_recipe_reopens_in_history_without_overwriting_defaults) ... ok
+test_transformation_and_trim_history_edit_routing (TestMeshSettings.TestMeshSettings.test_transformation_and_trim_history_edit_routing) ... ok
+test_advanced_length_models_keep_units_and_legacy_is_readable (TestUnitPersistence.TestMeshUnits.test_advanced_length_models_keep_units_and_legacy_is_readable) ... ok
+test_mesh_recipe_defaults_and_equal_value_unit_edit (TestUnitPersistence.TestMeshUnits.test_mesh_recipe_defaults_and_equal_value_unit_edit) ... ok
+test_anchor_fixed_resize_rotate_all_nine_and_custom (TestReferenceImage.TestReferenceImage.test_anchor_fixed_resize_rotate_all_nine_and_custom) ... ok
+test_apply_resets_and_edit_reuses_identity (TestReferenceImage.TestReferenceImage.test_apply_resets_and_edit_reuses_identity) ... ok
+test_bad_input_is_atomic_and_retains_fields (TestReferenceImage.TestReferenceImage.test_bad_input_is_atomic_and_retains_fields) ... ok
+test_context_change_blocks_apply_without_document_changes (TestReferenceImage.TestReferenceImage.test_context_change_blocks_apply_without_document_changes) ... ok
+test_fundamental_planes_and_free_xyz (TestReferenceImage.TestReferenceImage.test_fundamental_planes_and_free_xyz) ... ok
+test_gui_capture_history_and_entry (TestReferenceImage.TestReferenceImage.test_gui_capture_history_and_entry) ... ok
+test_imported_component_edits_own_file_and_copy_is_independent (TestReferenceImage.TestReferenceImage.test_imported_component_edits_own_file_and_copy_is_independent) ... ok
+test_missing_plane_can_be_replaced_without_losing_panel (TestReferenceImage.TestReferenceImage.test_missing_plane_can_be_replaced_without_losing_panel) ... ok
+test_native_attachment_recompute_and_embedded_save (TestReferenceImage.TestReferenceImage.test_native_attachment_recompute_and_embedded_save) ... ok
+test_native_history_menu_edit_visibility_delete (TestReferenceImage.TestReferenceImage.test_native_history_menu_edit_visibility_delete) ... ok
+test_native_mouse_anchor_in_orthographic_and_perspective (TestReferenceImage.TestReferenceImage.test_native_mouse_anchor_in_orthographic_and_perspective) ... ok
+test_nonzero_component_placement_and_transformed_occurrence (TestReferenceImage.TestReferenceImage.test_nonzero_component_placement_and_transformed_occurrence) ... ok
+test_picked_anchor_no_jump_and_calibration (TestReferenceImage.TestReferenceImage.test_picked_anchor_no_jump_and_calibration) ... ok
+test_preview_cancel_keeps_document_and_undo (TestReferenceImage.TestReferenceImage.test_preview_cancel_keeps_document_and_undo) ... ok
+test_schema_upgrade_transaction_undo_and_delete (TestReferenceImage.TestReferenceImage.test_schema_upgrade_transaction_undo_and_delete) ... ok
+test_sketch_offset_task_save_reopen_and_undo (TestUnitPersistence.TestSketchOffsetUnits.test_sketch_offset_task_save_reopen_and_undo) ... ok
+test_instance_positions_spacing_radius_and_movement_parser (TestWorkflowUnits.TestWorkflowUnits.test_instance_positions_spacing_radius_and_movement_parser) ... ok
+test_mesh_main_and_advanced_linear_fields (TestWorkflowUnits.TestWorkflowUnits.test_mesh_main_and_advanced_linear_fields) ... ok
+test_modeling_and_plane_task_length_controls (TestWorkflowUnits.TestWorkflowUnits.test_modeling_and_plane_task_length_controls) ... ok
+test_reference_image_and_sketch_pattern_fields (TestWorkflowUnits.TestWorkflowUnits.test_reference_image_and_sketch_pattern_fields) ... ok
+test_trim_offset_geometry_reset_undo_and_saved_edit (TestWorkflowUnits.TestWorkflowUnits.test_trim_offset_geometry_reset_undo_and_saved_edit) ... ok
+test_trim_pending_input_validation_and_legacy_settings (TestWorkflowUnits.TestWorkflowUnits.test_trim_pending_input_validation_and_legacy_settings) ... ok
+test_automatic_planes_cancel_preserves_saved_visibility_and_dirty_state (TestDesignInteractions.TestDesignInteractions.test_automatic_planes_cancel_preserves_saved_visibility_and_dirty_state) ... ok
+test_classic_sketch_keeps_native_visibility_automation (TestDesignInteractions.TestDesignInteractions.test_classic_sketch_keeps_native_visibility_automation) ... ok
+test_context_change_and_document_close_restore_planes (TestDesignInteractions.TestDesignInteractions.test_context_change_and_document_close_restore_planes) ... ok
+test_drawing_history_eyes_do_not_finish_transaction (TestDesignInteractions.TestDesignInteractions.test_drawing_history_eyes_do_not_finish_transaction) ... ok
+test_existing_sketch_preserves_hidden_support_links_and_visible_dependents (TestDesignInteractions.TestDesignInteractions.test_existing_sketch_preserves_hidden_support_links_and_visible_dependents) ... ok
+test_external_sketch_preserves_source_and_host_render_visibility (TestDesignInteractions.TestDesignInteractions.test_external_sketch_preserves_source_and_host_render_visibility) ... ERROR
+test_external_source_planes_and_datum_ownership (TestDesignInteractions.TestDesignInteractions.test_external_source_planes_and_datum_ownership) ... ERROR
+test_extrude_and_plane_arrows_commit_while_typing_waits (TestDesignInteractions.TestDesignInteractions.test_extrude_and_plane_arrows_commit_while_typing_waits) ... FAIL
+test_history_eyes_keep_task_and_support_then_persist_intent (TestDesignInteractions.TestDesignInteractions.test_history_eyes_keep_task_and_support_then_persist_intent) ... ok
+test_idle_actions_and_native_datum_create_cancel_edit (TestDesignInteractions.TestDesignInteractions.test_idle_actions_and_native_datum_create_cancel_edit) ... ok
+test_new_sketch_preserves_existing_render_visibility (TestDesignInteractions.TestDesignInteractions.test_new_sketch_preserves_existing_render_visibility) ... ok
+test_ordinary_and_native_numeric_arrows (TestDesignInteractions.TestDesignInteractions.test_ordinary_and_native_numeric_arrows) ... ok
+test_edit_mode_rename_and_undo_refresh_without_accumulating_suffix (TestHistoryOperations.TestHistoryOperations.test_edit_mode_rename_and_undo_refresh_without_accumulating_suffix) ... ok
+test_icon_cache_and_untouched_coordinate_and_sketch_rows (TestHistoryOperations.TestHistoryOperations.test_icon_cache_and_untouched_coordinate_and_sketch_rows) ... ok
+test_native_additive_predecessor_subtractive_and_surface (TestHistoryOperations.TestHistoryOperations.test_native_additive_predecessor_subtractive_and_surface) ... ok
+test_real_extrusions_labels_icons_selection_and_visibility (TestHistoryOperations.TestHistoryOperations.test_real_extrusions_labels_icons_selection_and_visibility) ... ok
+test_save_reopen_keeps_raw_labels_and_derived_presentation (TestHistoryOperations.TestHistoryOperations.test_save_reopen_keeps_raw_labels_and_derived_presentation) ... ok
+test_supported_engine_schema_sheet_and_unknown_settings (TestHistoryOperations.TestHistoryOperations.test_supported_engine_schema_sheet_and_unknown_settings) ... ok
+test_add_subtract_invalid_contact_and_active_body_independence (TestLoftWorkflow.TestLoftWorkflow.test_add_subtract_invalid_contact_and_active_body_independence) ... ok
+test_boolean_edit_preserves_target_identity_and_other_solid (TestLoftWorkflow.TestLoftWorkflow.test_boolean_edit_preserves_target_identity_and_other_solid) ... ok
+test_classic_and_plus_task_entries_for_multiple_sections (TestLoftWorkflow.TestLoftWorkflow.test_classic_and_plus_task_entries_for_multiple_sections) ... ok
+test_closed_sheet_sequence (TestLoftWorkflow.TestLoftWorkflow.test_closed_sheet_sequence) ... ok
+test_external_component_recompute_outside_edit_context (TestLoftWorkflow.TestLoftWorkflow.test_external_component_recompute_outside_edit_context) ... ok
+test_hidden_target_valid_invalid_colors_and_cancel (TestLoftWorkflow.TestLoftWorkflow.test_hidden_target_valid_invalid_colors_and_cancel) ... ok
+test_invalid_input_and_later_reference_are_atomic (TestLoftWorkflow.TestLoftWorkflow.test_invalid_input_and_later_reference_are_atomic) ... ok
+test_native_and_plus_command_dispatch_no_active_body (TestLoftWorkflow.TestLoftWorkflow.test_native_and_plus_command_dispatch_no_active_body) ... ok
+test_open_and_closed_sheet_profiles (TestLoftWorkflow.TestLoftWorkflow.test_open_and_closed_sheet_profiles) ... ok
+test_other_component_sources_and_targets_rejected (TestLoftWorkflow.TestLoftWorkflow.test_other_component_sources_and_targets_rejected) ... ok
+test_planar_face_sections_and_vertex_endpoint (TestLoftWorkflow.TestLoftWorkflow.test_planar_face_sections_and_vertex_endpoint) ... ok
+test_profile_reference_retains_section_order_same_object (TestLoftWorkflow.TestLoftWorkflow.test_profile_reference_retains_section_order_same_object) ... ok
+test_save_edit_undo_recompute_and_reopen (TestLoftWorkflow.TestLoftWorkflow.test_save_edit_undo_recompute_and_reopen) ... ok
+test_section_picking_error_recovery_and_sole_target (TestLoftWorkflow.TestLoftWorkflow.test_section_picking_error_recovery_and_sole_target) ... ok
+test_solid_ruled_holes_and_read_only_preview (TestLoftWorkflow.TestLoftWorkflow.test_solid_ruled_holes_and_read_only_preview) ... ok
+test_task_output_order_edit_cancel_and_manual_preview (TestLoftWorkflow.TestLoftWorkflow.test_task_output_order_edit_cancel_and_manual_preview) ... ok
+test_transformed_target_and_downstream_face_reference (TestLoftWorkflow.TestLoftWorkflow.test_transformed_target_and_downstream_face_reference) ... ok
+test_body_edge_path_keeps_predecessor_instead_of_cyclic_body_link (TestSweepWorkflow.TestSweepWorkflow.test_body_edge_path_keeps_predecessor_instead_of_cyclic_body_link) ... ok
+test_boolean_explicit_target_and_contact (TestSweepWorkflow.TestSweepWorkflow.test_boolean_explicit_target_and_contact) ... ok
+test_corner_modes (TestSweepWorkflow.TestSweepWorkflow.test_corner_modes) ... ok
+test_explicit_ambiguous_and_sole_target (TestSweepWorkflow.TestSweepWorkflow.test_explicit_ambiguous_and_sole_target) ... ok
+test_external_component_recompute_outside_edit_context (TestSweepWorkflow.TestSweepWorkflow.test_external_component_recompute_outside_edit_context) ... ok
+test_invalid_degenerate_sheet_and_zero_binormal_are_atomic (TestSweepWorkflow.TestSweepWorkflow.test_invalid_degenerate_sheet_and_zero_binormal_are_atomic) ... ok
+test_multisection_and_all_orientations (TestSweepWorkflow.TestSweepWorkflow.test_multisection_and_all_orientations) ... ok
+test_multisection_order_auxiliary_binormal_and_invalid_direction (TestSweepWorkflow.TestSweepWorkflow.test_multisection_order_auxiliary_binormal_and_invalid_direction) ... ok
+test_native_and_plus_command_dispatch (TestSweepWorkflow.TestSweepWorkflow.test_native_and_plus_command_dispatch) ... ok
+test_open_closed_sheet_and_solid_rejection (TestSweepWorkflow.TestSweepWorkflow.test_open_closed_sheet_and_solid_rejection) ... ok
+test_paths_from_multiple_sources_and_invalid_graphs (TestSweepWorkflow.TestSweepWorkflow.test_paths_from_multiple_sources_and_invalid_graphs) ... ok
+test_plus_and_classic_task_card_entries (TestSweepWorkflow.TestSweepWorkflow.test_plus_and_classic_task_card_entries) ... ok
+test_reference_scope_and_cycle_rejection (TestSweepWorkflow.TestSweepWorkflow.test_reference_scope_and_cycle_rejection) ... ok
+test_save_edit_undo_source_recompute_and_reopen (TestSweepWorkflow.TestSweepWorkflow.test_save_edit_undo_source_recompute_and_reopen) ... ok
+test_sketch_path_links_visibility_and_source_edit (TestSweepWorkflow.TestSweepWorkflow.test_sketch_path_links_visibility_and_source_edit) ... ok
+test_solid_holes_and_read_only_evaluation (TestSweepWorkflow.TestSweepWorkflow.test_solid_holes_and_read_only_evaluation) ... ok
+test_task_collectors_sheet_manual_preview_and_cancel (TestSweepWorkflow.TestSweepWorkflow.test_task_collectors_sheet_manual_preview_and_cancel) ... ok
+test_task_path_removal_recovery_and_edit_accept (TestSweepWorkflow.TestSweepWorkflow.test_task_path_removal_recovery_and_edit_accept) ... ok
+test_transformed_body_and_downstream_reference (TestSweepWorkflow.TestSweepWorkflow.test_transformed_body_and_downstream_reference) ... ok
+testCircleQ1 (PartDesignTests.TestHelix.TestHelix.testCircleQ1)
+Test helix based on circle in Quadrant 1 ... ok
+testCone (PartDesignTests.TestHelix.TestHelix.testCone)
+Test helix following a cone ... ok
+testGiantHelix (PartDesignTests.TestHelix.TestHelix.testGiantHelix)
+Test giant helix ... ok
+testGiantHelixAdditive (PartDesignTests.TestHelix.TestHelix.testGiantHelixAdditive)
+Test giant helix added to Cylinder ... ok
+testGiantHelixSubtractive (PartDesignTests.TestHelix.TestHelix.testGiantHelixSubtractive)
+Test giant helix subtracted from Cylinder ... ok
+testHelicalTubeCase (PartDesignTests.TestHelix.TestHelix.testHelicalTubeCase) ... ok
+testNegativeCone (PartDesignTests.TestHelix.TestHelix.testNegativeCone)
+Test helix following a cone with a negative angle ... ok
+testRectangle (PartDesignTests.TestHelix.TestHelix.testRectangle)
+Test helix based on a rectangle ... ok
+
+======================================================================
+ERROR: test_external_sketch_preserves_source_and_host_render_visibility (TestDesignInteractions.TestDesignInteractions.test_external_sketch_preserves_source_and_host_render_visibility)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\helix28\runtime\Mod\FreeCADPlus\TestDesignInteractions.py", line 248, in test_external_sketch_preserves_source_and_host_render_visibility
+    document.save_document(source,folder/'Source.cadprt');external.import_file(self.doc,source)
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\helix28\runtime\Mod\FreeCADPlus\freecad_plus\external.py", line 163, in import_file
+    root, target = prepare_import(doc, source)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\helix28\runtime\Mod\FreeCADPlus\freecad_plus\external.py", line 157, in prepare_import
+    naming.check_imports(doc, [target])
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\helix28\runtime\Mod\FreeCADPlus\freecad_plus\naming.py", line 78, in check_imports
+    _check([(part, part.Label, part.Document) for part in [*definitions, *incoming]], root.Document)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\helix28\runtime\Mod\FreeCADPlus\freecad_plus\naming.py", line 55, in _check
+    raise ValueError(f'Component name "{label}" conflicts with "{previous[1]}" in '
+ValueError: Component name "Part001" conflicts with "Part001" in Assembly.cadprt; the other component is in Source.cadprt. Names must be unique within this file and all imported files (Assembly.cadprt). Rename one component in its defining file.
+
+======================================================================
+ERROR: test_external_source_planes_and_datum_ownership (TestDesignInteractions.TestDesignInteractions.test_external_source_planes_and_datum_ownership)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\helix28\runtime\Mod\FreeCADPlus\TestDesignInteractions.py", line 159, in test_external_source_planes_and_datum_ownership
+    external.import_file(self.doc,source)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\helix28\runtime\Mod\FreeCADPlus\freecad_plus\external.py", line 163, in import_file
+    root, target = prepare_import(doc, source)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\helix28\runtime\Mod\FreeCADPlus\freecad_plus\external.py", line 157, in prepare_import
+    naming.check_imports(doc, [target])
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\helix28\runtime\Mod\FreeCADPlus\freecad_plus\naming.py", line 78, in check_imports
+    _check([(part, part.Label, part.Document) for part in [*definitions, *incoming]], root.Document)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\helix28\runtime\Mod\FreeCADPlus\freecad_plus\naming.py", line 55, in _check
+    raise ValueError(f'Component name "{label}" conflicts with "{previous[1]}" in '
+ValueError: Component name "Part001" conflicts with "Part001" in Assembly.cadprt; the other component is in Source.cadprt. Names must be unique within this file and all imported files (Assembly.cadprt). Rename one component in its defining file.
+
+======================================================================
+FAIL: test_defaults_cancel_apply_and_new_task (TestMeshSettings.TestMeshSettings.test_defaults_cancel_apply_and_new_task)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\helix28\runtime\Mod\FreeCADPlus\TestMeshSettings.py", line 51, in test_defaults_cancel_apply_and_new_task
+    saved=json.loads(task.result.MeshSettings);self.assertAlmostEqual(saved['parameters']['LinearDeflection'],.025)
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0.08 != 0.025 within 7 places (0.055 difference)
+
+======================================================================
+FAIL: test_extrude_and_plane_arrows_commit_while_typing_waits (TestDesignInteractions.TestDesignInteractions.test_extrude_and_plane_arrows_commit_while_typing_waits)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\helix28\runtime\Mod\FreeCADPlus\TestDesignInteractions.py", line 174, in test_extrude_and_plane_arrows_commit_while_typing_waits
+    arrow(field,True);self.assertTrue(field.hasFocus());self.assertEqual(task.values[field],13)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 147 tests in 191.860s
+
+FAILED (failures=2, errors=2)

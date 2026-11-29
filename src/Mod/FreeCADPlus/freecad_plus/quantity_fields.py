@@ -84,7 +84,7 @@ class QuantityNumber(QtWidgets.QDoubleSpinBox):
         places = max(0, min(16, places))
         result = f'{number:.{max(6, places)}f}'
         if abs(float(result)-number) > max(1e-12, abs(number)*1e-15):
-            result = format(number, '.17g')
+            result = repr(number)  # Shortest round-trip text; avoid binary padding digits.
         else:
             while result.endswith('0') and len(result.rsplit('.',1)[-1])>places:
                 result=result[:-1]

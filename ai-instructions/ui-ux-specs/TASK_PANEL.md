@@ -1,5 +1,28 @@
 # Task panel
 
+## Unified Helix — approved November 28, 2026
+
+The owner requested the combined Helix workflow, then approved implementation with
+the correction that dimensions default to the decimal places in Settings and still
+accept more precision. Use the common Solid/Sheet and New/Add/Subtract operation
+controls. Sheet creates uncapped geometry and is New-only. Preserve profile and
+inactive parameter drafts when changing options.
+
+Offer Pitch + height, Pitch + turns, Height + turns, and Height + turns + growth.
+Show only the applicable dimensions and a calculated dependent value. Pitch,
+height, growth, cone angle and turns use shared quantity/formula fields. Default
+literals and calculated summaries follow the applicable primary/secondary decimal
+preference; entered extra precision is retained through Accept, edit and reopen.
+The displayed decimal preference must not round stored geometry parameters.
+
+Support sketch vertical/horizontal/normal axes, component X/Y/Z and a selected
+straight edge or datum axis, plus handedness and reverse direction. Radius comes
+from the profile's distance to the axis. Retain Refine and the native solid fusion
+tolerance. Subtract offers Remove outside of profile. Use the shared target,
+preview, status, update, Accept and Cancel workflow. New Plus Helix features reopen
+in this editor; existing native Helix features keep their native editor.
+See [delivery evidence](../evidence/helix-20261128/README.md).
+
 ## Unified Sweep — approved November 28, 2026
 
 The owner approved the direct native Qt Sweep preview with **“approved, implement

@@ -1,3 +1,16 @@
+# November 28: Combined Helix and preferred decimals installed
+
+Owner approved the combined Helix workflow with default dimension display following
+Settings decimals while allowing more precision. Solid/Sheet, New/Add/Subtract and
+all four native modes are installed, with shared formula/unit/history behavior.
+All 77 focused staged checks, 16 installed Helix checks, the actual ribbon entry
+and fresh-process precision/recompute/Cancel verification pass. Thirteen payload
+hashes match source/build/staged/installed; owner settings and shortcuts are
+unchanged. Restart the owner app for the new native modules. See
+[delivery evidence and direct screenshots](evidence/helix-20261128/README.md).
+The four expanded-discovery failures reproduce on the unchanged baseline and are
+not Helix regressions. Other unimplemented modeling previews remain pending.
+
 # November 28: Pattern appearance and placement work complete
 
 Owner approved the preview and clarified “Finish the pattern work only”. New

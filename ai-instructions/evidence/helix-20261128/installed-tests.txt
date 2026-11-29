@@ -1,0 +1,21 @@
+test_axis_frames_and_selected_reference (TestHelixWorkflow.TestHelixWorkflow.test_axis_frames_and_selected_reference) ... ok
+test_boolean_target_outside_and_no_contact (TestHelixWorkflow.TestHelixWorkflow.test_boolean_target_outside_and_no_contact) ... ok
+test_downstream_links_and_late_reference_rejection (TestHelixWorkflow.TestHelixWorkflow.test_downstream_links_and_late_reference_rejection) ... ok
+test_formula_parameter_recomputes (TestHelixWorkflow.TestHelixWorkflow.test_formula_parameter_recomputes) ... ok
+test_handedness_reverse_closed_sheet_and_holes (TestHelixWorkflow.TestHelixWorkflow.test_handedness_reverse_closed_sheet_and_holes) ... ok
+test_imported_owner_recomputes_outside_edit_context (TestHelixWorkflow.TestHelixWorkflow.test_imported_owner_recomputes_outside_edit_context) ... ok
+test_invalid_inputs_are_atomic (TestHelixWorkflow.TestHelixWorkflow.test_invalid_inputs_are_atomic) ... ok
+test_native_and_plus_dispatch (TestHelixWorkflow.TestHelixWorkflow.test_native_and_plus_dispatch) ... ok
+test_native_four_modes_solid_sheet_and_flat_spiral (TestHelixWorkflow.TestHelixWorkflow.test_native_four_modes_solid_sheet_and_flat_spiral) ... ok
+test_native_solid_parity_and_sheet_default (TestHelixWorkflow.TestHelixWorkflow.test_native_solid_parity_and_sheet_default) ... ok
+test_plus_and_classic_task_cards (TestHelixWorkflow.TestHelixWorkflow.test_plus_and_classic_task_cards) ... ok
+test_preference_decimals_extra_precision_and_save (TestHelixWorkflow.TestHelixWorkflow.test_preference_decimals_extra_precision_and_save) ... ok
+test_quantity_units_and_dimensionless_precision (TestHelixWorkflow.TestHelixWorkflow.test_quantity_units_and_dimensionless_precision) ... ok
+test_save_edit_undo_source_and_reopen (TestHelixWorkflow.TestHelixWorkflow.test_save_edit_undo_source_and_reopen) ... ok
+test_saved_sheet_and_edit_cancel (TestHelixWorkflow.TestHelixWorkflow.test_saved_sheet_and_edit_cancel) ... ok
+test_sheet_switch_and_parameter_drafts (TestHelixWorkflow.TestHelixWorkflow.test_sheet_switch_and_parameter_drafts) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 24.937s
+
+OK

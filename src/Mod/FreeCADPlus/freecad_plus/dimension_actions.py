@@ -91,8 +91,9 @@ def attach(field):
     parent.layout().invalidate();parent.updateGeometry()
     container=parent.parentWidget()
     while container is not None and not isinstance(container,QtWidgets.QDockWidget):
-        if type(container).__module__.startswith('freecad_plus') and container.layout():
-            container.layout().setSizeConstraint(QtWidgets.QLayout.SetMinimumSize);container.updateGeometry()
+        layout=QtWidgets.QWidget.layout(container)
+        if type(container).__module__.startswith('freecad_plus') and layout:
+            layout.setSizeConstraint(QtWidgets.QLayout.SetMinimumSize);container.updateGeometry()
         container=container.parentWidget()
 
 

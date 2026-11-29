@@ -110,7 +110,9 @@ class Editor(QtWidgets.QWidget):
             if not text:
                 from .dimension_actions import field_dimension
                 raw=self.field.value() if hasattr(self.field,'_unit') else self.field.property('rawValue')
-                text=variables.literal(App.Units.Quantity(raw,field_dimension(self.field)),self.unit())
+                text=(self.field.textFromValue(raw)
+                      if hasattr(self.field,'_unit') and self.field.property('PlusPreferenceDecimals')
+                      else variables.literal(App.Units.Quantity(raw,field_dimension(self.field)),self.unit()))
             self.formula.setPlainText(text);self.dirty=False
         finally:self.busy=False
         self.field._formula_error=None;self.valid=True;self.enable_actions()

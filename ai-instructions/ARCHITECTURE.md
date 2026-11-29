@@ -1,5 +1,32 @@
 # Component/document architecture
 
+## Combined Helix — November 28, 2026
+
+`helix.py` evaluates native `PartDesign::AdditiveHelix` snapshots in the shared
+scratch document, retaining the upstream path, profile frame, Frenet pipe,
+conical/spiral rules and tolerance. The native hidden `MakeSolid` property defaults
+true for legacy compatibility. Its false branch sweeps one wire without capping
+or solid Boolean work; Plus evaluates each sheet wire separately. No native
+feature is converted. Plus applies explicit-target New/Add/Subtract and outside
+intersection through the shared geometry/history lifecycle.
+
+New `PartDesign::FeatureAddSubPython` features store `PlusHelixVersion=1`,
+`ProfileReferences`, `Target`, `AxisReference`, `Helix_*` values and `HelixError`.
+Recompute validates stored ownership without requiring an active component edit
+context, including imported owners. New picks still require canonical editable
+references and predecessors. Shared save/edit retains identities and downstream
+links; previews use isolated native evaluation and restore visibility on Cancel.
+
+`helix_task.HelixTask` uses shared `QuantityNumber` storage (15 decimal places),
+unit presentation metadata and formula bindings. The opt-in
+`PlusPreferenceDecimals` field property initializes visible literal editors with
+the preferred decimal display. Extra precision and saved expressions remain
+editable. `repr` supplies shortest round-trip fallback text instead of binary
+padding; default decimal formatting is independent of stored values.
+Dimension action wrapping obtains the QWidget layout through the Qt base accessor,
+because collapsible task sections expose a `layout` attribute instead of a method.
+See [build, runtime and compatibility evidence](evidence/helix-20261128/README.md).
+
 ## Combined Sweep — November 28, 2026
 
 `freecad_plus.sweep` constructs native `Part.BRepOffsetAPI.MakePipeShell` snapshots

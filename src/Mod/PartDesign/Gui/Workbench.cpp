@@ -443,8 +443,7 @@ void Workbench::activated()
 
     const char* componentSketch[] = {
         "PartDesign_NewSketch", "FreeCADPlus_Extrude", "PartDesign_Hole", "FreeCADPlus_Revolve",
-        "FreeCADPlus_Loft", "FreeCADPlus_Sweep",
-        "PartDesign_AdditiveHelix", "PartDesign_SubtractiveHelix", nullptr
+        "FreeCADPlus_Loft", "FreeCADPlus_Sweep", "FreeCADPlus_Helix", nullptr
     };
     Watcher.push_back(new ModelingTaskWatcher(componentSketch, true));
 
@@ -457,7 +456,7 @@ void Workbench::activated()
     };
     Watcher.push_back(new ModelingTaskWatcher(Sketches, false, "SELECT Sketcher::SketchObject COUNT 2.."));
     const char* componentSketches[] = {
-        "FreeCADPlus_Loft", "FreeCADPlus_Sweep", nullptr
+        "FreeCADPlus_Loft", "FreeCADPlus_Sweep", "FreeCADPlus_Helix", nullptr
     };
     Watcher.push_back(new ModelingTaskWatcher(componentSketches, true, "SELECT Sketcher::SketchObject COUNT 2.."));
 
@@ -475,7 +474,7 @@ void Workbench::activated()
     Watcher.push_back(new ModelingTaskWatcher(ShapeBinder, false, "SELECT PartDesign::ShapeBinder COUNT 1"));
     const char* componentShapeBinder[] = {
         "PartDesign_Pad", "PartDesign_Pocket", "PartDesign_Revolution", "PartDesign_Groove",
-        "FreeCADPlus_Loft", "FreeCADPlus_Sweep", nullptr
+        "FreeCADPlus_Loft", "FreeCADPlus_Sweep", "FreeCADPlus_Helix", nullptr
     };
     Watcher.push_back(new ModelingTaskWatcher(componentShapeBinder, true, "SELECT PartDesign::ShapeBinder COUNT 1"));
 
@@ -493,7 +492,7 @@ void Workbench::activated()
     Watcher.push_back(new ModelingTaskWatcher(SubShapeBinder, false, "SELECT PartDesign::SubShapeBinder COUNT 1"));
     const char* componentSubShapeBinder[] = {
         "PartDesign_Pad", "PartDesign_Pocket", "PartDesign_Revolution", "PartDesign_Groove",
-        "FreeCADPlus_Loft", "FreeCADPlus_Sweep", nullptr
+        "FreeCADPlus_Loft", "FreeCADPlus_Sweep", "FreeCADPlus_Helix", nullptr
     };
     Watcher.push_back(new ModelingTaskWatcher(componentSubShapeBinder, true, "SELECT PartDesign::SubShapeBinder COUNT 1"));
 

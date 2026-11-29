@@ -72,6 +72,8 @@ Helix::Helix()
     auto initialMode = HelixMode::pitch_height_angle;
 
     const char* group = "Helix";
+    ADD_PROPERTY_TYPE(MakeSolid, (true), group, App::Prop_Hidden,
+                      "Cap the profile; false evaluates one uncapped profile wire");
     ADD_PROPERTY_TYPE(
         Base,
         (Base::Vector3d(0.0, 0.0, 0.0)),
@@ -215,7 +217,7 @@ Helix::Helix()
 short Helix::mustExecute() const
 {
     if (Placement.isTouched() || ReferenceAxis.isTouched() || Axis.isTouched() || Base.isTouched()
-        || Angle.isTouched()) {
+        || Angle.isTouched() || MakeSolid.isTouched()) {
         return 1;
     }
     return ProfileBased::mustExecute();
@@ -304,7 +306,16 @@ App::DocumentObjectExecReturn* Helix::execute()
 
     TopoDS_Shape sketchshape;  // Fixme: Should this be TopoShape here and below?
     try {
-        sketchshape = getVerifiedFace();
+        if (MakeSolid.getValue()) {
+            sketchshape = getVerifiedFace();
+        }
+        else {
+            auto wires = getProfileWires();
+            if (wires.size() != 1) {
+                throw Base::ValueError("Sheet Helix requires one profile wire per evaluation");
+            }
+            sketchshape = wires.front();
+        }
     }
     catch (const Base::Exception& e) {
         return new App::DocumentObjectExecReturn(e.what());
@@ -315,7 +326,7 @@ App::DocumentObjectExecReturn* Helix::execute()
             QT_TRANSLATE_NOOP("Exception", "Error: No valid sketch or face")
         );
     }
-    else {
+    else if (MakeSolid.getValue()) {
         // TODO: currently we only allow planar faces. the reason for this is that with other faces
         // in front, we could not use the current simulate approach and build the start and end face
         // from the wires. As the shell begins always at the spine and not the profile, the
@@ -384,6 +395,18 @@ App::DocumentObjectExecReturn* Helix::execute()
         BRepOffsetAPI_MakePipe
             mkPS(TopoDS::Wire(path), face, GeomFill_Trihedron::GeomFill_IsFrenet, Standard_False);
         result = mkPS.Shape();
+
+        if (!MakeSolid.getValue()) {
+            if (!base.isNull() || getAddSubType() == FeatureAddSub::Subtractive) {
+                throw Base::ValueError("Sheet Helix cannot modify a solid");
+            }
+            // Use exactly the native path, frame and pipe trihedron, but do not
+            // run solid classification, capping, fixing or Boolean operations.
+            this->rawShape = result;
+            Shape.setValue(result);
+            AddSubShape.setValue(result);
+            return App::DocumentObject::StdReturn;
+        }
 
         BRepClass3d_SolidClassifier SC(result);
         SC.PerformInfinitePoint(Precision::Confusion());
@@ -747,7 +770,7 @@ void Helix::proposeParameters(bool force)
 Base::Vector3d Helix::getProfileCenterPoint()
 {
     TopoDS_Shape profileshape;
-    profileshape = getVerifiedFace();
+    profileshape = MakeSolid.getValue() ? getVerifiedFace() : getProfileWires().at(0);
     Bnd_Box box;
     BRepBndLib::Add(profileshape, box);
     box.SetGap(0.0);

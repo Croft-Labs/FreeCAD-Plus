@@ -34,7 +34,7 @@ MODELING = (
         ('Revolve', 'large', ('PartDesign_Revolution', 'PartDesign_Groove')),
         ('Loft', 'medium', ('FreeCADPlus_Loft', 'PartDesign_AdditiveLoft', 'PartDesign_SubtractiveLoft')),
         ('Sweep', 'medium', ('FreeCADPlus_Sweep', 'PartDesign_AdditivePipe', 'PartDesign_SubtractivePipe')),
-        ('Helix', 'medium', ('PartDesign_AdditiveHelix', 'PartDesign_SubtractiveHelix')),
+        ('Helix', 'medium', ('FreeCADPlus_Helix', 'PartDesign_AdditiveHelix', 'PartDesign_SubtractiveHelix')),
     )),
     ('Dress-Up', (
         ('Fillet and Chamfer', 'large', ('PartDesign_Fillet', 'PartDesign_Chamfer')),

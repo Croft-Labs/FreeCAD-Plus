@@ -1,0 +1,62 @@
+import os,sys,json,traceback
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui,Part
+from PySide6 import QtCore,QtGui,QtWidgets,QtTest
+from freecad_plus import document,modeling,editing,helix,helix_task,dimension_actions
+out=Path(os.environ['PLUS_TEST_DIR']);base=out.parent;task=None
+
+def settle():Gui.updateGui();QtTest.QTest.qWait(150)
+def shot(task,name):
+    task.form.adjustSize();settle()
+    view=Gui.activeDocument().activeView();view.viewAxonometric();view.fitAll();QtTest.QTest.qWait(800);Gui.updateGui()
+    Gui.getMainWindow().findChild(QtWidgets.QDockWidget,'Tasks').grab().save(str(out/(name+'-panel.png')))
+    Gui.getMainWindow().grab().save(str(out/(name+'-window.png')))
+    view.saveImage(str(out/(name+'-geometry.png')),1000,800,'White')
+
+def run():
+    global task
+    result={'ok':False,'phase':os.environ['PLUS_TEST_PHASE']}
+    try:
+        win=Gui.getMainWindow();win.showNormal();win.resize(1550,1200);Gui.activateWorkbench('PartDesignWorkbench')
+        prefs=App.ParamGet('User parameter:BaseApp/Preferences/Units');prefs.SetInt('Decimals',2)
+        if os.environ['PLUS_TEST_PHASE']=='fresh':
+            doc=App.openDocument(str(base/'helix-delivery.cadprt'));owner=document.validate(doc).Definitions[0];editing.edit((document.validate(doc).Group[0],))
+            f=next(o for o in doc.Objects if helix.is_helix(o));f.touch();doc.recompute()
+            assert f.Shape.isValid() and not f.HelixError
+            before=(doc.UndoCount,len(doc.Objects),f.ID,f.Shape.Volume)
+            assert abs(f.Helix_pitch-6.123456789)<1e-12;task=helix_task.show(f);settle()
+            assert abs(task.dimensions['pitch'].value()-6.123456789)<1e-12
+            shot(task,'fresh-edit');task.reject();assert before==(doc.UndoCount,len(doc.Objects),f.ID,f.Shape.Volume)
+            result.update(fresh_reopen_precision=True,fresh_recompute=True,edit_cancel_unchanged=True,valid_shape=f.Shape.isValid())
+        else:
+            doc=document.new_document('HelixDemo');owner=document.validate(doc).Definitions[0];owner.Label='Coil support';editing.edit((document.validate(doc).Group[0],))
+            p=modeling.new_sketch(doc);p.Label='Radial section';p.Placement.Rotation=App.Rotation(App.Vector(1,0,0),90)
+            p.addGeometry(Part.Circle(App.Vector(8,0,0),App.Vector(0,0,1),1),False);doc.recompute()
+            Gui.Selection.addSelection(p);Gui.runCommand('FreeCADPlus_Helix');from freecad_plus import extrude_task
+            task=extrude_task._active;assert isinstance(task,helix_task.HelixTask);settle()
+            field=task.dimensions['pitch'];dimension_actions.attach(field);editor=field._formula_controller
+            assert editor.formula.toPlainText()=='6.00 mm',editor.formula.toPlainText()
+            task.display.setCurrentText('Result');Gui.activeDocument().activeView().viewAxonometric();Gui.activeDocument().activeView().fitAll();shot(task,'solid-default')
+            task.automatic.setChecked(False);editor.formula.setPlainText('6.123456789 mm');assert editor.commit();task.commit_numbers();task.render();shot(task,'extra-precision')
+            assert task.accept();solid=task.result;assert abs(solid.Helix_pitch-6.123456789)<1e-12
+            document.save_document(doc,base/'helix-delivery.cadprt')
+            solid.getParentGeoFeatureGroup().Visibility=False
+            p2=modeling.new_sketch(doc);p2.Label='Open radial line';p2.Placement.Rotation=App.Rotation(App.Vector(1,0,0),90)
+            p2.addGeometry(Part.LineSegment(App.Vector(7,0,0),App.Vector(9,0,0)),False);doc.recompute()
+            Gui.Selection.clearSelection();Gui.Selection.addSelection(p2);task=helix_task.show();task.outputs['Sheet'].click();task.display.setCurrentText('Result')
+            assert task.valid;assert not task.result_shape.Solids;shot(task,'sheet');task.reject()
+            result.update(preference_decimals_visible=True,extra_precision_saved=True,sheet_valid=True,solid_valid=solid.Shape.isValid(),pitch=solid.Helix_pitch)
+        from freecad_plus import ui_modes,toolbars,extrude_task
+        App.ParamGet('User parameter:BaseApp/Preferences/General').SetInt('ToolbarUIMode',0)
+        ui_modes.apply_modes();toolbars._controller.tab='Modeling';toolbars._controller.refresh();QtTest.QTest.qWait(600)
+        button=next((b for b in toolbars._controller.bar.findChildren(QtWidgets.QToolButton) if b.isVisible() and b.defaultAction() and b.defaultAction().text()=='Helix'),None)
+        assert button is not None and button.isEnabled(),'Helix ribbon button missing'
+        button.click();task=extrude_task._active;assert isinstance(task,helix_task.HelixTask)
+        assert task.output()=='Solid' and task.mode()=='New Solid';task.reject()
+        result.update(ok=True,ribbon='Actual Helix button opens Solid/New')
+    except BaseException:result['error']=traceback.format_exc()
+    if task and not task.closed:task.reject()
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    for name in list(App.listDocuments()):App.closeDocument(name)
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1800,run)

@@ -1,3 +1,13 @@
+# November 28: Combined Helix installed
+
+Combined Solid/Sheet Helix with New/Add/Subtract, four native definition modes,
+shared precision-preserving quantity fields, preview/edit lifecycle and history
+routing is implemented and installed. Decimal preferences control default display
+without limiting entered precision. All 77 focused staged and 16 installed Helix
+checks pass, as do the actual ribbon and fresh-process recompute/Cancel checks.
+See [delivery evidence](evidence/helix-20261128/README.md). Other modeling previews
+and the documented full regression backlog remain separate work.
+
 # November 28: Combined Sweep installed
 
 The approved combined Sweep workflow is implemented and installed: Solid/Sheet,
