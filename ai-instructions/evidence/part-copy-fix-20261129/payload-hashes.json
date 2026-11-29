@@ -1,0 +1,40 @@
+{
+  "files": [
+    {
+      "path": "Mod/FreeCADPlus/TestPartCopy.py",
+      "before": "dd6ecb6ec1ce5a8dc37b149813357c3e368acf9b6e72c20fdf90b4aec79159ff",
+      "build": "200822af27d36303a298f92883bb45fa61e9b0274b3c6f793f51de04940e1925",
+      "staged": "200822af27d36303a298f92883bb45fa61e9b0274b3c6f793f51de04940e1925",
+      "installed": "200822af27d36303a298f92883bb45fa61e9b0274b3c6f793f51de04940e1925"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/planes.py",
+      "before": "4aa236c888f1f6d9b6086dbf8bf053bc5109b82273204523bec4c03b184fc05c",
+      "build": "d00e67e0d0fe7e8eb0c492e68ad9d221f7509120cb20a8f27d909594c4c99d23",
+      "staged": "d00e67e0d0fe7e8eb0c492e68ad9d221f7509120cb20a8f27d909594c4c99d23",
+      "installed": "d00e67e0d0fe7e8eb0c492e68ad9d221f7509120cb20a8f27d909594c4c99d23"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/extrusion.py",
+      "before": "7c2435ccff4d775d0c1f389383e02bbf80e87760e2242332cac37e646abb6a9f",
+      "build": "b4182cee79914b64d738fe5a2ba853f0d7761f8061165810e6312084ba4deec3",
+      "staged": "b4182cee79914b64d738fe5a2ba853f0d7761f8061165810e6312084ba4deec3",
+      "installed": "b4182cee79914b64d738fe5a2ba853f0d7761f8061165810e6312084ba4deec3"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/revolution.py",
+      "before": "b0393ee98b46df00492b2e4ba4bb9ddfa540ce3e7a09f272f5d8aeadfeb4b827",
+      "build": "a5253ebc0ea42a973ffea9e6d38702a9e56ed2cf32db28038d92299c48f7aad5",
+      "staged": "a5253ebc0ea42a973ffea9e6d38702a9e56ed2cf32db28038d92299c48f7aad5",
+      "installed": "a5253ebc0ea42a973ffea9e6d38702a9e56ed2cf32db28038d92299c48f7aad5"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/part_copy_ui.py",
+      "before": "6c9238aa295c5241499202e21b56d8add0e7de04f5aea92f5f4d6effdfb498e1",
+      "build": "c52ce6746452d067cb0feb5db10b824df704b53332e554c689dc4f298c319639",
+      "staged": "c52ce6746452d067cb0feb5db10b824df704b53332e554c689dc4f298c319639",
+      "installed": "c52ce6746452d067cb0feb5db10b824df704b53332e554c689dc4f298c319639"
+    }
+  ],
+  "settings_and_shortcuts_preserved": true
+}

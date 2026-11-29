@@ -49,7 +49,7 @@ def owner(feature):
     return body.getParentGeoFeatureGroup()
 
 
-def validate(definition, refs, links, values, feature=None):
+def validate(definition, refs, links, values, feature=None, *, stored=False):
     values = dict(DEFAULTS, **values)
     for key in ('start_offset', 'length', 'length2', 'offset', 'offset2', 'taper', 'taper2'):
         values[key] = float(values[key])
@@ -63,13 +63,13 @@ def validate(definition, refs, links, values, feature=None):
             raise ValueError('Unknown Extrude setting: ' + key)
     if not refs:
         raise ValueError('Select a sketch or a closed region to extrude.')
-    refs = planes.canonical(definition, refs)
+    refs = planes.canonical(definition, refs, stored=stored)
     refs = [profile_reference(ref) for ref in refs]
     validate_profiles(definition, refs, values['output'])
     if values['output'] == 'Sheet':
         values['operation'] = 'New Solid'  # Keep the saved operation identifier compatible.
         links = {key: ref for key, ref in links.items() if key != 'target'}
-    links = {key: planes.canonical(definition, [ref])[0] for key, ref in links.items()}
+    links = {key: planes.canonical(definition, [ref], stored=stored)[0] for key, ref in links.items()}
     if feature is not None:
         if not is_extrusion(feature) or owner(feature) != definition:
             raise ValueError('Edit an Extrude owned by this component.')
@@ -296,8 +296,8 @@ class InvalidResult(ValueError):
         self.tool = tool
 
 
-def evaluate(definition, refs, links, values, feature=None):
-    refs, links, v = validate(definition, refs, links, values, feature)
+def evaluate(definition, refs, links, values, feature=None, *, stored=False):
+    refs, links, v = validate(definition, refs, links, values, feature, stored=stored)
     if v['output'] == 'Sheet':
         return evaluate_sheet(definition, refs, links, v, feature)
     face, placement, edges = profile_shape(definition, refs)
@@ -549,7 +549,7 @@ class Extrude:
     def evaluated(self, obj, definition):
         engine = self.engine()
         return engine.evaluate(definition, planes.flatten(obj.ProfileReferences),
-                               engine.references(obj), engine.settings(obj), obj)
+                               engine.references(obj), engine.settings(obj), obj, stored=True)
 
     def execute(self, obj):
         engine = self.engine()

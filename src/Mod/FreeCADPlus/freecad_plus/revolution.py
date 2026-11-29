@@ -40,7 +40,7 @@ def references(feature):
             for key, prop in LINKS.items() if getattr(feature, prop)}
 
 
-def validate(definition, refs, links, values, feature=None):
+def validate(definition, refs, links, values, feature=None, *, stored=False):
     v = dict(DEFAULTS, **values)
     for key in ('start_offset', 'angle', 'angle2', 'offset', 'offset2'):
         v[key] = float(v[key])
@@ -51,12 +51,12 @@ def validate(definition, refs, links, values, feature=None):
                          ('end2', ENDS), ('axis', AXES)):
         if v[key] not in choices:
             raise ValueError('Unsupported Revolve setting: ' + key)
-    refs = [profile_reference(ref) for ref in planes.canonical(definition, refs)]
+    refs = [profile_reference(ref) for ref in planes.canonical(definition, refs, stored=stored)]
     validate_profiles(definition, refs, v['output'])
     if v['output'] == 'Sheet':
         v['operation'] = 'New Solid'
         links = {key: ref for key, ref in links.items() if key != 'target'}
-    links = {key: planes.canonical(definition, [ref])[0] for key, ref in links.items() if key in LINKS}
+    links = {key: planes.canonical(definition, [ref], stored=stored)[0] for key, ref in links.items() if key in LINKS}
     if feature is not None:
         if not is_revolution(feature) or owner(feature) != definition:
             raise ValueError('Edit a Revolve owned by this component.')
@@ -120,8 +120,8 @@ def rotation_axis(definition, refs, links, v):
     return base, direction / direction.Length
 
 
-def evaluate(definition, refs, links, values, feature=None):
-    refs, links, v = validate(definition, refs, links, values, feature)
+def evaluate(definition, refs, links, values, feature=None, *, stored=False):
+    refs, links, v = validate(definition, refs, links, values, feature, stored=stored)
     if v['output'] == 'Sheet':
         return evaluate_sheet(definition, refs, links, v, feature)
     face, frame, edges = extrusion.profile_shape(definition, refs)

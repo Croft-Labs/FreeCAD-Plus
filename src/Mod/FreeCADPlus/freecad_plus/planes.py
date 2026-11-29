@@ -29,9 +29,11 @@ def links(refs):
     return [(obj, [sub]) for obj, sub in refs]
 
 
-def canonical(definition, refs):
+def canonical(definition, refs, *, stored=False):
     """Validate original occurrence paths before reducing to owned source links."""
-    geometry.require_modeling_inputs(definition, refs)
+    # Saved features recompute in their owning component, independently of the
+    # active GUI editor. New picks still pass the interactive admission boundary.
+    if not stored:geometry.require_modeling_inputs(definition, refs)
     result = []
     for obj, sub in refs:
         target = obj.getSubObject(sub, 1) if sub else obj

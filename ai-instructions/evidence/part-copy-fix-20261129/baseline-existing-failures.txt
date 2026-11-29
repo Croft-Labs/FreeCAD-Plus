@@ -1,0 +1,33 @@
+test_external_history_order_is_source_owned (TestPlaneHistoryWorkflow.TestPlaneHistoryWorkflow.test_external_history_order_is_source_owned) ... ERROR
+test_task_target_colors_invalid_accept_and_numeric_commit (TestRevolveWorkflow.TestRevolveWorkflow.test_task_target_colors_invalid_accept_and_numeric_commit) ... FAIL
+
+======================================================================
+ERROR: test_external_history_order_is_source_owned (TestPlaneHistoryWorkflow.TestPlaneHistoryWorkflow.test_external_history_order_is_source_owned)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestPlaneHistoryWorkflow.py", line 253, in test_external_history_order_is_source_owned
+    external.import_file(self.doc,source)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\external.py", line 163, in import_file
+    root, target = prepare_import(doc, source)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\external.py", line 157, in prepare_import
+    naming.check_imports(doc, [target])
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\naming.py", line 78, in check_imports
+    _check([(part, part.Label, part.Document) for part in [*definitions, *incoming]], root.Document)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\naming.py", line 55, in _check
+    raise ValueError(f'Component name "{label}" conflicts with "{previous[1]}" in '
+ValueError: Component name "Part001" conflicts with "Part001" in HostOrder.cadprt; the other component is in SourceOrder.cadprt. Names must be unique within this file and all imported files (HostOrder.cadprt). Rename one component in its defining file.
+
+======================================================================
+FAIL: test_task_target_colors_invalid_accept_and_numeric_commit (TestRevolveWorkflow.TestRevolveWorkflow.test_task_target_colors_invalid_accept_and_numeric_commit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestRevolveWorkflow.py", line 269, in test_task_target_colors_invalid_accept_and_numeric_commit
+    task.reverse.setFocus();QtTest.QTest.qWait(50);self.assertEqual(task.values[field],90)
+                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 360 != 90
+
+----------------------------------------------------------------------
+Ran 2 tests in 2.390s
+
+FAILED (failures=1, errors=1)

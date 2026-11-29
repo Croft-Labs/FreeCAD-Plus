@@ -30,6 +30,43 @@ class TestPartCopy(unittest.TestCase):
 
     def copied_pad(self,part):return next(o for o in part.OutListRecursive if o.TypeId=='PartDesign::Pad')
 
+    def test_plus_extrude_revolve_copy_recompute_outside_active_component(self):
+        from freecad_plus import editing,extrusion,revolution,planes
+        editing.edit((self.root.Group[0],))
+        profile=self.source.newObject('Sketcher::SketchObject','ExtrudeProfile')
+        profile.addGeometry(Part.Circle(App.Vector(5,0,0),App.Vector(0,0,1),1));self.doc.recompute()
+        ext=extrusion.save(self.doc,[(profile,'')],{},dict(extrusion.DEFAULTS,length=4))
+        turn=self.source.newObject('Sketcher::SketchObject','RevolveProfile')
+        turn.addGeometry(Part.Circle(App.Vector(5,0,0),App.Vector(0,0,1),1));self.doc.recompute()
+        rev=revolution.save(self.doc,[(turn,'')],{},dict(revolution.DEFAULTS,angle=180))
+        unrelated=hierarchy.create_definition(self.doc,'Unrelated')
+        occurrence=hierarchy.add_instance(self.root,unrelated);editing.edit((occurrence,))
+        def camera_pose():
+            node=Gui.activeDocument().activeView().getCameraNode()
+            return (tuple(node.position.getValue()),tuple(node.orientation.getValue().getValue()),node.height.getValue())
+        context=editing.context_path(self.doc);camera=camera_pose()
+        before=set(self.doc.Objects);copied=part_copy.copy(self.doc,self.source,'Combined copy')
+        self.assertEqual(editing.context_path(self.doc),context)
+        self.assertEqual(camera_pose(),camera)
+        self.assertFalse(any('Invalid' in o.State for o in set(self.doc.Objects)-before))
+        for engine,original,field,value in ((extrusion,ext,'length',7),(revolution,rev,'angle',90)):
+            clone=next(o for o in copied.OutListRecursive if getattr(o,engine.VERSION,0)==1)
+            old_shape=original.Shape.copy();setattr(clone,engine.PREFIX+field,value);self.doc.recompute()
+            self.assertEqual(getattr(clone,engine.ERROR),'');self.assertTrue(clone.Shape.isValid())
+            self.assertAlmostEqual(original.Shape.Volume,old_shape.Volume)
+            self.assertNotAlmostEqual(clone.Shape.Volume,old_shape.Volume)
+            # Stored validation still rejects foreign sources; interactive picks
+            # still require the actively edited component.
+            with self.assertRaises(ValueError):
+                engine.validate(copied,[(profile,'')],engine.references(clone),engine.settings(clone),clone,stored=True)
+            with self.assertRaises(ValueError):
+                engine.validate(copied,planes.flatten(clone.ProfileReferences),engine.references(clone),engine.settings(clone),clone)
+        name=copied.Name;path=self.output/'combined-copy.cadprt';document.save_document(self.doc,path)
+        App.closeDocument(self.doc.Name);self.doc=document.open_document(path);copied=self.doc.getObject(name)
+        for obj in copied.OutListRecursive:
+            if getattr(obj,'PlusExtrudeVersion',0) or getattr(obj,'PlusRevolveVersion',0):obj.touch()
+        self.doc.recompute();self.assertFalse(any('Invalid' in o.State for o in copied.OutListRecursive))
+
     def test_native_history_independence_undo_redo(self):
         before=set(self.doc.Objects);instances=list(self.root.Group);count=self.doc.UndoCount
         copied=part_copy.copy(self.doc,self.source,'Bracket variant');pad=self.copied_pad(copied)
@@ -108,6 +145,9 @@ class TestPartCopy(unittest.TestCase):
         from freecad_plus.part_copy_ui import CopyPartDialog
         before=set(self.doc.Objects);undo=self.doc.UndoCount
         form=CopyPartDialog(self.doc,self.source,lambda:None)
+        self.assertEqual(form.source_label.text(),'Copying: Bracket')
+        self.assertEqual(form.source_label.textFormat(),QtCore.Qt.PlainText)
+        self.assertTrue(form.source_label.wordWrap())
         self.assertEqual(len(form.findChildren(QtWidgets.QLineEdit)),1)
         self.assertFalse(form.findChildren(QtWidgets.QCheckBox));self.assertFalse(form.findChildren(QtWidgets.QListWidget))
         self.assertEqual(form.name.text(),'Bracket copy');form.name.setText(' bracket ')

@@ -1,3 +1,9 @@
+# Copy part correction — November 29, 2026
+
+Implemented and installed owning-component recomputation for copied Extrude and
+Revolve features, plus the approved source-name line in Copy part. See the
+[verification record](evidence/part-copy-fix-20261129/README.md).
+
 # Pattern projection and measured-input corrections — November 29, 2026
 
 Implemented and installed persistent curve lookup after pattern edits and phased

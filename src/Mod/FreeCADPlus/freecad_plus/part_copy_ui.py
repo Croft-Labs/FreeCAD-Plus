@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Naming-only popup for an independent editable part copy."""
-from PySide6 import QtWidgets
+from PySide6 import QtWidgets,QtCore
 from . import naming, part_copy
 
 
@@ -10,6 +10,9 @@ class CopyPartDialog(QtWidgets.QDialog):
         self.host=host;self.source=source;self.guard=guard;self.copied=None
         self.setWindowTitle('Copy part');self.setMinimumWidth(380)
         root=QtWidgets.QVBoxLayout(self)
+        self.source_label=QtWidgets.QLabel('Copying: '+source.Label)
+        self.source_label.setTextFormat(QtCore.Qt.PlainText);self.source_label.setWordWrap(True)
+        root.addWidget(self.source_label)
         root.addWidget(QtWidgets.QLabel('New part name'))
         self.name=QtWidgets.QLineEdit(part_copy.default_name(host,source));root.addWidget(self.name)
         from .task_status import TaskStatus

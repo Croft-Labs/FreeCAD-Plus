@@ -1,5 +1,11 @@
 # FreeCAD Plus: Programming Summary
 
+## Copy part ownership correction — November 29, 2026
+
+Extrude/Revolve saved-input evaluation uses `planes.canonical(..., stored=True)`;
+interactive picks retain admission checks. `part_copy_ui` shows the source name.
+See [diagnosis, approved dialog and validation](evidence/part-copy-fix-20261129/README.md).
+
 ## Pattern projections and measured pattern inputs — November 29, 2026
 
 Persistent sketch element recovery lives in `SketchObject::getElementName`.

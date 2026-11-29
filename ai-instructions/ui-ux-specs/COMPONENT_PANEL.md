@@ -52,11 +52,14 @@ before Open in new window. Preserve all other menu groups and actions. The entry
 operates on one part definition and is disabled for a multiple-part selection.
 Assembly Copy/Paste remains the linked-instance workflow.
 
-The modal Copy part dialog has only New part name, Cancel and Create copy. Suggest
+The modal Copy part dialog shows the read-only source label `Copying: <part name>`,
+followed by New part name, Cancel and Create copy. The owner approved this native
+preview on November 29, 2026 in chat (review `976d8e9663f1`). Render the source name
+as plain text and wrap long names. Suggest
 a unique source-name-plus-copy name, selected for replacement. Shared blank and
 case-insensitive catalog conflict checks disable submission; actionable errors
-appear only when needed and disappear after correction. Remove source/destination
-summaries, dependency lists, explanatory notes and the edit-in-isolation checkbox.
+appear only when needed and disappear after correction. Do not add destination
+summaries, dependency lists, explanatory notes or an edit-in-isolation checkbox.
 
 Create one independent editable definition in the current host file, with any
 required independently copied definitions. Preserve repeated child relationships,
@@ -65,6 +68,9 @@ in Parts without placing it, entering isolation, changing the active component o
 moving the camera. Existing assembly instances continue to use the original.
 Cancel creates nothing. Revalidate host/source and transaction state at acceptance;
 failures roll back the whole copy. Save uses the normal host-file workflow.
+Saved copied features must recompute against their own component and saved inputs,
+independently of which component is currently edited. Interactive input selection
+continues to enforce the edited-component boundary.
 
 The naming-only native Qt proposal was rendered before implementation in companion
 session `22ac5eca1550`, fingerprint

@@ -1,3 +1,10 @@
+# Copy part correction installed — November 29, 2026
+
+Inactive-component Extrude/Revolve copying and recomputation are corrected. The
+approved dialog identifies the source part. Restart before retrying Copy part.
+Owner files are untouched. [Validation and baseline limitations](evidence/part-copy-fix-20261129/README.md).
+The separate variable-name surface preview still awaits approval.
+
 # Pattern projection and measured-input fixes installed — November 29, 2026
 
 Pattern edits preserve dependent projection identities. Published reference

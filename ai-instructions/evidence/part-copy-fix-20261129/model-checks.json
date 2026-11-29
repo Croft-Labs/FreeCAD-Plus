@@ -1,0 +1,25 @@
+{
+  "baseline": {
+    "original_unchanged": true,
+    "rollback_preserved_objects": true,
+    "copy_failed": true
+  },
+  "staged": {
+    "matching_geometry": true,
+    "independent_edit": true,
+    "context_preserved": true,
+    "undo_redo": true,
+    "save_reopen_recompute": true,
+    "original_unchanged": true,
+    "copy_failed": false
+  },
+  "installed": {
+    "matching_geometry": true,
+    "independent_edit": true,
+    "context_preserved": true,
+    "undo_redo": true,
+    "save_reopen_recompute": true,
+    "original_unchanged": true,
+    "copy_failed": false
+  }
+}

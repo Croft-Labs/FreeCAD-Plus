@@ -1,0 +1,18 @@
+test_actual_menu_and_panel_context_preserved (TestPartCopy.TestPartCopy.test_actual_menu_and_panel_context_preserved) ... ok
+test_dialog_name_only_cancel_and_validation (TestPartCopy.TestPartCopy.test_dialog_name_only_cancel_and_validation) ... ok
+test_expression_metadata_and_imported_variables (TestPartCopy.TestPartCopy.test_expression_metadata_and_imported_variables) ... ok
+test_imported_source_targets_host_and_remains_independent (TestPartCopy.TestPartCopy.test_imported_source_targets_host_and_remains_independent) ... ok
+test_named_dependency_collision_is_resolved (TestPartCopy.TestPartCopy.test_named_dependency_collision_is_resolved) ... ok
+test_names_and_rollback (TestPartCopy.TestPartCopy.test_names_and_rollback) ... ok
+test_native_history_independence_undo_redo (TestPartCopy.TestPartCopy.test_native_history_independence_undo_redo) ... ok
+test_pattern_recipe_references_and_group_identity (TestPartCopy.TestPartCopy.test_pattern_recipe_references_and_group_identity) ... ok
+test_plus_boolean_history_and_references (TestPartCopy.TestPartCopy.test_plus_boolean_history_and_references) ... ok
+test_plus_extrude_revolve_copy_recompute_outside_active_component (TestPartCopy.TestPartCopy.test_plus_extrude_revolve_copy_recompute_outside_active_component) ... ok
+test_shared_children_and_materials_mesh (TestPartCopy.TestPartCopy.test_shared_children_and_materials_mesh) ... ok
+test_stale_dialog_and_pending_transaction_rejected (TestPartCopy.TestPartCopy.test_stale_dialog_and_pending_transaction_rejected) ... ok
+test_variables_and_saved_dimension_references (TestPartCopy.TestPartCopy.test_variables_and_saved_dimension_references) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 6.859s
+
+OK

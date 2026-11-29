@@ -1,0 +1,20 @@
+test_plus_extrude_revolve_copy_recompute_outside_active_component (TestPartCopy.TestPartCopy.test_plus_extrude_revolve_copy_recompute_outside_active_component) ... ERROR
+
+======================================================================
+ERROR: test_plus_extrude_revolve_copy_recompute_outside_active_component (TestPartCopy.TestPartCopy.test_plus_extrude_revolve_copy_recompute_outside_active_component)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestPartCopy.py", line 45, in test_plus_extrude_revolve_copy_recompute_outside_active_component
+    before=set(self.doc.Objects);copied=part_copy.copy(self.doc,self.source,'Combined copy')
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\part_copy.py", line 19, in copy
+    return file_actions.copy_parts(host,[source],name=name)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\file_actions.py", line 160, in copy_parts
+    raise ValueError('The copied feature '+obj.Label+' could not recompute: '+detail)
+ValueError: The copied feature Revolve001 could not recompute: The modeling object must belong to the edited component
+
+----------------------------------------------------------------------
+Ran 1 test in 0.925s
+
+FAILED (errors=1)
