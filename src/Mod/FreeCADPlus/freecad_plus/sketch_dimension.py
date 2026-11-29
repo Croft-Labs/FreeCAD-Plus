@@ -76,7 +76,14 @@ class Editor(QtCore.QObject):
         self.variable=QtWidgets.QToolButton();self.variable.setText('{}');self.variable.setToolTip('Create, edit or use variables')
         for button in (self.fx,self.measure,self.variable):button.setFixedSize(32,28);row.addWidget(button)
         root_layout.addLayout(row)
-        self.publish=QtWidgets.QGroupBox('Set value as a variable');fields=QtWidgets.QFormLayout(self.publish)
+        self.publish=QtWidgets.QWidget();publish_layout=QtWidgets.QVBoxLayout(self.publish);publish_layout.setContentsMargins(0,0,0,0)
+        self.publish_toggle=QtWidgets.QToolButton();self.publish_toggle.setText('Set value as a variable');self.publish_toggle.setCheckable(True)
+        self.publish_toggle.setToolButtonStyle(QtCore.Qt.ToolButtonTextBesideIcon);self.publish_toggle.setArrowType(QtCore.Qt.RightArrow);self.publish_toggle.setAutoRaise(True)
+        self.publish_toggle.setSizePolicy(QtWidgets.QSizePolicy.Expanding,QtWidgets.QSizePolicy.Fixed)
+        self.publish_toggle.setStyleSheet('QToolButton { text-align:left; }');publish_layout.addWidget(self.publish_toggle)
+        self.publish_fields=QtWidgets.QWidget();fields=QtWidgets.QFormLayout(self.publish_fields);fields.setContentsMargins(16,0,0,0)
+        publish_layout.addWidget(self.publish_fields);self.publish_fields.hide()
+        self.publish_toggle.toggled.connect(self.toggle_publish)
         self.name=QtWidgets.QLineEdit();self.name.setPlaceholderText('Optional — e.g. OverallLength');self.notes=QtWidgets.QPlainTextEdit();self.notes.setFixedHeight(72);self.notes.setPlaceholderText('Optional description')
         fields.addRow('Variable name',self.name);fields.addRow('Notes',self.notes);root_layout.addWidget(self.publish)
         if self.variable_id:
@@ -95,6 +102,12 @@ class Editor(QtCore.QObject):
         self.initializing=False;self.mode(self.fx.isChecked());self.ref_mode(self.reference.isChecked())
         self.formula.selectAll();self.formula.setFocus()
         watch_variables(self)
+    def toggle_publish(self,expanded):
+        self.publish_toggle.setArrowType(QtCore.Qt.DownArrow if expanded else QtCore.Qt.RightArrow)
+        self.publish_fields.setVisible(expanded)
+        self.publish.layout().activate();self.form.layout().activate()
+        QtCore.QTimer.singleShot(0,self.dialog.adjustSize)
+        self.dialog.layout().activate();self.dialog.adjustSize()
     def variable_names_changed(self,doc):
         if self.closed or self.doc!=doc:return
         self.sync_names();self.feedback()

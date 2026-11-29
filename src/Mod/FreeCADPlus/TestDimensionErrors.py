@@ -87,9 +87,9 @@ class TestSketchDimensionErrors(unittest.TestCase):
         sketch=self.sketch();e=self.editor(sketch);focus(e.formula);value=sketch.getDatum(0).Value
         e.formula.setPlainText('1 +');settle();self.assertFalse(e.ok.isEnabled());self.assertTrue(e.status.isHidden())
         self.assertAlmostEqual(sketch.getDatum(0).Value,value)
-        e.name.setFocus();settle();self.assertTrue(e.status.isVisible());self.assertTrue(e.status.error)
+        e.publish_toggle.setFocus();settle();self.assertTrue(e.status.isVisible());self.assertTrue(e.status.error)
         focus(e.formula);self.assertTrue(e.status.isHidden());e.formula.setPlainText('12.3456789 mm');settle()
-        self.assertTrue(e.ok.isEnabled());self.assertFalse(e.status.error);e.name.setFocus();settle()
+        self.assertTrue(e.ok.isEnabled());self.assertFalse(e.status.error);e.publish_toggle.setFocus();settle()
         self.assertFalse(e.status.error);e.dialog.reject();self.assertAlmostEqual(sketch.getDatum(0).Value,value)
 
     def test_sketch_enter_reports_error_without_accepting(self):

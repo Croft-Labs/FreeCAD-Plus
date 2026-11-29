@@ -2033,14 +2033,26 @@ dimensions and stale simultaneous drafts block acceptance.
 
 The sketch dimension dialog has no constraint-name field. Below its value input,
 Reference is on the left and fx / measurement / `{}` buttons are on the right.
-When Reference is off, optional Variable name and Notes fields create or edit a
-linked variable in the dimension's transaction. Existing internal constraint names
+When Reference is off, a "Set value as a variable" disclosure starts collapsed.
+Expanding it reveals optional Variable name and Notes fields to create or edit a
+linked variable in the dimension's transaction. Collapsing it shrinks the dialog
+and retains entered fields; it does not cancel variable creation or remove a link.
+Existing internal constraint names
 and unrelated expressions remain intact. Reference mode hides variable creation.
 
 New measured driving values truncate toward zero to the preference decimal count
 in the displayed units. Manually entered additional precision is retained; opening
 existing precise dimensions and viewing references do not round their geometry.
 Entered units are preserved when editing again.
+
+Owner approval November 29, 2026: the compact variable disclosure and plain sketch
+dimension leaders are approved for implementation. Formula-driven leaders use
+normal dimension colors and evaluated values without the formula suffix. Preserve
+units, display precision, dimension symbols, configured constraint names,
+reference parentheses, inactive colors and selection/preselection highlighting.
+Formula storage, computation and the expression editor remain unchanged. Direct
+screenshots from reviews `06a41c8e7f69` and `83da55abe3a6` were approved in chat;
+see [implementation evidence](../evidence/dimension-display-20261129/README.md).
 
 Dimensions use one expression field; fx only expands or collapses its editor.
 The expanded editor is at least three lines tall and grows with its content.

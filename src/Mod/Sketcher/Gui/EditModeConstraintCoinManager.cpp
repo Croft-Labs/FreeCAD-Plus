@@ -1865,10 +1865,8 @@ void EditModeConstraintCoinManager::updateConstraintColor(
                 );
 
                 l->textColor = constraint->isActive
-                    ? ViewProviderSketchCoinAttorney::constraintHasExpression(viewProvider, i)
-                        ? drawingParameters.ExprBasedConstrDimColor
-                        : (constraint->isDriving ? drawingParameters.ConstrDimColor
-                                                 : drawingParameters.NonDrivingConstrDimColor)
+                    ? (constraint->isDriving ? drawingParameters.ConstrDimColor
+                                             : drawingParameters.NonDrivingConstrDimColor)
                     : drawingParameters.DeactivatedConstrDimColor;
             }
             else if (hasMaterial) {
@@ -2155,16 +2153,6 @@ QString EditModeConstraintCoinManager::getPresentationString(
             sDimFmt.replace(QLatin1String("%N"), QString::fromStdString(constraint->Name));
             sDimFmt.replace(QLatin1String("%V"), fixedValueStr);
             fixedValueStr = sDimFmt;
-        }
-    }
-
-    int constraintIndex = -1;
-    const auto& constrlist = ViewProviderSketchCoinAttorney::getConstraints(viewProvider);
-    auto it = std::find(constrlist.begin(), constrlist.end(), constraint);
-    if (it != constrlist.end()) {
-        constraintIndex = std::distance(constrlist.begin(), it);
-        if (ViewProviderSketchCoinAttorney::constraintHasExpression(viewProvider, constraintIndex)) {
-            fixedValueStr += QStringLiteral(" (ƒ𝑥)");
         }
     }
 

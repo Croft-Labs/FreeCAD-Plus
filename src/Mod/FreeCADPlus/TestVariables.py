@@ -87,6 +87,89 @@ class TestVariables(unittest.TestCase):
     def test_existing_precision_and_dimension_cancel(self):
         sketch=self.sketch();e=self.editor(sketch);self.assertAlmostEqual(e.number.value(),28.486647)
         e.name.setText('NewLength');e.dialog.reject();self.assertFalse(variables.rows(self.doc));self.assertAlmostEqual(sketch.getDatum(0).Value,28.486647)
+
+    def test_variable_section_collapses_resizes_and_retains_draft(self):
+        sketch=self.sketch();before=sketch.getDatum(0).Value
+        for new in (True,False):
+            e=self.editor(sketch,new=new);QtTest.QTest.qWait(80)
+            self.assertFalse(e.publish_toggle.isChecked());self.assertFalse(e.name.isVisible())
+            compact=e.dialog.height()
+            QtTest.QTest.mouseClick(e.publish_toggle,QtCore.Qt.LeftButton);QtTest.QTest.qWait(80)
+            self.assertTrue(e.name.isVisible());self.assertTrue(e.notes.isVisible())
+            self.assertGreater(e.dialog.height(),compact)
+            e.name.setText('OverallLength');e.notes.setPlainText('Optional length description')
+            QtTest.QTest.mouseClick(e.publish_toggle,QtCore.Qt.LeftButton);QtTest.QTest.qWait(80)
+            self.assertEqual(e.dialog.height(),compact);self.assertFalse(e.name.isVisible())
+            self.assertEqual(e.name.text(),'OverallLength');self.assertEqual(e.notes.toPlainText(),'Optional length description')
+            e.reference.setChecked(True);self.assertFalse(e.publish.isVisible())
+            e.reference.setChecked(False);self.assertTrue(e.publish.isVisible());self.assertFalse(e.name.isVisible())
+            e.dialog.reject()
+        self.assertFalse(variables.rows(self.doc));self.assertAlmostEqual(sketch.getDatum(0).Value,before)
+
+    def test_native_new_dimension_collapsed_variable_accept_and_reopen(self):
+        sketch=self.owner.newObject('Sketcher::SketchObject','Sketch')
+        sketch.addGeometry(Part.LineSegment(App.Vector(),App.Vector(28.486647,0,0)),False);self.doc.recompute()
+        Gui.activeDocument().setEdit(sketch.Name);Gui.Selection.clearSelection();Gui.Selection.addSelection(self.doc.Name,sketch.Name,'Edge1')
+        observed={}
+        def interact():
+            try:
+                e=next(iter(sketch_dimension._editors.values()))
+                self.assertFalse(e.publish_toggle.isChecked());self.assertFalse(e.name.isVisible())
+                e.dialog.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'dimension-collapsed.png'))
+                e.publish_toggle.click();QtTest.QTest.qWait(60)
+                e.formula.setPlainText('12.3456789 mm');e.name.setText('OverallLength');e.notes.setPlainText('Precise length')
+                e.dialog.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'dimension-expanded.png'))
+                e.publish_toggle.click();QtTest.QTest.qWait(60);e.accept()
+                self.assertFalse(e.dialog.isVisible(),e.status.text())
+            except BaseException as error:observed['error']=repr(error)
+            finally:
+                for dlg in QtWidgets.QApplication.topLevelWidgets():
+                    if isinstance(dlg,QtWidgets.QDialog) and dlg.objectName()=='PlusSketchDatumDialog' and dlg.isVisible():dlg.reject()
+        try:
+            QtCore.QTimer.singleShot(100,interact);Gui.runCommand('Sketcher_ConstrainDistance',0)
+            self.assertNotIn('error',observed,observed);self.assertEqual(sketch.ConstraintCount,1)
+            self.assertAlmostEqual(sketch.getDatum(0).Value,12.3456789)
+            row=variables.rows(self.doc)[0];self.assertEqual(row['name'],'OverallLength');self.assertEqual(row['notes'],'Precise length')
+            self.assertIn('V_',dict(sketch.ExpressionEngine)['Constraints[0]'])
+        finally:Gui.activeDocument().resetEdit()
+        e=self.editor(sketch);self.assertFalse(e.publish_toggle.isChecked())
+        e.publish_toggle.click();self.assertEqual(e.name.text(),'OverallLength');self.assertEqual(e.notes.toPlainText(),'Precise length');e.dialog.reject()
+        name=sketch.Name;path=Path(os.environ['PLUS_TEST_DIR'])/'variable-section.cadprt'
+        document.save_document(self.doc,path);App.closeDocument(self.doc.Name);self.doc=document.open_document(path)
+        self.assertAlmostEqual(self.doc.getObject(name).getDatum(0).Value,12.3456789)
+        self.assertEqual(variables.rows(self.doc)[0]['name'],'OverallLength')
+
+    def test_native_dimension_leaders_plain_with_formula_and_state_colors(self):
+        sketch=self.sketch();sketch.setExpression('Constraints[0]','14.2433235 mm * 2')
+        circle=sketch.addGeometry(Part.Circle(App.Vector(10,10,0),App.Vector(0,0,1),5),False)
+        diameter=sketch.addConstraint(Sketcher.Constraint('Diameter',circle,10.0));self.doc.recompute()
+        def labels():
+            result=[]
+            def visit(node):
+                if node.getTypeId().getName()=='SoDatumLabel':
+                    result.append((' '.join(node.getField('string').getValues()),tuple(node.getField('textColor').getValue())))
+                if hasattr(node,'getNumChildren'):
+                    for i in range(node.getNumChildren()):visit(node.getChild(i))
+            visit(Gui.activeDocument().activeView().getSceneGraph());return result
+        def color(text):return next(value for label,value in labels() if text in label)
+        expression=list(sketch.ExpressionEngine)
+        try:
+            Gui.activeDocument().setEdit(sketch.Name);Gui.Selection.clearSelection();QtTest.QTest.qWait(80)
+            self.assertTrue(all('ƒ' not in label for label,_ in labels()),labels())
+            regular=color('10.00');self.assertEqual(color('28.49'),regular)
+            Gui.Selection.addSelection(self.doc.Name,sketch.Name,'Constraint1');QtTest.QTest.qWait(80)
+            self.assertNotEqual(color('28.49'),regular)
+            Gui.Selection.clearSelection();QtTest.QTest.qWait(80);self.assertEqual(color('28.49'),regular)
+            sketch.setDriving(diameter,False);self.doc.recompute();QtTest.QTest.qWait(80)
+            self.assertTrue(any(label.startswith('(') and '10.00' in label for label,_ in labels()))
+            self.assertNotEqual(color('10.00'),regular)
+            sketch.setActive(0,False);self.doc.recompute();QtTest.QTest.qWait(80)
+            self.assertNotEqual(color('28.49'),regular);self.assertEqual(list(sketch.ExpressionEngine),expression)
+            sketch.setActive(0,True);sketch.setExpression('Constraints[0]','20 mm * 2');self.doc.recompute();QtTest.QTest.qWait(80)
+            self.assertEqual(color('40.00'),regular);self.assertTrue(all('ƒ' not in label for label,_ in labels()))
+            Gui.activeDocument().activeView().viewTop();Gui.activeDocument().activeView().fitAll()
+            Gui.activeDocument().activeView().saveImage(str(Path(os.environ['PLUS_TEST_DIR'])/'plain-leaders.png'),900,600,'Current')
+        finally:Gui.activeDocument().resetEdit()
     def test_dimension_variable_creation_prepares_native_accept(self):
         sketch=self.sketch();self.doc.openTransaction('Dimension');e=self.editor(sketch);e.name.setText('OverallLength');e.notes.setPlainText('Length of the body');e.formula.setPlainText('1.25 in');e.accept()
         self.assertTrue(e.native.property('PlusInlineDatum'));expression=e.native.property('PlusExpression');self.assertIn('V_',expression)

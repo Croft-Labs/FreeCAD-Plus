@@ -1,3 +1,12 @@
+# November 29: Approved dimension display updates installed
+
+Plain sketch leaders remove expression-only color and formula suffix. The
+variable-saving section starts collapsed and grows/shrinks on toggle while
+retaining its draft. All 60 staged and installed checks pass; native screenshots
+match the approved previews. Four payload hashes match and owner settings and
+shortcut are preserved. Restart required. See
+[delivery evidence](evidence/dimension-display-20261129/README.md).
+
 # November 29: Mesh History edit lock fixed
 
 Imported mesh History edits now stop before entering native mode 0, which opens

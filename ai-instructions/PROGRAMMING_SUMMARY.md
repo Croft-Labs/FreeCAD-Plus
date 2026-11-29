@@ -1,5 +1,14 @@
 # FreeCAD Plus: Programming Summary
 
+## Plain dimension leaders and compact variable section installed — November 29, 2026
+
+Sketch formula leaders now show ordinary dimension values/colors without the
+formula suffix. The approved "Set value as a variable" section starts collapsed,
+resizes on toggle and retains entered names/notes. Formula behavior and precision
+remain intact. All 60 staged and installed checks pass, with final native captures.
+Four payload hashes match build/staged/installed and owner settings/shortcut are
+preserved. Restart required. See [evidence](evidence/dimension-display-20261129/README.md).
+
 ## Mesh History edit lock fixed — November 29, 2026
 
 Double-clicking an imported mesh no longer starts an invisible native editor.

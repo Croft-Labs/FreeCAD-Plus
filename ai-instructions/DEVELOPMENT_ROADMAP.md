@@ -1,3 +1,12 @@
+# November 29: Approved dimension display updates installed
+
+Delivered plain sketch dimension leaders and the collapsed-by-default variable
+section. The native renderer and real sketch dialog are verified; formulas,
+precision, variable identity, Undo and Cancel remain covered. All 60 staged and
+installed checks pass. Four payload hashes match; owner settings and shortcut
+are preserved. Restart required. See
+[delivery evidence](evidence/dimension-display-20261129/README.md).
+
 # November 29: Mesh History edit lock fixed
 
 Delivered the imported-mesh double-click guard: no empty native edit session or
