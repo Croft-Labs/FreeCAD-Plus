@@ -105,8 +105,8 @@ Traceback (most recent call last):
     self.assertEqual(Gui.activeDocument().activeView().getCamera(),camera)
 AssertionError: '#Inv[129 chars]ance -4.0040002\n  farDistance 7.0001974\n  as[53 chars]n}\n' != '#Inv[129 chars]ance 0.99900001\n  farDistance 10.01\n  aspect[49 chars]n}\n'
   #Inventor V2.1 ascii
-  
-  
+
+
   OrthographicCamera {
     viewportMapping ADJUST_CAMERA
     position 0 0 1
@@ -122,7 +122,7 @@ AssertionError: '#Inv[129 chars]ance -4.0040002\n  farDistance 7.0001974\n  as[5
     aspectRatio 1
     focalDistance 5
     height 4.1421356
-  
+
   }
 
 
