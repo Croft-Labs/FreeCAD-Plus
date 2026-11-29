@@ -164,6 +164,8 @@ def history_visible(definition, obj):
     """Visibility within the component, independent of catalog/occurrence hiding."""
     route = document.owned_path(definition, obj)
     drawing = _panel._sketch_drawing if _panel is not None else None
+    if drawing is not None and drawing.definition == definition and drawing.sketch == obj:
+        return True  # Native Sketcher draws an edit overlay while TempoVis hides the saved shape.
     return route is not None and all(member.Visibility and not (
         drawing is not None and drawing.definition == definition and drawing.hides(member)) for member in route)
 

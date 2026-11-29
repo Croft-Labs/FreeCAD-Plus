@@ -187,6 +187,82 @@ def prepare_delete(sketch,ids):
     if deleted:write_records(sketch,{key:r for key,r in definitions.items() if key not in deleted})
 
 
+def delete_selection(sketch,names):
+    """Handle a pattern operation/relationship selection in the caller's Undo transaction.
+
+    Pattern<identity> is a relationship, PatternElements<identity> an operation.
+    These are GUI selection names, never synthetic solver constraint indices.
+    Ordinary selections continue through Sketcher's native deletion path.
+    """
+    definitions=records(sketch);constraints=sketch.Constraints
+    remove=set();release=set();constraint_ids=set();geometry_ids=set();external_ids=set()
+    unsupported=[]
+    for name in names:
+        if name.startswith('PatternElements'):remove.add(name[len('PatternElements'):])
+        elif name.startswith('Pattern'):release.add(name[len('Pattern'):])
+        elif name.startswith('Constraint') and name[10:].isdigit():
+            i=int(name[10:])-1
+            if 0<=i<len(constraints):
+                constraint_ids.add(i)
+                if constraints[i].PatternGroup:release.add(constraints[i].PatternGroup)
+        elif name.startswith('ExternalEdge') and name[12:].isdigit():external_ids.add(int(name[12:])-1)
+        elif name.startswith('Edge') and name[4:].isdigit():geometry_ids.add(int(name[4:])-1)
+        else:unsupported.append(name)
+    groups=remove|release
+    if not groups:return False
+    if unsupported:raise ValueError('Delete pattern operations separately from selected points or axes.')
+    known=set(definitions)|{c.PatternGroup for c in constraints if c.PatternGroup}
+    if not groups<=known:raise ValueError('The selected pattern no longer exists. Select it again.')
+    index=editing.identities(sketch);facades=sketch.GeometryFacadeList
+    if any(i<0 or i>=len(facades) for i in geometry_ids):raise ValueError('The selected curve no longer exists.')
+    removed={str(facades[i].Id) for i in geometry_ids};released=set();helpers=set()
+    for group in groups:
+        record=definitions.get(group)
+        if not record:
+            if group in remove:raise ValueError('This pattern has no saved curve membership.')
+            continue
+        if record.get('version')!=1:raise ValueError('Unsupported saved pattern version.')
+        members=editing.owned(record)
+        if group in remove:removed.update(members)
+        else:
+            released.update(members-set(record['helpers']));helpers.update(record['helpers'])
+    removed.update(helpers)
+    # Validate dependencies before removing any recipes, flags, constraints or curves.
+    for key,record in definitions.items():
+        if key not in groups and removed.intersection(set(record['inputs'])|set(option_ids(record['options']))):
+            raise ValueError('Another pattern uses a curve being deleted. Remove that dependent pattern first.')
+    for group in remove:
+        if group in definitions:guard_removal(sketch,editing.owned(definitions[group]),group)
+    constraint_ids.update(i for i,c in enumerate(constraints) if c.PatternGroup in groups)
+    # Constraints authored on released copies must not leave them locked after dissolution.
+    released_ids={index[tag] for tag in released if tag in index}
+    constraint_ids.update(i for i,c in enumerate(constraints)
+                          if any(g in released_ids for g in (c.First,c.Second,c.Third)))
+    try:
+        from .quantity_links import apply as bind_quantities
+        bindings=json.loads(getattr(sketch,'QuantityReferenceBindings','{}'))
+        paths={key:entry['path'] for key,entry in bindings.items()
+               if entry['path'] and entry['path'][0] in groups}
+        if paths:bind_quantities(sketch,{},paths,preserve_other=True)
+        if groups.intersection(definitions):
+            write_records(sketch,{key:r for key,r in definitions.items() if key not in groups})
+        mark(sketch,[index[tag] for tag in removed|released if tag in index],False)
+        if constraint_ids:sketch.delConstraints(sorted(constraint_ids))
+        if removed:
+            ids=[index[tag] for tag in removed if tag in index]
+            if 'PatternSpacingTags' in sketch.PropertiesList:
+                tags={facades[i].Tag for i in ids}
+                sketch.PatternSpacingTags=[tag for tag in sketch.PatternSpacingTags if tag not in tags]
+            if ids:sketch.delGeometries(sorted(ids),True)
+        for i in sorted(external_ids,reverse=True):sketch.delExternal(i)
+        if sketch.solve()!=0:raise ValueError('The sketch could not be solved after deleting the pattern.')
+        sketch.Document.recompute()
+        return True
+    except Exception:
+        sketch.Document.abortTransaction();sketch.solve()
+        raise
+
+
 def save(sketch,ids,options,group=None,*,_transaction=True):
     ids=pattern.operation_geometry(sketch,ids);pattern.preview(sketch,ids,options)
     if sketch.solve()!=0:raise ValueError('Resolve the sketch before creating or editing a linked pattern')

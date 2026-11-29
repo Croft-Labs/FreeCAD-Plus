@@ -1,3 +1,13 @@
+# Sketch visibility and pattern deletion installed — November 29, 2026
+
+The approved History eye stays on while editing a sketch and native visibility
+restores on exit. Elements Delete removes a complete pattern; deleting the
+viewport/Constraints relationship releases its curves and lists them individually.
+Linked, legacy and free-copy patterns retain original input constraints, stable
+identities and Undo/Redo. All 58 staged and installed checks passed. Nine payload
+hashes match; owner settings and shortcut are preserved. Restart required.
+See [native validation and screenshots](evidence/sketch-pattern-delete-20261129/README.md).
+
 # November 29: Approved dimension display updates installed
 
 Delivered plain sketch dimension leaders and the collapsed-by-default variable

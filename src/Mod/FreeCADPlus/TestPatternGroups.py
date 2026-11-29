@@ -426,8 +426,10 @@ class TestPatternGroupView(unittest.TestCase):
         selected=[n for entry in selections for n in entry.SubElementNames if n.startswith('Constraint')]
         self.assertEqual(len(selected),self.s.ConstraintCount-1)
         before=self.s.GeometryCount
+        helpers=sum(self.s.getConstruction(i) for i in range(before))
         self.Gui.runCommand('Std_Delete');QtTest.QTest.qWait(100)
-        self.assertEqual(self.s.GeometryCount,before)
+        self.assertEqual(self.s.GeometryCount,before-helpers)
+        self.assertFalse(self.s.PatternDefinitions)
         self.assertEqual(self.s.ConstraintCount,1)
         self.doc.undo();QtTest.QTest.qWait(100)
         self.assertEqual(self.s.ConstraintCount,1145)

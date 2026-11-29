@@ -11705,6 +11705,15 @@ App::ElementNamePair SketchObject::getElementName(
     App::ElementNamePair ret;
     if(!name) return ret;
 
+    // Recipe relationships are selectable sketch subelements, but have no
+    // solver constraint index or topological shape. Preserve their stable key.
+    if (std::string_view(name).starts_with("Pattern")) {
+        auto* definitions = dynamic_cast<App::PropertyMap*>(getPropertyByName("PatternDefinitions"));
+        if (definitions && definitions->getValues().contains(std::string(name + 7)))
+            ret.oldName = name;
+        return ret;
+    }
+
     if(hasSketchMarker(name))
         return Part2DObject::getElementName(name,type);
 

@@ -21,6 +21,9 @@
  ***************************************************************************/
 
 #include <QContextMenuEvent>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonArray>
 #include <QMenu>
 #include <QPainter>
 #include <QPixmapCache>
@@ -524,6 +527,16 @@ void ConstraintView::contextMenuEvent(QContextMenuEvent* event)
     QMenu menu;
     QListWidgetItem* item = currentItem();
     QList<QListWidgetItem*> items = selectedItems();
+
+    if (std::any_of(items.begin(), items.end(), [](auto* row) {
+            return !row->data(Qt::UserRole + 1).toString().isEmpty();
+        })) {
+        auto* edit = menu.addAction(tr("Edit Pattern"), this, &ConstraintView::modifyCurrentItem);
+        edit->setEnabled(items.size() == 1);
+        menu.addAction(tr("Delete"), this, &ConstraintView::deleteSelectedItems);
+        menu.exec(event->globalPos());
+        return;
+    }
 
     // Cancel any in-progress operation
     Gui::Document* doc = Gui::Application::Instance->activeDocument();
@@ -1180,6 +1193,12 @@ void TaskSketcherConstraints::onListWidgetConstraintsUpdateActiveStatus(QListWid
 
 void TaskSketcherConstraints::onListWidgetConstraintsItemActivated(QListWidgetItem* item)
 {
+    if (!item) return;
+    const auto identity = item->data(Qt::UserRole + 1).toString();
+    if (!identity.isEmpty()) {
+        sketchView->editPattern(identity.toStdString());
+        return;
+    }
     ConstraintItem* it = dynamic_cast<ConstraintItem*>(item);
     if (!it)
         return;
@@ -1257,7 +1276,8 @@ void TaskSketcherConstraints::updateSelectionFilter()
     selectionFilter.clear();
 
     for (const auto& item : items)
-        selectionFilter.push_back(static_cast<ConstraintItem*>(item)->ConstraintNbr);
+        if (auto* constraint = dynamic_cast<ConstraintItem*>(item))
+            selectionFilter.push_back(constraint->ConstraintNbr);
 }
 
 void TaskSketcherConstraints::updateAssociatedConstraintsFilter()
@@ -1353,6 +1373,17 @@ void TaskSketcherConstraints::onSelectionChanged(const Gui::SelectionChanges& ms
         return;
     }
 
+    if (std::strncmp(msg.pSubName, "Pattern", 7) == 0) {
+        QSignalBlocker block(ui->listWidgetConstraints);
+        for (int i = 0; i < ui->listWidgetConstraints->count(); ++i) {
+            auto* row = ui->listWidgetConstraints->item(i);
+            if (row->data(Qt::UserRole + 1).toString() == QString::fromUtf8(msg.pSubName + 7)) {
+                row->setSelected(select);
+                if (select) ui->listWidgetConstraints->scrollToItem(row);
+            }
+        }
+        return;
+    }
     if (std::strncmp(msg.pSubName, "Constraint", 10) == 0) {
         int id = std::atoi(msg.pSubName + 10) - 1;
 
@@ -1502,7 +1533,12 @@ void TaskSketcherConstraints::onListWidgetConstraintsItemSelectionChanged()
     std::vector<int> selectedIds;
     QList<QListWidgetItem*> items = ui->listWidgetConstraints->selectedItems();
     for (QList<QListWidgetItem*>::iterator it = items.begin(); it != items.end(); ++it) {
-        selectedIds.push_back(static_cast<ConstraintItem*>(*it)->ConstraintNbr);
+        if (auto* constraint = dynamic_cast<ConstraintItem*>(*it))
+            selectedIds.push_back(constraint->ConstraintNbr);
+        else {
+            const auto group = (*it)->data(Qt::UserRole + 1).toString();
+            if (!group.isEmpty()) constraintSubNames.push_back("Pattern" + group.toStdString());
+        }
     }
     for (int id : sketchView->getSketchObject()->expandPatternConstraints(selectedIds)) {
         constraintSubNames.push_back(Sketcher::PropertyConstraintList::getConstraintName(id));
@@ -1738,6 +1774,19 @@ void TaskSketcherConstraints::slotConstraintsChanged()
 
     constraintMap.clear();
     selectionBuffer.clear();
+    // Recipe-only patterns have no solver constraint index. Remove their GUI
+    // rows before updating the native index-to-row map, then append them below.
+    std::set<QString> selectedPatterns;
+    {
+        QSignalBlocker patternBlock(ui->listWidgetConstraints);
+        for (int i = ui->listWidgetConstraints->count() - 1; i >= 0; --i) {
+            auto* row = ui->listWidgetConstraints->item(i);
+            auto group = row->data(Qt::UserRole + 1).toString();
+            if (group.isEmpty()) continue;
+            if (row->isSelected()) selectedPatterns.insert(group);
+            delete ui->listWidgetConstraints->takeItem(i);
+        }
+    }
 
     // Build up ListView with the constraints
     const Sketcher::SketchObject* sketch = sketchView->getSketchObject();
@@ -1793,6 +1842,25 @@ void TaskSketcherConstraints::slotConstraintsChanged()
         it->setHidden(!visible);
         it->setData(Qt::EditRole, QString::fromStdString(constraint->Name));
         model->blockSignals(tmpBlock);
+    }
+    // Saved recipes also represent linked and free-copy patterns. Give each
+    // one a selectable relationship row without adding fake solver equations.
+    if (auto* definitions = dynamic_cast<App::PropertyMap*>(sketch->getPropertyByName("PatternDefinitions"))) {
+        QSignalBlocker patternBlock(ui->listWidgetConstraints);
+        std::set<std::string> nativeGroups;
+        for (const auto* c : vals) if (!c->PatternGroup.empty()) nativeGroups.insert(c->PatternGroup);
+        for (const auto& [group, json] : definitions->getValues()) {
+            if (nativeGroups.contains(group)) continue;
+            const auto record = QJsonDocument::fromJson(QByteArray::fromStdString(json)).object();
+            if (record.value(QStringLiteral("version")).toInt() != 1) continue;
+            auto* row = new QListWidgetItem(Gui::BitmapFactory().iconFromTheme("Sketcher_RectangularArray"),
+                record.value(QStringLiteral("label")).toString(tr("Pattern"))
+                + tr(" — %1 instances").arg(record.value(QStringLiteral("instances")).toArray().size() + 1));
+            row->setData(Qt::UserRole + 1, QString::fromStdString(group));
+            row->setToolTip(tr("Delete releases the generated curves; double-click edits the pattern."));
+            ui->listWidgetConstraints->addItem(row);
+            row->setSelected(selectedPatterns.contains(QString::fromStdString(group)));
+        }
     }
 }
 

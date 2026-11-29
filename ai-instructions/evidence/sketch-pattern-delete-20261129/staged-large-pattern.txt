@@ -1,0 +1,6 @@
+test_single_icon_list_hide_selection_delete_undo (TestPatternGroups.TestPatternGroupView.test_single_icon_list_hide_selection_delete_undo) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 29.839s
+
+OK

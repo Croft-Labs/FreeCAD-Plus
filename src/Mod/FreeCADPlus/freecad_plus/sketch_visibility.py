@@ -45,6 +45,11 @@ class Drawing:
                 pass  # Native document deletion can precede observer cleanup.
 
     def toggle_many(self, routes, shown, label):
+        # The edited sketch is always displayed by Sketcher. Its native TempoVis
+        # snapshot owns restoration; an eye click must not overwrite that snapshot.
+        routes = tuple(route for route in routes if route[-1] != self.sketch)
+        if not routes:
+            return
         self.restore()
         changed = tuple(dict.fromkeys(obj for route in routes
                                      for obj in (route if shown else route[-1:])))

@@ -257,10 +257,10 @@ class TestLinkedSketchPattern(unittest.TestCase):
                     QtTest.QTest.qWait(QtWidgets.QApplication.doubleClickInterval()+10)
                     QtTest.QTest.mouseClick(widget,QtCore.Qt.LeftButton,pos=position)
                     selected=Gui.Selection.getSelectionEx()
-                    if selected and len(selected[0].SubElementNames)==3:found=position;break
+                    if selected and 'Pattern'+key in selected[0].SubElementNames:found=position;break
             if found is not None:break
         self.assertIsNotNone(found,'Linked icon has a viewport hover hit')
-        self.assertEqual(len(Gui.Selection.getSelectionEx()[0].SubElementNames),3)
+        self.assertEqual(Gui.Selection.getSelectionEx()[0].SubElementNames,('Pattern'+key,))
         QtTest.QTest.mouseClick(widget,QtCore.Qt.LeftButton,pos=found);QtTest.QTest.qWait(150)
         task=Gui.getMainWindow().findChild(QtWidgets.QWidget,'SketchPatternPanel')
         self.assertIsNotNone(task);self.assertEqual(task.edit_group,key);self.assertTrue(task.linked)

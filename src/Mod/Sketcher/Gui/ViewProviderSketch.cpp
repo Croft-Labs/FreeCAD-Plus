@@ -61,6 +61,7 @@
 #include <Gui/Document.h>
 #include <Gui/MainWindow.h>
 #include <Gui/MenuManager.h>
+#include <Gui/Notifications.h>
 #include <Gui/Selection/Selection.h>
 #include <Gui/Selection/SelectionObject.h>
 #include <Gui/Selection/SoFCUnifiedSelection.h>
@@ -1027,11 +1028,13 @@ bool ViewProviderSketch::mouseButtonPressed(int Button, bool pressed, const SbVe
             else {
                 if (!(QApplication::keyboardModifiers() & (Qt::ControlModifier | Qt::ShiftModifier)))
                     Gui::Selection().clearSelection(nullptr, false);
-                for (int geo : linkedPatternMembers[group]) {
-                    const auto name = "Edge" + std::to_string(geo + 1);
+                const auto name = "Pattern" + group;
+                if (Gui::Selection().isSelected(getObject(), name.c_str()))
+                    Gui::Selection().rmvSelection(getObject()->getDocument()->getName(),
+                        getObject()->getNameInDocument(), name.c_str());
+                else
                     Gui::Selection().addSelection(getObject()->getDocument()->getName(),
                         getObject()->getNameInDocument(), name.c_str());
-                }
             }
             return true;
         }
@@ -2351,6 +2354,21 @@ void ViewProviderSketch::onSelectionChanged(const Gui::SelectionChanges& msg)
         }
         if (handled)
             return;
+
+        if ((msg.Type == Gui::SelectionChanges::AddSelection || msg.Type == Gui::SelectionChanges::RmvSelection)
+            && msg.pSubName && std::string(msg.pSubName).starts_with("Pattern")
+            && msg.Object.getObject() == getObject()) {
+            const auto group = std::string(msg.pSubName).substr(7);
+            const auto display = getDisplayConstraints();
+            for (size_t i = 0; i < display.size(); ++i) {
+                if (display[i]->PatternGroup != group) continue;
+                if (msg.Type == Gui::SelectionChanges::AddSelection) selection.SelConstraintSet.insert(int(i));
+                else selection.SelConstraintSet.erase(int(i));
+            }
+            editCoinManager->drawConstraintIcons();
+            updateColor();
+            return;
+        }
 
         std::string temp;
         if (msg.Type == Gui::SelectionChanges::ClrSelection) {
@@ -4147,6 +4165,19 @@ const Sketcher::Sketch& ViewProviderSketch::getSolvedSketch() const
 
 void ViewProviderSketch::deleteSelected()
 {
+    // The global Delete shortcut must retain the Elements operation selection,
+    // including hidden helpers, rather than deleting only its highlighted edge.
+    for (auto* widget = QApplication::focusWidget(); widget; widget = widget->parentWidget()) {
+        auto* list = qobject_cast<QListWidget*>(widget);
+        if (!list || list->objectName() != QStringLiteral("listWidgetElements")) continue;
+        const auto rows = list->selectedItems();
+        if (std::any_of(rows.begin(), rows.end(), [](auto* row) {
+                return !row->data(Qt::UserRole + 1).toString().isEmpty();
+            })) {
+            QMetaObject::invokeMethod(list, "deleteSelectedItems", Qt::DirectConnection);
+            return;
+        }
+    }
     std::vector<Gui::SelectionObject> selection;
     selection = Gui::Selection().getSelectionEx(nullptr, Sketcher::SketchObject::getClassTypeId());
 
@@ -4176,6 +4207,37 @@ bool ViewProviderSketch::onDelete(const std::vector<std::string>& subList)
 {
     if (isInEditMode()) {
         std::vector<std::string> SubNames = subList;
+
+        // Patterns own stable recipe identities; display-only icons must never
+        // masquerade as solver constraint indices. Keep both deletion routes atomic.
+        const auto& constraints = getSketchObject()->Constraints.getValues();
+        bool patternSelection = std::any_of(SubNames.begin(), SubNames.end(), [&](const auto& name) {
+            if (name.starts_with("Pattern")) return true;
+            if (!name.starts_with("Constraint")) return false;
+            int id = Sketcher::PropertyConstraintList::getIndexFromConstraintName(name);
+            return id >= 0 && id < int(constraints.size()) && !constraints[id]->PatternGroup.empty();
+        });
+        if (patternSelection) {
+            Gui::Selection().clearSelection();
+            resetPreselectPoint();
+            Base::PyGILStateLocker lock;
+            try {
+                Py::Module module(PyImport_ImportModule("freecad_plus.sketch_pattern_linked"), true);
+                Py::List names;
+                for (const auto& name : SubNames) names.append(Py::String(name));
+                module.callMemberFunction("delete_selection", Py::TupleN(
+                    Py::Object(getSketchObject()->getPyObject(), true), names));
+            }
+            catch (Py::Exception&) {
+                getSketchObject()->getDocument()->abortTransaction();
+                Base::PyException error;
+                Gui::NotifyError(this, QT_TRANSLATE_NOOP("Notifications", "Cannot delete pattern"), error.what());
+            }
+            draw(false, true);
+            signalConstraintsChanged();
+            signalElementsChanged();
+            return false;
+        }
 
         Gui::Selection().clearSelection();
         resetPreselectPoint();
@@ -4584,7 +4646,7 @@ const std::vector<Sketcher::Constraint*> ViewProviderSketch::getDisplayConstrain
             ids[QString::number(Sketcher::GeometryFacade::getId(getSketchObject()->Geometry[i]))] = i;
         for (const auto& [group, json] : definitions->getValues()) {
             const auto record = QJsonDocument::fromJson(QByteArray::fromStdString(json)).object();
-            if (record.value(QStringLiteral("behavior")).toString() != QStringLiteral("linked")) continue;
+            if (seen.contains(group) || record.value(QStringLiteral("version")).toInt() != 1) continue;
             auto& members = linkedPatternMembers[group];
             for (const auto& value : record.value(QStringLiteral("instances")).toArray()) {
                 const auto geometry = value.toObject().value(QStringLiteral("geometry")).toObject();
@@ -4598,6 +4660,7 @@ const std::vector<Sketcher::Constraint*> ViewProviderSketch::getDisplayConstrain
             display->Type = Sketcher::Block;
             display->First = members.back();
             display->PatternGroup = group;
+            display->PatternLabel = record.value(QStringLiteral("label")).toString(QStringLiteral("Pattern")).toStdString();
             display->isVisible = group != patternPreviewGroup;
             patternDisplayConstraints.push_back(display.get());
             patternDisplayCopies.push_back(std::move(display));

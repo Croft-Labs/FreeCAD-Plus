@@ -1,0 +1,16 @@
+test_elements_context_action_removes_legacy_helpers (TestPatternDeletion.TestPatternDeletion.test_elements_context_action_removes_legacy_helpers) ... ok
+test_elements_delete_key_removes_whole_linked_pattern (TestPatternDeletion.TestPatternDeletion.test_elements_delete_key_removes_whole_linked_pattern) ... ok
+test_failed_dependent_delete_is_unchanged (TestPatternDeletion.TestPatternDeletion.test_failed_dependent_delete_is_unchanged) ... ok
+test_history_eye_edit_and_native_visibility_restore (TestPatternDeletion.TestPatternDeletion.test_history_eye_edit_and_native_visibility_restore) ... ok
+test_legacy_constraint_deletion_dissolves_elements (TestPatternDeletion.TestPatternDeletion.test_legacy_constraint_deletion_dissolves_elements) ... ok
+test_linked_constraint_list_delete_undo_redo (TestPatternDeletion.TestPatternDeletion.test_linked_constraint_list_delete_undo_redo) ... ok
+test_native_viewport_icon_delete (TestPatternDeletion.TestPatternDeletion.test_native_viewport_icon_delete) ... ok
+test_recipe_only_pattern_row_releases_free_copies (TestPatternDeletion.TestPatternDeletion.test_recipe_only_pattern_row_releases_free_copies) ... ok
+test_viewport_relationship_delete_retains_geometry_and_reopens (TestPatternDeletion.TestPatternDeletion.test_viewport_relationship_delete_retains_geometry_and_reopens) ... ok
+test_native_group_icon_opens_edit_and_detaches (TestLinkedSketchPattern.TestLinkedSketchPattern.test_native_group_icon_opens_edit_and_detaches) ... ok
+test_single_icon_list_hide_selection_delete_undo (TestPatternGroups.TestPatternGroupView.test_single_icon_list_hide_selection_delete_undo) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 105.110s
+
+OK

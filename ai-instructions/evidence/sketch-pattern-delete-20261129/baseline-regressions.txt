@@ -1,0 +1,27 @@
+test_history_eye_edit_and_native_visibility_restore (TestPatternDeletion.TestPatternDeletion.test_history_eye_edit_and_native_visibility_restore) ... FAIL
+test_linked_constraint_list_delete_undo_redo (TestPatternDeletion.TestPatternDeletion.test_linked_constraint_list_delete_undo_redo) ... ERROR
+
+======================================================================
+ERROR: test_linked_constraint_list_delete_undo_redo (TestPatternDeletion.TestPatternDeletion.test_linked_constraint_list_delete_undo_redo)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestPatternDeletion.py", line 83, in test_linked_constraint_list_delete_undo_redo
+    listing=self.select_row('listWidgetConstraints')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestPatternDeletion.py", line 56, in select_row
+    listing=self.listing(name);row=next(r for r in self.rows(name) if r.text().startswith('Pattern'))
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+StopIteration
+
+======================================================================
+FAIL: test_history_eye_edit_and_native_visibility_restore (TestPatternDeletion.TestPatternDeletion.test_history_eye_edit_and_native_visibility_restore)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestPatternDeletion.py", line 71, in test_history_eye_edit_and_native_visibility_restore
+    self.assertTrue(panel.history_visible(self.owner,self.s))
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 2 tests in 7.406s
+
+FAILED (failures=1, errors=1)

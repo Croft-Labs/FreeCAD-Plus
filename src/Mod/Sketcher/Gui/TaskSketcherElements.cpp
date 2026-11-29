@@ -990,7 +990,7 @@ void ElementView::deleteSelectedItems()
             for (auto* row : selectedItems()) {
                 auto* item = static_cast<ElementItem*>(row);
                 if (item->getSketchObject() == ft->getObject() && !item->patternGroup.empty()) {
-                    for (int id : item->patternMembers) names.push_back(fmt::format("Edge{}", id + 1));
+                    names.push_back("PatternElements" + item->patternGroup);
                 }
             }
             vp->onDelete(names);

@@ -1798,6 +1798,18 @@ and [implementation acceptance](../evidence/feature-pick-20261123/README.md).
 
 ### Approved single Pattern item in Elements — November 24, 2026
 
+November 29 clarification, preview `227bc285975a` approved in chat: Delete on the
+Elements Pattern row removes all generated curves, spacing helpers and the pattern
+relationship, retaining original inputs. The Constraints list must also contain
+one Pattern entry for linked and free-copy recipes, including recipes with no
+solver constraints. Selecting the viewport Pattern icon selects its relationship.
+Deleting that icon or the Constraints entry releases the generated curves in place,
+removes pattern relationships and spacing helpers, and replaces the condensed
+Elements row with individual curves. Original input constraints remain intact.
+Both routes support native Undo/Redo and save/reopen. Double-click continues to
+open the existing populated Pattern editor. Native dependency guards still protect
+curves used by another pattern or an explicitly referenced downstream feature.
+
 Owner instructed: “also finish making the pattern show as a single item in the
 elements list instead of listing all the curves”, authorizing completion of the
 previously presented Elements preview. Show one non-expandable Pattern row with

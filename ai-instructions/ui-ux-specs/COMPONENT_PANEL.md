@@ -1,5 +1,14 @@
 # Component panel
 
+## Edited sketch visibility — approved November 29, 2026
+
+While a sketch is being edited, its History eye stays visible, matching the native
+edit overlay. Clicking that eye cannot hide the sketch or change its saved state.
+Exiting restores the pre-edit visibility in both History and the document view:
+hidden sketches return to hidden, visible sketches remain visible. Native temporary
+visibility owns restoration; the History presentation must not replace its snapshot.
+Owner approved direct preview `227bc285975a` in chat for implementation.
+
 ## Assembly visibility and permanent root expansion — approved November 28, 2026
 
 Owner approved the proposed assembly-tab visibility for implementation. This
