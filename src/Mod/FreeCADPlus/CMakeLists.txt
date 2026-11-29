@@ -102,6 +102,7 @@ set(FreeCADPlus_SRCS
     TestSweepWorkflow.py
     TestHelixWorkflow.py
     TestCombinedDressUp.py
+    TestBooleanWorkflow.py
     TestThickenWorkflow.py
     TestRevolveWorkflow.py
     TestExtrudeWorkflow.py
@@ -190,6 +191,8 @@ set(FreeCADPlus_SRCS
     freecad_plus/helix_task.py
     freecad_plus/dressup.py
     freecad_plus/dressup_task.py
+    freecad_plus/boolean.py
+    freecad_plus/boolean_task.py
     freecad_plus/derived_geometry.py
     freecad_plus/clone_ui.py
     freecad_plus/clone_task.py
@@ -243,6 +246,7 @@ install(FILES
     TestSweepWorkflow.py
     TestHelixWorkflow.py
     TestCombinedDressUp.py
+    TestBooleanWorkflow.py
     TestThickenWorkflow.py TestFeatureCenteredModeling.py TestComponentPlanes.py TestSketchPlacement.py TestRevolveWorkflow.py TestExtrudeWorkflow.py TestTargetCoordinateWorkflow.py TestPlaneHistoryWorkflow.py TestTaskStatus.py TestTaskEntryWorkflows.py TestExtrudeVisibility.py TestDesignInteractions.py DESTINATION Mod/FreeCADPlus)
 install(FILES
     freecad_plus/__init__.py
@@ -293,6 +297,8 @@ install(FILES
     freecad_plus/helix_task.py
     freecad_plus/dressup.py
     freecad_plus/dressup_task.py
+    freecad_plus/boolean.py
+    freecad_plus/boolean_task.py
     freecad_plus/derived_geometry.py
     freecad_plus/clone_ui.py
     freecad_plus/clone_task.py

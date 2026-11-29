@@ -35,14 +35,13 @@ class TestComponentBooleanOwnership(unittest.TestCase):
         document.validate(self.doc)
 
     def create(self):
-        self.select(self.tool)
-        with messages() as errors: Gui.runCommand('PartDesign_Boolean'); settle()
-        self.assertFalse(errors, errors)
-        self.target = Gui.activeDocument().getInEdit().Object
-        self.assertEqual(list(self.target.Group), [self.tool])
-        document.validate(self.doc)
-        accept_task(); self.assertFalse(Gui.Control.activeDialog())
-        self.assertTrue(self.target.Shape.isValid()); self.assertAlmostEqual(self.target.Shape.Volume, 244)
+        # Existing native Boolean graphs remain supported; new commands now
+        # create the combined Plus operation instead of moving tool ownership.
+        with document.transaction(self.doc,'Native Boolean fixture'):
+            self.target=self.body.newObject('PartDesign::Boolean','Boolean')
+            self.target.addObjects([self.tool]);self.doc.recompute()
+        self.assertEqual(list(self.target.Group),[self.tool]);document.validate(self.doc)
+        self.assertTrue(self.target.Shape.isValid());self.assertAlmostEqual(self.target.Shape.Volume,244)
 
     def test_native_creation_history_undo_and_save(self):
         self.fixture(); before_ids = {o.Name: o.ID for o in self.doc.Objects}

@@ -21,6 +21,8 @@ from freecad_plus import helix_task
 helix_task.install()
 from freecad_plus import dressup_task
 dressup_task.install()
+from freecad_plus import boolean_task
+boolean_task.install()
 from freecad_plus import clone_task
 clone_task.install()
 from freecad_plus import appearance_command

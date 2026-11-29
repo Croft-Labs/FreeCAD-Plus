@@ -1,0 +1,12 @@
+{
+  "ok": true,
+  "phase": "fresh",
+  "fresh_recompute": true,
+  "same_editor": true,
+  "cancel_unchanged": true,
+  "multi_output_reopen": true,
+  "command_result_recompute": true,
+  "native_graph_recompute": true,
+  "section_recompute": true,
+  "ribbon": "Actual Boolean button opens Union; duplicate entries removed"
+}

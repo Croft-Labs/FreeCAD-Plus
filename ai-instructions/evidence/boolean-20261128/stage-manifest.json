@@ -1,0 +1,15 @@
+{
+  "Mod/FreeCADPlus/Init.py": "57a9da994ef9e8996137ac28019eb3a38fcb23c54e8ab0c8fb79dace0c5707f1",
+  "Mod/FreeCADPlus/InitGui.py": "ea52ed9164c137002f0e27678e1c99ff60f0f1d5d9f5af09a78195aec50ef6f9",
+  "Mod/FreeCADPlus/TestBooleanWorkflow.py": "92fce6f1fba68c3403a205b2006b0873bf41cc6a1d86f1a014313c3ffd9a4a57",
+  "Mod/FreeCADPlus/TestComponentBooleanInputs.py": "fb0f97077b3b634c80d26ecdc440314cb0d9f722b3a7c5f396d2c5abe9547dbd",
+  "Mod/FreeCADPlus/TestComponentBooleanOwnership.py": "23287d6da75527fdd9d58e1e7b0d13e10518bc138c32a6b7e6a843031cc4b6a4",
+  "Mod/FreeCADPlus/TestPartBooleanInputs.py": "4d8ee8a75bf6d153522a7452361f05c83cb3115d2a70e4a7d9f0da8b38e2ef2e",
+  "Mod/FreeCADPlus/freecad_plus/boolean.py": "76cafd60c5fb5132c520b56614429d21d1e2104431a4f13f2780530afbad4ded",
+  "Mod/FreeCADPlus/freecad_plus/boolean_task.py": "340ff100f8261269d8d869777e0ab49efa994bdb85d729498946b0eba8826c68",
+  "Mod/FreeCADPlus/freecad_plus/editing.py": "60822afd90e2cd6cd5afca7c3a19eb0b440393c90c5db4fd0714681adcc3a179",
+  "Mod/FreeCADPlus/freecad_plus/toolbar_layout.py": "f89a6bc5189f2f83f32765d386660f0a0de522d49a48a921976382662428fcc5",
+  "Mod/FreeCADPlus/freecad_plus/operation_task.py": "7366582328774fecb7574655daf210275104a9dd8de36bbc09ec4bcbf89a736d",
+  "lib/PartDesignGui.pyd": "a03219f04efc684921f13a97a614db5eabd185429966b957507295f4b55fbc75",
+  "lib/PartGui.pyd": "0f50cadef29273eaa3ede47fbc4f26d70bbbbcd57fd840a41c980b7d68622b85"
+}

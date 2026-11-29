@@ -1,0 +1,100 @@
+{
+  "protected": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "96a222cbe9f4b9c5d1307ed3dd7c63bb1424e02587a4dfb21885ab3d36f7aa0d",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  },
+  "files": [
+    {
+      "path": "Mod/FreeCADPlus/Init.py",
+      "before": "57a9da994ef9e8996137ac28019eb3a38fcb23c54e8ab0c8fb79dace0c5707f1",
+      "build": "57a9da994ef9e8996137ac28019eb3a38fcb23c54e8ab0c8fb79dace0c5707f1",
+      "staged": "57a9da994ef9e8996137ac28019eb3a38fcb23c54e8ab0c8fb79dace0c5707f1",
+      "installed": "57a9da994ef9e8996137ac28019eb3a38fcb23c54e8ab0c8fb79dace0c5707f1"
+    },
+    {
+      "path": "Mod/FreeCADPlus/InitGui.py",
+      "before": "ea52ed9164c137002f0e27678e1c99ff60f0f1d5d9f5af09a78195aec50ef6f9",
+      "build": "ea52ed9164c137002f0e27678e1c99ff60f0f1d5d9f5af09a78195aec50ef6f9",
+      "staged": "ea52ed9164c137002f0e27678e1c99ff60f0f1d5d9f5af09a78195aec50ef6f9",
+      "installed": "ea52ed9164c137002f0e27678e1c99ff60f0f1d5d9f5af09a78195aec50ef6f9"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestBooleanWorkflow.py",
+      "before": "0a2013b8b2fd302cfd7c67afb54108e7aa65d968d7cc23fc223726d7fe8ecfb7",
+      "build": "92fce6f1fba68c3403a205b2006b0873bf41cc6a1d86f1a014313c3ffd9a4a57",
+      "staged": "92fce6f1fba68c3403a205b2006b0873bf41cc6a1d86f1a014313c3ffd9a4a57",
+      "installed": "92fce6f1fba68c3403a205b2006b0873bf41cc6a1d86f1a014313c3ffd9a4a57"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestComponentBooleanInputs.py",
+      "before": "fb0f97077b3b634c80d26ecdc440314cb0d9f722b3a7c5f396d2c5abe9547dbd",
+      "build": "fb0f97077b3b634c80d26ecdc440314cb0d9f722b3a7c5f396d2c5abe9547dbd",
+      "staged": "fb0f97077b3b634c80d26ecdc440314cb0d9f722b3a7c5f396d2c5abe9547dbd",
+      "installed": "fb0f97077b3b634c80d26ecdc440314cb0d9f722b3a7c5f396d2c5abe9547dbd"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestComponentBooleanOwnership.py",
+      "before": "23287d6da75527fdd9d58e1e7b0d13e10518bc138c32a6b7e6a843031cc4b6a4",
+      "build": "23287d6da75527fdd9d58e1e7b0d13e10518bc138c32a6b7e6a843031cc4b6a4",
+      "staged": "23287d6da75527fdd9d58e1e7b0d13e10518bc138c32a6b7e6a843031cc4b6a4",
+      "installed": "23287d6da75527fdd9d58e1e7b0d13e10518bc138c32a6b7e6a843031cc4b6a4"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestPartBooleanInputs.py",
+      "before": "4d8ee8a75bf6d153522a7452361f05c83cb3115d2a70e4a7d9f0da8b38e2ef2e",
+      "build": "4d8ee8a75bf6d153522a7452361f05c83cb3115d2a70e4a7d9f0da8b38e2ef2e",
+      "staged": "4d8ee8a75bf6d153522a7452361f05c83cb3115d2a70e4a7d9f0da8b38e2ef2e",
+      "installed": "4d8ee8a75bf6d153522a7452361f05c83cb3115d2a70e4a7d9f0da8b38e2ef2e"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/boolean.py",
+      "before": "76cafd60c5fb5132c520b56614429d21d1e2104431a4f13f2780530afbad4ded",
+      "build": "76cafd60c5fb5132c520b56614429d21d1e2104431a4f13f2780530afbad4ded",
+      "staged": "76cafd60c5fb5132c520b56614429d21d1e2104431a4f13f2780530afbad4ded",
+      "installed": "76cafd60c5fb5132c520b56614429d21d1e2104431a4f13f2780530afbad4ded"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/boolean_task.py",
+      "before": "89e4baf8bef6b53e6c6ddab64a4327cfb803c7a5c3f51e97b193672b92f51eb5",
+      "build": "340ff100f8261269d8d869777e0ab49efa994bdb85d729498946b0eba8826c68",
+      "staged": "340ff100f8261269d8d869777e0ab49efa994bdb85d729498946b0eba8826c68",
+      "installed": "340ff100f8261269d8d869777e0ab49efa994bdb85d729498946b0eba8826c68"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/editing.py",
+      "before": "60822afd90e2cd6cd5afca7c3a19eb0b440393c90c5db4fd0714681adcc3a179",
+      "build": "60822afd90e2cd6cd5afca7c3a19eb0b440393c90c5db4fd0714681adcc3a179",
+      "staged": "60822afd90e2cd6cd5afca7c3a19eb0b440393c90c5db4fd0714681adcc3a179",
+      "installed": "60822afd90e2cd6cd5afca7c3a19eb0b440393c90c5db4fd0714681adcc3a179"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/toolbar_layout.py",
+      "before": "f89a6bc5189f2f83f32765d386660f0a0de522d49a48a921976382662428fcc5",
+      "build": "f89a6bc5189f2f83f32765d386660f0a0de522d49a48a921976382662428fcc5",
+      "staged": "f89a6bc5189f2f83f32765d386660f0a0de522d49a48a921976382662428fcc5",
+      "installed": "f89a6bc5189f2f83f32765d386660f0a0de522d49a48a921976382662428fcc5"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/operation_task.py",
+      "before": "7366582328774fecb7574655daf210275104a9dd8de36bbc09ec4bcbf89a736d",
+      "build": "7366582328774fecb7574655daf210275104a9dd8de36bbc09ec4bcbf89a736d",
+      "staged": "7366582328774fecb7574655daf210275104a9dd8de36bbc09ec4bcbf89a736d",
+      "installed": "7366582328774fecb7574655daf210275104a9dd8de36bbc09ec4bcbf89a736d"
+    },
+    {
+      "path": "lib/PartDesignGui.pyd",
+      "before": "a03219f04efc684921f13a97a614db5eabd185429966b957507295f4b55fbc75",
+      "build": "a03219f04efc684921f13a97a614db5eabd185429966b957507295f4b55fbc75",
+      "staged": "a03219f04efc684921f13a97a614db5eabd185429966b957507295f4b55fbc75",
+      "installed": "a03219f04efc684921f13a97a614db5eabd185429966b957507295f4b55fbc75"
+    },
+    {
+      "path": "lib/PartGui.pyd",
+      "before": "0f50cadef29273eaa3ede47fbc4f26d70bbbbcd57fd840a41c980b7d68622b85",
+      "build": "0f50cadef29273eaa3ede47fbc4f26d70bbbbcd57fd840a41c980b7d68622b85",
+      "staged": "0f50cadef29273eaa3ede47fbc4f26d70bbbbcd57fd840a41c980b7d68622b85",
+      "installed": "0f50cadef29273eaa3ede47fbc4f26d70bbbbcd57fd840a41c980b7d68622b85"
+    }
+  ]
+}

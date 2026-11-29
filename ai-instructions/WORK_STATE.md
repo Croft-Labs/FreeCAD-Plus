@@ -1,3 +1,16 @@
+# November 28: Combined Boolean installed
+
+Union, Intersection and Subtract use one solid-only Plus task. Existing native
+graphs retain native editors and non-solid Part selections retain native tools.
+The owner approved implementation of the existing preview and separately deferred
+Section to a future modeling/curve workflow. Native builds, 44 staged regression
+checks plus the final selection-color check, and all 45 installed checks pass.
+Actual panel/ribbon and fresh-process saved Boolean, multiple-output, legacy and
+Section checks pass. All 13 installed payload hashes match; owner settings and
+shortcuts are preserved. Restart FreeCAD Plus to load the update. See
+[screenshots and delivery evidence](evidence/boolean-20261128/README.md).
+Assembly root visibility and Copy Part remain separate pending proposals.
+
 # November 28: Combined Fillet & Chamfer installed
 
 Owner approved implementation with default dimensions following Settings decimals

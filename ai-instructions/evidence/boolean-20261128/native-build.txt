@@ -1,0 +1,66 @@
+**********************************************************************
+** Visual Studio 2022 Developer Command Prompt v17.14.42
+** Copyright (c) 2025 Microsoft Corporation
+**********************************************************************
+[vcvarsall.bat] Environment initialized for: 'x64'
+[1/70] Copying C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus/freecad_plus/operation_task.py to C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/Mod/FreeCADPlus/freecad_plus/operation_task.py
+[2/70] Copying C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus/TestComponentBooleanOwnership.py to C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/Mod/FreeCADPlus/TestComponentBooleanOwnership.py
+[3/70] Copying C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus/TestBooleanWorkflow.py to C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/Mod/FreeCADPlus/TestBooleanWorkflow.py
+[4/70] Copying C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus/TestComponentBooleanInputs.py to C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/Mod/FreeCADPlus/TestComponentBooleanInputs.py
+[5/70] Copying C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus/TestPartBooleanInputs.py to C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/Mod/FreeCADPlus/TestPartBooleanInputs.py
+[6/70] Copying C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus/freecad_plus/boolean.py to C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/Mod/FreeCADPlus/freecad_plus/boolean.py
+[7/70] Generating version_file
+git
+C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/src/Build/Version.h.out written
+[8/62] Automatic MOC and UIC for target PartGui
+[9/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\DlgExportStep.cpp.obj
+[10/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\Mirroring.cpp.obj
+[11/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\DlgBooleanOperation.cpp.obj
+[12/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\DlgImportStep.cpp.obj
+[13/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\CrossSections.cpp.obj
+[14/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\DlgExtrusion.cpp.obj
+[15/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\Command.cpp.obj
+[16/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\DlgPartImportIgesImp.cpp.obj
+[17/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\DlgScale.cpp.obj
+[18/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\DlgPartImportStepImp.cpp.obj
+[19/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\DlgPartBoxImp.cpp.obj
+[20/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\DlgPartCylinderImp.cpp.obj
+[21/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\DlgSettingsGeneral.cpp.obj
+[22/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\DlgSettingsObjectColor.cpp.obj
+[23/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\DlgFilletEdges.cpp.obj
+[24/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\DlgSettings3DViewPartImp.cpp.obj
+[25/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\PatternParametersWidget.cpp.obj
+[26/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\DlgRevolution.cpp.obj
+[27/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\DlgProjectionOnSurface.cpp.obj
+[28/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\TaskFaceAppearances.cpp.obj
+[29/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\TaskLoft.cpp.obj
+[30/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\DlgPrimitives.cpp.obj
+[31/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\TaskShapeBuilder.cpp.obj
+[32/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\SectionCutting.cpp.obj
+[33/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\TaskOffset.cpp.obj
+[34/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\TaskSweep.cpp.obj
+[35/61] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\TaskThickness.cpp.obj
+[36/61] Linking CXX shared library Mod\Part\PartGui.pyd
+[37/60] Automatic MOC and UIC for target PartDesignGui
+[38/59] Building CXX object src\Mod\PartDesign\Gui\CMakeFiles\PartDesignGui.dir\TaskPadParameters.cpp.obj
+[39/59] Building CXX object src\Mod\PartDesign\Gui\CMakeFiles\PartDesignGui.dir\TaskPocketParameters.cpp.obj
+[40/59] Building CXX object src\Mod\PartDesign\Gui\CMakeFiles\PartDesignGui.dir\Workbench.cpp.obj
+[41/59] Building CXX object src\Mod\PartDesign\Gui\CMakeFiles\PartDesignGui.dir\TaskChamferParameters.cpp.obj
+[42/59] Building CXX object src\Mod\PartDesign\Gui\CMakeFiles\PartDesignGui.dir\TaskFeaturePick.cpp.obj
+[43/59] Building CXX object src\Mod\PartDesign\Gui\CMakeFiles\PartDesignGui.dir\TaskExtrudeParameters.cpp.obj
+[44/59] Building CXX object src\Mod\PartDesign\Gui\CMakeFiles\PartDesignGui.dir\TaskFilletParameters.cpp.obj
+[45/59] Building CXX object src\Mod\PartDesign\Gui\CMakeFiles\PartDesignGui.dir\TaskDraftParameters.cpp.obj
+[46/59] Building CXX object src\Mod\PartDesign\Gui\CMakeFiles\PartDesignGui.dir\TaskThicknessParameters.cpp.obj
+[47/59] Building CXX object src\Mod\PartDesign\Gui\CMakeFiles\PartDesignGui.dir\TaskRevolutionParameters.cpp.obj
+[48/59] Building CXX object src\Mod\PartDesign\Gui\CMakeFiles\PartDesignGui.dir\TaskTransformedMessages.cpp.obj
+[49/59] Building CXX object src\Mod\PartDesign\Gui\CMakeFiles\PartDesignGui.dir\TaskMirroredParameters.cpp.obj
+[50/59] Building CXX object src\Mod\PartDesign\Gui\CMakeFiles\PartDesignGui.dir\TaskScaledParameters.cpp.obj
+[51/59] Building CXX object src\Mod\PartDesign\Gui\CMakeFiles\PartDesignGui.dir\TaskPatternParameters.cpp.obj
+[52/59] Building CXX object src\Mod\PartDesign\Gui\CMakeFiles\PartDesignGui.dir\TaskMultiTransformParameters.cpp.obj
+[53/59] Building CXX object src\Mod\PartDesign\Gui\CMakeFiles\PartDesignGui.dir\TaskShapeBinder.cpp.obj
+[54/59] Building CXX object src\Mod\PartDesign\Gui\CMakeFiles\PartDesignGui.dir\TaskHoleParameters.cpp.obj
+[55/59] Building CXX object src\Mod\PartDesign\Gui\CMakeFiles\PartDesignGui.dir\TaskBooleanParameters.cpp.obj
+[56/59] Building CXX object src\Mod\PartDesign\Gui\CMakeFiles\PartDesignGui.dir\TaskLoftParameters.cpp.obj
+[57/59] Building CXX object src\Mod\PartDesign\Gui\CMakeFiles\PartDesignGui.dir\TaskPipeParameters.cpp.obj
+[58/59] Building CXX object src\Mod\PartDesign\Gui\CMakeFiles\PartDesignGui.dir\TaskHelixParameters.cpp.obj
+[59/59] Linking CXX shared library Mod\PartDesign\PartDesignGui.pyd

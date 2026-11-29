@@ -1,0 +1,21 @@
+test_disjoint_union_and_split_subtract_outputs (TestBooleanWorkflow.TestBooleanWorkflow.test_disjoint_union_and_split_subtract_outputs) ... ok
+test_output_count_edit_removes_only_unused_result (TestBooleanWorkflow.TestBooleanWorkflow.test_output_count_edit_removes_only_unused_result) ... ok
+test_output_count_preserves_downstream_references (TestBooleanWorkflow.TestBooleanWorkflow.test_output_count_preserves_downstream_references) ... ok
+test_recompute_and_downstream_feature (TestBooleanWorkflow.TestBooleanWorkflow.test_recompute_and_downstream_feature) ... ok
+test_transformed_body_placement (TestBooleanWorkflow.TestBooleanWorkflow.test_transformed_body_placement) ... ERROR
+test_reopen_and_secondary_editor_cancel (TestBooleanWorkflow.TestBooleanWorkflow.test_reopen_and_secondary_editor_cancel) ... ok
+test_collector_shift_clear_and_swap_selected_only (TestBooleanWorkflow.TestBooleanWorkflow.test_collector_shift_clear_and_swap_selected_only) ... ok
+
+======================================================================
+ERROR: test_transformed_body_placement (TestBooleanWorkflow.TestBooleanWorkflow.test_transformed_body_placement)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\boolean28\runtime\Mod\FreeCADPlus\TestBooleanWorkflow.py", line 106, in test_transformed_body_placement
+    self.assertAlmostEqual(actual.Volume,expected.Volume);self.assertLess((actual.CenterOfMass-expected.CenterOfMass).Length,1e-7)
+                                                                                               ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Part.Compound' object has no attribute 'CenterOfMass'
+
+----------------------------------------------------------------------
+Ran 7 tests in 5.409s
+
+FAILED (errors=1)

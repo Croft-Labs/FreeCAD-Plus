@@ -1,0 +1,67 @@
+import os,json,traceback
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui,Part
+from PySide6 import QtCore,QtWidgets,QtTest
+from freecad_plus import document,editing,boolean,boolean_task,extrude_task
+out=Path(os.environ['PLUS_TEST_DIR']);base=out.parent;task=None
+
+def shot(name):
+    if Gui.getMainWindow().focusWidget():Gui.getMainWindow().focusWidget().clearFocus()
+    task.pick=None;task.render();assert task.valid,task.status.text()
+    view=Gui.activeDocument().activeView();view.viewAxonometric();view.fitAll();Gui.updateGui();QtTest.QTest.qWait(600)
+    Gui.getMainWindow().findChild(QtWidgets.QDockWidget,'Tasks').grab().save(str(out/(name+'-panel.png')))
+    view.saveImage(str(out/(name+'-geometry.png')),1000,800,'White')
+
+def run():
+    global task
+    result={'ok':False,'phase':os.environ['PLUS_TEST_PHASE']}
+    try:
+        win=Gui.getMainWindow();win.showNormal();win.resize(1550,1250);Gui.activateWorkbench('PartDesignWorkbench')
+        if os.environ['PLUS_TEST_PHASE']=='fresh':
+            doc=document.open_document(base/'boolean-delivery.cadprt');editing.edit((document.validate(doc).Group[0],))
+            f=next(o for o in doc.Objects if getattr(o,'PlusBooleanVersion',0)==1);f.touch();doc.recompute()
+            assert f.Shape.isValid() and not f.BooleanError and f.Boolean_kind=='Subtract' and f.Boolean_keep
+            assert not boolean.references(f)['target'][0].Visibility
+            assert all(o.Visibility for o,_ in __import__('freecad_plus.planes',fromlist=['flatten']).flatten(f.ProfileReferences))
+            before=(doc.UndoCount,len(doc.Objects),f.ID,f.Shape.Volume)
+            task=editing.edit_feature(doc,f);shot('fresh-edit');task.reject()
+            assert before==(doc.UndoCount,len(doc.Objects),f.ID,f.Shape.Volume)
+            installed_run=Path(json.loads((base/'installed-test-run.json').read_text())['path'])
+            from TestPartBooleanInputs import verify_fresh_process,verify_section_fresh_process
+            from TestComponentBooleanOwnership import verify_fresh_process as verify_native
+            verify_fresh_process(installed_run);verify_section_fresh_process(installed_run);verify_native(installed_run)
+            multi=document.open_document(installed_run/'boolean.cadprt');primary=next(o for o in multi.Objects if getattr(o,'PlusBooleanVersion',0)==1)
+            primary.touch();multi.recompute();assert len(boolean.outputs(primary))==2
+            assert all(o.Shape.isValid() and not o.BooleanError for o in boolean.outputs(primary))
+            App.setActiveDocument(doc.Name)
+            result.update(fresh_recompute=True,same_editor=True,cancel_unchanged=True,multi_output_reopen=True,
+                          command_result_recompute=True,native_graph_recompute=True,section_recompute=True)
+        else:
+            doc=document.new_document('BooleanDemo');owner=document.validate(doc).Definitions[0];owner.Label='Valve housing'
+            editing.edit((document.validate(doc).Group[0],))
+            def solid(name,shape):
+                body=owner.newObject('PartDesign::Body','Body');obj=body.newObject('PartDesign::Feature',name);obj.Shape=shape;return obj
+            target=solid('Housing',Part.makeBox(20,16,12));tool=solid('Cylinder',Part.makeCylinder(5,20,App.Vector(12,8,-4)))
+            doc.recompute();Gui.Selection.addSelection(target);Gui.Selection.addSelection(tool)
+            Gui.runCommand('FreeCADPlus_Boolean');task=extrude_task._active;assert isinstance(task,boolean_task.BooleanTask)
+            shot('union');task.kinds['Intersection'].click();shot('intersection');task.kinds['Subtract'].click();shot('subtract')
+            task.display.setCurrentText('Inputs');shot('inputs');task.display.setCurrentText('Result');task.keep.setChecked(True)
+            task.options.header.setChecked(True);shot('keep-tools');assert task.accept();f=task.result;identity=f.ID
+            assert tool.Visibility and target.Visibility==False and f.Shape.isValid()
+            task=editing.edit_feature(doc,f);assert task.settings()['kind']=='Subtract' and task.keep.isChecked();assert task.accept();assert task.result.ID==identity
+            document.save_document(doc,base/'boolean-delivery.cadprt')
+            result.update(all_three_operations=True,inputs_preview=True,keep_tools=True,in_place_edit=True)
+        from freecad_plus import ui_modes,toolbars
+        App.ParamGet('User parameter:BaseApp/Preferences/General').SetInt('ToolbarUIMode',0)
+        ui_modes.apply_modes();toolbars._controller.tab='Modeling';toolbars._controller.refresh();QtTest.QTest.qWait(600)
+        buttons=[b for b in toolbars._controller.bar.findChildren(QtWidgets.QToolButton) if b.isVisible() and b.defaultAction()]
+        button=next(b for b in buttons if b.defaultAction().text()=='Boolean');assert button.isEnabled()
+        assert not any(b.defaultAction().text() in ('Boolean Operation','Cut','Union','Intersection') for b in buttons)
+        Gui.Selection.clearSelection();button.click();task=extrude_task._active;assert isinstance(task,boolean_task.BooleanTask)
+        assert task.settings()['kind']=='Union';task.reject();result.update(ok=True,ribbon='Actual Boolean button opens Union; duplicate entries removed')
+    except BaseException:result['error']=traceback.format_exc()
+    if task and not task.closed:task.reject()
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    for name in list(App.listDocuments()):App.closeDocument(name)
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1800,run)

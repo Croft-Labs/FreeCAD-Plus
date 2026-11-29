@@ -300,12 +300,11 @@ void Workbench::activated()
     ));
 
     const char* Body2[] = {"PartDesign_Boolean", nullptr};
-    Watcher.push_back(new Gui::TaskView::TaskWatcherCommands(
-        "SELECT PartDesign::Body COUNT 1..",
-        Body2,
-        "Boolean Tools",
-        "PartDesign_Body"
-    ));
+    Watcher.push_back(new ModelingTaskWatcher(Body2, false,
+        "SELECT PartDesign::Body COUNT 1..", "Boolean Tools", true));
+    const char* PlusBoolean[] = {"FreeCADPlus_Boolean", nullptr};
+    Watcher.push_back(new ModelingTaskWatcher(PlusBoolean, true,
+        "SELECT PartDesign::Body COUNT 1..", "Boolean Tools", true));
 
     const char* Plane1[] = {
         "PartDesign_NewSketch",

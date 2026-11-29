@@ -7,7 +7,7 @@ from unittest.mock import patch
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtCore, QtTest, QtWidgets
-from freecad_plus import document, display, editing, geometry, hierarchy
+from freecad_plus import document, display, editing, geometry, hierarchy, boolean, extrude_task
 from TestComponentPanel import TestComponentPanel, settle
 from TestComponentModeling import TestComponentModeling, messages
 from TestComponentReferences import TestComponentReferences
@@ -24,11 +24,19 @@ class TestPartBooleanInputs(unittest.TestCase):
     def run_feature(self, command):
         """Confirm the result-name review added to component feature commands."""
         from freecad_plus import operation_task
-        Gui.runCommand(command);settle()
-        task=operation_task._active
+        self.boolean_error=''
+        with patch('freecad_plus.thicken_task.show_error',side_effect=lambda title,message:setattr(self,'boolean_error',message)):
+            Gui.runCommand(command);settle()
+        task=extrude_task._active or operation_task._active
+        self.last_boolean=None
+        if isinstance(task, __import__('freecad_plus.boolean_task',fromlist=['BooleanTask']).BooleanTask):
+            if getattr(task,'entry_error',''):
+                self.boolean_error=task.entry_error;task.reject();return
+            self.boolean_error=''
         if task:
             accepted=task.accept()
             if not accepted:task.reject()
+            elif hasattr(task,'result'):self.last_boolean=task.result
 
     def boxes(self, owner=None):
         Gui.activateWorkbench('PartWorkbench')
@@ -57,25 +65,25 @@ class TestPartBooleanInputs(unittest.TestCase):
                 self.select(a);Gui.Selection.addSelection(self.doc.Name,self.root.Name,path)
                 before=self.snapshot()
                 with messages() as errors:self.run_feature(command);settle()
-                self.assertTrue(any(kind in e for e in errors),(command,errors))
+                self.assertTrue(any(kind in e for e in errors) or kind in getattr(self,'boolean_error',''),(command,errors,getattr(self,'boolean_error','')))
                 self.assertEqual(self.snapshot(),before);document.validate(self.doc)
         editing.edit_file(self.doc);self.select(a);Gui.Selection.addSelection(self.doc.Name,b.Name)
         before=self.snapshot()
         with messages() as errors:self.run_feature('Part_Cut');settle()
-        self.assertTrue(any('Edit a component' in e for e in errors),errors)
+        self.assertTrue(any('Edit a component' in e for e in errors) or 'Edit a component' in self.boolean_error,errors)
         self.assertEqual(self.snapshot(),before)
 
     def test_commands_preserve_input_ownership_undo_history_and_save(self):
         expected=[]
-        for command,kind,volume in [('Part_Cut','Part::Cut',32),('Part_Common','Part::MultiCommon',32),('Part_Fuse','Part::MultiFuse',96)]:
+        for command,kind,volume in [('Part_Cut','Subtract',32),('Part_Common','Intersection',32),('Part_Fuse','Union',96)]:
             a,b=self.boxes();before_ids={o.Name:o.ID for o in self.doc.Objects}
             self.select(a);Gui.Selection.addSelection(self.doc.Name,b.Name)
             with messages() as errors:self.run_feature(command);settle()
             self.assertFalse(errors,errors)
-            result=next(o for o in self.doc.Objects if o.Name not in before_ids)
-            self.assertEqual(result.TypeId,kind);self.assertTrue(result.Shape.isValid())
+            result=self.last_boolean
+            self.assertTrue(boolean.is_boolean(result));self.assertEqual(result.Boolean_kind,kind);self.assertTrue(result.Shape.isValid())
             self.assertAlmostEqual(result.Shape.Volume,volume)
-            self.assertTrue(all(o in self.child.Group for o in (a,b,result)))
+            self.assertTrue(all(document.owned_path(self.child,o) for o in (a,b,result)))
             self.assertFalse(a.Visibility);self.assertFalse(b.Visibility)
             history=document.history(self.doc,self.child)
             self.assertLess(history.index(a),history.index(result));self.assertLess(history.index(b),history.index(result))
@@ -100,19 +108,14 @@ class TestPartBooleanInputs(unittest.TestCase):
         a,b=self.boxes();source=hierarchy.create_definition(self.doc,'Reference catalog')
         foreign,_=self.boxes(source);link=hierarchy.add_instance(self.child,source)
         display.set_state(self.child,link,part_type='Reference');settle()
-        Gui.Selection.clearSelection();self.run_feature('Part_Boolean');settle()
-        self.choose('firstShape',a);self.choose('secondShape',foreign)
-        before=self.snapshot()
-        with messages() as errors:self.task_button(QtWidgets.QDialogButtonBox.Apply)
-        self.assertTrue(errors,errors);self.assertEqual(self.snapshot(),before)
-        self.assertTrue(Gui.Control.activeDialog())
-        self.choose('secondShape',b);self.control(QtWidgets.QRadioButton,'unionButton').setChecked(True)
-        with messages() as errors:self.task_button(QtWidgets.QDialogButtonBox.Apply)
-        self.assertFalse(errors,errors)
-        result=next(o for o in self.doc.Objects if o.Name not in before[0])
+        Gui.Selection.clearSelection();Gui.runCommand('Part_Boolean');settle();task=extrude_task._active
+        task.addSelection(self.doc.Name,a.Name,'')
+        path=hierarchy.subname((self.second,self.nested,link))+foreign.Name+'.'
+        task.addSelection(self.doc.Name,self.root.Name,path);self.assertFalse(task.refs)
+        self.assertIn('Clone the whole object',task.status.text());self.assertTrue(Gui.Control.activeDialog())
+        task.addSelection(self.doc.Name,b.Name,'');self.assertTrue(task.accept());result=task.result
         self.assertAlmostEqual(result.Shape.Volume,96);self.assertTrue(result.Shape.isValid())
-        self.assertTrue(all(o in self.child.Group for o in (a,b,result)));document.validate(self.doc)
-        Gui.Control.closeDialog();settle()
+        self.assertTrue(all(document.owned_path(self.child,o) for o in (a,b,result)));document.validate(self.doc)
 
     def test_legacy_commands_and_dialog_bypass_component_policy(self):
         legacy=App.newDocument('LegacyPartBoolean')
@@ -185,7 +188,7 @@ class TestPartBooleanInputs(unittest.TestCase):
             'definition':self.child.Name,'result':name,'base':a.Name,'tool':b.Name}))
 
     def test_section_dialog_apply_and_undo(self):
-        a,b=self.section_shapes();Gui.Selection.clearSelection();self.run_feature('Part_Boolean');settle()
+        a,b=self.section_shapes();self.select(b);self.run_feature('Part_Boolean');settle()
         self.choose('firstShape',a);self.choose('secondShape',b)
         self.control(QtWidgets.QRadioButton,'sectionButton').setChecked(True)
         ids={o.Name:o.ID for o in self.doc.Objects}
@@ -697,7 +700,7 @@ def verify_fresh_process(output):
         definition=doc.getObject(expected['definition'])
         for case in expected['results']:
             result=doc.getObject(case['result']);a=doc.getObject(case['base']);b=doc.getObject(case['tool'])
-            assert all(o in definition.Group for o in (a,b,result))
+            assert all(document.owned_path(definition,o) for o in (a,b,result))
             assert abs(result.Shape.Volume-case['volume'])<1e-7
             a.Height=6;b.Height=6;doc.recompute()
             assert result.Shape.isValid() and abs(result.Shape.Volume-case['volume']*1.5)<1e-7

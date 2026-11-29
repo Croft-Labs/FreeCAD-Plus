@@ -1,0 +1,6 @@
+test_input_target_uses_selection_color_preference (TestBooleanWorkflow.TestBooleanWorkflow.test_input_target_uses_selection_color_preference) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.775s
+
+OK

@@ -39,12 +39,15 @@ class TestComponentBooleanInputs(unittest.TestCase):
                 [(o.Name, o.Visibility) for o in self.doc.Objects if hasattr(o, 'Visibility')])
 
     def command_denied(self, reason):
-        before = self.snapshot()
-        with messages() as errors: Gui.runCommand('PartDesign_Boolean'); settle()
-        self.assertTrue(any(reason in error for error in errors), errors)
-        self.assertEqual(self.snapshot(), before)
-        self.assertFalse(Gui.Control.activeDialog())
-        document.validate(self.doc)
+        from freecad_plus import extrude_task
+        before=self.snapshot()
+        with messages() as errors, patch('freecad_plus.thicken_task.show_error',side_effect=lambda title,message:errors.append(message)):
+            Gui.runCommand('PartDesign_Boolean');settle()
+        task=extrude_task._active
+        if task:
+            self.assertIn(reason,task.status.text());task.reject()
+        else:self.assertTrue(any(reason in error for error in errors),errors)
+        self.assertEqual(self.snapshot(),before);self.assertFalse(Gui.Control.activeDialog());document.validate(self.doc)
 
     def test_command_reference_excluded_and_mixed_batch_are_atomic(self):
         self.fixture(); path = self.reference_child()
@@ -74,35 +77,18 @@ class TestComponentBooleanInputs(unittest.TestCase):
         self.assertEqual(self.snapshot(), before)
 
     def test_picker_rejects_reference_then_allows_owned_tool_and_cleanup(self):
-        self.fixture(); path = self.reference_child()
-        Gui.Selection.clearSelection()
-        with messages() as errors: Gui.runCommand('PartDesign_Boolean'); settle()
-        self.assertFalse(errors, errors)
-        target = Gui.activeDocument().getInEdit().Object
-        button = self.control(QtWidgets.QAbstractButton, 'buttonBodyAdd')
-        button.setChecked(True); settle()
-        before = self.snapshot(); groups = list(target.Group)
-        original = geometry.require_modeling_inputs; denied = []; inputs_seen = []
-        def observe(consumer, inputs=None):
-            inputs_seen.append(inputs)
-            try: return original(consumer, inputs)
-            except ValueError as error: denied.append(str(error)); raise
-        with patch.object(geometry, 'require_modeling_inputs', side_effect=observe), messages():
-            self.select(self.root, path); settle()
-        self.assertTrue(any('Clone the whole object' in error for error in denied), denied)
-        self.assertTrue(any(refs and refs[0] == (self.root,path) for refs in inputs_seen), inputs_seen)
-        self.assertEqual(self.snapshot(), before); self.assertEqual(list(target.Group),groups)
-        self.assertEqual(self.control(QtWidgets.QListWidget,'listWidgetBodies').count(),0)
-        self.assertTrue(button.isChecked())
-        self.select(self.tool); settle()
-        self.assertEqual(list(target.Group),[self.tool]); self.assertTrue(target.Shape.isValid())
-        self.assertAlmostEqual(target.Shape.Volume,244)
-        remove = self.control(QtWidgets.QAbstractButton,'buttonBodyRemove'); remove.setChecked(True); settle()
-        with patch.object(geometry,'require_modeling_inputs',side_effect=AssertionError('Removal reached admission')):
-            self.select(self.tool); settle()
-        self.assertFalse(target.Group)
-        self.task_button(QtWidgets.QDialogButtonBox.Cancel)
-        self.assertIn(self.tool,self.child.Group); document.validate(self.doc)
+        from freecad_plus import extrude_task
+        self.fixture();path=self.reference_child();before=self.snapshot()
+        Gui.Selection.clearSelection();Gui.runCommand('PartDesign_Boolean');settle();task=extrude_task._active
+        task.addSelection(self.doc.Name,self.base.Name,'');self.assertEqual(task.links['target'][0],self.base)
+        task.addSelection(self.doc.Name,self.root.Name,path)
+        self.assertIn('Clone the whole object',task.status.text());self.assertFalse(task.refs)
+        task.addSelection(self.doc.Name,self.tool.Name,'');self.assertEqual(task.refs,[(self.tool_box,'')])
+        self.assertTrue(task.valid);self.assertAlmostEqual(task.result_shape.Volume,244)
+        from freecad_plus.selection_list import pick_intent
+        with pick_intent(True):task.addSelection(self.doc.Name,self.tool.Name,'')
+        self.assertFalse(task.refs);task.reject();self.assertEqual(self.snapshot(),before)
+        self.assertIn(self.tool,self.child.Group);document.validate(self.doc)
 
     def test_legacy_command_and_picker_bypass_component_policy(self):
         Gui.activateWorkbench('PartDesignWorkbench')

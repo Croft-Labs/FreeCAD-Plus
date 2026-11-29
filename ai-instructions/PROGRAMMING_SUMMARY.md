@@ -1,5 +1,22 @@
 # FreeCAD Plus: Programming Summary
 
+## Combined Boolean installed — November 28, 2026
+
+The owner-authorized Union / Intersection / Subtract workflow is implemented and
+installed as one Boolean entry. One target and multiple tools feed an editable
+recipe with Keep tool bodies, separate disconnected output bodies, native solid
+geometry, result/input previews, Refine and precision-preserving fuzzy tolerance.
+Existing native features retain their editors; non-solid Part selections retain
+native tools. Section is recorded as a deferred modeling/curve feature, with its
+existing behavior preserved. Assembly visibility and Copy Part remain pending.
+
+All 45 focused installed checks pass, together with actual panel/ribbon and
+fresh-process Boolean, multi-output, legacy graph and Section recompute checks.
+All 13 payload hashes match source/build/staged/installed; settings and shortcuts
+are unchanged. Restart FreeCAD Plus to load the native update. See
+[direct screenshots and delivery evidence](evidence/boolean-20261128/README.md).
+This scoped delivery does not resolve the existing full application test backlog.
+
 ## Combined Fillet & Chamfer installed — November 28, 2026
 
 The approved combined task is implemented and installed: Fillet/Chamfer radio

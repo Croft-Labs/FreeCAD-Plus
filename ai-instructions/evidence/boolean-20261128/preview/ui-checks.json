@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "proposed": true,
+  "checks": [
+    "Union default",
+    "Keep tools default off",
+    "three operation choices",
+    "intersection explicitly common to all inputs",
+    "operation changes retain target/tools/options",
+    "multiple tools",
+    "swap exchanges selected tool and target",
+    "swap requires exactly one selection",
+    "Delete removes selected tool",
+    "Clear tools preserves target",
+    "empty target guidance",
+    "collapsed advanced tolerance",
+    "prototype cannot save"
+  ]
+}

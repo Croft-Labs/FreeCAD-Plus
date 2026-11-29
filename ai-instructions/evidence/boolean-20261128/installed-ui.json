@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "phase": "installed",
+  "all_three_operations": true,
+  "inputs_preview": true,
+  "keep_tools": true,
+  "in_place_edit": true,
+  "ribbon": "Actual Boolean button opens Union; duplicate entries removed"
+}

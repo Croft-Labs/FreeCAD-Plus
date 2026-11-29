@@ -1,0 +1,302 @@
+**********************************************************************
+** Visual Studio 2022 Developer Command Prompt v17.14.42
+** Copyright (c) 2025 Microsoft Corporation
+**********************************************************************
+[vcvarsall.bat] Environment initialized for: 'x64'
+[0/1] Re-running CMake...
+-- Compiler: MSVC, version: 19.44.35229.0
+-- prefix: C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/app
+-- bindir: bin
+-- datadir: data
+-- docdir: doc
+-- includedir: include
+-- libdir: lib
+-- cmake: 3.31.6
+-- LibPack: read version file and got 3.1.1.3
+-- Using Qt6 directory from LibPack in C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/lib/cmake/Qt6
+-- Compiling with Qt 6
+Found LibPack 3.1.1.3
+-- Found Python3: C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/bin/python.exe (found version "3.12.10") found components: Interpreter Development Development.Module Development.Embed
+-- Found LibPack 3 Qt 6.8.3
+-- Found pybind11: C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/include (found version "2.13.6")
+-- Found LibPack 3 pybind11 2.13.6
+-- Found LibPack 3 XercesC 3.2.5
+-- Found LibPack 3 e57format
+-- Found LibPack 3 yaml-cpp 0.8.0
+-- Found LibPack 3 Coin 4.0.3
+-- Found LibPack 3 Freetype 2.13.3 library from
+-- PyCXX found:
+--   Headers:  C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/3rdParty/PyCXX
+--   Sources:  C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/3rdParty/PyCXX/CXX
+--   Version:  7.1.11
+-- Could NOT find Doxygen (missing: DOXYGEN_EXECUTABLE)
+=====================================================
+Doxygen not found, will not build documentation.
+=====================================================
+
+-- find_package() was used to locate fmt version 11.0.2
+-- PyCXX found:
+--   Headers:  C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/3rdParty/PyCXX
+--   Sources:  C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/3rdParty/PyCXX/CXX
+--   Version:  7.1.11
+-- Found OpenCASCADE version: 7.8.1
+--   OpenCASCADE include directory: C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/inc
+--   OpenCASCADE shared libraries directory: C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/lib
+-- VTK components: CommonCore;CommonDataModel;FiltersVerdict;IOXML;FiltersCore;FiltersGeneral;IOLegacy;FiltersExtraction;FiltersSources;FiltersGeometry;WrappingPythonCore;hdf5;RenderingCore;InteractionStyle;RenderingFreeType;RenderingOpenGL2
+-- Found Python3: C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/bin/python.exe (found suitable version "3.12.10", minimum required is "3.12") found components: Interpreter Development.Module Development.Embed
+-- VTK python wrapper: available
+-- Check for medfile (libmed and libmedc) ...
+-- Found Netgen: C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/cmake
+-- Found NETGEN version 6.2, calculated: 396132
+-- checking SWIG/Pivy runtime compatibility...
+-- Looking for: C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/swig_runtime_check.h
+-- File exists: YES
+-- SWIG_RUNTIME_VERSION_LINE: #define SWIG_RUNTIME_VERSION "4"
+-- Extracted SWIG_RUNTIME_VERSION: 4
+-- SWIG/Pivy runtime compatibility: PASSED
+-- swig runtime API version: 4
+-- pivy runtime API version: 4
+-- swig binary version building freecad: 4.4.0
+-- Could NOT find WrapVulkanHeaders (missing: Vulkan_INCLUDE_DIR)
+-- Could NOT find WrapVulkanHeaders (missing: Vulkan_INCLUDE_DIR)
+-- Set up to compile with Qt 6.8.3
+-- Checking Pivy version by importing it in a Python program...
+-- Found Pivy 0.6.9
+-- Checking Pivy Coin3D version by importing it in a Python program...
+-- Found Pivy Coin3D SIM Coin 4.0.3
+-- Found pip-installed Shiboken6 in C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/bin/Lib/site-packages/shiboken6
+-- Found pip-installed shiboken6_generator in C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/bin/Lib/site-packages/shiboken6_generator
+--   --> with includes in C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/bin/Lib/site-packages/shiboken6_generator/include
+-- Found pip-installed PySide6 in C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/bin/Lib/site-packages/PySide6
+--   --> with includes in C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/bin/Lib/site-packages/PySide6/include
+-- Found PYSIDE6 tools: C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/bin/uic.exe, C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/bin/rcc.exe
+-- PySide 6.8.3 Python module found at C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\bin\Lib\site-packages\PySide6.
+
+-- Found Matplotlib: C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/bin/Lib/site-packages/matplotlib (found version "3.9.2")
+-- Platform is 64-bit, set -D_OCC64
+-- [OndselSolver] Building static library
+-- Could NOT find OpenMP_C: Found unsuitable version "2.0", but required is at least "4.0" (found -openmp)
+-- Could NOT find OpenMP_CXX: Found unsuitable version "2.0", but required is at least "4.0" (found -openmp)
+-- Could NOT find OpenMP (missing: OpenMP_C_FOUND OpenMP_CXX_FOUND) (Required is at least version "4.0")
+-- area module (for Path Workbench) will be installed to: lib
+-- Performing Test _flag_found
+-- Performing Test _flag_found - Failed
+-- Performing Test _flag_found
+-- Performing Test _flag_found - Failed
+-- Copying libpack dependency directories to build directory...
+-- ... end copying.
+=======================================
+
+-- =======================================
+-- Created install commands for INSTALL target.
+
+-- Found Python3: C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/bin/python.exe (found version "3.12.10") found components: Interpreter
+
+   ==============
+     System
+   ==============
+
+-- bindir:                      bin
+-- BLAS:                        -undefined-
+-- ccache:                      not enabled
+-- CMAKE_VERSION:               3.31.6
+-- Compiler:                    C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe (19.44.35229.0)
+-- datadir:                     data
+-- docdir:                      doc
+-- includedir:                  include
+-- libdir:                      lib
+-- prefix:                      C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/app
+-- Python:                      3.12.10 [C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/bin/python.exe] Suffix: []
+
+   ==============
+     Config
+   ==============
+
+-- BUILD_ADDONMGR:              ON
+-- BUILD_ASSEMBLY:              ON
+-- BUILD_BIM:                   ON
+-- BUILD_CAM:                   ON
+-- BUILD_CLOUD:                 OFF
+-- BUILD_DRAFT:                 ON
+-- BUILD_DRAWING:               OFF
+-- BUILD_FEM:                   ON
+-- BUILD_GUI:                   ON
+-- BUILD_HELP:                  ON
+-- BUILD_IDF:                   ON
+-- BUILD_IMPORT:                ON
+-- BUILD_INSPECTION:            ON
+-- BUILD_JTREADER:              OFF
+-- BUILD_MATERIAL:              ON
+-- BUILD_MATERIAL_EXTERNAL:     OFF
+-- BUILD_MEASURE:               ON
+-- BUILD_MESH:                  ON
+-- BUILD_MESH_PART:             ON
+-- BUILD_OPENSCAD:              ON
+-- BUILD_PART:                  ON
+-- BUILD_PART_DESIGN:           ON
+-- BUILD_PLOT:                  ON
+-- BUILD_POINTS:                ON
+-- BUILD_REVERSEENGINEERING:    ON
+-- BUILD_ROBOT:                 ON
+-- BUILD_SANDBOX:               OFF
+-- BUILD_SHOW:                  ON
+-- BUILD_SKETCHER:              ON
+-- BUILD_SMESH:                 ON
+-- BUILD_SPREADSHEET:           ON
+-- BUILD_START:                 ON
+-- BUILD_SURFACE:               ON
+-- BUILD_TECHDRAW:              ON
+-- BUILD_TEST:                  ON
+-- BUILD_TUX:                   ON
+-- BUILD_VR:                    OFF
+-- BUILD_WEB:                   ON
+-- CMAKE_BUILD_TYPE:            Release
+-- CMAKE_CXX_FLAGS:             /DWIN32 /D_WINDOWS  /MP
+-- CMAKE_CXX_STANDARD:          20
+-- CMAKE_INSTALL_PREFIX:        C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/app
+-- CMAKE_PREFIX_PATH:           C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release
+-- ENABLE_DEVELOPER_TESTS:      ON
+-- FREECAD_CREATE_MAC_APP:      -undefined-
+-- FREECAD_LIBPACK_USE:         ON
+-- FREECAD_QT_VERSION:          6
+-- FREECAD_USE_EXTERNAL_KDL:    OFF
+-- FREECAD_USE_EXTERNAL_SMESH:  OFF
+-- FREECAD_USE_FREETYPE:        ON
+-- FREECAD_USE_PYSIDE:          ON
+-- FREECAD_USE_SHIBOKEN:        ON
+-- Python3_EXECUTABLE:          C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/bin/python.exe
+-- PYTHON_LIBRARY:              -undefined-
+-- USE_CUDA:                    -undefined-
+-- USE_OPENCV:                  -undefined-
+
+   ==============
+     Libraries
+   ==============
+
+-- 3Dconnexion:                 Building with 3Dconnexion NavLib support
+-- Boost:                       1.87.0
+-- Coin3D:                      4.0.3 [optimized;Coin4;debug;Coin4d] [C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/include]
+-- Coin3D_DOC:                  not found
+-- DesignerPlugin:              not built (BUILD_DESIGNER_PLUGIN is OFF)
+-- Doxygen:                     not found
+-- Eigen3:                      3.4.0
+-- fmt:                         11.0.2
+-- Freetype:                    2.13.3
+-- HDF5:                        1.12.3
+-- ICU:                         74.2
+-- Matplotlib:                  3.9.2 PathDirs: C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/bin/Lib/site-packages/matplotlib
+-- MEDFile:                     5.0.0 [C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/lib/medC.lib;C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/lib/med.lib] [C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/include]
+-- NETGEN:                      6.2.2404 (6.2.2404) [-DNO_PARALLEL_THREADS;-DOCCGEOMETRY;-DNETGEN_VERSION=396132] [] [C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/include/include;C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/include] [nglib] [C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/include/include;C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/include]
+-- OCC:                         7.8.1 [C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/lib] [C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/inc]
+-- OCC_Libs:                    [TKFillet;TKMesh;TKernel;TKG2d;TKG3d;TKMath;TKShHealing;TKXSBase;TKBool;TKBO;TKBRep;TKTopAlgo;TKGeomAlgo;TKGeomBase;TKOffset;TKPrim;TKHLR;TKFeat;TKDESTEP;TKDEIGES;TKDEGLTF;TKDESTL]
+-- OpenGL_Lib:                  [opengl32]
+-- OpenGLU_Incl:                []
+-- OpenGLU_Lib:                 [glu32]
+-- pivy:                        0.6.9
+-- pybind11:                    2.13.6
+-- PYCXX:                       7.1.11 Incl: C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/3rdParty/PyCXX Src:C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/3rdParty/PyCXX/CXX
+-- PySide:                      6.8.3 [C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/bin/Lib/site-packages/PySide6/include]
+-- PySideTools:                 v: 6  uic: [C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/bin/uic.exe]  rcc: [C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/bin/rcc.exe]
+-- QtConcurrent:                6.8.3
+-- QtCore:                      6.8.3
+-- QtNetwork:                   6.8.3
+-- QtOpenGL:                    6.8.3
+-- QtOpenGLWidgets:             6.8.3
+-- QtPrintSupport:              6.8.3
+-- QtSvg:                       6.8.3
+-- QtTest:                      6.8.3
+-- QtUiTools:                   6.8.3
+-- QtWidgets:                   6.8.3
+-- QtXml:                       6.8.3
+-- Rift:                        not enabled (BUILD_VR)
+-- Shiboken:                    6.8.3 [C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/bin/Lib/site-packages/shiboken6_generator/include]
+-- SMESH:                       7.7.1.0 build internal
+-- SWIG:                        4.4.0
+-- Vtk:                         9.4.2
+-- XercesC:                     3.2.5 [C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/lib/xerces-c_3.lib] [C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/dependencies/LibPack-1.1.0-v3.1.1.3-Release/include]
+-- yaml-cpp:                    0.8.0
+-- ZLIB:                        1.3.1
+
+=================================================
+Now run 'cmake --build C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build' to build FreeCAD
+=================================================
+
+-- Configuring done (5.9s)
+-- Generating done (6.1s)
+-- Build files have been written to: C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build
+[1/134] Copying C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus/Init.py to C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/Mod/FreeCADPlus/Init.py
+[2/134] Copying C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus/InitGui.py to C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/Mod/FreeCADPlus/InitGui.py
+[3/134] Automatic MOC and UIC for target FreeCADBase
+[4/133] Copying C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus/freecad_plus/toolbar_layout.py to C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/Mod/FreeCADPlus/freecad_plus/toolbar_layout.py
+[5/133] Copying C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus/TestBooleanWorkflow.py to C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/Mod/FreeCADPlus/TestBooleanWorkflow.py
+[6/133] Copying C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus/freecad_plus/boolean.py to C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/Mod/FreeCADPlus/freecad_plus/boolean.py
+[7/133] Copying C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus/freecad_plus/editing.py to C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/Mod/FreeCADPlus/freecad_plus/editing.py
+[8/133] Generating qrc_Base_translation.cpp
+[9/133] Copying C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus/freecad_plus/boolean_task.py to C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/Mod/FreeCADPlus/freecad_plus/boolean_task.py
+[10/133] Building CXX object src\Base\CMakeFiles\FreeCADBase.dir\qrc_Base_translation.cpp.obj
+[11/133] Generating version_file
+git
+C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/src/Build/Version.h.out written
+[12/133] Linking CXX shared library bin\FreeCADBase.dll
+[13/133] Automatic MOC and UIC for target FreeCADApp
+[14/132] Generating qrc_App_translation.cpp
+[15/132] Building CXX object src\App\CMakeFiles\FreeCADApp.dir\qrc_App_translation.cpp.obj
+[16/132] Building CXX object src\App\CMakeFiles\FreeCADApp.dir\Application.cpp.obj
+[17/132] Linking CXX shared library bin\FreeCADApp.dll
+[18/128] Automatic MOC and UIC for target FreeCADGui
+[19/127] Generating qrc_FreeCAD_translation.cpp
+[20/127] Building CXX object src\Gui\CMakeFiles\FreeCADGui.dir\qrc_FreeCAD_translation.cpp.obj
+[21/127] Building CXX object src\Gui\CMakeFiles\FreeCADGui.dir\Clipping.cpp.obj
+[22/127] Building CXX object src\Gui\CMakeFiles\FreeCADGui.dir\TaskDlgRelocation.cpp.obj
+[23/127] Building CXX object src\Gui\CMakeFiles\FreeCADGui.dir\DemoMode.cpp.obj
+[24/127] Building CXX object src\Gui\CMakeFiles\FreeCADGui.dir\InputVector.cpp.obj
+[25/127] Building CXX object src\Gui\CMakeFiles\FreeCADGui.dir\Placement.cpp.obj
+[26/127] Building CXX object src\Gui\CMakeFiles\FreeCADGui.dir\SceneInspector.cpp.obj
+[27/127] Building CXX object src\Gui\CMakeFiles\FreeCADGui.dir\DownloadManager.cpp.obj
+[28/127] Building CXX object src\Gui\CMakeFiles\FreeCADGui.dir\TextureMapping.cpp.obj
+[29/127] Building CXX object src\Gui\CMakeFiles\FreeCADGui.dir\DownloadItem.cpp.obj
+[30/127] Building CXX object src\Gui\CMakeFiles\FreeCADGui.dir\Transform.cpp.obj
+[31/127] Building CXX object src\Gui\CMakeFiles\FreeCADGui.dir\VectorListEditor.cpp.obj
+[32/127] Building CXX object src\Gui\CMakeFiles\FreeCADGui.dir\NetworkRetriever.cpp.obj
+[33/127] Building CXX object src\Gui\CMakeFiles\FreeCADGui.dir\DocumentRecovery.cpp.obj
+[34/127] Building CXX object src\Gui\CMakeFiles\FreeCADGui.dir\TaskElementColors.cpp.obj
+[35/127] Building CXX object src\Gui\CMakeFiles\FreeCADGui.dir\Widgets.cpp.obj
+[36/127] Linking CXX shared library bin\FreeCADGui.dll
+[37/127] Automatic MOC and UIC for target MatGui
+[38/126] Generating qrc_Material_translation.cpp
+[39/126] Building CXX object src\Mod\Material\Gui\CMakeFiles\MatGui.dir\qrc_Material_translation.cpp.obj
+[40/126] Building CXX object src\Mod\Material\Gui\CMakeFiles\MatGui.dir\Array3D.cpp.obj
+[41/126] Building CXX object src\Mod\Material\Gui\CMakeFiles\MatGui.dir\Array2D.cpp.obj
+[42/126] Building CXX object src\Mod\Material\Gui\CMakeFiles\MatGui.dir\DlgInspectAppearance.cpp.obj
+[43/126] Building CXX object src\Mod\Material\Gui\CMakeFiles\MatGui.dir\DlgInspectMaterial.cpp.obj
+[44/126] Building CXX object src\Mod\Material\Gui\CMakeFiles\MatGui.dir\DlgSettingsMaterial.cpp.obj
+[45/126] Building CXX object src\Mod\Material\Gui\CMakeFiles\MatGui.dir\DlgDisplayPropertiesImp.cpp.obj
+[46/126] Building CXX object src\Mod\Material\Gui\CMakeFiles\MatGui.dir\DlgMaterialImp.cpp.obj
+[47/126] Building CXX object src\Mod\Material\Gui\CMakeFiles\MatGui.dir\DlgSettingsDefaultMaterial.cpp.obj
+[48/126] Building CXX object src\Mod\Material\Gui\CMakeFiles\MatGui.dir\ImageEdit.cpp.obj
+[49/126] Building CXX object src\Mod\Material\Gui\CMakeFiles\MatGui.dir\ListEdit.cpp.obj
+[50/126] Building CXX object src\Mod\Material\Gui\CMakeFiles\MatGui.dir\TextEdit.cpp.obj
+[51/126] Building CXX object src\Mod\Material\Gui\CMakeFiles\MatGui.dir\MaterialSave.cpp.obj
+[52/126] Building CXX object src\Mod\Material\Gui\CMakeFiles\MatGui.dir\MaterialsEditor.cpp.obj
+[53/126] Building CXX object src\Mod\Material\Gui\CMakeFiles\MatGui.dir\MaterialTreeWidget.cpp.obj
+[54/126] Building CXX object src\Mod\Material\Gui\CMakeFiles\MatGui.dir\ModelSelect.cpp.obj
+[55/126] Linking CXX shared library Mod\Material\MatGui.pyd
+[56/126] Automatic MOC and UIC for target PartGui
+[57/125] Generating qrc_Part_translation.cpp
+[58/125] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\qrc_Part_translation.cpp.obj
+[59/125] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\DlgExportStep.cpp.obj
+[60/125] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\DlgBooleanOperation.cpp.obj
+FAILED: [code=2] src/Mod/Part/Gui/CMakeFiles/PartGui.dir/DlgBooleanOperation.cpp.obj
+C:\PROGRA~2\MICROS~2\2022\BUILDT~1\VC\Tools\MSVC\1444~1.352\bin\Hostx64\x64\cl.exe  /nologo /TP -DBOOST_CHRONO_DYN_LINK -DBOOST_CHRONO_NO_LIB -DBOOST_DATE_TIME_DYN_LINK -DBOOST_DATE_TIME_NO_LIB -DBOOST_PROGRAM_OPTIONS_DYN_LINK -DBOOST_PROGRAM_OPTIONS_NO_LIB -DBOOST_REGEX_DYN_LINK -DBOOST_REGEX_NO_LIB -DBOOST_SYSTEM_DYN_LINK -DBOOST_SYSTEM_NO_LIB -DBOOST_THREAD_DYN_LINK -DBOOST_THREAD_NO_LIB -DCOIN_DLL -DFMT_SHARED -DHAVE_FREETYPE -DHAVE_OPENGL_EXT -DHAVE_TK -DHAVE_VTK -DNOMINMAX -DPYCXX_6_2_COMPATIBILITY -DPartGui_EXPORTS -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_NO_DEBUG -DQT_NO_KEYWORDS -DQT_OPENGLWIDGETS_LIB -DQT_OPENGL_LIB -DQT_PRINTSUPPORT_LIB -DQT_SVGWIDGETS_LIB -DQT_SVG_LIB -DQT_UITOOLS_LIB -DQT_WIDGETS_LIB -DQT_XML_LIB -DUNICODE -DVTK_OPENGL2_BACKEND -DWIN32 -DWIN64 -D_CRT_NONSTDC_NO_DEPRECATE -D_CRT_SECURE_NO_WARNINGS -D_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR -D_ENABLE_EXTENDED_ALIGNED_STORAGE -D_OCC64 -D_UNICODE -D_WIN64 -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\src\Mod\Part\Gui\PartGui_autogen\include" -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\src" -IC:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build" -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\src\Mod\Part\Gui" -IC:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Gui -IC:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Gui\Quarter -IC:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Gui\PreferencePages -IC:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Gui\Selection -IC:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Gui\StyleParameters -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\src\Gui" -IC:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Gui\.. -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\src\Gui\.." -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\src\Gui\Language" -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\src\Gui\propertyeditor" -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\src\Gui\TaskView" -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\src\Gui\Quarter" -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\src\Gui\DAGView" -external:IC:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\3rdParty\OpenGL\api -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtConcurrent" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\inc" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\freetype2" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtCore" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtXml" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\boost-1_87" -external:IC:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\3rdParty\PyCXX -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\bin\Include" -external:IC:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\3rdParty -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\mkspecs\win32-msvc" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtWidgets" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtOpenGL" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtOpenGLWidgets" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtPrintSupport" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtSvg" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtSvgWidgets" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtNetwork" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtUiTools" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\bin\Lib\site-packages\shiboken6_generator\include" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\bin\Lib\site-packages\PySide6\include" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\bin\Lib\site-packages\PySide6\include\QtCore" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\bin\Lib\site-packages\PySide6\include\QtGui" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\bin\Lib\site-packages\PySide6\include\QtWidgets" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtGui\6.8.3" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtGui\6.8.3\QtGui" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtCore\6.8.3" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtCore\6.8.3\QtCore" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtGui" -external:W0 /DWIN32 /D_WINDOWS  /MP /O2 /Ob2 /DNDEBUG /EHa -std:c++20 -MD /Zm150 /bigobj /wd4251 /wd4273 -Zc:__cplusplus -permissive- -utf-8 /utf-8 "/YuC:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/src/Mod/Part/Gui/CMakeFiles/PartGui.dir/cmake_pch.hxx" "/FpC:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/src/Mod/Part/Gui/CMakeFiles/PartGui.dir/./cmake_pch.cxx.pch" "/FIC:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/src/Mod/Part/Gui/CMakeFiles/PartGui.dir/cmake_pch.hxx" /showIncludes /Fosrc\Mod\Part\Gui\CMakeFiles\PartGui.dir\DlgBooleanOperation.cpp.obj /Fdsrc\Mod\Part\Gui\CMakeFiles\PartGui.dir\ /FS -c C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\Part\Gui\DlgBooleanOperation.cpp
+C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\Part\Gui\ComponentBoolean.h(65): error C2039: 'Error': is not a member of 'Base::ConsoleSingleton'
+C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Base\Console.h(707): note: see declaration of 'Base::ConsoleSingleton'
+[61/125] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\Command.cpp.obj
+FAILED: [code=2] src/Mod/Part/Gui/CMakeFiles/PartGui.dir/Command.cpp.obj
+C:\PROGRA~2\MICROS~2\2022\BUILDT~1\VC\Tools\MSVC\1444~1.352\bin\Hostx64\x64\cl.exe  /nologo /TP -DBOOST_CHRONO_DYN_LINK -DBOOST_CHRONO_NO_LIB -DBOOST_DATE_TIME_DYN_LINK -DBOOST_DATE_TIME_NO_LIB -DBOOST_PROGRAM_OPTIONS_DYN_LINK -DBOOST_PROGRAM_OPTIONS_NO_LIB -DBOOST_REGEX_DYN_LINK -DBOOST_REGEX_NO_LIB -DBOOST_SYSTEM_DYN_LINK -DBOOST_SYSTEM_NO_LIB -DBOOST_THREAD_DYN_LINK -DBOOST_THREAD_NO_LIB -DCOIN_DLL -DFMT_SHARED -DHAVE_FREETYPE -DHAVE_OPENGL_EXT -DHAVE_TK -DHAVE_VTK -DNOMINMAX -DPYCXX_6_2_COMPATIBILITY -DPartGui_EXPORTS -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_NO_DEBUG -DQT_NO_KEYWORDS -DQT_OPENGLWIDGETS_LIB -DQT_OPENGL_LIB -DQT_PRINTSUPPORT_LIB -DQT_SVGWIDGETS_LIB -DQT_SVG_LIB -DQT_UITOOLS_LIB -DQT_WIDGETS_LIB -DQT_XML_LIB -DUNICODE -DVTK_OPENGL2_BACKEND -DWIN32 -DWIN64 -D_CRT_NONSTDC_NO_DEPRECATE -D_CRT_SECURE_NO_WARNINGS -D_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR -D_ENABLE_EXTENDED_ALIGNED_STORAGE -D_OCC64 -D_UNICODE -D_WIN64 -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\src\Mod\Part\Gui\PartGui_autogen\include" -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\src" -IC:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build" -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\src\Mod\Part\Gui" -IC:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Gui -IC:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Gui\Quarter -IC:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Gui\PreferencePages -IC:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Gui\Selection -IC:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Gui\StyleParameters -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\src\Gui" -IC:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Gui\.. -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\src\Gui\.." -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\src\Gui\Language" -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\src\Gui\propertyeditor" -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\src\Gui\TaskView" -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\src\Gui\Quarter" -I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\src\Gui\DAGView" -external:IC:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\3rdParty\OpenGL\api -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtConcurrent" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\inc" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\freetype2" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtCore" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtXml" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\boost-1_87" -external:IC:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\3rdParty\PyCXX -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\bin\Include" -external:IC:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\3rdParty -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\mkspecs\win32-msvc" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtWidgets" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtOpenGL" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtOpenGLWidgets" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtPrintSupport" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtSvg" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtSvgWidgets" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtNetwork" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtUiTools" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\bin\Lib\site-packages\shiboken6_generator\include" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\bin\Lib\site-packages\PySide6\include" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\bin\Lib\site-packages\PySide6\include\QtCore" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\bin\Lib\site-packages\PySide6\include\QtGui" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\bin\Lib\site-packages\PySide6\include\QtWidgets" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtGui\6.8.3" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtGui\6.8.3\QtGui" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtCore\6.8.3" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtCore\6.8.3\QtCore" -external:I"C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\dependencies\LibPack-1.1.0-v3.1.1.3-Release\include\QtGui" -external:W0 /DWIN32 /D_WINDOWS  /MP /O2 /Ob2 /DNDEBUG /EHa -std:c++20 -MD /Zm150 /bigobj /wd4251 /wd4273 -Zc:__cplusplus -permissive- -utf-8 /utf-8 "/YuC:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/src/Mod/Part/Gui/CMakeFiles/PartGui.dir/cmake_pch.hxx" "/FpC:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/src/Mod/Part/Gui/CMakeFiles/PartGui.dir/./cmake_pch.cxx.pch" "/FIC:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/src/Mod/Part/Gui/CMakeFiles/PartGui.dir/cmake_pch.hxx" /showIncludes /Fosrc\Mod\Part\Gui\CMakeFiles\PartGui.dir\Command.cpp.obj /Fdsrc\Mod\Part\Gui\CMakeFiles\PartGui.dir\ /FS -c C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\Part\Gui\Command.cpp
+C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\Part\Gui\ComponentBoolean.h(65): error C2039: 'Error': is not a member of 'Base::ConsoleSingleton'
+C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Base\Console.h(707): note: see declaration of 'Base::ConsoleSingleton'
+[62/125] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\Mirroring.cpp.obj
+[63/125] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\CrossSections.cpp.obj
+[64/125] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\DlgExtrusion.cpp.obj
+[65/125] Building CXX object src\Mod\Part\Gui\CMakeFiles\PartGui.dir\DlgScale.cpp.obj
+ninja: build stopped: subcommand failed.

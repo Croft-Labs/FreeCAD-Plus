@@ -1,5 +1,18 @@
 # Toolbars and buttons
 
+## Combined Boolean — approved November 28, 2026
+
+The Plus Modeling ribbon uses one Boolean entry instead of Boolean Operation,
+Cut, Union and Intersection duplicates. It opens Union; all three choices are
+inside the task. The applicable Plus Body-selection task card uses the same
+entry. Classic cards/menu commands remain and route Plus solid operations to the
+matching choice; ordinary documents retain native entries and behavior. Other
+Boolean Tools group commands are preserved.
+
+Section remains native for now. The owner requested a later modeling/curve
+workflow review while rounding out functionality; no immediate command relocation
+or removal is included. See the roadmap's deferred Section entry.
+
 ## Combined Fillet & Chamfer — approved November 28, 2026
 
 The Plus Modeling ribbon's Fillet & Chamfer entry opens

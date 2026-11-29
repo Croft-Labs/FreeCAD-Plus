@@ -2982,6 +2982,19 @@ CmdPartDesignBoolean::CmdPartDesignBoolean()
 
 void CmdPartDesignBoolean::activated(int iMsg)
 {
+    if (Gui::isComponentModelingDocument(getDocument())) {
+        Base::PyGILStateLocker lock;
+        try {
+            Py::Module tasks(PyImport_ImportModule("freecad_plus.boolean_task"), true);
+            tasks.callMemberFunction("dispatch", Py::TupleN(Py::String("Union"), Py::Boolean(false)));
+        }
+        catch (Py::Exception&) {
+            Base::PyException error;
+            QMessageBox::warning(Gui::getMainWindow(), QObject::tr("Ineligible geometry"),
+                                 QString::fromUtf8(error.what()));
+        }
+        return;
+    }
     Q_UNUSED(iMsg);
     PartDesign::Body* pcActiveBody = PartDesignGui::getBody(/*messageIfNot = */ true);
     if (!pcActiveBody) {

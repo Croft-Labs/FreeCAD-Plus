@@ -59,10 +59,7 @@ MODELING = (
     ('Primitives', (('Primitives', 'large', ('PartDesign_CompPrimitiveAdditive',)),)),
     ('Boolean Tools', (
         ('Compound Tools', 'small', ('Part_CompCompoundTools',)),
-        ('Boolean Operation', 'small', ('Part_Boolean',)),
-        ('Cut', 'small', ('Part_Cut',)),
-        ('Union', 'small', ('Part_Fuse',)),
-        ('Intersection', 'small', ('Part_Common',)),
+        ('Boolean', 'small', ('FreeCADPlus_Boolean',)),
         ('Join Features', 'small', ('Part_CompJoinFeatures',)),
         ('Split Features', 'small', ('Part_CompSplitFeatures',)),
         ('Check Geometry', 'small', ('Part_CheckGeometry',)),

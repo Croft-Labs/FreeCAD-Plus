@@ -322,6 +322,9 @@ CmdPartCut::CmdPartCut()
 
 void CmdPartCut::activated(int iMsg)
 {
+    if (PartGui::dispatchComponentBoolean(App::GetApplication().getActiveDocument(), "Subtract")) {
+        return;
+    }
     Q_UNUSED(iMsg);
     const auto error = PartGui::componentBooleanError(App::GetApplication().getActiveDocument());
     if (!error.empty()) {
@@ -382,6 +385,9 @@ void CmdPartCut::activated(int iMsg)
 
 bool CmdPartCut::isActive()
 {
+    if (PartGui::isComponentBooleanDocument(App::GetApplication().getActiveDocument())) {
+        return true;
+    }
     return getSelection().countObjectsOfType<App::DocumentObject>(nullptr, Gui::ResolveMode::FollowLink)
         == 2;
 }
@@ -405,6 +411,9 @@ CmdPartCommon::CmdPartCommon()
 
 void CmdPartCommon::activated(int iMsg)
 {
+    if (PartGui::dispatchComponentBoolean(App::GetApplication().getActiveDocument(), "Intersection")) {
+        return;
+    }
     Q_UNUSED(iMsg);
     const auto error = PartGui::componentBooleanError(App::GetApplication().getActiveDocument());
     if (!error.empty()) {
@@ -466,6 +475,9 @@ void CmdPartCommon::activated(int iMsg)
 
 bool CmdPartCommon::isActive()
 {
+    if (PartGui::isComponentBooleanDocument(App::GetApplication().getActiveDocument())) {
+        return true;
+    }
     return getSelection().countObjectsOfType<App::DocumentObject>(nullptr, Gui::ResolveMode::FollowLink)
         >= 1;
 }
@@ -489,6 +501,9 @@ CmdPartFuse::CmdPartFuse()
 
 void CmdPartFuse::activated(int iMsg)
 {
+    if (PartGui::dispatchComponentBoolean(App::GetApplication().getActiveDocument(), "Union")) {
+        return;
+    }
     Q_UNUSED(iMsg);
     const auto error = PartGui::componentBooleanError(App::GetApplication().getActiveDocument());
     if (!error.empty()) {
@@ -573,6 +588,9 @@ void CmdPartFuse::activated(int iMsg)
 
 bool CmdPartFuse::isActive()
 {
+    if (PartGui::isComponentBooleanDocument(App::GetApplication().getActiveDocument())) {
+        return true;
+    }
     return getSelection().countObjectsOfType<App::DocumentObject>(nullptr, Gui::ResolveMode::FollowLink)
         >= 1;
 }
@@ -1480,6 +1498,9 @@ CmdPartBoolean::CmdPartBoolean()
 
 void CmdPartBoolean::activated(int iMsg)
 {
+    if (PartGui::dispatchComponentBoolean(App::GetApplication().getActiveDocument(), "Union")) {
+        return;
+    }
     Q_UNUSED(iMsg);
     Gui::TaskView::TaskDialog* dlg = Gui::Control().activeDialog();
     if (!dlg) {

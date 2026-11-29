@@ -19,6 +19,10 @@ def dispatch(command):
     global _active
     if _running is not None:return False
     if Gui.Control.activeDialog():return False
+    if command in ('Part_Cut','Part_Fuse','Part_Common'):
+        from . import boolean_task
+        if boolean_task.dispatch({'Part_Cut':'Subtract','Part_Fuse':'Union','Part_Common':'Intersection'}[command]):
+            return True
     try:
         task=OperationTask(command)
     except (ValueError,RuntimeError,ReferenceError) as error:

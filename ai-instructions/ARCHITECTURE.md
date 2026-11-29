@@ -1,5 +1,34 @@
 # Component/document architecture
 
+## Combined solid Boolean — November 28, 2026
+
+`boolean.py` evaluates complete component-owned solids through native shape
+Booleans. Intersection folds common across every operand; Subtract cuts all
+tools; Union multi-fuses them. Refine and nonnegative native fuzzy tolerance are
+explicit. Canonical occurrence admission precedes whole-solid normalization;
+stored links retain exact predecessors and execute outside the active Edit context.
+No foreign geometry is silently transferred, and ambient active Body is irrelevant.
+
+One `PlusBooleanVersion=1` feature stores target/tools, options, quantity bindings,
+output count and component-frame pieces. Each solid occupies its own native Body;
+secondary features link to the primary recipe and reopen its editor. Body-local
+conversion bakes rigid placements. Overlap/proximity matches outputs across edits.
+Count-changing edits preserve the primary identity and refuse to remove bodies
+with downstream references. A count change during source recompute clears stale
+outputs and asks for an explicit edit to reconcile the bodies.
+
+Source results remain in History. Visibility consumption is transactional; Keep
+tools exposes local tools. Removed inputs restore their saved display only when
+another Boolean does not still consume them. Preview hiding uses shared transient
+display services and Cancel restores authored visibility/materials. Existing
+native Boolean graph ownership remains unchanged.
+
+`boolean_task.py` shares the Extrude task lifecycle and collector infrastructure.
+Native Part and PartDesign command bridges route Plus solid operations; the
+immediate-operation naming adapter hands those commands to the combined task.
+Non-solid selections and ordinary documents retain native paths. Section is
+unchanged and recorded as a future modeling feature in the roadmap.
+
 ## Combined Fillet & Chamfer — November 28, 2026
 
 `dressup.py` evaluates native `PartDesign::Fillet` / `PartDesign::Chamfer` snapshots

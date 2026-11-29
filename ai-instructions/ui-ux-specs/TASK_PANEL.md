@@ -1,5 +1,39 @@
 # Task panel
 
+## Combined solid Boolean — approved November 28, 2026
+
+Owner instruction: implement Plus Boolean Union, Subtract and Intersection.
+This authorizes the existing native Qt proposal, companion `28689f960864`,
+fingerprint `94c01fa40bb30ba9842dc9cff2b145c83751e29d40bb18c846076167864c5bc7`.
+The preview remains fresh with no scope violations; tool approval state is untouched.
+
+- Top Union / Intersection / Subtract choices retain the target, tool list and
+  options. Union is the default. Intersection keeps material common to every
+  operand; Subtract removes all tool material from the target.
+- Pick one target and one or more different complete solid results. A face/edge
+  pick promotes its whole solid after validating the original occurrence. Ordered
+  preselection uses the first solid as target. Sole eligible target may initialize;
+  ambiguity requires a pick. Never infer an active Body.
+- Five-row tools list uses click-add, Shift-remove, focus-to-collect, Delete,
+  Remove and Clear. Clear tools retains target. Swap exchanges the target with
+  exactly one selected tool. Invalid additions retain existing valid inputs.
+- Keep tool bodies defaults off, retaining source history in either case. On
+  retains tools as separate visible results. Disconnected outputs become separate
+  Bodies controlled by one editable operation, with in-place edit and Undo.
+- Refine defaults on. Collapsed Advanced contains Fuzzy tolerance, default zero,
+  with shared units/formulas. Preview contains result name, Result/Inputs, Show
+  preview, Recompute on update and Update preview. Input roles have distinct
+  target/tool colors; results use normal appearance. Cancel restores original display.
+- Empty/no-volume results, invalid solids and no-effect subtraction block acceptance.
+  Manual preview acceptance reevaluates the current draft. Downstream-dependent
+  output removal is refused with a repair message; recomputed count changes ask
+  to reopen the task rather than displaying stale bodies.
+
+Native saved Boolean features retain native editors; non-solid Part selections
+retain native Boolean capabilities. Surface/plane splitting remains Trim & Slice.
+Section is a separate future modeling/curve workflow, per the owner's explicit
+follow-up direction; it is not a fourth choice in this task.
+
 ## Unified Fillet & Chamfer — approved November 28, 2026
 
 The owner approved implementation of the combined preview, with dimension defaults

@@ -49,5 +49,22 @@ inline std::string componentBooleanError(
     }
     return {};
 }
+
+inline bool dispatchComponentBoolean(App::Document* doc, const char* operation)
+{
+    if (!isComponentBooleanDocument(doc)) {
+        return false;
+    }
+    Base::PyGILStateLocker lock;
+    try {
+        Py::Module module(PyImport_ImportModule("freecad_plus.boolean_task"), true);
+        return module.callMemberFunction("dispatch", Py::TupleN(Py::String(operation))).isTrue();
+    }
+    catch (Py::Exception&) {
+        Base::PyException error;
+        Base::Console().error("Boolean: %s\n", error.what());
+        return true;
+    }
+}
 }
 #endif

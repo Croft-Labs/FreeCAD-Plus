@@ -1,0 +1,88 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "name": "Union",
+      "passed": true,
+      "volume": 1499.9999999999993,
+      "solids": 1
+    },
+    {
+      "name": "Intersection",
+      "passed": true,
+      "volume": 499.9999999999999,
+      "solids": 1
+    },
+    {
+      "name": "Subtract",
+      "passed": true,
+      "volume": 499.9999999999999,
+      "solids": 1
+    },
+    {
+      "name": "Multi-tool union",
+      "passed": true,
+      "volume": 1699.9999999999995,
+      "solids": 1
+    },
+    {
+      "name": "Multi-tool intersection",
+      "passed": true,
+      "volume": 299.99999999999994,
+      "solids": 1
+    },
+    {
+      "name": "Multi-tool subtract",
+      "passed": true,
+      "volume": 499.9999999999999,
+      "solids": 1
+    },
+    {
+      "name": "Disjoint union retains two solids",
+      "passed": true,
+      "solids": 2
+    },
+    {
+      "name": "Disjoint intersection has no solid",
+      "passed": true
+    },
+    {
+      "name": "Disjoint subtraction is unchanged",
+      "passed": true
+    },
+    {
+      "name": "Subtraction can create two solids",
+      "passed": true,
+      "solids": 2
+    },
+    {
+      "name": "Complete subtraction has no solid",
+      "passed": true
+    },
+    {
+      "name": "Touch-only intersection is not a solid",
+      "passed": true
+    },
+    {
+      "name": "Section produces edges without solids",
+      "passed": true,
+      "edges": 4,
+      "solids": 0
+    },
+    {
+      "name": "Section plane outline length",
+      "passed": true,
+      "length": 40.0
+    },
+    {
+      "name": "Solid-solid Section produces curves",
+      "passed": true,
+      "edges": 2,
+      "solids": 0
+    },
+    {
+      "name": "Source shapes unchanged",
+      "passed": true
+    }
+  ]
+}

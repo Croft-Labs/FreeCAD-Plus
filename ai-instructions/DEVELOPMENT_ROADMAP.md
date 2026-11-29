@@ -1,3 +1,22 @@
+# November 28: Solid Boolean installed
+
+Owner authorized the existing combined Union / Intersection / Subtract preview.
+Implementation, native build and installed delivery are complete. All 45 focused
+installed checks and fresh-process verification pass. The shared task retains tools optionally,
+creates separate result bodies, and edits one associative recipe. See
+[workflow contract](ui-ux-specs/TASK_PANEL.md#combined-solid-boolean--approved-november-28-2026).
+See [delivery evidence](evidence/boolean-20261128/README.md).
+
+## Deferred: Section as a modeling feature
+
+Owner direction, November 28: revisit Section while rounding out modeling
+functionality. It creates intersection curves (and sometimes points), so plan
+a distinct modeling/curve workflow, potentially named Intersection Curve, rather
+than a fourth solid Boolean mode. Future scope must cover geometry selection,
+curve output ownership, previews and downstream references. This is a recorded
+follow-up, not authorization to implement or relocate it now. Preserve native
+Section until that work is requested.
+
 # November 28: Combined Fillet & Chamfer installed
 
 The combined solid dress-up workflow is implemented and installed, with
