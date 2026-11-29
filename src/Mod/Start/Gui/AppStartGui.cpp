@@ -94,7 +94,7 @@ public:
         // was not, re-calls the command.
         auto mw = Gui::getMainWindow();
         auto existingView = mw->findChild<StartGui::StartView*>(QLatin1String("StartView"));
-        if (!existingView) {
+        if (!existingView && !mw->activeWindow()) {
             Launch();
         }
     }

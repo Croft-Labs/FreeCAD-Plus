@@ -1,8 +1,15 @@
+# Document tabs and Start navigation installed — November 29, 2026
+
+All four approved changes are installed. The 23 native navigation checks and
+file regressions complete with 38 passed, one fixture-dependent skip and no errors. Owner settings and shortcut
+are preserved. Save and restart FreeCAD Plus. See
+[delivery evidence and screenshots](evidence/start-tabs-20261129/README.md).
+
 # Constraint variable list installed — November 29, 2026
 
 The list shows variable names plus `[Variable]`, with driving/driven status intact.
 All 47 installed checks pass. Save and restart FreeCAD Plus. Other property/completion
-name surfaces and the Start-tab preview remain pending. See
+name surfaces remain pending; Start navigation is delivered above. See
 [delivery evidence](evidence/constraint-variables-20261129/README.md).
 
 # Copy part correction installed — November 29, 2026

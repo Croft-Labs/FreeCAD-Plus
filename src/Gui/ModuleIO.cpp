@@ -36,6 +36,12 @@ using namespace Gui;
 
 /* TRANSLATOR Gui::ModuleIO */
 
+boost::signals2::signal<void(const Gui::Document&)>& ModuleIO::fileOpened()
+{
+    static boost::signals2::signal<void(const Gui::Document&)> signal;
+    return signal;
+}
+
 bool ModuleIO::verifyFile(const QString& filename)
 {
     QFileInfo fi(filename);

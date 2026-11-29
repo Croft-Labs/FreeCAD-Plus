@@ -1,5 +1,18 @@
 # Model view window
 
+## Start tab workflow — approved November 29, 2026
+
+The document tab bar ignores wheel input. A compact `+` remains to the right of
+the tabs and opens a fresh Start tab, including when no documents are open.
+Open File precedes New Component. Opening a recent/example file, using Open File,
+or creating a document from Start replaces that specific Start in its tab position.
+Canceled and failed opens leave it available. Other Start tabs remain independent.
+An already-open native file is activated without reloading its unsaved changes.
+Preserve native close/reorder/keyboard navigation and viewport wheel behavior.
+Normal startup still shows Start, with the existing startup opt-out respected.
+This replaces the legacy optional closeStart behavior for Start actions.
+See [installed native screenshots and checks](../evidence/start-tabs-20261129/README.md).
+
 ## Document tabs at top — approved November 27, 2026
 
 File/document tabs sit above the central viewer, directly below the toolbars.

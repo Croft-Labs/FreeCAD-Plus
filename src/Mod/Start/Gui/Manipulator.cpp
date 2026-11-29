@@ -52,10 +52,9 @@ CmdStart::CmdStart()
 
 void CmdStart::activated(int iMsg)
 {
-    Q_UNUSED(iMsg);
     auto mw = Gui::getMainWindow();
     auto existingView = mw->findChild<StartGui::StartView*>(QLatin1String("StartView"));
-    if (!existingView) {
+    if (iMsg == 1 || !existingView) {
         existingView = gsl::owner<StartGui::StartView*>(new StartGui::StartView(mw));
         mw->addWindow(existingView);  // Transfers ownership
     }

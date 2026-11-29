@@ -1,0 +1,51 @@
+{
+  "ok": true,
+  "checks": [
+    "persistent plus control",
+    "normal startup has one Start",
+    "Open File first, New Component second",
+    "plus survives zero tabs",
+    "plus creates multiple independent Starts",
+    "new component replaces moved Start in place",
+    "unrelated Start remains",
+    "vertical and horizontal wheels do not switch tabs",
+    "recent file replaces only originating Start at its position",
+    "canceled picker retains initiating Start",
+    "Open File replaces Start",
+    "already-open file activates without duplicate or reload",
+    "failed open retains Start",
+    "multi-file open replaces Start once",
+    "document reorder preserves window mapping",
+    "plus keyboard activation opens fresh Start",
+    "plus remains usable with tab overflow",
+    "closing Start tabs preserves documents",
+    "native close and movable tabs retained",
+    "native next-document command preserved",
+    "native previous-document command preserved",
+    "unsaved close cancellation preserves document",
+    "close button targets correct reordered document"
+  ],
+  "picker_state": {
+    "starts": 0,
+    "active": "C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/validation/starttabs29/s10/Beta.cadprt",
+    "expected": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\validation\\starttabs29\\s10\\Beta.cadprt",
+    "tabs": [
+      "Unnamed : 1",
+      "Alpha : 1",
+      "Beta : 1"
+    ]
+  },
+  "overflow_rects": {
+    "plus": "PySide6.QtCore.QRect(826, 0, 32, 30)",
+    "bar": "PySide6.QtCore.QRect(0, 0, 826, 30)",
+    "mdi": "PySide6.QtCore.QRect(0, 0, 858, 736)"
+  },
+  "runtime": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\validation\\starttabs29\\runtime\\\\",
+  "action_order": [
+    "Open File",
+    "New Component",
+    "2D Draft",
+    "BIM/Architecture",
+    "Empty File"
+  ]
+}

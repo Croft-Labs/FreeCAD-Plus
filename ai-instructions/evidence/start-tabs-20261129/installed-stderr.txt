@@ -1,0 +1,39 @@
+CHECK: persistent plus control
+CHECK: normal startup has one Start
+CHECK: Open File first, New Component second
+CHECK: plus survives zero tabs
+CHECK: plus creates multiple independent Starts
+CHECK: new component replaces moved Start in place
+CHECK: unrelated Start remains
+CHECK: vertical and horizontal wheels do not switch tabs
+CHECK: recent file replaces only originating Start at its position
+CHECK: canceled picker retains initiating Start
+CHECK: Open File replaces Start
+CHECK: already-open file activates without duplicate or reload
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\site-packages\freecad\module_io.py", line 27, in OpenInsertObject
+    getattr(importerModule, importMethod)(objectPath, *importArgs, **importKwargs)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\document_import.py", line 41, in open
+    return open_file(filename)
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\file_workflows.py", line 213, in open_file
+    path = prepare_source(filename, purpose='open')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\file_workflows.py", line 185, in prepare_source
+    kind = archive_kind(path)
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\file_workflows.py", line 49, in archive_kind
+    raise ValueError('Cannot read document: ' + str(error)) from error
+<class 'ValueError'>: Cannot read document: File is not a zip file
+CHECK: failed open retains Start
+CHECK: multi-file open replaces Start once
+CHECK: document reorder preserves window mapping
+CHECK: plus keyboard activation opens fresh Start
+CHECK: plus remains usable with tab overflow
+CHECK: closing Start tabs preserves documents
+CHECK: native close and movable tabs retained
+CHECK: native next-document command preserved
+CHECK: native previous-document command preserved
+CHECK: unsaved close cancellation preserves document
+CHECK: close button targets correct reordered document

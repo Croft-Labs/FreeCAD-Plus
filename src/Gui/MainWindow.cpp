@@ -53,6 +53,10 @@
 #include <QWhatsThis>
 #include <QWindow>
 #include <QPushButton>
+#include <QStylePainter>
+#include <QStyleOptionTab>
+#include <QToolButton>
+#include <QPointer>
 
 
 #if defined(Q_OS_WIN)
@@ -134,6 +138,111 @@ using namespace std;
 
 
 MainWindow* MainWindow::instance = nullptr;
+
+namespace {
+// Separate from QTabBar's document indices: close, drag and keyboard navigation
+// continue to operate exclusively on real MDI windows.
+class NewStartTabButton final : public QToolButton
+{
+public:
+    explicit NewStartTabButton(QMdiArea* area) : QToolButton(area), area(area)
+    {
+        setObjectName(QStringLiteral("newStartTabButton"));
+        setText(QStringLiteral("+"));
+        setToolTip(tr("New start tab"));
+        setAccessibleName(tr("New start tab"));
+        setFocusPolicy(Qt::StrongFocus);
+        area->installEventFilter(this);
+        area->viewport()->installEventFilter(this);
+        connect(area, &QMdiArea::subWindowActivated, this, [this] { schedule(); });
+        connect(this, &QToolButton::clicked, this, [] {
+            Gui::Command::doCommand(Gui::Command::Gui, "import StartGui");
+            if (auto command = Gui::Application::Instance->commandManager().getCommandByName("Start_Start"))
+                command->invoke(1);
+        });
+        schedule();
+    }
+protected:
+    bool eventFilter(QObject* obj, QEvent* event) override
+    {
+        if (obj == bar && event->type() == QEvent::Wheel) {
+            event->accept();
+            return true;
+        }
+        switch (event->type()) {
+            case QEvent::Resize: case QEvent::Move: case QEvent::LayoutRequest:
+            case QEvent::Show: case QEvent::Hide: case QEvent::ChildAdded:
+            case QEvent::ChildRemoved: case QEvent::StyleChange: schedule(); break;
+            default: break;
+        }
+        return QToolButton::eventFilter(obj, event);
+    }
+    void paintEvent(QPaintEvent*) override
+    {
+        QStyleOptionTab option;
+        option.initFrom(bar ? static_cast<QWidget*>(bar.data()) : this);
+        option.rect = rect();
+        option.text = text();
+        option.shape = QTabBar::RoundedNorth;
+        option.position = QStyleOptionTab::End;
+        option.state = QStyle::State_Enabled;
+        if (underMouse()) option.state |= QStyle::State_MouseOver;
+        if (hasFocus()) option.state |= QStyle::State_HasFocus;
+        QStylePainter painter(this);
+        painter.drawControl(QStyle::CE_TabBarTab, option);
+    }
+    void keyPressEvent(QKeyEvent* event) override
+    {
+        if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
+            click(); event->accept();
+        }
+        else QToolButton::keyPressEvent(event);
+    }
+private:
+    void schedule()
+    {
+        if (pending) return;
+        pending = true;
+        QTimer::singleShot(0, this, [this] { pending = false; position(); });
+    }
+    void position()
+    {
+        if (area->viewMode() != QMdiArea::TabbedView) { hide(); return; }
+        auto current = area->findChild<QTabBar*>();
+        if (current != bar) {
+            if (bar) bar->removeEventFilter(this);
+            bar = current;
+            if (bar) {
+                bar->installEventFilter(this);
+                connect(bar, &QTabBar::currentChanged, this, [this] { schedule(); });
+                connect(bar, &QTabBar::tabMoved, this, [this] { schedule(); });
+            }
+        }
+        const int width = std::max(30, fontMetrics().horizontalAdvance(QLatin1Char('+')) + 24);
+        const int available = std::max(0, area->width() - width);
+        int x = 0, y = 0, height = sizeHint().height();
+        if (bar) {
+            // Reserve space beyond Qt's own overflow arrows, rather than covering them.
+            int tabWidth = 0;
+            for (int i = 0; i < bar->count(); ++i) tabWidth += bar->tabRect(i).width();
+            const bool overflow = tabWidth > available;
+            bar->setMaximumWidth(overflow ? available : QWIDGETSIZE_MAX);
+            if (bar->count()) {
+                const QPoint origin = bar->mapTo(area, QPoint());
+                x = std::clamp(origin.x() + bar->tabRect(bar->count()-1).right()+1, 0, available);
+                if (overflow) x = available;
+                y = origin.y(); height = bar->height();
+            }
+        }
+        setGeometry(x, y, width, std::max(24, height));
+        show(); raise();
+    }
+    QMdiArea* area;
+    QPointer<QTabBar> bar;
+    bool pending = false;
+};
+}
+
 
 namespace Gui
 {
@@ -408,6 +517,7 @@ MainWindow::MainWindow(QWidget* parent, Qt::WindowFlags f)
 #endif
     d->mdiArea->setBackground(QBrush(QColor(160, 160, 160)));
     setCentralWidget(d->mdiArea);
+    new NewStartTabButton(d->mdiArea);
 
     statusBar()->setObjectName(QStringLiteral("statusBar"));
     connect(statusBar(), &QStatusBar::messageChanged, this, &MainWindow::statusMessageChanged);

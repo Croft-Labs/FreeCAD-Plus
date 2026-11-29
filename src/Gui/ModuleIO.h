@@ -26,15 +26,21 @@
 
 #include <QCoreApplication>
 #include <FCGlobal.h>
+#include <boost/signals2.hpp>
 
 namespace Gui
 {
+
+class Document;
 
 class GuiExport ModuleIO
 {
     Q_DECLARE_TR_FUNCTIONS(Gui::ModuleIO)
 
 public:
+    // Emitted only after an open operation successfully activates a document.
+    static boost::signals2::signal<void(const Gui::Document&)>& fileOpened();
+
     /*!
      * \brief verifyFile
      * Verifies the existence of the file. If it doesn't exist an error dialog

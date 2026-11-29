@@ -1,5 +1,13 @@
 # FreeCAD Plus: Programming Summary
 
+## Document tabs and Start navigation installed — November 29, 2026
+
+Native tab wheel switching is disabled; the persistent plus creates independent
+Start tabs. Start actions replace their source tab and Open File comes first.
+Scoped ModuleIO success notifications preserve cancellation and existing unsaved
+documents. Start timers cancel with their view. See the
+[native workflow and regression evidence](evidence/start-tabs-20261129/README.md).
+
 ## Constraint variable markers installed — November 29, 2026
 
 TaskSketcherConstraints resolves shared variable aliases and shows `[Variable]` with

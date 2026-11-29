@@ -79,6 +79,7 @@
 #include "EditorView.h"
 #include "ExpressionBindingPy.h"
 #include "FileDialog.h"
+#include "ModuleIO.h"
 #include "GuiApplication.h"
 #include "GuiInitScript.h"
 #include "InputHintPy.h"
@@ -740,6 +741,25 @@ void Application::open(const char* FileName, const char* Module)
     string unicodepath = Base::Tools::escapedUnicodeFromUtf8(File.filePath().c_str());
     unicodepath = Base::Tools::escapeEncodeFilename(unicodepath);
 
+    // A Start-page open of an already open native file activates that document
+    // without reloading it or creating another tab (including unsaved edits).
+    if (!ModuleIO::fileOpened().empty() && (File.hasExtension("cadprt") || File.hasExtension("FCStd"))) {
+        const QFileInfo requested(QString::fromUtf8(FileName));
+        for (auto document : App::GetApplication().getDocuments()) {
+            const QFileInfo existing(QString::fromUtf8(document->FileName.getValue()));
+            if (!requested.canonicalFilePath().isEmpty()
+                && requested.canonicalFilePath() == existing.canonicalFilePath()) {
+                if (auto gui = getDocument(document)) {
+                    if (auto view = gui->getActiveView()) {
+                        getMainWindow()->setActiveWindow(view);
+                        ModuleIO::fileOpened()(*gui);
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
     // if the active document is empty and not modified, close it
     // in case of an automatically created empty document at startup
     App::Document* act = App::GetApplication().getActiveDocument();
@@ -789,6 +809,10 @@ void Application::open(const char* FileName, const char* Module)
             QString filename = QString::fromUtf8(File.filePath().c_str());
             getMainWindow()->appendRecentFile(filename);
             FileDialog::setWorkingDirectory(filename);
+            if (auto view = getMainWindow()->activeWindow()) {
+                if (auto document = view->getGuiDocument(); document && document->getActiveView() == view)
+                    ModuleIO::fileOpened()(*document);
+            }
         }
         catch (const Base::Exception& e) {
             // Usually thrown if the file is invalid somehow

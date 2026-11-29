@@ -1,0 +1,142 @@
+import os,sys,json,traceback
+sys.dont_write_bytecode=True
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui,Part
+from PySide6 import QtCore,QtGui,QtWidgets,QtTest
+from freecad_plus import document,ui_modes
+out=Path(os.environ['PLUS_TEST_DIR'])
+result={'ok':False,'checks':[]}
+def settle():Gui.updateGui();QtTest.QTest.qWait(200)
+def check(name,condition):
+    print('CHECK: '+name, file=sys.stderr,flush=True)
+    assert condition,name
+    result['checks'].append(name)
+    (out/'progress.json').write_text(json.dumps(result,indent=2))
+def run():
+    try:
+        main=Gui.getMainWindow();main.showNormal();main.resize(1450,1000)
+        Gui.activateWorkbench('PartDesignWorkbench');ui_modes.apply_modes();settle()
+        mdi=main.centralWidget();bar=mdi.findChild(QtWidgets.QTabBar,'mdiAreaTabBar')
+        plus=mdi.findChild(QtWidgets.QToolButton,'newStartTabButton')
+        check('persistent plus control',plus is not None and plus.isVisible() and plus.text()=='+')
+        def starts():return [w for w in mdi.subWindowList() if w.widget().objectName()=='StartView']
+        def fresh():plus.click();settle();return mdi.activeSubWindow()
+        def button(start,name):
+            return next(w for w in start.widget().findChildren(QtWidgets.QPushButton,'newFileButton')
+                        if any(l.text()==name for l in w.findChildren(QtWidgets.QLabel)))
+        def activate(window):mdi.setActiveSubWindow(window);settle()
+        def recent(start,path):
+            activate(start)
+            for view in start.widget().findChildren(QtWidgets.QListView):
+                for row in range(view.model().rowCount()):
+                    index=view.model().index(row,0)
+                    if Path(str(index.data(266)))==path:
+                        view.clicked.emit(index);settle();return
+            raise AssertionError('Recent card not found: '+str(path))
+        def open_picker(start,paths=None,cancel=False):
+            activate(start);observed=[]
+            timer=QtCore.QTimer();timer.setInterval(50)
+            def answer():
+                for dialog in QtWidgets.QApplication.topLevelWidgets():
+                    if isinstance(dialog,QtWidgets.QFileDialog) and dialog.isVisible():
+                        observed.append('picker');timer.stop()
+                        if cancel:dialog.reject()
+                        else:
+                            dialog.setDirectory(str(out))
+                            entry=dialog.findChild(QtWidgets.QLineEdit,'fileNameEdit')
+                            entry.setText(' '.join('"'+str(p)+'"' for p in paths))
+                            QtCore.QMetaObject.invokeMethod(dialog,'accept',QtCore.Qt.DirectConnection)
+                        return
+            timer.timeout.connect(answer);timer.start()
+            button(start,'Open File').click();timer.stop();settle()
+            assert observed,'Native file picker not reached'
+        def capture(name):mdi.grab().save(str(out/(name+'.png')))
+        check('normal startup has one Start',len(starts())==1)
+        start=starts()[0];activate(start)
+        setup=start.widget().findChild(QtWidgets.QWidget,'FirstStartWidget')
+        if setup and setup.isVisible():
+            next(b for b in setup.findChildren(QtWidgets.QPushButton) if b.text()=='Done').click();settle()
+        row=start.widget().findChild(QtWidgets.QWidget,'CreateNewRow')
+        order=[row.layout().itemAt(i).widget().findChildren(QtWidgets.QLabel)[1].text() for i in range(row.layout().count())]
+        check('Open File first, New Component second',order[:2]==['Open File','New Component'])
+        capture('startup')
+        fixtures=[]
+        for label in ('Alpha','Beta','Gamma'):
+            doc=document.new_document(label);owner=document.validate(doc).Definitions[0]
+            body=owner.newObject('PartDesign::Body','Body')
+            feature=body.newObject('PartDesign::Feature','Solid');feature.Shape=Part.makeBox(10,8,2);body.Tip=feature
+            doc.recompute();path=out/(label+'.cadprt');document.save_document(doc,path);fixtures.append(path);App.closeDocument(doc.Name)
+        recentprefs=App.ParamGet('User parameter:BaseApp/Preferences/RecentFiles')
+        recentprefs.SetInt('RecentFiles',3)
+        for i,path in enumerate(fixtures):recentprefs.SetString('MRU'+str(i),str(path))
+        for w in starts():w.close()
+        settle();check('plus survives zero tabs',bar.count()==0 and plus.isVisible())
+        first=fresh();second=fresh();check('plus creates multiple independent Starts',len(starts())==2)
+        bar.moveTab(1,0);settle();activate(second)
+        button(second,'New Component').click();settle()
+        check('new component replaces moved Start in place',bar.count()==2 and len(starts())==1 and mdi.subWindowList()[0]==mdi.activeSubWindow())
+        check('unrelated Start remains',first in mdi.subWindowList())
+        created=App.ActiveDocument;document.save_document(created,out/'Created.cadprt')
+        activate(first);before=bar.currentIndex()
+        for delta in (120,-120):
+            for horizontal in (False,True):
+                pos=bar.tabRect(0).center();event=QtGui.QWheelEvent(QtCore.QPointF(pos),QtCore.QPointF(bar.mapToGlobal(pos)),QtCore.QPoint(),QtCore.QPoint(delta,0) if horizontal else QtCore.QPoint(0,delta),QtCore.Qt.NoButton,QtCore.Qt.NoModifier,QtCore.Qt.NoScrollPhase,False)
+                QtWidgets.QApplication.sendEvent(bar,event);assert bar.currentIndex()==before
+        check('vertical and horizontal wheels do not switch tabs',True)
+        index=mdi.subWindowList().index(first);recent(first,fixtures[0]);alpha=App.ActiveDocument
+        check('recent file replaces only originating Start at its position',not starts() and mdi.subWindowList().index(mdi.activeSubWindow())==index)
+        capture('opened')
+        start=fresh();capture('new-start');count=bar.count();open_picker(start,cancel=True)
+        check('canceled picker retains initiating Start',start in mdi.subWindowList() and bar.count()==count)
+        open_picker(start,[fixtures[1]])
+        result['picker_state']={'starts':len(starts()),'active':App.ActiveDocument.FileName,'expected':str(fixtures[1]),'tabs':[bar.tabText(i) for i in range(bar.count())]}
+        check('Open File replaces Start',len(starts())==0 and Path(App.ActiveDocument.FileName)==fixtures[1])
+        # An already-open file must not reload pending work or duplicate its view.
+        alpha.Label='Unsaved Alpha';object_count=len(alpha.Objects);views=len(mdi.subWindowList());start=fresh()
+        recent(start,fixtures[0])
+        check('already-open file activates without duplicate or reload',len(mdi.subWindowList())==views and App.ActiveDocument==alpha and alpha.Label=='Unsaved Alpha' and len(alpha.Objects)==object_count)
+        # A malformed existing native file fails in the importer, after the picker.
+        bad=out/'Broken.cadprt';bad.write_text('not a FreeCAD archive')
+        start=fresh();count=bar.count();open_picker(start,[bad])
+        check('failed open retains Start',start in mdi.subWindowList() and bar.count()==count)
+        activate(start);open_picker(start,[fixtures[2],fixtures[1]])
+        check('multi-file open replaces Start once',not starts() and len(App.listDocuments())==4)
+        # Ordinary tab reordering/closing and keyboard activation still use only documents.
+        first_doc=mdi.subWindowList()[0];bar.moveTab(0,bar.count()-1);settle()
+        check('document reorder preserves window mapping',mdi.subWindowList()[-1]==first_doc)
+        start=fresh();plus.setFocus();QtTest.QTest.keyClick(plus,QtCore.Qt.Key_Space);settle()
+        check('plus keyboard activation opens fresh Start',len(starts())==2)
+        for i in range(14):fresh()
+        settle()
+        capture('overflow')
+        result['overflow_rects']={'plus':str(plus.geometry()),'bar':str(bar.geometry()),'mdi':str(mdi.rect())}
+        check('plus remains usable with tab overflow',plus.isVisible() and mdi.rect().contains(plus.geometry()) and bar.geometry().right()<plus.geometry().left())
+        capture('overflow')
+        for w in list(starts()):w.close()
+        settle();check('closing Start tabs preserves documents',len(App.listDocuments())==4 and not starts())
+        check('native close and movable tabs retained',bar.tabsClosable() and mdi.tabsMovable())
+        active=bar.currentIndex();Gui.runCommand('Std_ActivateNextWindow');settle()
+        check('native next-document command preserved',bar.currentIndex()!=active)
+        Gui.runCommand('Std_ActivatePrevWindow');settle()
+        check('native previous-document command preserved',bar.currentIndex()==active)
+        # Cancel the ordinary unsaved-document close prompt after tab reordering.
+        alpha_index=next(i for i in range(bar.count()) if 'Unsaved Alpha' in bar.tabText(i))
+        dismissed=[];close_timer=QtCore.QTimer();close_timer.setInterval(50)
+        def cancel_close():
+            for dialog in QtWidgets.QApplication.topLevelWidgets():
+                if isinstance(dialog,QtWidgets.QMessageBox) and dialog.objectName()=='confirmSave' and dialog.isVisible():
+                    dismissed.append(True);close_timer.stop();dialog.button(QtWidgets.QMessageBox.Cancel).click();return
+        close_timer.timeout.connect(cancel_close);close_timer.start()
+        bar.tabCloseRequested.emit(alpha_index);close_timer.stop();settle()
+        check('unsaved close cancellation preserves document',bool(dismissed) and alpha.Name in App.listDocuments() and alpha.Label=='Unsaved Alpha')
+        gamma=next(d for d in App.listDocuments().values() if Path(d.FileName)==fixtures[2]);gamma_name=gamma.Name
+        gamma_index=next(i for i in range(bar.count()) if 'Gamma' in bar.tabText(i))
+        bar.tabCloseRequested.emit(gamma_index);settle()
+        check('close button targets correct reordered document',gamma_name not in App.listDocuments() and alpha.Name in App.listDocuments())
+        result.update(ok=True,runtime=App.getHomePath(),action_order=order)
+    except BaseException:result['error']=traceback.format_exc()
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    for name in list(App.listDocuments()):App.closeDocument(name)
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+App.ParamGet('User parameter:BaseApp/Preferences/Dialog').SetBool('DontUseNativeDialog',True)
+QtCore.QTimer.singleShot(2200,run)

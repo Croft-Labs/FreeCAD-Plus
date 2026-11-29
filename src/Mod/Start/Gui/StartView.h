@@ -26,6 +26,7 @@
 
 #include <Mod/Start/StartGlobal.h>
 #include <Base/Type.h>
+#include <functional>
 #include <Gui/MDIView.h>
 
 #include "../App/DisplayedFilesModel.h"
@@ -91,6 +92,7 @@ protected:
     void configureCustomFolderListWidget(QListView* customFolderListWidget);
 
     void postStart(PostStartBehavior behavior);
+    void runStartAction(const std::function<void()>& action, PostStartBehavior behavior, bool opening = false);
 
     void fileCardSelected(const QModelIndex& index);
     void showOnStartupChanged(bool checked);

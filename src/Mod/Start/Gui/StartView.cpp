@@ -36,6 +36,10 @@
 #include <QWidget>
 #include <QStackedWidget>
 #include <QShowEvent>
+#include <QTabBar>
+#include <QMdiArea>
+#include <QPointer>
+#include <QSet>
 
 #include "StartView.h"
 #include "FileCardDelegate.h"
@@ -185,7 +189,7 @@ StartView::StartView(QWidget* parent)
     configureExamplesListWidget(examplesListWidget);
     configureRecentFilesListWidget(recentFilesListWidget, _recentFilesLabel);
 
-    QTimer::singleShot(2000, [this, recentFilesListWidget]() {
+    QTimer::singleShot(2000, this, [this, recentFilesListWidget]() {
         auto updateFun = [this, recentFilesListWidget]() {
             configureRecentFilesListWidget(recentFilesListWidget, _recentFilesLabel);
         };
@@ -227,11 +231,11 @@ void StartView::configureNewFileButtons(QLayout* layout) const
     ));
 
     // TODO: Ensure all of the required WBs are actually available
+    layout->addWidget(openFile);
     layout->addWidget(component);
     layout->addWidget(draft);
     layout->addWidget(arch);
     layout->addWidget(newEmptyFile);
-    layout->addWidget(openFile);
 
     connect(newEmptyFile, &QPushButton::clicked, this, &StartView::newEmptyFile);
     connect(openFile, &QPushButton::clicked, this, &StartView::openExistingFile);
@@ -291,41 +295,41 @@ void StartView::configureCustomFolderListWidget(QListView* customFolderListWidge
 
 void StartView::newEmptyFile()
 {
-    Gui::Application::Instance->commandManager().runCommandByName("Std_New");
-    postStart(PostStartBehavior::switchWorkbench);
+    runStartAction([] {
+        Gui::Application::Instance->commandManager().runCommandByName("Std_New");
+    }, PostStartBehavior::switchWorkbench);
 }
 
 void StartView::newComponentFile()
 {
     // Std_New creates and edits the initial shared part/assembly component.
     // A Body is created lazily by modeling tools, not by this startup action.
-    Gui::Application::Instance->commandManager().runCommandByName("Std_New");
-    Gui::Application::Instance->activateWorkbench("PartDesignWorkbench");
-    postStart(PostStartBehavior::doNotSwitchWorkbench);
+    runStartAction([] {
+        Gui::Application::Instance->commandManager().runCommandByName("Std_New");
+        Gui::Application::Instance->activateWorkbench("PartDesignWorkbench");
+    }, PostStartBehavior::doNotSwitchWorkbench);
 }
 
 void StartView::openExistingFile()
 {
-    auto originalDocument = Gui::Application::Instance->activeDocument();
-    Gui::Application::Instance->commandManager().runCommandByName("Std_Open");
-    Gui::Application::checkForRecomputes();
-    if (Gui::Application::Instance->activeDocument() != originalDocument) {
-        // Only run this if the user chose a new document to open (that is, they didn't cancel the
-        // open file dialog)
-        postStart(PostStartBehavior::switchWorkbench);
-    }
+    runStartAction([] {
+        Gui::Application::Instance->commandManager().runCommandByName("Std_Open");
+        Gui::Application::checkForRecomputes();
+    }, PostStartBehavior::switchWorkbench, true);
 }
 
 void StartView::newDraftFile()
 {
-    Gui::Application::Instance->commandManager().runCommandByName("Std_New");
-    Gui::Application::Instance->activateWorkbench("DraftWorkbench");
-    Gui::Application::Instance->commandManager().runCommandByName("Std_ViewTop");
-    postStart(PostStartBehavior::doNotSwitchWorkbench);
+    runStartAction([] {
+        Gui::Application::Instance->commandManager().runCommandByName("Std_New");
+        Gui::Application::Instance->activateWorkbench("DraftWorkbench");
+        Gui::Application::Instance->commandManager().runCommandByName("Std_ViewTop");
+    }, PostStartBehavior::doNotSwitchWorkbench);
 }
 
 void StartView::newArchFile()
 {
+    runStartAction([] {
     Gui::Application::Instance->commandManager().runCommandByName("Std_New");
     try {
         Gui::Application::Instance->activateWorkbench("BIMWorkbench");
@@ -339,7 +343,7 @@ void StartView::newArchFile()
         Gui::Command::Gui,
         "Gui.activeDocument().activeView().viewDefaultOrientation(None, 10000.0)"
     );
-    postStart(PostStartBehavior::doNotSwitchWorkbench);
+    }, PostStartBehavior::doNotSwitchWorkbench);
 }
 
 bool StartView::onHasMsg(const char* pMsg) const
@@ -368,22 +372,56 @@ void StartView::postStart(PostStartBehavior behavior)
             Gui::Application::Instance->activateWorkbench(wb.c_str());
         }
     }
-    if (auto closeStart = hGrp->GetBool("closeStart", false)) {
-        for (QWidget* w = this; w != nullptr; w = w->parentWidget()) {
-            if (auto mdiSub = qobject_cast<QMdiSubWindow*>(w)) {
-                mdiSub->close();
-                return;
-            }
-        }
-    }
+
 }
 
+
+void StartView::runStartAction(const std::function<void()>& action,
+                               PostStartBehavior behavior, bool opening)
+{
+    auto main = Gui::getMainWindow();
+    auto mdi = main->getMdiArea();
+    QPointer<QMdiSubWindow> source = qobject_cast<QMdiSubWindow*>(parentWidget());
+    const int position = mdi->subWindowList().indexOf(source);
+    QSet<QWidget*> before;
+    for (auto window : mdi->subWindowList()) before.insert(window->widget());
+    QPointer<Gui::MDIView> target;
+    boost::signals2::scoped_connection opened = Gui::ModuleIO::fileOpened().connect(
+        [&target](const Gui::Document& document) {
+            if (!target) target = document.getActiveView();
+        });
+    action();
+    opened.disconnect();
+    if (!target && !opening) {
+        auto active = main->activeWindow();
+        if (active && active->getGuiDocument() && !before.contains(active)) target = active;
+    }
+    if (!target || !source) return; // Cancel/failure leaves the initiating Start intact.
+    const bool newlyOpened = !before.contains(target);
+    postStart(behavior);
+    // Let the originating button/model signal and native command unwind before
+    // removing their Start view. Recent-file indices belong to that view's model.
+    QTimer::singleShot(0, main, [source, target, position, newlyOpened, main, mdi] {
+        if (!source || !target) return;
+        source->close();
+        if (newlyOpened) {
+            auto tab = mdi->findChild<QTabBar*>();
+            auto window = qobject_cast<QMdiSubWindow*>(target->parentWidget());
+            const int from = mdi->subWindowList().indexOf(window);
+            if (tab && from >= 0 && position >= 0)
+                tab->moveTab(from, std::min(position, tab->count()-1));
+        }
+        main->setActiveWindow(target);
+    });
+}
 
 void StartView::fileCardSelected(const QModelIndex& index)
 {
     try {
         auto filename = index.data(static_cast<int>(Start::DisplayedFilesModelRoles::path)).toString();
-        Gui::ModuleIO::verifyAndOpenFile(filename);
+        runStartAction([&filename] {
+            Gui::ModuleIO::verifyAndOpenFile(filename);
+        }, PostStartBehavior::switchWorkbench, true);
     }
     catch (Base::PyException& e) {
         Base::Console().error(e.getMessage().c_str());

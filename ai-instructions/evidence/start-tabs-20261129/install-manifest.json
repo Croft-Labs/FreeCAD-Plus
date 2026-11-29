@@ -1,0 +1,23 @@
+{
+  "protected": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "3ace6600e4d783902b51f5969864c7d5901befc0c651d4ae2b727db4ed758201",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  },
+  "files": [
+    {
+      "path": "bin/FreeCADGui.dll",
+      "before": "96ad64638e2bafd6e6b052cf1fec5de4b029e43700c50ee7eec22fecd5a21311",
+      "build": "486ba06d34a79a609c8f77d5586ee4d91cd36c764c2bad2427bbb3271a517c81",
+      "staged": "486ba06d34a79a609c8f77d5586ee4d91cd36c764c2bad2427bbb3271a517c81",
+      "installed": "486ba06d34a79a609c8f77d5586ee4d91cd36c764c2bad2427bbb3271a517c81"
+    },
+    {
+      "path": "lib/StartGui.pyd",
+      "before": "99f3c6617aeb7d279d86a0f8ff7b5caae67f96d5dc32e06979dfcf6bf6657d0e",
+      "build": "59932331f63e296b80470d85699102b104b4307cd6625f5d382e9b937140a789",
+      "staged": "59932331f63e296b80470d85699102b104b4307cd6625f5d382e9b937140a789",
+      "installed": "59932331f63e296b80470d85699102b104b4307cd6625f5d382e9b937140a789"
+    }
+  ]
+}

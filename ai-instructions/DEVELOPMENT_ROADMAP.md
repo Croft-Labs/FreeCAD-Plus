@@ -1,3 +1,9 @@
+# Document tabs and Start navigation — November 29, 2026
+
+Implemented, built, tested and installed the approved wheel behavior, plus Start
+tab, Open File ordering and originating-Start replacement. See
+[installed checks and native screenshots](evidence/start-tabs-20261129/README.md).
+
 # Constraint variable list — November 29, 2026
 
 Implemented, built, tested and installed names/variable markers with identity-safe
