@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "phase": "installed",
+  "actual_menu": true,
+  "naming_only": true,
+  "created_editable_copy": true,
+  "selected_in_parts": true,
+  "context_and_instances_preserved": true,
+  "menu": [
+    "Edit within assembly",
+    "Edit in isolation",
+    "Make active assembly",
+    "Add to active component\u2026",
+    "Copy part\u2026",
+    "Open in new window",
+    "Rename",
+    "Appearance\u2026",
+    "Part Type",
+    "Visibility",
+    "Create new part file\u2026",
+    "Import\u2026",
+    "Export\u2026"
+  ]
+}

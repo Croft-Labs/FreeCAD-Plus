@@ -69,6 +69,7 @@ set(FreeCADPlus_SRCS
     TestClonePicking.py
     TestAppearanceEdges.py
     TestPartsFiles.py
+    TestPartCopy.py
     TestAppearance.py
     TestDesignToolbarUpdate.py
     TestReferenceImage.py
@@ -158,6 +159,8 @@ set(FreeCADPlus_SRCS
     freecad_plus/assembly_ui.py
     freecad_plus/assembly_visibility.py
     freecad_plus/file_actions.py
+    freecad_plus/part_copy.py
+    freecad_plus/part_copy_ui.py
     freecad_plus/file_actions_ui.py
     freecad_plus/file_recovery.py
     freecad_plus/file_search_task.py
@@ -247,6 +250,7 @@ install(FILES
     TestHelixWorkflow.py
     TestCombinedDressUp.py
     TestBooleanWorkflow.py
+    TestPartCopy.py
     TestThickenWorkflow.py TestFeatureCenteredModeling.py TestComponentPlanes.py TestSketchPlacement.py TestRevolveWorkflow.py TestExtrudeWorkflow.py TestTargetCoordinateWorkflow.py TestPlaneHistoryWorkflow.py TestTaskStatus.py TestTaskEntryWorkflows.py TestExtrudeVisibility.py TestDesignInteractions.py DESTINATION Mod/FreeCADPlus)
 install(FILES
     freecad_plus/__init__.py
@@ -272,6 +276,8 @@ install(FILES
     freecad_plus/assembly.py
     freecad_plus/assembly_ui.py
     freecad_plus/file_actions.py
+    freecad_plus/part_copy.py
+    freecad_plus/part_copy_ui.py
     freecad_plus/file_actions_ui.py
     freecad_plus/file_recovery.py
     freecad_plus/file_search_task.py

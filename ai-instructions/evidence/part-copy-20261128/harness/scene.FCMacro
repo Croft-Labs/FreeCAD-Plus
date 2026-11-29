@@ -1,0 +1,64 @@
+import os,json,traceback,unittest
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui,Part
+from PySide6 import QtCore,QtWidgets,QtTest
+from freecad_plus import document,panel,part_copy_ui,editing
+out=Path(os.environ['PLUS_TEST_DIR']);base=out.parent
+
+def run():
+    result={'ok':False,'phase':os.environ['PLUS_TEST_PHASE']};original=QtWidgets.QMenu
+    try:
+        win=Gui.getMainWindow();win.showNormal();win.resize(1450,1000);Gui.activateWorkbench('PartDesignWorkbench')
+        if os.environ['PLUS_TEST_PHASE']=='fresh':
+            installed=Path(json.loads((base/'installed-test-run.json').read_text())['path'])
+            from TestPartCopy import verify_fresh_process
+            assert verify_fresh_process(installed)
+            os.environ['PLUS_COMPONENTS_REOPEN']=str(installed)
+            with (out/'fresh-tests.txt').open('w') as stream:
+                tests=unittest.defaultTestLoader.loadTestsFromName('TestPartsFiles.TestPartsFilesFresh')
+                checks=unittest.TextTestRunner(stream=stream,verbosity=2).run(tests)
+            assert checks.wasSuccessful() and not checks.skipped
+            result.update(ok=True,independent_variables=True,saved_boolean_recompute=True,saved_native_copy=True)
+        else:
+            doc=document.new_document('Machine');root=document.validate(doc);source=root.Definitions[0];source.Label='Mounting bracket'
+            body=source.newObject('PartDesign::Body','Body');sketch=body.newObject('Sketcher::SketchObject','Profile')
+            sketch.addGeometry(Part.Circle(App.Vector(),App.Vector(0,0,1),8),False)
+            pad=body.newObject('PartDesign::Pad','Pad');pad.Profile=sketch;pad.Length=5;doc.recompute()
+            dock=panel.show_panel();dock.refresh();dock.tabs.setCurrentIndex(0);tree=dock.trees[0];tree.expandAll()
+            item=next(i for i in dock._maps[0].values() if i.data(0,panel._ROLE).kind=='model' and i.data(0,panel._ROLE).ref==panel.identity(source))
+            tree.setCurrentItem(item);tree.scrollToItem(item);Gui.updateGui();QtTest.QTest.qWait(250)
+            context=editing.context_path(doc);instances=list(root.Group);labels=[];errors=[]
+            class CaptureMenu(original):
+                def exec_(self,*args):
+                    labels.extend(a.text() for a in self.actions() if not a.isSeparator())
+                    def choose():
+                        self.grab().save(str(out/'parts-menu.png'))
+                        action=next(a for a in self.actions() if a.text()=='Copy part…')
+                        QtTest.QTest.mouseClick(self,QtCore.Qt.LeftButton,pos=self.actionGeometry(action).center())
+                    QtCore.QTimer.singleShot(180,choose)
+                    return super().exec_(*args)
+            def finish():
+                dialog=QtWidgets.QApplication.activeModalWidget()
+                if not isinstance(dialog,part_copy_ui.CopyPartDialog):QtCore.QTimer.singleShot(100,finish);return
+                try:
+                    dialog.grab().save(str(out/'copy-dialog.png'))
+                    assert len(dialog.findChildren(QtWidgets.QLineEdit))==1 and not dialog.findChildren(QtWidgets.QCheckBox)
+                    dialog.name.setText('Mounting bracket variant');dialog.create.click()
+                    assert dialog.copied is not None
+                except BaseException:errors.append(traceback.format_exc());dialog.reject()
+            QtWidgets.QMenu=CaptureMenu;QtCore.QTimer.singleShot(400,finish)
+            dock._menu(tree,tree.visualItemRect(item).center());QtWidgets.QMenu=original
+            assert not errors,errors
+            copied=next(p for p in root.Definitions if p.Label=='Mounting bracket variant')
+            assert context==editing.context_path(doc) and instances==list(root.Group)
+            assert labels.index('Add to active component…')<labels.index('Copy part…')<labels.index('Open in new window')
+            assert tree.currentItem().data(0,panel._ROLE).ref==panel.identity(copied)
+            dock.grab().save(str(out/'copied-part-in-parts.png'))
+            document.save_document(doc,out/'menu-copy.cadprt')
+            result.update(ok=True,actual_menu=True,naming_only=True,created_editable_copy=True,selected_in_parts=True,context_and_instances_preserved=True,menu=labels)
+    except BaseException:result['error']=traceback.format_exc()
+    finally:QtWidgets.QMenu=original
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    for name in list(App.listDocuments()):App.closeDocument(name)
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1600,run)

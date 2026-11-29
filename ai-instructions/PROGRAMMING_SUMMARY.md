@@ -1,5 +1,22 @@
 # FreeCAD Plus: Programming Summary
 
+## Naming-only Copy part installed — November 28, 2026
+
+The owner-approved Parts context-menu entry is implemented with only a name field
+and Cancel/Create copy. It creates an independent editable part in the host file,
+selects it in Parts, and preserves active Edit context, camera and existing assembly
+instances. Required definitions, native history, materials and supported Plus
+quantity metadata are copied independently. See `part_copy`, `part_copy_ui` and
+the shared `file_actions.copy_parts` service.
+
+All 27 focused staged and installed checks pass, including the actual menu/dialog.
+Fresh-process checks pass for variables, Boolean, patterns and native dependencies.
+Seven payload hashes match; owner settings/shortcut are unchanged. Restart FreeCAD
+Plus for the Python module update. Four expanded clipboard failures reproduce on
+the unchanged installed baseline and remain separate backlog. See
+[direct screenshots and evidence](evidence/part-copy-20261128/README.md).
+The assembly root visibility proposal remains pending.
+
 ## Combined Boolean installed — November 28, 2026
 
 The owner-authorized Union / Intersection / Subtract workflow is implemented and

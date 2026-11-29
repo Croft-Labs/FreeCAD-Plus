@@ -1,0 +1,28 @@
+{
+  "ok": true,
+  "proposed": true,
+  "checks": [
+    "Copy part menu position unchanged",
+    "naming field only",
+    "unique default name",
+    "blank and duplicate names disabled",
+    "corrected name recovers",
+    "Cancel creates nothing"
+  ],
+  "documents_and_undo_unchanged": true,
+  "menu": [
+    "Edit within assembly",
+    "Edit in isolation",
+    "Make active assembly",
+    "Add to active component\u2026",
+    "Copy part\u2026",
+    "Open in new window",
+    "Rename",
+    "Appearance\u2026",
+    "Part Type",
+    "Visibility",
+    "Create new part file\u2026",
+    "Import\u2026",
+    "Export\u2026"
+  ]
+}

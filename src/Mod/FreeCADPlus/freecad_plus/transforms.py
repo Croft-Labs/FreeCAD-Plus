@@ -37,16 +37,23 @@ def source(owner, ref, consumer=None):
     return obj, ''
 
 
-def evaluate(owner, refs, steps, merge, consumer=None, *, with_copies=False):
+def evaluate(owner, refs, steps, merge, consumer=None, *, with_copies=False, stored=False):
     if not refs:
         raise ValueError('Select a body or sheet to transform')
     if not steps:
         raise ValueError('Add at least one transformation')
+    def checked(ref):
+        if stored:
+            route=document.owned_path(owner,ref[0])
+            if not route or any(o.TypeId=='App::Link' for o in route):
+                raise ValueError('A saved transformation reference is no longer owned by its component')
+        else:planes.canonical(owner,[ref])
+        document.require_predecessors(owner,consumer,[ref])
     shapes = []
     for ref in refs:
         # Saved references remain on the exact finished source, even if another
         # operation is subsequently appended to its native Body.
-        planes.canonical(owner, [ref]); document.require_predecessors(owner, consumer, [ref])
+        checked(ref)
         shape = planes.shape(owner, ref)
         if not shape.Faces or not shape.isValid():
             raise ValueError('A source is missing or no longer a valid body or sheet')
@@ -62,7 +69,7 @@ def evaluate(owner, refs, steps, merge, consumer=None, *, with_copies=False):
         if axis == 3:
             if not ref:
                 raise ValueError('Select a plane or axis reference')
-            planes.canonical(owner, [ref]); document.require_predecessors(owner, consumer, [ref])
+            checked(ref)
             description = planes.describe(owner, ref)
             if description[0] != ('plane' if kind == 'Mirror' else 'line'):
                 raise ValueError('Choose a planar face/plane' if kind == 'Mirror' else 'Choose a straight edge/axis')
@@ -130,7 +137,8 @@ class Transform:
     def execute(self, obj):
         try:
             owner = derived_geometry.owner(obj)
-            shapes, copies = evaluate(owner, planes.flatten(obj.TransformSources), settings(obj), obj.MergeResults, with_copies=True)
+            shapes, copies = evaluate(owner, planes.flatten(obj.TransformSources), settings(obj), obj.MergeResults,
+                                      obj, with_copies=True, stored=True)
             shape = shapes[obj.TransformIndex]
             materials = None
             if App.GuiUp and obj.Shape.Faces and len(obj.Shape.Faces) != len(shape.Faces):

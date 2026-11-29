@@ -1,3 +1,13 @@
+# November 28: Independent Copy part installed
+
+Owner simplified the approved Parts action to a name-only popup and authorized
+implementation. Independent native/Plus history and dependency copies, naming,
+selection, Cancel, Undo/Redo and persistence are installed. All 27 scoped staged
+and installed checks and fresh-process checks pass. See
+[delivery evidence](evidence/part-copy-20261128/README.md).
+Four pre-existing clipboard regression failures are documented with unchanged
+baseline reproduction. Assembly root visibility remains a pending proposal.
+
 # November 28: Solid Boolean installed
 
 Owner authorized the existing combined Union / Intersection / Subtract preview.

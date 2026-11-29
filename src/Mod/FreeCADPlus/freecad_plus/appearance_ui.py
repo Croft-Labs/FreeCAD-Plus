@@ -14,6 +14,11 @@ def parts_menu(panel, tree, point, item, row):
     panel.add_edit_actions(menu, actions, row)
     actions[menu.addAction('Make active assembly')] = panel.make_active_assembly
     actions[menu.addAction('Add to active component\u2026')] = lambda unused: panel.add_component_rows(selected)
+    from .part_copy import show as copy_part
+    copy_action=menu.addAction('Copy part\u2026')
+    copy_action.setEnabled(len(selected)==1)
+    copy_action.setToolTip('Create an independent editable part in the current file.')
+    actions[copy_action]=lambda chosen:copy_part(panel,chosen)
     actions[menu.addAction('Open in new window')] = panel.open_row
     actions[menu.addAction('Rename')] = panel.rename_row
     menu.addSeparator()

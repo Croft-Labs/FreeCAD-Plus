@@ -1,3 +1,15 @@
+# November 28: Naming-only Copy part installed
+
+Owner requested preserving the proposed right-click menu and simplifying the popup
+to naming only, then implementation. Independent editable copying is installed;
+no source/destination summaries, dependency list or isolation checkbox remain.
+All 27 staged and 27 installed focused checks pass. Actual menu/dialog and fresh
+saved-copy verification pass. Seven source/build/staged/installed hashes match;
+settings and shortcut hashes are unchanged. Restart FreeCAD Plus to load modules.
+See [delivery evidence](evidence/part-copy-20261128/README.md), including four
+expanded clipboard failures reproduced on the unchanged baseline. The separate
+assembly visibility proposal remains pending.
+
 # November 28: Combined Boolean installed
 
 Union, Intersection and Subtract use one solid-only Plus task. Existing native

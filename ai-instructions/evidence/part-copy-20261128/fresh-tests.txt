@@ -1,0 +1,6 @@
+test_fresh_saved_copy (TestPartsFiles.TestPartsFilesFresh.test_fresh_saved_copy) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.148s
+
+OK

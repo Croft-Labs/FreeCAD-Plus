@@ -118,18 +118,32 @@ def _bake(source, destination, label):
     return result
 
 
-def copy_parts(host, definitions, *, bake=False):
+def copy_parts(host, definitions, *, bake=False, name=None):
     root=document.validate(host)
     selected,all_parts=collect(definitions)
     originals=selected if bake else all_parts
     labels=unique_labels(host,originals)
+    if name is not None:
+        if len(selected)!=1 or bake:raise ValueError('Choose one editable part to copy')
+        name=name.strip();naming.check_name(host,name)
+        labels[0]=name
+        used=naming.reserved(host)|{naming.key(name)}
+        for i,part in enumerate(originals[1:],1):
+            label=part.Label;suffix=2
+            while naming.key(label) in used:label=f'{part.Label} ({suffix})';suffix+=1
+            used.add(naming.key(label));labels[i]=label
     before=set(host.Objects)
-    with document.transaction(host,'Import independent parts'):
+    with document.transaction(host,'Copy part' if name is not None else 'Import independent parts'):
         if bake:
             copies=[_bake(part,host,label) for part,label in zip(originals,labels)]
         else:
-            copies=host.copyObject(all_parts,True)
-            if len(copies)!=len(all_parts):raise ValueError('Incomplete native dependency copy')
+            # Include every dependency explicitly to obtain a native source/copy map.
+            graph=list(dict.fromkeys([*all_parts,*(obj for part in all_parts for obj in part.OutListRecursive)]))
+            cloned=host.copyObject(graph,True)
+            if len(cloned)!=len(graph):raise ValueError('Incomplete native dependency copy')
+            copies=cloned[:len(all_parts)]
+            from .part_copy import remap_metadata
+            remap_metadata(dict(zip(graph,cloned)),host)
             for copied,label in zip(copies,labels):
                 copied.Label=label
                 if App.GuiUp:copied.Visibility=False
@@ -137,4 +151,16 @@ def copy_parts(host, definitions, *, bake=False):
         if any(target not in created for obj in created for target in obj.OutList):
             raise ValueError('Copy retained an external dependency; no parts were imported')
         root.Definitions=[*root.Definitions,*copies]
+        root.PlusSchema=max(root.PlusSchema,*(document.validate(p.Document).PlusSchema for p in selected))
+        host.recompute()
+        invalid=[obj for obj in created if 'Invalid' in obj.State]
+        if invalid:
+            obj=invalid[0]
+            detail=getattr(obj,'GeometryError','') or getattr(obj,'BooleanError','') or obj.getStatusString()
+            raise ValueError('The copied feature '+obj.Label+' could not recompute: '+detail)
+        if not bake:
+            # Native recompute can initialize Body material from its Tip. Restore
+            # authored materials afterward, containers before individual features.
+            pairs=sorted(zip(graph,cloned),key=lambda pair:pair[0].TypeId!='PartDesign::Body')
+            for source,target in pairs:_copy_material(source,target)
     return tuple(copies)

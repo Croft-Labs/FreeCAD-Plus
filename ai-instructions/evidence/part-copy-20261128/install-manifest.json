@@ -1,0 +1,58 @@
+{
+  "protected": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "96a222cbe9f4b9c5d1307ed3dd7c63bb1424e02587a4dfb21885ab3d36f7aa0d",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  },
+  "files": [
+    {
+      "path": "Mod/FreeCADPlus/Init.py",
+      "before": "57a9da994ef9e8996137ac28019eb3a38fcb23c54e8ab0c8fb79dace0c5707f1",
+      "build": "8a4ba595e9b569d611f3943c00a553071f718f948a653dadb2e07d39f5aea687",
+      "staged": "8a4ba595e9b569d611f3943c00a553071f718f948a653dadb2e07d39f5aea687",
+      "installed": "8a4ba595e9b569d611f3943c00a553071f718f948a653dadb2e07d39f5aea687"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestPartCopy.py",
+      "before": null,
+      "build": "dd6ecb6ec1ce5a8dc37b149813357c3e368acf9b6e72c20fdf90b4aec79159ff",
+      "staged": "dd6ecb6ec1ce5a8dc37b149813357c3e368acf9b6e72c20fdf90b4aec79159ff",
+      "installed": "dd6ecb6ec1ce5a8dc37b149813357c3e368acf9b6e72c20fdf90b4aec79159ff"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/file_actions.py",
+      "before": "03e4194ec527f8bdb433b9a15ee73f332f154a6e5d7c99b78966a9b43ff2663a",
+      "build": "ff3ec11d68d3b79e1a632d706e37bffdb023b1db5269d86650ca4259095586f7",
+      "staged": "ff3ec11d68d3b79e1a632d706e37bffdb023b1db5269d86650ca4259095586f7",
+      "installed": "ff3ec11d68d3b79e1a632d706e37bffdb023b1db5269d86650ca4259095586f7"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/appearance_ui.py",
+      "before": "bb9c873f4d1cf28a73eb434f72d70c6d3ddf6fc013d713b565455f500f9ea99c",
+      "build": "d2a9f86170d406e55ee7ff56feeadea314ab48a70720eab750e581ae56fa092a",
+      "staged": "d2a9f86170d406e55ee7ff56feeadea314ab48a70720eab750e581ae56fa092a",
+      "installed": "d2a9f86170d406e55ee7ff56feeadea314ab48a70720eab750e581ae56fa092a"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/part_copy.py",
+      "before": null,
+      "build": "cdbcb1d6a2842727814b65af9618d8f3b4d39e34ff983103f9177b280c581768",
+      "staged": "cdbcb1d6a2842727814b65af9618d8f3b4d39e34ff983103f9177b280c581768",
+      "installed": "cdbcb1d6a2842727814b65af9618d8f3b4d39e34ff983103f9177b280c581768"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/part_copy_ui.py",
+      "before": null,
+      "build": "6c9238aa295c5241499202e21b56d8add0e7de04f5aea92f5f4d6effdfb498e1",
+      "staged": "6c9238aa295c5241499202e21b56d8add0e7de04f5aea92f5f4d6effdfb498e1",
+      "installed": "6c9238aa295c5241499202e21b56d8add0e7de04f5aea92f5f4d6effdfb498e1"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/transforms.py",
+      "before": "cf3be4266887f26c1dbdb91b338bfd89dd97ff3d1476e4dd6d08c87ac02519be",
+      "build": "a9df7753b4396fcff19331c042940b72edeb85dc01bb2b01d7a48ed14c5f8fc8",
+      "staged": "a9df7753b4396fcff19331c042940b72edeb85dc01bb2b01d7a48ed14c5f8fc8",
+      "installed": "a9df7753b4396fcff19331c042940b72edeb85dc01bb2b01d7a48ed14c5f8fc8"
+    }
+  ]
+}

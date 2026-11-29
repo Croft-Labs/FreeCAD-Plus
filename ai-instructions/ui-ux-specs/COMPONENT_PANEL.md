@@ -1,5 +1,38 @@
 # Component panel
 
+## Copy part — naming-only workflow approved November 28, 2026
+
+Owner revision: “for copy part, keep the right click menu as is. make the pop up
+dialog just a naming dialog. all the rest is unnecessary. then implement”. This
+authorizes the simplified prior proposal, with an independent editable copy as
+previously selected by the owner.
+
+In Parts, retain the proposed Copy part… entry after Add to active component… and
+before Open in new window. Preserve all other menu groups and actions. The entry
+operates on one part definition and is disabled for a multiple-part selection.
+Assembly Copy/Paste remains the linked-instance workflow.
+
+The modal Copy part dialog has only New part name, Cancel and Create copy. Suggest
+a unique source-name-plus-copy name, selected for replacement. Shared blank and
+case-insensitive catalog conflict checks disable submission; actionable errors
+appear only when needed and disappear after correction. Remove source/destination
+summaries, dependency lists, explanatory notes and the edit-in-isolation checkbox.
+
+Create one independent editable definition in the current host file, with any
+required independently copied definitions. Preserve repeated child relationships,
+native history, parameters, materials and placements. Select the new definition
+in Parts without placing it, entering isolation, changing the active component or
+moving the camera. Existing assembly instances continue to use the original.
+Cancel creates nothing. Revalidate host/source and transaction state at acceptance;
+failures roll back the whole copy. Save uses the normal host-file workflow.
+
+The naming-only native Qt proposal was rendered before implementation in companion
+session `22ac5eca1550`, fingerprint
+`5e445f2c60cc60628b18f31bf3ff6964c96e63536637013e385887d9224f28f7`.
+The owner's explicit revision-and-implementation instruction above is the chat
+authorization; no companion approval state was changed. See
+[direct screenshots and delivery evidence](../evidence/part-copy-20261128/README.md).
+
 ## Combined Fillet & Chamfer editing — approved November 28, 2026
 
 New combined dress-ups reopen the shared task from History, with their source

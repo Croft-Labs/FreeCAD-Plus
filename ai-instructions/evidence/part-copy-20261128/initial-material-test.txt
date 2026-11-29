@@ -1,0 +1,29 @@
+test_dialog_name_only_cancel_and_validation (TestPartCopy.TestPartCopy.test_dialog_name_only_cancel_and_validation) ... ok
+test_imported_source_targets_host_and_remains_independent (TestPartCopy.TestPartCopy.test_imported_source_targets_host_and_remains_independent) ... ok
+test_names_and_rollback (TestPartCopy.TestPartCopy.test_names_and_rollback) ... ok
+test_native_history_independence_undo_redo (TestPartCopy.TestPartCopy.test_native_history_independence_undo_redo) ... ok
+test_plus_boolean_history_and_references (TestPartCopy.TestPartCopy.test_plus_boolean_history_and_references) ... ok
+test_shared_children_and_materials_mesh (TestPartCopy.TestPartCopy.test_shared_children_and_materials_mesh) ... FAIL
+test_stale_dialog_and_pending_transaction_rejected (TestPartCopy.TestPartCopy.test_stale_dialog_and_pending_transaction_rejected) ... ok
+test_variables_and_saved_dimension_references (TestPartCopy.TestPartCopy.test_variables_and_saved_dimension_references) ... ok
+test_copy_dependencies_shared_once_colors_placements_undo (TestPartsFiles.TestPartsFiles.test_copy_dependencies_shared_once_colors_placements_undo) ... ok
+
+======================================================================
+FAIL: test_shared_children_and_materials_mesh (TestPartCopy.TestPartCopy.test_shared_children_and_materials_mesh)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestPartCopy.py", line 59, in test_shared_children_and_materials_mesh
+    self.assertEqual(tuple(self.copied_pad(copied).ViewObject.ShapeColor),tuple(self.pad.ViewObject.ShapeColor))
+AssertionError: Tuples differ: (0.7019608020782471, 0.3019607961177826, 0.20000000298023224, 1.0) != (0.699999988079071, 0.30000001192092896, 0.20000000298023224, 1.0)
+
+First differing element 0:
+0.7019608020782471
+0.699999988079071
+
+- (0.7019608020782471, 0.3019607961177826, 0.20000000298023224, 1.0)
++ (0.699999988079071, 0.30000001192092896, 0.20000000298023224, 1.0)
+
+----------------------------------------------------------------------
+Ran 9 tests in 4.319s
+
+FAILED (failures=1)

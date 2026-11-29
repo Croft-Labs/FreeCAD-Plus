@@ -1,5 +1,37 @@
 # Component/document architecture
 
+## Independent part copies — November 28, 2026
+
+`appearance_ui.parts_menu` dispatches the single-definition Parts action through
+`part_copy.show` and `part_copy_ui.CopyPartDialog`. The panel's bound host determines
+destination even while editing an imported definition. A modal name-only draft
+creates nothing until acceptance; shared naming, transaction and source identity
+guards are reapplied at that point. Completion refreshes/selects the new Parts row
+without changing active edit context or assembly membership.
+
+`file_actions.copy_parts` is the shared independent graph-copy service. Optional
+`name` gives one selected definition a requested label and reserves that label
+before naming copied dependencies. `collect` discovers the definition closure;
+native `copyObject` supplies editable geometry, link/expression remapping and an
+explicit source-to-copy map. No copied native dependency may leave the created
+graph. The new definitions and names commit in one transaction; invalid recompute
+or metadata errors abort everything. Materials are restored after recompute, with
+Body containers before individual features. File import/bake callers retain their
+existing interfaces and semantics.
+
+`part_copy.remap_metadata` rebases Plus quantity bindings, presentation references,
+nested pattern/transform recipes and Boolean visibility snapshots. Copied variables
+receive fresh UUIDs and unique document-level display names while native properties
+and expressions remain editable. Transform output groups receive independent IDs.
+Native sketch geometry identities remain intact. Stored transform recompute checks
+owned predecessors directly rather than consulting ambient Edit context; creation
+and interactive selection continue through strict occurrence admission.
+
+Unsupported/incomplete saved references and pending quantity drafts fail atomically;
+there is no silent baking fallback. The scoped copy tests cover supported native
+and Plus histories, not arbitrary third-party Python proxies. See
+[delivery evidence](evidence/part-copy-20261128/README.md).
+
 ## Combined solid Boolean — November 28, 2026
 
 `boolean.py` evaluates complete component-owned solids through native shape

@@ -1,0 +1,20 @@
+test_pattern_recipe_references_and_group_identity (TestPartCopy.TestPartCopy.test_pattern_recipe_references_and_group_identity) ... ERROR
+
+======================================================================
+ERROR: test_pattern_recipe_references_and_group_identity (TestPartCopy.TestPartCopy.test_pattern_recipe_references_and_group_identity)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestPartCopy.py", line 203, in test_pattern_recipe_references_and_group_identity
+    copied=part_copy.copy(self.doc,self.source,'Pattern copy')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\part_copy.py", line 19, in copy
+    return file_actions.copy_parts(host,[source],name=name)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\file_actions.py", line 160, in copy_parts
+    raise ValueError('The copied feature '+obj.Label+' could not recompute: '+detail)
+ValueError: The copied feature Linear pattern003 could not recompute: The modeling object must belong to the edited component
+
+----------------------------------------------------------------------
+Ran 1 test in 0.681s
+
+FAILED (errors=1)

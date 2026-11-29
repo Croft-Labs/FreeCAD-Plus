@@ -1,0 +1,9 @@
+{
+  "Mod/FreeCADPlus/Init.py": "8a4ba595e9b569d611f3943c00a553071f718f948a653dadb2e07d39f5aea687",
+  "Mod/FreeCADPlus/TestPartCopy.py": "dd6ecb6ec1ce5a8dc37b149813357c3e368acf9b6e72c20fdf90b4aec79159ff",
+  "Mod/FreeCADPlus/freecad_plus/file_actions.py": "ff3ec11d68d3b79e1a632d706e37bffdb023b1db5269d86650ca4259095586f7",
+  "Mod/FreeCADPlus/freecad_plus/appearance_ui.py": "d2a9f86170d406e55ee7ff56feeadea314ab48a70720eab750e581ae56fa092a",
+  "Mod/FreeCADPlus/freecad_plus/part_copy.py": "cdbcb1d6a2842727814b65af9618d8f3b4d39e34ff983103f9177b280c581768",
+  "Mod/FreeCADPlus/freecad_plus/part_copy_ui.py": "6c9238aa295c5241499202e21b56d8add0e7de04f5aea92f5f4d6effdfb498e1",
+  "Mod/FreeCADPlus/freecad_plus/transforms.py": "a9df7753b4396fcff19331c042940b72edeb85dc01bb2b01d7a48ed14c5f8fc8"
+}
