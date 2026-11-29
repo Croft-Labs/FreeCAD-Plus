@@ -18,6 +18,7 @@ set(FreeCADPlus_SRCS
     TestMeasurements.py
     InitGui.py
     TestShapeTransforms.py
+    TestPatternAppearance.py
     TestApprovedNative.py
     TestApprovedWorkflows.py
     TestMeshSettings.py
@@ -28,6 +29,7 @@ set(FreeCADPlus_SRCS
     TestUnitPersistence.py
     TestActivePartBookmark.py
     freecad_plus/transforms.py
+    freecad_plus/pattern_appearance.py
     freecad_plus/transform_ui.py
     freecad_plus/transform_task.py
     freecad_plus/shape_preview.py
@@ -306,6 +308,7 @@ install(FILES
 
 install(FILES
     freecad_plus/transforms.py
+    freecad_plus/pattern_appearance.py
     freecad_plus/transform_ui.py
     freecad_plus/transform_task.py
     freecad_plus/shape_preview.py
@@ -319,7 +322,7 @@ install(FILES
     freecad_plus/trim_ui.py
     freecad_plus/trim_task.py
     DESTINATION Mod/FreeCADPlus/freecad_plus)
-install(FILES TestShapeTransforms.py DESTINATION Mod/FreeCADPlus)
+install(FILES TestShapeTransforms.py TestPatternAppearance.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestApprovedNative.py TestApprovedWorkflows.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestMeshSettings.py TestActivePartBookmark.py DESTINATION Mod/FreeCADPlus)
 install(FILES freecad_plus/sketch_pattern_linked.py DESTINATION Mod/FreeCADPlus/freecad_plus)

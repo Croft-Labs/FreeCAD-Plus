@@ -1971,3 +1971,22 @@ Bare dimensionless results use the field's current units: with inches displayed,
 later preference changes do not rescale saved geometry. Dimensioned expressions
 retain ordinary scalar multiplication and native unit validation. Compatible mixed
 units and adjacent unit suffixes, such as `2mm + .1in`, are accepted.
+
+### Pattern appearance preservation — approved November 28, 2026
+
+Owner requested that patterns preserve applied appearance colors, approved the
+direct screenshot proposal by requesting implementation of unfinished work, then
+clarified “Finish the pattern work only”. This covers Linear, Polar, Mirror and
+Multi-transform, with merged and separate results, and the separately identified
+copy-placement correction. No task controls or navigation change.
+
+New copies inherit whole-body and per-face materials. Appearance applied directly
+to a result remains when editing; new faces inherit source appearance. A merged,
+refined face can display one material: use the source with the greatest overlapping
+area, with source/copy order breaking ties. Preserve clean Boolean union geometry,
+names, references, source visibility, Undo/Redo and saved object identities.
+
+Companion session `e3120571c23b`, candidate fingerprint
+`c1161970bfb2b6e0f9bec5096f7721a883f323239cd3c57ad485d5efb2782d80`,
+was checked before implementation; approval was given in chat, not by altering
+tool approval state. See [proposal and installed native evidence](../evidence/pattern-appearance-20261128/README.md).

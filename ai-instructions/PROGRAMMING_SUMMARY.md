@@ -1,5 +1,15 @@
 # FreeCAD Plus: Programming Summary
 
+## Pattern colors and separate-copy placements installed — November 28, 2026
+
+Linear, Polar, Mirror and Multi-transform preserve source body/face appearance.
+Merged results retain refined geometry; edited results keep authored materials
+and new faces/copies inherit source materials. Separate solid copies retain their
+translation/rotation. All 58 focused installed checks and independent reopen/Cancel
+verification pass. See [installed screenshot and evidence](evidence/pattern-appearance-20261128/README.md).
+Owner limited this completion to pattern work; the full regression findings below
+remain a separate recorded backlog.
+
 ## Full Plus regression audit — November 28, 2026
 
 All 95 current Plus test modules were attempted: 1,127 cases, with 1,005 passes,

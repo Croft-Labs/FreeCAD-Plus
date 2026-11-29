@@ -1,0 +1,36 @@
+{
+  "files": [
+    {
+      "path": "<runtime>\\app\\Mod\\FreeCADPlus\\freecad_plus\\transforms.py",
+      "sha256": "cf3be4266887f26c1dbdb91b338bfd89dd97ff3d1476e4dd6d08c87ac02519be",
+      "backup": "<runtime>\\rollback\\pattern-appearance28\\app\\freecad_plus\\transforms.py"
+    },
+    {
+      "path": "<runtime>\\app\\Mod\\FreeCADPlus\\freecad_plus\\pattern_appearance.py",
+      "sha256": "d1fec4a6772ee52f4bd7078065e809d529e605b7b9edc670ffd5e27fcd3d099c",
+      "backup": null
+    },
+    {
+      "path": "<runtime>\\app\\Mod\\FreeCADPlus\\TestPatternAppearance.py",
+      "sha256": "fc9f2e379c347239d00e910fdc948ad497aacbb2a577b0b3ce319c68e22851d7",
+      "backup": null
+    },
+    {
+      "path": "<runtime>\\build\\Mod\\FreeCADPlus\\freecad_plus\\transforms.py",
+      "sha256": "cf3be4266887f26c1dbdb91b338bfd89dd97ff3d1476e4dd6d08c87ac02519be",
+      "backup": "<runtime>\\rollback\\pattern-appearance28\\build\\freecad_plus\\transforms.py"
+    },
+    {
+      "path": "<runtime>\\build\\Mod\\FreeCADPlus\\freecad_plus\\pattern_appearance.py",
+      "sha256": "d1fec4a6772ee52f4bd7078065e809d529e605b7b9edc670ffd5e27fcd3d099c",
+      "backup": null
+    },
+    {
+      "path": "<runtime>\\build\\Mod\\FreeCADPlus\\TestPatternAppearance.py",
+      "sha256": "fc9f2e379c347239d00e910fdc948ad497aacbb2a577b0b3ce319c68e22851d7",
+      "backup": null
+    }
+  ],
+  "protected_unchanged": true,
+  "protected_count": 6
+}

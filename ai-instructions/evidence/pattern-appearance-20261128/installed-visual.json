@@ -1,0 +1,160 @@
+{
+  "ok": true,
+  "presentation_only": false,
+  "candidate": false,
+  "checks": [
+    {
+      "title": "Source: body + face colors",
+      "solids": 1,
+      "valid": true,
+      "faces": 7,
+      "objects": [
+        {
+          "name": "Source",
+          "bounds": "BoundBox (0, 0, 0, 10, 8, 6)",
+          "placement": "Placement [Pos=(0,0,0), Yaw-Pitch-Roll=(0,0,0)]",
+          "visible": true,
+          "parent_visible": false
+        }
+      ]
+    },
+    {
+      "title": "Linear: separate copies",
+      "solids": 3,
+      "valid": true,
+      "faces": 21,
+      "objects": [
+        {
+          "name": "Transform",
+          "bounds": "BoundBox (0, 0, 0, 10, 8, 6)",
+          "placement": "Placement [Pos=(0,0,0), Yaw-Pitch-Roll=(0,0,0)]",
+          "visible": true,
+          "parent_visible": true
+        },
+        {
+          "name": "Transform001",
+          "bounds": "BoundBox (14, 0, 0, 24, 8, 6)",
+          "placement": "Placement [Pos=(0,0,0), Yaw-Pitch-Roll=(0,0,0)]",
+          "visible": true,
+          "parent_visible": true
+        },
+        {
+          "name": "Transform002",
+          "bounds": "BoundBox (28, 0, 0, 38, 8, 6)",
+          "placement": "Placement [Pos=(0,0,0), Yaw-Pitch-Roll=(0,0,0)]",
+          "visible": true,
+          "parent_visible": true
+        }
+      ]
+    },
+    {
+      "title": "Linear: merged union",
+      "solids": 1,
+      "valid": true,
+      "faces": 9,
+      "objects": [
+        {
+          "name": "Transform",
+          "bounds": "BoundBox (0, 0, 0, 30, 8, 6)",
+          "placement": "Placement [Pos=(0,0,0), Yaw-Pitch-Roll=(0,0,0)]",
+          "visible": true,
+          "parent_visible": true
+        }
+      ]
+    },
+    {
+      "title": "Polar: body + face colors",
+      "solids": 4,
+      "valid": true,
+      "faces": 28,
+      "objects": [
+        {
+          "name": "Transform",
+          "bounds": "BoundBox (0, 0, 0, 10, 8, 6)",
+          "placement": "Placement [Pos=(0,0,0), Yaw-Pitch-Roll=(0,0,0)]",
+          "visible": true,
+          "parent_visible": true
+        },
+        {
+          "name": "Transform001",
+          "bounds": "BoundBox (10, -18, 0, 18, -8, 6)",
+          "placement": "Placement [Pos=(0,0,0), Yaw-Pitch-Roll=(0,0,0)]",
+          "visible": true,
+          "parent_visible": true
+        },
+        {
+          "name": "Transform002",
+          "bounds": "BoundBox (26, -8, 0, 36, -2.20436e-15, 6)",
+          "placement": "Placement [Pos=(0,0,0), Yaw-Pitch-Roll=(0,0,0)]",
+          "visible": true,
+          "parent_visible": true
+        },
+        {
+          "name": "Transform003",
+          "bounds": "BoundBox (18, 8, 0, 26, 18, 6)",
+          "placement": "Placement [Pos=(0,0,0), Yaw-Pitch-Roll=(0,0,0)]",
+          "visible": true,
+          "parent_visible": true
+        }
+      ]
+    },
+    {
+      "title": "Mirror: whole-body green",
+      "solids": 2,
+      "valid": true,
+      "faces": 14,
+      "objects": [
+        {
+          "name": "Transform",
+          "bounds": "BoundBox (0, 0, 0, 10, 8, 6)",
+          "placement": "Placement [Pos=(0,0,0), Yaw-Pitch-Roll=(0,0,0)]",
+          "visible": true,
+          "parent_visible": true
+        },
+        {
+          "name": "Transform001",
+          "bounds": "BoundBox (20, 0, 0, 30, 8, 6)",
+          "placement": "Placement [Pos=(0,0,0), Yaw-Pitch-Roll=(0,0,0)]",
+          "visible": true,
+          "parent_visible": true
+        }
+      ]
+    },
+    {
+      "title": "Multi-transform: body + face colors",
+      "solids": 4,
+      "valid": true,
+      "faces": 28,
+      "objects": [
+        {
+          "name": "Transform",
+          "bounds": "BoundBox (0, 0, 0, 10, 8, 6)",
+          "placement": "Placement [Pos=(0,0,0), Yaw-Pitch-Roll=(0,0,0)]",
+          "visible": true,
+          "parent_visible": true
+        },
+        {
+          "name": "Transform001",
+          "bounds": "BoundBox (14, 0, 0, 24, 8, 6)",
+          "placement": "Placement [Pos=(0,0,0), Yaw-Pitch-Roll=(0,0,0)]",
+          "visible": true,
+          "parent_visible": true
+        },
+        {
+          "name": "Transform002",
+          "bounds": "BoundBox (0, 22, 0, 10, 30, 6)",
+          "placement": "Placement [Pos=(0,0,0), Yaw-Pitch-Roll=(0,0,0)]",
+          "visible": true,
+          "parent_visible": true
+        },
+        {
+          "name": "Transform003",
+          "bounds": "BoundBox (14, 22, 0, 24, 30, 6)",
+          "placement": "Placement [Pos=(0,0,0), Yaw-Pitch-Roll=(0,0,0)]",
+          "visible": true,
+          "parent_visible": true
+        }
+      ]
+    }
+  ]
+}

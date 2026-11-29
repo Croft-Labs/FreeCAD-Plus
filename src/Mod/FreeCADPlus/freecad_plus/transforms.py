@@ -37,7 +37,7 @@ def source(owner, ref, consumer=None):
     return obj, ''
 
 
-def evaluate(owner, refs, steps, merge, consumer=None):
+def evaluate(owner, refs, steps, merge, consumer=None, *, with_copies=False):
     if not refs:
         raise ValueError('Select a body or sheet to transform')
     if not steps:
@@ -98,12 +98,13 @@ def evaluate(owner, refs, steps, merge, consumer=None):
                     else:copy.rotate(origin, direction, spacing*i)
                     copies.append(copy)
             shapes = copies
+    copies = shapes
     if merge:
         result = shapes[0].multiFuse(shapes[1:]).removeSplitter() if len(shapes)>1 else shapes[0]
         shapes = [result]
     if any(s.isNull() or not s.isValid() for s in shapes):
         raise ValueError('These settings do not produce valid geometry')
-    return shapes
+    return (shapes, copies) if with_copies else shapes
 
 
 def settings(feature):
@@ -129,14 +130,27 @@ class Transform:
     def execute(self, obj):
         try:
             owner = derived_geometry.owner(obj)
-            shapes = evaluate(owner, planes.flatten(obj.TransformSources), settings(obj), obj.MergeResults)
+            shapes, copies = evaluate(owner, planes.flatten(obj.TransformSources), settings(obj), obj.MergeResults, with_copies=True)
             shape = shapes[obj.TransformIndex]
+            materials = None
+            if App.GuiUp and obj.Shape.Faces and len(obj.Shape.Faces) != len(shape.Faces):
+                from .pattern_appearance import changed_faces
+                materials = changed_faces(obj, owner, shape, copies)
             parent = obj.getParentGeoFeatureGroup()
             if parent.TypeId == 'PartDesign::Body':
                 frame = parent.getGlobalPlacement().inverse().multiply(owner.getGlobalPlacement())
-                shape.Placement = frame.multiply(shape.Placement)
+                placement = obj.BaseFeature.Placement if obj.BaseFeature else App.Placement()
+                source_frame = App.Placement(shape.Placement)
+                shape.Placement = App.Placement()
+                # A native Body feature adopts its base feature's Placement.
+                # Bake the occurrence's rigid transform into the shape instead
+                # of losing it when the native feature synchronizes placement.
+                shape.transformShape(placement.inverse().multiply(frame).multiply(source_frame).toMatrix(), True)
+                shape.Placement = placement
                 parent.AllowCompound = len(shape.Solids) > 1
-            obj.Shape = shape; obj.GeometryError = ''
+            placement = App.Placement(shape.Placement)
+            obj.Shape = shape; obj.Placement = placement; obj.GeometryError = ''
+            if materials is not None:obj.ViewObject.ShapeAppearance = materials
         except Exception as exc:
             obj.Shape = Part.Shape(); obj.GeometryError = str(exc)
             raise
@@ -160,7 +174,7 @@ def save(doc, refs, steps, merge=True, kind='Linear pattern', label=None, featur
     owner, _ = modeling._context(doc)
     if feature and derived_geometry.owner(feature) != owner:
         raise ValueError('Edit a transformation in the active component')
-    shapes = evaluate(owner, refs, steps, merge, feature)
+    shapes, copies = evaluate(owner, refs, steps, merge, feature, with_copies=True)
     if result_labels is not None and len(result_labels)!=len(shapes):raise ValueError('Review the name of each result.')
     old = sorted((o for o in owner.Document.Objects if feature and
                   getattr(o, 'TransformGroup', None) == feature.TransformGroup and
@@ -174,7 +188,7 @@ def save(doc, refs, steps, merge=True, kind='Linear pattern', label=None, featur
         if ref:
             value['reference_index'] = len(references);references.append(ref)
         encoded.append(value)
-    results = []; group = feature.TransformGroup if feature else str(uuid.uuid4())
+    results = []; created = []; group = feature.TransformGroup if feature else str(uuid.uuid4())
     with document.transaction(owner.Document, 'Edit transformation' if feature else kind):
         for i, shape in enumerate(shapes):
             obj = old[i] if i < len(old) else None
@@ -184,6 +198,7 @@ def save(doc, refs, steps, merge=True, kind='Linear pattern', label=None, featur
                     obj = body.newObject('PartDesign::FeaturePython', 'Transform')
                 else:obj = owner.newObject('Part::FeaturePython', 'Transform')
                 Transform(obj);ViewTransform(obj.ViewObject)
+                created.append(i)
             elif bool(obj.Shape.Solids) != bool(shape.Solids):
                 raise ValueError('Keep the original result type when editing')
             obj.TransformKind=kind;obj.TransformGroup=group;obj.TransformIndex=i
@@ -215,6 +230,9 @@ def save(doc, refs, steps, merge=True, kind='Linear pattern', label=None, featur
         owner.Document.recompute()
         for obj in results:
             if obj.GeometryError or obj.Shape.isNull():raise ValueError(obj.GeometryError or 'Transformation failed')
+        if created:
+            from .pattern_appearance import initialize
+            initialize(refs, shapes, copies, results, created, merge)
         for obj, _ in refs:
             obj.Visibility=False
             parent=obj.getParentGeoFeatureGroup()

@@ -1,0 +1,8 @@
+{
+  "ok": true,
+  "phase": "installed",
+  "tests": 58,
+  "failures": 0,
+  "errors": 0,
+  "module": "<runtime>\\app\\Mod\\FreeCADPlus\\freecad_plus\\transforms.py"
+}

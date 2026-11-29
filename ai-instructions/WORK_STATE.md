@@ -1,3 +1,14 @@
+# November 28: Pattern appearance and placement work complete
+
+Owner approved the preview and clarified “Finish the pattern work only”. New
+Linear/Polar/Mirror/Multi-transform results inherit body and face materials;
+merged face-count edits preserve authored faces and color new faces. Separate
+solid occurrences retain their placements. All 58 focused installed checks and
+independent fresh-process reopen/Cancel checks pass. Six app/staged hashes match
+source, owner settings/shortcut hashes are unchanged, and rollback copies remain.
+See [delivery and actual installed screenshot](evidence/pattern-appearance-20261128/README.md).
+No original model was modified; unrelated full-suite findings remain outside scope.
+
 # November 28: Full Plus regression audit complete
 
 All 95 Plus test modules were attempted. First pass: 1,005 of 1,127 cases passed;

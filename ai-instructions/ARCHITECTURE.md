@@ -2861,3 +2861,26 @@ Enter/Escape, multiline input, expression-to-literal conversion and helper popup
 Immediate Move consumes an evaluated value and materializes pending popup data in
 its existing transaction; it does not become a new parametric transformation.
 See [delivery and verification](evidence/dimension-formulas-20261128/README.md).
+
+## Pattern materials and occurrence placement — November 28, 2026
+
+`transforms.evaluate(..., with_copies=True)` retains the transformed input shapes
+before union/refinement, in input order within each occurrence. Existing callers
+still receive only result shapes. `pattern_appearance` initializes newly created
+results from native materials. Separate copies retain source face enumeration;
+merged faces map by overlapping area in the component frame, with a uniform-style
+fast path and bounding-box rejection. Largest overlap wins; input order breaks
+ties. The mapping does not modify the Boolean geometry or add seams.
+
+Material values are cloned rather than shared. Existing result appearance is
+retained on edits. If recompute changes face count, old overlapping faces provide
+authored materials and newly exposed faces fall back to transformed source
+materials; a uniform authored result remains uniform. This uses existing native
+view properties, with no document-schema or identity migration.
+
+Native Body features synchronize their Placement with their base feature. Pattern
+execution therefore bakes the occurrence and owner-to-Body rigid frames into
+analytic geometry, then assigns the native base Placement. This fixes separate
+linear/polar copies collapsing to the source position without converting analytic
+planes/cylinders to splines. Sheet results retain their explicit Placement.
+See [native checks and installed delivery](evidence/pattern-appearance-20261128/README.md).
