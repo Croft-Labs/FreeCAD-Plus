@@ -367,8 +367,9 @@ class ComponentPanel(QtWidgets.QDockWidget):
         self.tabs.tabBar().setExpanding(False)
         self.tabs.setStyleSheet('QTabWidget::tab-bar { alignment: left; }')
         self.trees = []
+        from .assembly_visibility import AssemblyTree
         for label in ('Models', 'Part Tree', 'History'):
-            tree = HistoryTree(self) if label == 'History' else QtWidgets.QTreeWidget()
+            tree = HistoryTree(self) if label == 'History' else AssemblyTree() if label=='Part Tree' else QtWidgets.QTreeWidget()
             tree.setObjectName('Plus' + label.replace(' ', ''))
             tree.setHeaderHidden(True)
             if label == 'History':
@@ -1563,7 +1564,6 @@ class ComponentPanel(QtWidgets.QDockWidget):
             part_type, shown = display.state(child if child is not None else owner)
             from .assembly_visibility import protected
             is_root = protected(self, row)
-            if is_root:shown = True
             if group is not None:
                 from .assembly_ui import group_display
                 try:
@@ -1584,15 +1584,18 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     actions[action] = lambda unused, value=title: group_display(self, group, part_type=value)
             visibility = menu.addMenu('Visibility')
             has_visibility = True
+            from .assembly_visibility import blocking_parent
+            hidden_parent = blocking_parent(self,group or row) if tree==self.trees[1] else None
             if group is not None:
                 visibility.setEnabled(bool(group_states))
             for title, value in (('Shown', True), ('Hidden', False)):
                 action = visibility.addAction(title); action.setCheckable(True); action.setChecked(value == shown)
-                action.setEnabled(not ((value and part_type == 'Excluded') or (not value and is_root)))
+                action.setEnabled(not hidden_parent and not (value and part_type == 'Excluded'))
+                if hidden_parent:action.setToolTip('Hidden by '+hidden_parent+'. Show the parent to change this item.')
                 actions[action] = lambda r, value=value: self.set_display(r, shown=value, expected=expected)
                 if group is not None:
                     action.setChecked(all(visible == value for kind, visible in group_states))
-                    action.setEnabled(not value or all(kind != 'Excluded' for kind, visible in group_states))
+                    action.setEnabled(not hidden_parent and (not value or all(kind != 'Excluded' for kind, visible in group_states)))
                     actions[action] = lambda unused, value=value: group_display(self, group, shown=value)
         if tree == self.trees[1] and not has_visibility and row is not None and row.kind in ('occurrence', 'assembly'):
             from .assembly_visibility import add_menu

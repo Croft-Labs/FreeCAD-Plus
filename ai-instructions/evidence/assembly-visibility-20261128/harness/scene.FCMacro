@@ -1,0 +1,38 @@
+import os,json,traceback
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui
+from PySide6 import QtCore,QtWidgets,QtTest
+from freecad_plus import panel,display,editing
+from TestAssemblyVisibility import TestAssemblyVisibility,verify_fresh_process,settle
+out=Path(os.environ['PLUS_TEST_DIR']);base=out.parent
+
+def run():
+    result={'ok':False,'phase':os.environ['PLUS_TEST_PHASE']};fixture=None
+    try:
+        win=Gui.getMainWindow();win.showNormal();win.resize(1250,850);Gui.activateWorkbench('PartDesignWorkbench')
+        if os.environ['PLUS_TEST_PHASE']=='fresh':
+            folder=Path(json.loads((base/'installed-test-run.json').read_text())['path'])
+            assert verify_fresh_process(folder)
+            result.update(ok=True,saved_flags_and_ids=True,native_zero_then_three=True)
+        else:
+            fixture=TestAssemblyVisibility();fixture.setUp();dock=fixture.dock
+            dock.setFloating(True);dock.resize(445,475);dock.show();settle()
+            context=editing.context_path(fixture.doc);saved=[display.state(o) for o in fixture.links+fixture.children]
+            assert fixture.count()==3;dock.grab().save(str(out/'shown.png'))
+            fixture.click(fixture.top_item());assert fixture.count()==0
+            assert fixture.top_item().isExpanded();dock.grab().save(str(out/'hidden.png'))
+            fixture.click(fixture.top_item());assert fixture.count()==3;dock.grab().save(str(out/'restored.png'))
+            assert saved==[display.state(o) for o in fixture.links+fixture.children]
+            assert editing.context_path(fixture.doc)==context
+            fixture.tree.collapseAll();settle();assert fixture.top_item().isExpanded()
+            dock.resize(360,310);fixture.tree.scrollToBottom();settle();fixture.tree.scrollToTop();settle()
+            fixture.click(fixture.top_item());assert fixture.count()==0
+            fixture.click(fixture.top_item());assert fixture.count()==3
+            result.update(ok=True,native_three_zero_three=True,child_choices_retained=True,root_always_expanded=True,
+                          scroll_resize_hit_test=True,context_unchanged=True)
+    except BaseException:result['error']=traceback.format_exc()
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    if fixture:fixture.tearDown()
+    for name in list(App.listDocuments()):App.closeDocument(name)
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1600,run)

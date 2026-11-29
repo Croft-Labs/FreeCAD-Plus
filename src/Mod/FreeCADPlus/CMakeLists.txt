@@ -66,6 +66,7 @@ set(FreeCADPlus_SRCS
     TestSinglePartOpen.py
     TestCameraTransitions.py
     TestAssemblyEyes.py
+    TestAssemblyVisibility.py
     TestClonePicking.py
     TestAppearanceEdges.py
     TestPartsFiles.py
@@ -251,6 +252,7 @@ install(FILES
     TestCombinedDressUp.py
     TestBooleanWorkflow.py
     TestPartCopy.py
+    TestAssemblyVisibility.py
     TestThickenWorkflow.py TestFeatureCenteredModeling.py TestComponentPlanes.py TestSketchPlacement.py TestRevolveWorkflow.py TestExtrudeWorkflow.py TestTargetCoordinateWorkflow.py TestPlaneHistoryWorkflow.py TestTaskStatus.py TestTaskEntryWorkflows.py TestExtrudeVisibility.py TestDesignInteractions.py DESTINATION Mod/FreeCADPlus)
 install(FILES
     freecad_plus/__init__.py

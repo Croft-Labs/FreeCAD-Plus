@@ -102,7 +102,9 @@ def hidden_paths(doc, active=None, active_path=(), *, protected_path=()):
     """Resolve explicit Hidden/Excluded and nested Reference for placed occurrences.
 
     Bodies Only hides construction/history content through the same native paths.
-    The route into Edit takes precedence over an ancestor's saved child override.
+    Edit may override Part Type, but explicit Hidden always gates the whole branch.
+    protected_path is the legacy keyword for the chosen assembly route; its self
+    visibility is now respected, rather than forcing that route visible.
     """
     from . import hierarchy
     root = document.validate(doc)
@@ -132,11 +134,11 @@ def _hidden_paths(root, active, active_path, protected_path=()):
             route = (*path, link)
             if active_path and active_path[:len(route)] == route:
                 kind, visible = resolved(active) if route == active_path else ('Full Component', True)
+                visible = visible and state(link)[1]
             else:
                 kind, visible = resolved(link, direct=(path == active_path))
-            if protected_path and protected_path[:len(route)] == route:
-                visible = True
-                if route != protected_path or kind == 'Excluded':kind = 'Full Component'
+            if protected_path and route == protected_path:
+                visible = visible and resolved(link.LinkedObject)[1]
             if not visible:
                 hidden.append(hierarchy.subname(route))
             else:

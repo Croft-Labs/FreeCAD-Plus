@@ -1,5 +1,36 @@
 # Component panel
 
+## Assembly visibility and permanent root expansion — approved November 28, 2026
+
+Owner approved the proposed assembly-tab visibility for implementation. This
+supersedes the earlier rule that an active assembly must remain visible.
+
+- The active assembly stays expanded. Replace its collapse triangle with a
+  visibility eye in the same gutter. Left/minus, collapse-all and refresh cannot
+  collapse it. Preserve nested collapse arrows and the four right-side controls.
+- Hiding a parent suppresses its whole descendant branch without changing child
+  visibility flags. Showing it restores the same children: three of eight shown,
+  hide to zero, show back to the same three. This applies recursively, including
+  when a descendant is being edited. Hiding does not deactivate the assembly.
+- Inherited hiding displays dimmed crossed eyes. The tooltip identifies the
+  hidden parent; its descendants' eye/menu controls cannot change their saved
+  visibility until that parent is shown. Selecting a hidden branch as the active
+  assembly does not force it visible. Ancestors outside the displayed root still
+  gate its visibility; show them from their assembly tree first.
+- Keep native names/icons, indentation, selection, Edit context, scrolling and
+  the Parts/History workflows. Root eye clicks do not change selection. Use native
+  theme/palette drawing, with no fixed background color. Space toggles the eye.
+- Retain existing occurrence/defining-parent ownership and active-component self
+  settings. Root visibility belongs to its definition. Imported changes belong to
+  the owning file. Condensed groups retain their existing aggregate toggle behavior.
+  Hidden remains distinct from Excluded; the active assembly cannot become Excluded.
+
+The native Qt proposal is companion session `27b30ea87ebf`, fingerprint
+`2c645a58ba928820833e5ad1e1caf43a2911add8ee6ffdfd362cc9c59da9dbb6`.
+Scope and freshness were verified; the owner's “implement the proposed assembly
+tab visibility” is the chat approval. No companion approval state was changed.
+See [direct screenshots and verification](../evidence/assembly-visibility-20261128/README.md).
+
 ## Copy part — naming-only workflow approved November 28, 2026
 
 Owner revision: “for copy part, keep the right click menu as is. make the pop up
@@ -79,10 +110,10 @@ existing behavior. See [delivery evidence](../evidence/history-operations-202611
 
 ## Assembly visibility eyes and row text — approved November 27, 2026
 
-The active assembly root has no visibility eye and remains visible. Its Hidden
-and Excluded actions are unavailable in Components menus. Choosing an assembly
-that was previously hidden temporarily exposes its route without rewriting its
-saved visibility setting.
+The root-eye and force-visible rules from this approval are superseded by
+[the November 28 assembly visibility workflow](#assembly-visibility-and-permanent-root-expansion--approved-november-28-2026).
+The root now has an eye and may be hidden; choosing a hidden assembly does not
+expose its branch. Excluded remains unavailable for the active assembly.
 
 Children have an inline eye after the native expand/collapse triangle and before
 the component icon. The eye follows tree indentation; only assemblies have branch

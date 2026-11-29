@@ -1,0 +1,107 @@
+test_filtered_view_close_preserves_other_view_and_reopen (TestComponentVisibility.TestComponentVisibility.test_filtered_view_close_preserves_other_view_and_reopen) ... FAIL
+test_hidden_excluded_reference_context_and_undo (TestComponentVisibility.TestComponentVisibility.test_hidden_excluded_reference_context_and_undo) ... ok
+test_native_hiding_is_view_local_and_clears (TestComponentVisibility.TestComponentVisibility.test_native_hiding_is_view_local_and_clears) ... FAIL
+test_native_validation_recompute_and_persistence (TestComponentVisibility.TestComponentVisibility.test_native_validation_recompute_and_persistence) ... FAIL
+test_unused_isolation_restores_filtered_assembly_and_idle (TestComponentVisibility.TestComponentVisibility.test_unused_isolation_restores_filtered_assembly_and_idle) ... ok
+test_bodies_only_native_sketch_editor (TestComponentBodiesOnly.TestComponentBodiesOnly.test_bodies_only_native_sketch_editor) ... ok
+test_external_unused_source_owned_filter (TestComponentBodiesOnly.TestComponentBodiesOnly.test_external_unused_source_owned_filter) ... ok
+test_persistence_native_visibility_and_cleanup (TestComponentBodiesOnly.TestComponentBodiesOnly.test_persistence_native_visibility_and_cleanup) ... FAIL
+test_shared_body_history_and_full_override (TestComponentBodiesOnly.TestComponentBodiesOnly.test_shared_body_history_and_full_override) ... FAIL
+test_unused_self_nested_and_undo (TestComponentBodiesOnly.TestComponentBodiesOnly.test_unused_self_nested_and_undo) ... ERROR
+test_identity_recompute_undo_hidden_unused_and_save (TestComponentFading.TestComponentFading.test_identity_recompute_undo_hidden_unused_and_save) ... FAIL
+test_independent_views_authored_transparency_and_cleanup (TestComponentFading.TestComponentFading.test_independent_views_authored_transparency_and_cleanup) ... FAIL
+test_mixed_face_materials_keep_higher_transparency (TestComponentFading.TestComponentFading.test_mixed_face_materials_keep_higher_transparency) ... ok
+test_pixels_active_descendants_faded_other_and_file_restore (TestComponentFading.TestComponentFading.test_pixels_active_descendants_faded_other_and_file_restore) ... ok
+test_unavailable_draw_path_preserves_rows_and_recovers_without_polling (TestComponentFading.TestComponentFading.test_unavailable_draw_path_preserves_rows_and_recovers_without_polling) ... FAIL
+
+======================================================================
+ERROR: test_unused_self_nested_and_undo (TestComponentBodiesOnly.TestComponentBodiesOnly.test_unused_self_nested_and_undo)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentBodiesOnly.py", line 119, in test_unused_self_nested_and_undo
+    editing.edit_unused(self.doc, self.unused); settle()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\editing.py", line 156, in edit_unused
+    session = isolation.begin(doc, view, definition, allow_placed=detached)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\isolation.py", line 58, in begin
+    session = Isolation(doc, view, definition, preview, allow_placed=allow_placed)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\isolation.py", line 122, in __init__
+    self.window.destroyed.connect(self.close)
+    ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'destroyed'
+
+======================================================================
+FAIL: test_filtered_view_close_preserves_other_view_and_reopen (TestComponentVisibility.TestComponentVisibility.test_filtered_view_close_preserves_other_view_and_reopen)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentVisibility.py", line 52, in test_filtered_view_close_preserves_other_view_and_reopen
+    self.assertIsNone(self.hit(view,0));self.assertIsNotNone(self.hit(other,0))
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'PickedPoint': Vector (0.30000001192092896, 0.20000000298023224, 5.0), 'Document': 'PanelFixture', 'Object': 'Pad', 'ParentObject': 'File', 'Component': 'Face3', 'SubName': 'Part001Instance.ComponentInstance.Body.Pad.Face3'} is not None
+
+======================================================================
+FAIL: test_native_hiding_is_view_local_and_clears (TestComponentVisibility.TestComponentVisibility.test_native_hiding_is_view_local_and_clears)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentVisibility.py", line 36, in test_native_hiding_is_view_local_and_clears
+    self.assertIsNone(self.hit(view,0));self.assertIsNotNone(self.hit(view,25))
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'PickedPoint': Vector (0.30000001192092896, 0.20000000298023224, 5.0), 'Document': 'PanelFixture', 'Object': 'Pad', 'ParentObject': 'File', 'Component': 'Face3', 'SubName': 'Part001Instance.ComponentInstance.Body.Pad.Face3'} is not None
+
+======================================================================
+FAIL: test_native_validation_recompute_and_persistence (TestComponentVisibility.TestComponentVisibility.test_native_validation_recompute_and_persistence)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentVisibility.py", line 79, in test_native_validation_recompute_and_persistence
+    display.set_state(self.root,self.first,shown=False);settle();self.assertIsNone(self.hit(view,0))
+                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'PickedPoint': Vector (0.30000001192092896, 0.20000000298023224, 5.0), 'Document': 'PanelFixture', 'Object': 'Pad', 'ParentObject': 'File', 'Component': 'Face3', 'SubName': 'Part001Instance.ComponentInstance.Body.Pad.Face3'} is not None
+
+======================================================================
+FAIL: test_persistence_native_visibility_and_cleanup (TestComponentBodiesOnly.TestComponentBodiesOnly.test_persistence_native_visibility_and_cleanup)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentBodiesOnly.py", line 110, in test_persistence_native_visibility_and_cleanup
+    self.assertIsNotNone(hit(view, 8)); self.assertIsNotNone(hit(view, 33))
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: unexpectedly None
+
+======================================================================
+FAIL: test_shared_body_history_and_full_override (TestComponentBodiesOnly.TestComponentBodiesOnly.test_shared_body_history_and_full_override)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentBodiesOnly.py", line 58, in test_shared_body_history_and_full_override
+    self.assertIsNone(hit(view, 33)); self.assertIsNone(hit(view, 30))
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'PickedPoint': Vector (33.0, 0.0, 0.0), 'Document': 'PanelFixture', 'Object': 'X_Axis002', 'ParentObject': 'File', 'Component': '', 'SubName': 'Part001Instance.ComponentInstance.Origin004.X_Axis002.'} is not None
+
+======================================================================
+FAIL: test_identity_recompute_undo_hidden_unused_and_save (TestComponentFading.TestComponentFading.test_identity_recompute_undo_hidden_unused_and_save)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentFading.py", line 170, in test_identity_recompute_undo_hidden_unused_and_save
+    self.assertIsNone(self.view.getObjectInfoRay(App.Vector(.3,.2,20),App.Vector(0,0,-1)))
+AssertionError: {'PickedPoint': Vector (0.30000001192092896, 0.20000000298023224, 8.0), 'Document': 'PanelFixture', 'Object': 'OpacityFace', 'ParentObject': 'File', 'Component': 'Face1', 'SubName': 'Part001Instance.ComponentInstance.OpacityFace.Face1'} is not None
+
+======================================================================
+FAIL: test_independent_views_authored_transparency_and_cleanup (TestComponentFading.TestComponentFading.test_independent_views_authored_transparency_and_cleanup)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentFading.py", line 119, in test_independent_views_authored_transparency_and_cleanup
+    self.assertGreater(max(abs(a-b) for a,b in zip(sample(self.view,restored,0),sample(self.view,original,0))),20)
+AssertionError: 0 not greater than 20
+
+======================================================================
+FAIL: test_unavailable_draw_path_preserves_rows_and_recovers_without_polling (TestComponentFading.TestComponentFading.test_unavailable_draw_path_preserves_rows_and_recovers_without_polling)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentFading.py", line 146, in test_unavailable_draw_path_preserves_rows_and_recovers_without_polling
+    self.assertGreater(len(self.rows(0)),0)
+AssertionError: 0 not greater than 0
+
+----------------------------------------------------------------------
+Ran 15 tests in 32.975s
+
+FAILED (failures=8, errors=1)

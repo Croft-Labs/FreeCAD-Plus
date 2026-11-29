@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""Inline Assembly eyes, occurrence-owned visibility and protected assembly roots."""
+"""Assembly eyes, retained child choices and an always-expanded active root."""
 from PySide6 import QtCore, QtGui, QtWidgets
 from . import assembly, display, document, hierarchy
 
@@ -24,8 +24,34 @@ def protected(panel, row):
 
 
 def guard(panel, row, *, shown=None, part_type=None):
-    if (shown is False or part_type == 'Excluded') and protected(panel, row):
-        raise ValueError('The active assembly must remain visible')
+    if part_type == 'Excluded' and protected(panel, row):
+        raise ValueError('The active assembly cannot be Excluded')
+    if shown is not None and row.kind in ('assembly','occurrence','instance_group'):
+        blocked=blocking_parent(panel,row)
+        if blocked:raise ValueError('Hidden by '+blocked+'. Show the parent to change this item.')
+
+
+def blocking_parent(panel, row, item=None):
+    from .panel import lookup, _ROLE
+    item=item or panel._maps[1].get(row.key)
+    parent=item.parent() if item else None
+    while parent:
+        ancestor=parent.data(0,_ROLE)
+        if ancestor and ancestor.kind in ('assembly','occurrence'):
+            owner,child=target(panel,ancestor,check=False)
+            if not display.resolved(child if child is not None else owner)[1]:return ancestor.label
+            if ancestor.path and not display.state(lookup(ancestor.path[-1]))[1]:return ancestor.label
+        parent=parent.parent()
+    # The selected assembly may itself sit below a hidden occurrence outside
+    # the displayed tree. Choosing it must not reveal that hidden branch.
+    root=item
+    while root and root.parent():root=root.parent()
+    root_row=root.data(0,_ROLE) if root else None
+    if root_row and root_row.kind=='assembly':
+        for ref in root_row.path:
+            link=lookup(ref)
+            if not display.state(link)[1]:return link.LinkedObject.Label
+    return None
 
 
 def target(panel, row, *, check=True):
@@ -51,7 +77,9 @@ def target(panel, row, *, check=True):
     return owner, path[-1]
 
 
-def details(panel, row, *, check=True):
+def details(panel, row, *, check=True, item=None):
+    blocked=blocking_parent(panel,row,item)
+    if blocked:return False,False,'Hidden by '+blocked+'. Show the parent to change this item.'
     rows = row.children if row.kind == 'instance_group' else (row,)
     values = [display.state(child if child is not None else owner)
               for owner, child in (target(panel, member, check=check) for member in rows)]
@@ -69,8 +97,8 @@ def details(panel, row, *, check=True):
 def refresh_item(panel, item, row):
     from .panel import _ROLE
     value = None
-    if row.kind in ('occurrence', 'instance_group'):
-        try:value = details(panel, row, check=False)
+    if row.kind in ('assembly','occurrence', 'instance_group'):
+        try:value = details(panel, row, check=False, item=item)
         except (ValueError, RuntimeError, ReferenceError):value = (False, False, 'This instance is no longer available')
     item.setData(0, _ROLE + 4, value)
 
@@ -79,6 +107,9 @@ def eye_rect(tree, item):
     from .panel import _ROLE
     if item is None or item.data(0, _ROLE + 4) is None:return None
     rect = tree.visualItemRect(item)
+    row=item.data(0,_ROLE)
+    if row.kind=='assembly':
+        return QtCore.QRect(rect.left()-tree.indentation(),rect.top(),tree.indentation(),rect.height())
     return QtCore.QRect(rect.left(), rect.top(), 26, rect.height())
 
 
@@ -87,7 +118,7 @@ def toggle(panel, row):
     item = panel._maps[1].get(row.key)
     if item is None or item.data(0, _ROLE) != row:
         raise ValueError('The assembly changed; choose the instance again')
-    if row.kind not in ('occurrence', 'instance_group'):return
+    if row.kind not in ('assembly','occurrence', 'instance_group'):return
     shown, enabled, tip = details(panel, row)
     if not enabled:raise ValueError(tip)
     if row.kind == 'instance_group':
@@ -99,13 +130,13 @@ def toggle(panel, row):
 def add_menu(panel, menu, actions, row):
     from .assembly_ui import group_display
     try:
-        is_root = protected(panel, row)
-        shown, enabled, tip = (True, False, 'The active assembly must remain visible') if is_root else details(panel, row)
+        shown, enabled, tip = details(panel, row)
     except (ValueError, RuntimeError, ReferenceError):return
     menu.addSeparator();submenu = menu.addMenu('Visibility')
     for title, value in (('Shown', True), ('Hidden', False)):
         action = submenu.addAction(title);action.setCheckable(True);action.setChecked(shown is value)
-        action.setEnabled(not is_root and (not value or enabled))
+        action.setEnabled(enabled)
+        action.setToolTip(tip)
         if row.kind == 'instance_group':
             actions[action] = lambda unused, value=value: group_display(panel, row, shown=value)
         else:actions[action] = lambda unused, value=value: panel.set_display(row, shown=value)
@@ -115,6 +146,9 @@ def event(panel, watched, event):
     from .panel import _ROLE
     tree = panel.trees[1];kind = event.type()
     if watched == tree and kind in (QtCore.QEvent.ShortcutOverride, QtCore.QEvent.KeyPress):
+        current=tree.currentItem();row=current.data(0,_ROLE) if current else None
+        if row and row.kind=='assembly' and event.key() in (QtCore.Qt.Key_Left,QtCore.Qt.Key_Minus):
+            event.accept();return True
         if event.key() == QtCore.Qt.Key_Space:
             event.accept()
             if kind == QtCore.QEvent.KeyPress and not event.isAutoRepeat() and tree.currentItem():
@@ -149,6 +183,8 @@ def install_delegate(tree):
     class Delegate(_Delegate):
         def paint(self, painter, option, index):
             value = index.data(_ROLE + 4) if index.column() == 0 else None
+            row=index.data(_ROLE)
+            if row and row.kind=='assembly':return super().paint(painter,option,index)
             if value is None:return super().paint(painter, option, index)
             shifted = QtWidgets.QStyleOptionViewItem(option);shifted.rect.adjust(26, 0, 0, 0)
             super().paint(painter, shifted, index)
@@ -160,6 +196,32 @@ def install_delegate(tree):
 
         def sizeHint(self, option, index):
             size = super().sizeHint(option, index)
-            if index.column() == 0 and index.data(_ROLE + 4) is not None:size.setWidth(size.width()+26)
+            row=index.data(_ROLE)
+            if index.column() == 0 and index.data(_ROLE + 4) is not None and row.kind!='assembly':size.setWidth(size.width()+26)
             return size
     tree.setItemDelegate(Delegate(tree))
+
+
+class AssemblyTree(QtWidgets.QTreeWidget):
+    def drawBranches(self,painter,rect,index):
+        from .panel import _ROLE,_eye_icon
+        row=index.data(_ROLE)
+        if not row or row.kind!='assembly':return super().drawBranches(painter,rect,index)
+        value=index.data(_ROLE+4)
+        if value is None:return
+        option=QtWidgets.QStyleOptionViewItem();option.initFrom(self);option.rect=rect
+        background=index.data(QtCore.Qt.BackgroundRole)
+        if background is not None:option.backgroundBrush=background
+        if self.selectionModel().isSelected(index):option.state|=QtWidgets.QStyle.State_Selected
+        self.style().drawPrimitive(QtWidgets.QStyle.PE_PanelItemViewItem,option,painter,self)
+        color=option.palette.text().color()
+        if not value[1]:color.setAlpha(130)
+        eye=eye_rect(self,self.itemFromIndex(index))
+        _eye_icon(value[0],color).paint(painter,QtCore.QRect(eye.center().x()-8,eye.center().y()-8,16,16))
+
+
+def keep_root_open(item):
+    from .panel import _ROLE
+    try:row=item.data(0,_ROLE)
+    except RuntimeError:return
+    if row and row.kind=='assembly':item.setExpanded(True)

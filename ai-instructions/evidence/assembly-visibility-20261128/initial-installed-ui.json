@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "phase": "installed",
+  "native_three_zero_three": true,
+  "child_choices_retained": true,
+  "root_always_expanded": true,
+  "scroll_resize_hit_test": true,
+  "context_unchanged": true
+}

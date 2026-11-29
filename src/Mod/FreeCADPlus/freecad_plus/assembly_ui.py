@@ -5,7 +5,7 @@ from PySide6 import QtCore, QtWidgets
 
 
 def configure(panel, page, tree):
-    from .assembly_visibility import install_delegate
+    from .assembly_visibility import install_delegate,keep_root_open
     install_delegate(tree)
     panel._assembly_empty=None
     tree.setColumnCount(2);tree.header().setStretchLastSection(False)
@@ -15,6 +15,8 @@ def configure(panel, page, tree):
     tree.itemExpanded.connect(keep_group_folded)
     # Qt bulk expansion finishes updating its internal state after signals fire.
     tree.itemExpanded.connect(keep_group_folded, QtCore.Qt.QueuedConnection)
+    tree.itemCollapsed.connect(keep_root_open)
+    tree.itemCollapsed.connect(keep_root_open,QtCore.Qt.QueuedConnection)
 
 
 def keep_group_folded(item):
@@ -49,6 +51,8 @@ def attach(panel, tree):
         root=QtWidgets.QTreeWidgetItem(tree,['Choose active assembly',''])
         root.setFlags(QtCore.Qt.ItemIsEnabled);panel._assembly_empty=root
     root.setToolTip(0,root.text(0))
+    from .assembly_visibility import keep_root_open
+    keep_root_open(root)
     existing=tree.itemWidget(root,1)
     if existing is not None:
         for control in existing.findChildren(QtWidgets.QToolButton):control.setEnabled(panel._binding is not None)

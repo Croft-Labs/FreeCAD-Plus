@@ -1,0 +1,21 @@
+test_active_descendant_cannot_escape_hidden_ancestor (TestAssemblyVisibility.TestAssemblyVisibility.test_active_descendant_cannot_escape_hidden_ancestor) ... ok
+test_isolated_unused_root_respects_visibility (TestAssemblyVisibility.TestAssemblyVisibility.test_isolated_unused_root_respects_visibility) ... ok
+test_nested_hide_disables_descendant_eyes_and_restores_choices (TestAssemblyVisibility.TestAssemblyVisibility.test_nested_hide_disables_descendant_eyes_and_restores_choices) ... ok
+test_repeated_occurrence_preserves_other_branch (TestAssemblyVisibility.TestAssemblyVisibility.test_repeated_occurrence_preserves_other_branch) ... ok
+test_root_cannot_collapse_keyboard_refresh_and_nested_arrows (TestAssemblyVisibility.TestAssemblyVisibility.test_root_cannot_collapse_keyboard_refresh_and_nested_arrows) ... ok
+test_root_three_zero_three_native_visibility_and_undo (TestAssemblyVisibility.TestAssemblyVisibility.test_root_three_zero_three_native_visibility_and_undo) ... FAIL
+test_save_hidden_root_without_rewriting_native_visibility (TestAssemblyVisibility.TestAssemblyVisibility.test_save_hidden_root_without_rewriting_native_visibility) ... ok
+test_selected_assembly_below_hidden_parent_does_not_reveal_it (TestAssemblyVisibility.TestAssemblyVisibility.test_selected_assembly_below_hidden_parent_does_not_reveal_it) ... ok
+
+======================================================================
+FAIL: test_root_three_zero_three_native_visibility_and_undo (TestAssemblyVisibility.TestAssemblyVisibility.test_root_three_zero_three_native_visibility_and_undo)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\assemblyvisibility28\runtime\Mod\FreeCADPlus\TestAssemblyVisibility.py", line 53, in test_root_three_zero_three_native_visibility_and_undo
+    self.assertEqual(self.doc.UndoCount,undo+1)
+AssertionError: 20 != 21
+
+----------------------------------------------------------------------
+Ran 8 tests in 19.732s
+
+FAILED (failures=1)

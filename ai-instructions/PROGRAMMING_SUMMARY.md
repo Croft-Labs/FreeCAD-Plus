@@ -1,5 +1,20 @@
 # FreeCAD Plus: Programming Summary
 
+## Assembly visibility installed — November 28, 2026
+
+The approved active assembly root now stays expanded and uses a visibility eye
+in place of its collapse arrow. Hiding a parent gates all descendants while keeping
+their individual visibility choices; showing it restores exactly those choices.
+Inherited-hidden eyes and Visibility actions are disabled with a parent-naming
+tooltip. Nested arrows and the four root controls remain intact.
+
+The installed native UI verifies three visible children to zero and back to the
+same three, including resize/scroll hit testing. Undo/Redo, imported source ownership,
+repeated occurrences, unused isolation and fresh-process saved-state restoration
+are covered. Nine source/build/staged/installed payload hashes match; owner settings
+and shortcuts remain unchanged. Restart FreeCAD Plus to load the Python update.
+See [delivery evidence and screenshots](evidence/assembly-visibility-20261128/README.md) for exact test results, broader regression limitations and screenshots.
+
 ## Naming-only Copy part installed — November 28, 2026
 
 The owner-approved Parts context-menu entry is implemented with only a name field
@@ -15,7 +30,7 @@ Seven payload hashes match; owner settings/shortcut are unchanged. Restart FreeC
 Plus for the Python module update. Four expanded clipboard failures reproduce on
 the unchanged installed baseline and remain separate backlog. See
 [direct screenshots and evidence](evidence/part-copy-20261128/README.md).
-The assembly root visibility proposal remains pending.
+Assembly root visibility is now delivered; see the entry above.
 
 ## Combined Boolean installed — November 28, 2026
 

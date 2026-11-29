@@ -1,0 +1,72 @@
+{
+  "protected": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "96a222cbe9f4b9c5d1307ed3dd7c63bb1424e02587a4dfb21885ab3d36f7aa0d",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  },
+  "files": [
+    {
+      "path": "Mod/FreeCADPlus/Init.py",
+      "before": "9cf3392da46ab4cf69d3d4cf6b2a678a2af8fe9053d07f738b74970d9339a761",
+      "build": "9cf3392da46ab4cf69d3d4cf6b2a678a2af8fe9053d07f738b74970d9339a761",
+      "staged": "9cf3392da46ab4cf69d3d4cf6b2a678a2af8fe9053d07f738b74970d9339a761",
+      "installed": "9cf3392da46ab4cf69d3d4cf6b2a678a2af8fe9053d07f738b74970d9339a761"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestAssemblyVisibility.py",
+      "before": "19529ca738c88b542a06c9ff6dea2d7fda16d1c6713e2dc3e2be6b104e1ec56f",
+      "build": "c2dd8e92c2eca585d30441bfd6c13bcc25a7f40dff30d75e8bd78986d9f24c25",
+      "staged": "c2dd8e92c2eca585d30441bfd6c13bcc25a7f40dff30d75e8bd78986d9f24c25",
+      "installed": "c2dd8e92c2eca585d30441bfd6c13bcc25a7f40dff30d75e8bd78986d9f24c25"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestAssemblyEyes.py",
+      "before": "ac945432eb6b6063f6598810a9535dab7a769eb4a2d01295c26e9090bf1e7711",
+      "build": "ac945432eb6b6063f6598810a9535dab7a769eb4a2d01295c26e9090bf1e7711",
+      "staged": "ac945432eb6b6063f6598810a9535dab7a769eb4a2d01295c26e9090bf1e7711",
+      "installed": "ac945432eb6b6063f6598810a9535dab7a769eb4a2d01295c26e9090bf1e7711"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/assembly_visibility.py",
+      "before": "79ff4692d2d4a5719f087fc2dda17b2baff0e0e64e4414becb8cd518fe7b21b4",
+      "build": "79ff4692d2d4a5719f087fc2dda17b2baff0e0e64e4414becb8cd518fe7b21b4",
+      "staged": "79ff4692d2d4a5719f087fc2dda17b2baff0e0e64e4414becb8cd518fe7b21b4",
+      "installed": "79ff4692d2d4a5719f087fc2dda17b2baff0e0e64e4414becb8cd518fe7b21b4"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/assembly_ui.py",
+      "before": "e8346b2d71bf484741e40c7551cfd330374804ee5e95b41ff908a57e93a3b6a9",
+      "build": "e8346b2d71bf484741e40c7551cfd330374804ee5e95b41ff908a57e93a3b6a9",
+      "staged": "e8346b2d71bf484741e40c7551cfd330374804ee5e95b41ff908a57e93a3b6a9",
+      "installed": "e8346b2d71bf484741e40c7551cfd330374804ee5e95b41ff908a57e93a3b6a9"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/display.py",
+      "before": "f1d2c3276e720d10a8ce606550bb84ed4f85822d103eafe3861833cd0df28ada",
+      "build": "f1d2c3276e720d10a8ce606550bb84ed4f85822d103eafe3861833cd0df28ada",
+      "staged": "f1d2c3276e720d10a8ce606550bb84ed4f85822d103eafe3861833cd0df28ada",
+      "installed": "f1d2c3276e720d10a8ce606550bb84ed4f85822d103eafe3861833cd0df28ada"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/isolation.py",
+      "before": "bfe1720dcf26e1331879cf569c51949c3825158c6fbdf56d2b925d7bbe8413f3",
+      "build": "bfe1720dcf26e1331879cf569c51949c3825158c6fbdf56d2b925d7bbe8413f3",
+      "staged": "bfe1720dcf26e1331879cf569c51949c3825158c6fbdf56d2b925d7bbe8413f3",
+      "installed": "bfe1720dcf26e1331879cf569c51949c3825158c6fbdf56d2b925d7bbe8413f3"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/panel.py",
+      "before": "3b849aa8a5f9e8764f02748facf9cbcf494c49ef8b87c8c82d208077d3919b7f",
+      "build": "3b849aa8a5f9e8764f02748facf9cbcf494c49ef8b87c8c82d208077d3919b7f",
+      "staged": "3b849aa8a5f9e8764f02748facf9cbcf494c49ef8b87c8c82d208077d3919b7f",
+      "installed": "3b849aa8a5f9e8764f02748facf9cbcf494c49ef8b87c8c82d208077d3919b7f"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/appearance_ui.py",
+      "before": "ba65d85f95295ede5bfa214dad0ad886e0ce7ff771b35cc5e7ae5e7cfdd52c6e",
+      "build": "ba65d85f95295ede5bfa214dad0ad886e0ce7ff771b35cc5e7ae5e7cfdd52c6e",
+      "staged": "ba65d85f95295ede5bfa214dad0ad886e0ce7ff771b35cc5e7ae5e7cfdd52c6e",
+      "installed": "ba65d85f95295ede5bfa214dad0ad886e0ce7ff771b35cc5e7ae5e7cfdd52c6e"
+    }
+  ]
+}

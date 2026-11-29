@@ -1,5 +1,27 @@
 # Component/document architecture
 
+## Assembly visibility gates — November 28, 2026
+
+`assembly_visibility.AssemblyTree.drawBranches` paints the active root eye in the
+native disclosure gutter using the current style and palette. The root keeps its
+normal child layout; no DontShowIndicator workaround or floating overlay is used.
+The inline delegate retains existing child-eye positions. Collapse guards plus
+refresh attachment keep the root expanded through keyboard and bulk actions.
+
+The existing `display` self/child flags remain the only saved visibility state.
+Ancestor hiding gates native component scene paths; it never recursively rewrites
+child flags or maintains a separate restoration snapshot. The legacy
+`protected_path` argument now identifies the selected assembly route whose self
+visibility must be honored, rather than a force-visible exception. Explicit Hidden
+also gates the route into Edit. Existing Part Type admission behavior is retained.
+Unused/isolated preview switches respect the definition's saved visibility.
+
+Eye/menu metadata resolves inherited hiding from the displayed ancestry and the
+selected root's outer occurrence route. Disabled descendants name their blocker;
+root and child changes use existing defining-file visibility transactions and
+Undo. Native Visibility, geometry, identities and placements remain untouched.
+See [acceptance evidence](evidence/assembly-visibility-20261128/README.md).
+
 ## Independent part copies — November 28, 2026
 
 `appearance_ui.parts_menu` dispatches the single-definition Parts action through

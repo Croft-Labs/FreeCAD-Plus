@@ -1,0 +1,5 @@
+{
+  "ok": false,
+  "phase": "fresh",
+  "error": "Traceback (most recent call last):\n  File \"C:/Users/dgium/Documents/__Apps/FreeCAD/assembly-visibility-validation/scene.FCMacro\", line 15, in run\n    assert verify_fresh_process(folder)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\TestAssemblyVisibility.py\", line 154, in verify_fresh_process\n    dock=panel.show_panel();dock.activate_assembly(owner,(doc.getObject(expected['top']),));settle()\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\panel.py\", line 963, in activate_assembly\n    binding = self._assembly_guard()\n              ^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\panel.py\", line 959, in _assembly_guard\n    raise ValueError('The active file tab changed; reopen the assembly selector')\nValueError: The active file tab changed; reopen the assembly selector\n"
+}

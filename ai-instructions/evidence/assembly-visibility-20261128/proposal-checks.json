@@ -1,0 +1,13 @@
+{
+  "ok": true,
+  "candidate": true,
+  "document_unchanged": true,
+  "checks": {
+    "root_eye": true,
+    "root_always_expanded": true,
+    "three_zero_three": true,
+    "descendant_choices_preserved": true,
+    "nested_restore": true,
+    "nested_arrows_preserved": true
+  }
+}
