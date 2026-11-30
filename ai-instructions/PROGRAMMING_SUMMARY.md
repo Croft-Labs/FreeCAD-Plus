@@ -1,5 +1,12 @@
 # FreeCAD Plus: Programming Summary
 
+## Versioned file opening installed — November 29, 2026
+
+Document UUIDs are scoped by owning file/document. Open/recovery reject duplicate
+filenames, not independently opened revisions. Native path/target-UUID validation
+and imported part-name checks remain. Context and copy metadata disambiguate
+matching UUIDs. See the [verification record](evidence/versioned-files-20261129/README.md).
+
 ## Document tabs and Start navigation installed — November 29, 2026
 
 Native tab wheel switching is disabled; the persistent plus creates independent

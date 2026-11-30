@@ -37,7 +37,8 @@ def reference(obj,prop):
 
 def resolve(ref,doc=None,consumer=None):
     if doc is None:
-        doc=next((d for d in App.listDocuments().values() if str(d.Uid)==ref['document']),None)
+        from .document import reference_document
+        doc=reference_document(ref['document'],App.ActiveDocument)
     if doc is None or str(doc.Uid)!=ref['document']:raise ValueError('The reference document is not available.')
     if 'expression' in ref:
         from . import variables

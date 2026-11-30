@@ -1,0 +1,21 @@
+CHECK: toolbar first file opens
+CHECK: toolbar second file opens without closing first
+CHECK: second file has active model view
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\site-packages\freecad\module_io.py", line 27, in OpenInsertObject
+    getattr(importerModule, importMethod)(objectPath, *importArgs, **importKwargs)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\document_import.py", line 41, in open
+    return open_file(filename)
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\file_workflows.py", line 214, in open_file
+    path = prepare_source(filename, purpose='open')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\file_workflows.py", line 185, in prepare_source
+    document.check_open_paths([path])
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\document.py", line 399, in check_open_paths
+    raise ValueError(f'A file named "{path.name}" is already open from {previous}. '
+<class 'ValueError'>: A file named "dupont wire organizer 2.0 v03.cadprt" is already open from C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\versionopen29\i1\dupont wire organizer 2.0 v03.cadprt. Close it before opening another file with the same name.
+CHECK: toolbar rejects duplicate filename without changing active document
+CHECK: Start opens second revision and replaces only its Start tab
+CHECK: original owner files remain byte-for-byte unchanged

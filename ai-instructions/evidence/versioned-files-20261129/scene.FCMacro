@@ -1,0 +1,72 @@
+import os,sys,json,traceback
+sys.dont_write_bytecode=True
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui,Part
+from PySide6 import QtCore,QtWidgets,QtTest,QtGui
+from freecad_plus import document,ui_modes
+out=Path(os.environ['PLUS_TEST_DIR'])
+result={'ok':False,'checks':[]}
+def settle():
+    Gui.updateGui();QtTest.QTest.qWait(300)
+def check(name,ok):
+    print('CHECK: '+name,file=sys.stderr,flush=True)
+    assert ok,name
+    result['checks'].append(name)
+    (out/'progress.json').write_text(json.dumps(result,indent=2))
+def run():
+    try:
+        main=Gui.getMainWindow();main.showNormal();main.resize(1400,950)
+        Gui.activateWorkbench('PartDesignWorkbench');ui_modes.apply_modes();settle()
+        mdi=main.centralWidget()
+        for setup in main.findChildren(QtWidgets.QWidget,'FirstStartWidget'):
+            if setup.isVisible():
+                next(b for b in setup.findChildren(QtWidgets.QPushButton) if b.text()=='Done').click()
+        import shutil,hashlib
+        originals=[Path('C:/Users/dgium/Downloads/Dupont Wire Organizer/dupont wire organizer 2.0 v02.cadprt'),Path('C:/Users/dgium/Downloads/Dupont Wire Organizer/dupont wire organizer 2.0 v03.cadprt')]
+        original_hashes={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in originals}
+        paths=[]
+        for original in originals:
+            path=out/original.name;shutil.copy2(original,path);paths.append(path)
+        settle()
+        actions=[a for a in main.findChildren(QtGui.QAction) if a.objectName()=='Std_Open']
+        result['open_actions']=[(a.objectName(),a.text()) for a in actions]
+        assert actions,'toolbar Open action missing'
+        action=actions[0]
+        def open_file(path=None,trigger=action.trigger):
+            answered=[];timer=QtCore.QTimer();timer.setInterval(50)
+            def answer():
+                for dlg in QtWidgets.QApplication.topLevelWidgets():
+                    if isinstance(dlg,QtWidgets.QFileDialog) and dlg.isVisible():
+                        timer.stop();answered.append(True)
+                        if path:
+                            dlg.setDirectory(str(out))
+                            dlg.findChild(QtWidgets.QLineEdit,'fileNameEdit').setText('"'+str(path)+'"')
+                            QtCore.QMetaObject.invokeMethod(dlg,'accept',QtCore.Qt.DirectConnection)
+                        else:dlg.reject()
+                        return
+            timer.timeout.connect(answer);timer.start();trigger();timer.stop();settle()
+            assert answered,'Open picker did not appear'
+        open_file(paths[0]);alpha=App.ActiveDocument
+        check('toolbar first file opens',Path(alpha.FileName)==paths[0])
+        alpha.Label='Unsaved Alpha'
+        open_file(paths[1]);beta=App.ActiveDocument
+        check('toolbar second file opens without closing first',Path(beta.FileName)==paths[1] and alpha.Name in App.listDocuments() and alpha.Label=='Unsaved Alpha')
+        check('second file has active model view',Gui.activeDocument().Document==beta and mdi.activeSubWindow().widget().objectName()!='StartView')
+        duplicate_dir=out/'duplicate';duplicate_dir.mkdir()
+        duplicate=duplicate_dir/paths[1].name;shutil.copy2(paths[1],duplicate)
+        count=len(App.listDocuments());open_file(duplicate)
+        check('toolbar rejects duplicate filename without changing active document',len(App.listDocuments())==count and App.ActiveDocument==beta)
+        App.closeDocument(beta.Name);settle()
+        plus=mdi.findChild(QtWidgets.QToolButton,'newStartTabButton');plus.click();settle()
+        start=mdi.activeSubWindow()
+        start_button=next(b for b in start.widget().findChildren(QtWidgets.QPushButton,'newFileButton') if any(l.text()=='Open File' for l in b.findChildren(QtWidgets.QLabel)))
+        open_file(paths[1],start_button.click)
+        check('Start opens second revision and replaces only its Start tab',Path(App.ActiveDocument.FileName)==paths[1] and start not in mdi.subWindowList() and alpha.Name in App.listDocuments())
+        check('original owner files remain byte-for-byte unchanged',original_hashes=={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in originals})
+        result['ok']=True
+    except BaseException:result['error']=traceback.format_exc()
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    for name in list(App.listDocuments()):App.closeDocument(name)
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+App.ParamGet('User parameter:BaseApp/Preferences/Dialog').SetBool('DontUseNativeDialog',True)
+QtCore.QTimer.singleShot(2200,run)

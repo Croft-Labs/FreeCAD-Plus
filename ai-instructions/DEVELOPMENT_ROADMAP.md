@@ -1,3 +1,8 @@
+# Versioned file opening — November 29, 2026
+
+Completed independent version tabs, filename uniqueness, scoped variable/assembly
+resolution and identity-safe copying/recovery. See the [verification record](evidence/versioned-files-20261129/README.md).
+
 # Document tabs and Start navigation — November 29, 2026
 
 Implemented, built, tested and installed the approved wheel behavior, plus Start

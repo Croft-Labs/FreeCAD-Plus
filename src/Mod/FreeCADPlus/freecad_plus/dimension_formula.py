@@ -26,8 +26,8 @@ def context(field):
         return target.Document,owner,target
     pinned=getattr(getattr(field,'_formula_controller',None),'variable_context',None)
     if pinned:
-        doc=next((d for d in App.listDocuments().values() if str(d.Uid)==pinned[0]),None)
-        if doc is None:raise ValueError('The dimension document is no longer available.')
+        doc=App.listDocuments().get(pinned[3])
+        if doc is None or str(doc.Uid)!=pinned[0]:raise ValueError('The dimension document is no longer available.')
         return doc,doc.getObject(pinned[1]) if pinned[1] else None,doc.getObject(pinned[2]) if pinned[2] else None
     from .variable_task import context as active_context
     doc,owner=active_context();return doc,owner,owner or next(iter(doc.Objects),None)
@@ -76,7 +76,7 @@ class Editor(QtWidgets.QWidget):
 
     def draft(self):
         doc,owner,target=context(self.field)
-        self.variable_context=(str(doc.Uid),owner.Name if owner else None,target.Name if target else None)
+        self.variable_context=(str(doc.Uid),owner.Name if owner else None,target.Name if target else None,doc.Name)
         pending=getattr(self.field,'_pending_variables',None)
         draft=variables.Draft(doc,owner,copy.deepcopy(pending))
         if pending and draft.refresh_names():self.field._pending_variables=draft.payload()
@@ -89,7 +89,7 @@ class Editor(QtWidgets.QWidget):
         self.variable_rows=copy.deepcopy(draft.rows)
 
     def variable_names_changed(self,doc):
-        if not self.busy and self.variable_context and str(doc.Uid)==self.variable_context[0]:self.changed(mark_dirty=False)
+        if not self.busy and self.variable_context and doc.Name==self.variable_context[3] and str(doc.Uid)==self.variable_context[0]:self.changed(mark_dirty=False)
 
     def names(self):
         try:return [r['name'] for r in self.draft()[0].rows]
@@ -106,7 +106,7 @@ class Editor(QtWidgets.QWidget):
                 raw=getattr(target,'QuantityPresentationUnits',{}).get('@reference:'+prop)
                 saved=json.loads(raw) if raw else None
                 if saved and saved.get('saved_expression')==expression:ref=saved;self.field._quantity_reference=ref
-            text=variables.reference_name(ref) if ref else ''
+            text=variables.reference_name(ref,context(self.field)[0]) if ref else ''
             if not text and expression:text=variables.display_expression(target.Document,expression)
             if not text:
                 from .dimension_actions import field_dimension
@@ -259,6 +259,7 @@ class Editor(QtWidgets.QWidget):
         for sibling in self.window().findChildren(QtWidgets.QWidget):
             payload=getattr(sibling,'_pending_variables',None)
             controller=getattr(sibling,'_formula_controller',None)
+            if controller and context(sibling)[0]!=draft.doc:continue
             if payload and payload['document']==str(draft.doc.Uid):sibling._pending_variables=copy.deepcopy(draft.payload())
             if controller and controller is not self and (getattr(sibling,'_quantity_reference',None) or {}).get('document')==str(draft.doc.Uid):
                 sibling._pending_variables=copy.deepcopy(draft.payload())

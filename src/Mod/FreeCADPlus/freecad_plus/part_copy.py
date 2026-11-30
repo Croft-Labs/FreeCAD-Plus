@@ -21,7 +21,7 @@ def copy(host, source, name):
 
 def remap_metadata(mapping, host):
     """Native copy owns geometry and expressions; rebase non-native saved references."""
-    by_ref={(str(old.Document.Uid),old.Name):new for old,new in mapping.items()}
+    by_ref={(old.Document.Name,old.Name):new for old,new in mapping.items()}
     ids={};used={r['name'] for r in variables.rows(host) if host.getObject(r['object']) not in mapping.values()}
     for old,new in mapping.items():
         if old.TypeId!='App::VarSet':continue
@@ -29,7 +29,7 @@ def remap_metadata(mapping, host):
         for row in (r for r in variables.rows(old.Document) if r['object']==old.Name):
             prop=row['property'];info=dict(registry.get(prop,{}));base=row['name'];name=base;suffix=1
             while name in used:name=base+'_copy'+(str(suffix) if suffix>1 else '');suffix+=1
-            used.add(name);key=str(uuid.uuid4());ids[row['id']]=key
+            used.add(name);key=str(uuid.uuid4());ids[(old.Document.Name,row['id'])]=key
             info.update(id=key,name=name)
             info['text']=dict(new.ExpressionEngine).get(prop) or info.get('text',row['value'])
             registry[prop]=info
@@ -37,27 +37,30 @@ def remap_metadata(mapping, host):
             new.addProperty('App::PropertyString',variables.META,'Variables');new.setEditorMode(variables.META,2)
         setattr(new,variables.META,json.dumps(registry,sort_keys=True))
 
-    def expression(text, uid):
+    def expression(text, source):
         # Native bindings below supply the authoritative copied expression. This
         # handles saved nested pattern references and their presentation text.
-        names={old.Name:new.Name for old,new in mapping.items() if str(old.Document.Uid)==uid}
-        labels={old.Label:new.Name for old,new in mapping.items() if str(old.Document.Uid)==uid}
+        names={old.Name:new.Name for old,new in mapping.items() if old.Document==source}
+        labels={old.Label:new.Name for old,new in mapping.items() if old.Document==source}
         return re.sub(r'<<([^>]+)>>(?=\.)|\b([A-Za-z_][A-Za-z_0-9]*)(?=\.)',
                       lambda m: labels.get(m[1],m[0]) if m[1] else names.get(m[2],m[0]),text)
 
     def reference(ref):
         uid=ref['document'];result=dict(ref)
+        source=document.reference_document(uid,source_document)
+        if source is None:raise ValueError('The copied reference document is no longer available')
         for key in ('object','context'):
             if key in ref:
-                obj=by_ref.get((uid,ref[key]))
+                obj=by_ref.get((source.Name,ref[key]))
                 if obj is None:raise ValueError('A saved dimension reference could not be copied independently')
                 result[key]=obj.Name
         result['document']=str(host.Uid)
         if 'variable' in ref:
-            if ref['variable'] not in ids:raise ValueError('A variable identity could not be copied independently')
-            result['variable']=ids[ref['variable']]
+            key=(source.Name,ref['variable'])
+            if key not in ids:raise ValueError('A variable identity could not be copied independently')
+            result['variable']=ids[key]
         for key in ('expression','entered','saved_expression'):
-            if key in ref:result[key]=expression(ref[key],uid)
+            if key in ref:result[key]=expression(ref[key],source)
         return result
 
     def nested(value):
@@ -72,12 +75,13 @@ def remap_metadata(mapping, host):
 
     groups={}
     for old,new in mapping.items():
+        source_document=old.Document
         for prop in ('TransformSteps','TrimSettings','MeshSettings','ImageSettings','Configuration'):
             if prop in new.PropertiesList and new.getTypeIdOfProperty(prop)=='App::PropertyString':
                 raw=getattr(new,prop)
                 if raw and raw[0] in '[{':setattr(new,prop,json.dumps(nested(json.loads(raw)),sort_keys=True))
         if 'TransformGroup' in new.PropertiesList:
-            key=(str(old.Document.Uid),old.TransformGroup)
+            key=(old.Document.Name,old.TransformGroup)
             new.TransformGroup=groups.setdefault(key,str(uuid.uuid4()))
         if 'QuantityReferenceBindings' in new.PropertiesList:
             bindings=nested(json.loads(new.QuantityReferenceBindings or '{}'))
@@ -99,7 +103,7 @@ def remap_metadata(mapping, host):
         if 'BooleanVisibility' in new.PropertiesList:
             states={}
             for name,state in json.loads(old.BooleanVisibility or '{}').items():
-                obj=by_ref.get((str(old.Document.Uid),name))
+                obj=by_ref.get((old.Document.Name,name))
                 if obj is not None:states[obj.Name]=[obj.ID,*state[1:]]
             new.BooleanVisibility=json.dumps(states)
 

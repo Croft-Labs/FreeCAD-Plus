@@ -105,8 +105,9 @@ def property_expression(doc,text):
 def ref(row,doc):return dict(document=str(doc.Uid),object=row['object'],property=row['property'],variable=row['id'])
 
 
-def reference_name(reference):
-    doc=next((d for d in App.listDocuments().values() if str(d.Uid)==reference['document']),None)
+def reference_name(reference,doc=None):
+    from .document import reference_document
+    doc=reference_document(reference['document'],doc or App.ActiveDocument)
     if 'expression' in reference:
         text=reference.get('entered',reference['expression'])
         return display_expression(doc,text) if doc else text

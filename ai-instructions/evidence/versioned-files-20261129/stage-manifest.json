@@ -1,0 +1,13 @@
+{
+  "Mod/FreeCADPlus/TestFileWorkflows.py": "d6edc024528b2e46a679a5b2eb09c49922f90b6bca1230aedf99f12183235c17",
+  "Mod/FreeCADPlus/freecad_plus/assembly.py": "10b5462d1ebc812678fe2fa3172b7d5dcf2740589a123bf7f2711ac188b10be0",
+  "Mod/FreeCADPlus/freecad_plus/dimension_formula.py": "d2a442a99d9815b5b27609b5ab2517e8306cd510ff7f51e5abdd9fe777178c4c",
+  "Mod/FreeCADPlus/freecad_plus/document.py": "2512997880873e96aa8558449435b6171cdb1ef02df04c3bd107df3a42f75245",
+  "Mod/FreeCADPlus/freecad_plus/external.py": "db05ca86295838b625f6735ff9849d478ac7860db867c990a02e78a1b8bbb375",
+  "Mod/FreeCADPlus/freecad_plus/file_recovery.py": "795d983d0c01eee171b4a3b6730c8a9667dedf1278027e62c0a6675d5c6142b3",
+  "Mod/FreeCADPlus/freecad_plus/file_workflows.py": "1be8c31e4116e1a7a9fdefdeb0c02607cb7f273a59dc97951be8e732e0948ea0",
+  "Mod/FreeCADPlus/freecad_plus/modeling.py": "09924603c688a4398370ec388a590e14590651fb60c09fcddfefdb24674cf80a",
+  "Mod/FreeCADPlus/freecad_plus/part_copy.py": "21dc5ccfcd680f4efa1be3b5d9dd231e6382e63939a3280032f717a26b3e2b65",
+  "Mod/FreeCADPlus/freecad_plus/quantity_links.py": "62641eab4a12cef44ddede83e06a24af396379453c82389380335f59ae20f3c3",
+  "Mod/FreeCADPlus/freecad_plus/variables.py": "62a8d04c65e031bc36a8fb684f09592192854f9a35c3d3d4e3c71b045573206f"
+}

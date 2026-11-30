@@ -1,0 +1,32 @@
+Document with the UUID '62df69fa-8869-4c9d-a47b-19b6d8ec11a9' already exists, change to '4e881e9d-3a4e-4fbd-8454-65e55edcf743'
+Document with the UUID '16404517-3e4a-4b97-8229-f34212826fe7' already exists, change to '9fc85462-2f72-4dc1-a22b-b1be57dbd7c9'
+Document with the UUID '78d3f6f5-99bd-45ff-a8a7-79a317a7c7eb' already exists, change to 'fb1358fc-f8f2-4af9-bc96-f32bd3f4e803'
+Document with the UUID '027e29bb-9f9f-4d12-b657-3b4b57c51360' already exists, change to 'ededc3ec-be56-47bf-9de5-9cfdf5472c28'
+Document with the UUID 'f90783c0-ad63-4119-adfa-1e670a7b7132' already exists, change to '5f6da81d-a66a-4f7f-baa0-22787980fdca'
+Document with the UUID '280d594d-cc5f-4941-a3ea-55582d48ced7' already exists, change to 'dbb54503-55a1-4b76-b243-a0a0933fff8c'
+RuntimeError: Internal C++ object (PySide6.QtWidgets.QDialog) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_linked.py", line 90, in plan
+    raise ValueError('Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.')
+<class 'ValueError'>: Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_linked.py", line 90, in plan
+    raise ValueError('Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.')
+<class 'ValueError'>: Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.
+RuntimeError: Internal C++ object (PySide6.QtWidgets.QDialog) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_linked.py", line 90, in plan
+    raise ValueError('Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.')
+<class 'ValueError'>: Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_linked.py", line 90, in plan
+    raise ValueError('Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.')
+<class 'ValueError'>: Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.
+<PropertyLinks> PropertyLinks.cpp(4187): PropertyXLink export without saving the document
+<PropertyLinks> PropertyLinks.cpp(4187): PropertyXLink export without saving the document
+<PropertyLinks> PropertyLinks.cpp(4187): PropertyXLink export without saving the document

@@ -14,6 +14,119 @@ from freecad_plus import file_workflows as files
 
 
 class TestFileWorkflows(unittest.TestCase):
+    def version_pair(self):
+        import json
+        from freecad_plus import variables,quantity_links
+        draft=variables.Draft(self.plus,self.owner);row=draft.add('VersionWidth','4 mm');draft.apply()
+        feature=self.owner.newObject('Part::Feature','VariableConsumer');feature.addProperty('App::PropertyLength','Length')
+        quantity_links.apply(feature,{'@reference:Length':json.dumps(variables.ref(row,self.plus))})
+        first=self.out/'version-02.cadprt';second=self.out/'version-03.cadprt'
+        document.save_document(self.plus,first);shutil.copy2(first,second)
+        digest=self.digest(second);other=document.open_document(second)
+        self.assertEqual(self.digest(second),digest)
+        self.assertEqual(str(self.plus.Uid),str(other.Uid))
+        return first,second,other,row
+
+    def test_versioned_files_keep_variables_and_navigation_independent(self):
+        from freecad_plus import variables,quantity_links,assembly,dimension_formula,quantity_fields
+        first,second,other,row=self.version_pair()
+        value=other.getObject(row['object']);setattr(value,row['property'],9)
+        ref=quantity_links.reference(value,row['property'])
+        App.setActiveDocument(other.Name)
+        self.assertAlmostEqual(quantity_links.resolve(ref)[2].Value,9)
+        self.assertAlmostEqual(quantity_links.resolve(ref,self.plus)[2].Value,4)
+        draft=variables.Draft(other,document.validate(other).Definitions[0]);draft.rename(row['id'],'OtherWidth');draft.apply()
+        self.assertEqual(variables.reference_name(ref,other),'OtherWidth')
+        self.assertEqual(variables.reference_name(ref,self.plus),'VersionWidth')
+        field=quantity_fields.QuantityNumber();field.setValue(9);controller=dimension_formula.Editor(field)
+        controller.draft();App.setActiveDocument(self.plus.Name)
+        self.assertEqual(dimension_formula.context(field)[0],other)
+        controller.close();field.close()
+        for doc in (self.plus,other):
+            part=document.validate(doc).Definitions[0];assembly.remember(doc,part)
+            self.assertEqual(assembly.recalled(doc),part)
+        self.plus.Label='Unsaved original'
+        self.assertEqual(document.open_document(first),self.plus)
+        self.assertEqual(self.plus.Label,'Unsaved original')
+        document.save_document(other);name=other.Name;App.closeDocument(name)
+        other=document.open_document(second)
+        self.assertEqual(variables.rows(other)[0]['name'],'OtherWidth')
+        self.assertEqual(variables.rows(self.plus)[0]['name'],'VersionWidth')
+
+    def test_open_duplicate_filename_rejected_case_insensitive(self):
+        first=self.out/'same.cadprt';document.save_document(self.plus,first)
+        folder=self.out/'elsewhere';folder.mkdir();other=folder/'SAME.cadprt';shutil.copy2(first,other)
+        before=set(App.listDocuments());digest=self.digest(other)
+        for action in (document.open_document,files.open_file):
+            with self.assertRaisesRegex(ValueError,'already open'):action(other)
+            self.assertEqual(set(App.listDocuments()),before)
+        self.assertEqual(self.digest(other),digest)
+        self.assertEqual(document.open_document(first),self.plus)
+
+    def test_version_import_names_and_path_identity(self):
+        first,second,other,row=self.version_pair()
+        with self.assertRaisesRegex(ValueError,'Component name'):
+            external.import_file(self.plus,other)
+        self.assertEqual(list(document.validate(self.plus).Imports),[])
+        document.validate(other).Definitions[0].Label='Different version part'
+        document.save_document(other)
+        imported=external.import_file(self.plus,other)
+        self.assertEqual(imported.Document,other)
+        document.save_document(self.plus)
+        for d in (self.plus,other):App.closeDocument(d.Name)
+        self.plus=document.open_document(first)
+        root=document.validate(self.plus);self.assertEqual(len(root.Imports),1)
+        self.assertEqual(Path(root.Imports[0].Document.FileName),second)
+        self.assertEqual(root.Imports[0].Definitions[0].Label,'Different version part')
+        self.assertEqual(str(self.plus.Uid),str(root.Imports[0].Document.Uid))
+        from freecad_plus import assembly
+        assembly.remember(self.plus,root.Imports[0].Definitions[0])
+        self.assertEqual(assembly.recalled(self.plus),root.Imports[0].Definitions[0])
+
+    def test_open_same_path_changed_identity_remains_rejected(self):
+        from TestExternalDefinitions import rewrite_archive
+        import uuid
+        path=self.out/'replaced.cadprt';document.save_document(self.plus,path)
+        rewrite_archive(path,lambda tree:tree.find("./Properties/Property[@name='Uid']/Uuid").set('value',str(uuid.uuid4())))
+        with self.assertRaisesRegex(ValueError,'saved file identity'):document.open_document(path)
+
+    def test_copy_parts_from_both_revisions_keeps_variable_sources(self):
+        import json
+        from freecad_plus import file_actions,quantity_links
+        first,second,other,row=self.version_pair()
+        setattr(other.getObject(row['object']),row['property'],9);other.recompute()
+        host=document.new_document('IndependentCopies')
+        parts=file_actions.copy_parts(host,[self.owner,document.validate(other).Definitions[0]])
+        for part,expected in zip(parts,(4,9)):
+            feature=next(o for o in part.Group if 'QuantityReferenceBindings' in o.PropertiesList)
+            entry=next(iter(json.loads(feature.QuantityReferenceBindings).values()))
+            source,prop,value=quantity_links.resolve(entry['reference'],host,feature)
+            self.assertAlmostEqual(value.Value,expected)
+            self.assertAlmostEqual(feature.Length.Value,expected)
+            self.assertEqual(source.Document,host)
+            self.assertIn(source,part.Group)
+
+    def test_recovery_keeps_other_revision_open(self):
+        from freecad_plus import file_recovery
+        first,second,other,row=self.version_pair();App.closeDocument(other.Name)
+        reopened=file_recovery.open_resolved(second,{})
+        self.assertEqual(Path(reopened.FileName),second)
+        self.assertNotEqual(reopened,self.plus)
+        self.assertEqual(Path(self.plus.FileName),first)
+        self.assertEqual(str(reopened.Uid),str(self.plus.Uid))
+
+    def test_pending_modeling_request_rejects_other_revision(self):
+        from freecad_plus import modeling
+        first,second,other,row=self.version_pair()
+        App.setActiveDocument(self.plus.Name)
+        owner,path=modeling._context(self.plus)
+        expected=modeling._routing_context(self.plus,owner,path)
+        App.setActiveDocument(other.Name)
+        with self.assertRaisesRegex(ValueError,'edited component changed'):
+            modeling.validate_extrusion_context(expected)
+        App.setActiveDocument(self.plus.Name)
+        modeling.validate_extrusion_context(expected)
+
     def setUp(self):
         self.before = set(App.listDocuments())
         self.out = Path(os.environ['PLUS_TEST_DIR']) / ('fw-' + hashlib.sha256(self._testMethodName.encode()).hexdigest()[:10])

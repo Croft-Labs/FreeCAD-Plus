@@ -385,19 +385,50 @@ def inspect_archive(filename):
     return Path(filename).resolve()
 
 
+def check_open_paths(paths):
+    """Different revisions may share UUIDs; open filenames must remain unique."""
+    by_name = {}
+    for doc in App.listDocuments().values():
+        if doc.FileName:
+            saved = Path(doc.FileName).resolve()
+            by_name[saved.name.casefold()] = saved
+    for filename in paths:
+        path = Path(filename).resolve()
+        previous = by_name.get(path.name.casefold())
+        if previous is not None and previous != path:
+            raise ValueError(f'A file named "{path.name}" is already open from {previous}. '
+                             'Close it before opening another file with the same name.')
+        by_name[path.name.casefold()] = path
+
+
+def check_open_graph(graph):
+    check_open_paths(graph)
+    for existing in App.listDocuments().values():
+        path = Path(existing.FileName).resolve() if existing.FileName else None
+        if path in graph and str(existing.Uid) != graph[path]['uid']:
+            raise ValueError('An open document conflicts with the saved file identity: ' + str(path))
+
+
+def reference_document(uid, preferred=None):
+    """Resolve document-local metadata without selecting another open revision."""
+    if preferred is not None and str(preferred.Uid) == uid:
+        return preferred
+    matches = [doc for doc in App.listDocuments().values() if str(doc.Uid) == uid]
+    if len(matches) == 1:
+        return matches[0]
+    if len(matches) > 1:
+        raise ValueError('Select the document that owns this variable or measurement.')
+    return None
+
+
 def open_document(filename, *, hidden=False):
     from .external import archive_graph
     graph = archive_graph(filename)
     path = Path(filename).resolve()
     before = set(App.listDocuments())
-    # Native restore otherwise silently regenerates duplicate UUIDs. Never let an
-    # already-open different file masquerade as a saved dependency (or vice versa).
-    for existing in App.listDocuments().values():
-        existing_path = Path(existing.FileName).resolve() if existing.FileName else None
-        for saved_path, info in graph.items():
-            if ((existing_path == saved_path and str(existing.Uid) != info["uid"])
-                    or (str(existing.Uid) == info["uid"] and existing_path != saved_path)):
-                raise ValueError("An open document conflicts with the saved file identity")
+    # Native XLinks resolve by file path. UUID equality alone does not make two
+    # independently opened revisions the same document.
+    check_open_graph(graph)
     previous = App.ActiveDocument
     try:
         for existing in App.listDocuments().values():

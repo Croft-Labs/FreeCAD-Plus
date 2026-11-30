@@ -1,0 +1,15 @@
+test_profile_shared_occurrence_rejection_and_native_pad (TestComponentModeling.TestComponentModeling.test_profile_shared_occurrence_rejection_and_native_pad) ... ERROR
+
+======================================================================
+ERROR: test_profile_shared_occurrence_rejection_and_native_pad (TestComponentModeling.TestComponentModeling.test_profile_shared_occurrence_rejection_and_native_pad)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\versionopen29\baseline\Mod\FreeCADPlus\TestComponentModeling.py", line 74, in test_profile_shared_occurrence_rejection_and_native_pad
+    feature=Gui.getDocument(self.doc.Name).getInEdit().Object
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'Object'
+
+----------------------------------------------------------------------
+Ran 1 test in 2.712s
+
+FAILED (errors=1)

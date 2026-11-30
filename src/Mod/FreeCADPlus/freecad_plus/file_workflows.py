@@ -182,6 +182,7 @@ class ConversionDialog(QtWidgets.QDialog):
 def prepare_source(filename, parent=None, purpose='import'):
     """Return a Plus path, the explicit Classic choice, or None on Cancel."""
     path = Path(filename).resolve()
+    document.check_open_paths([path])
     kind = archive_kind(path)
     if path.suffix.lower() == '.cadprt':
         if kind != 'plus':

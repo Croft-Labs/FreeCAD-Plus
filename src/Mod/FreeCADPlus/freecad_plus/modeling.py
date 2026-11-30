@@ -169,7 +169,7 @@ def begin_sketch(placement=None, map_mode='Deactivated', support=None):
 
 
 def _routing_context(doc, definition, path):
-    return repr((str(doc.Uid), str(definition.Document.Uid), definition.ID,
+    return repr((doc.Name, str(doc.Uid), definition.Document.Name, str(definition.Document.Uid), definition.ID,
                  tuple(obj.ID for obj in path)))
 
 

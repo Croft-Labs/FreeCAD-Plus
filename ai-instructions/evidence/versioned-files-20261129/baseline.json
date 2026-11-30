@@ -1,0 +1,16 @@
+{
+  "commit": "7d0066f89b7a8cd83e6244c4d92879d1495def63",
+  "restored": [
+    "src/Mod/FreeCADPlus/TestFileWorkflows.py",
+    "src/Mod/FreeCADPlus/freecad_plus/assembly.py",
+    "src/Mod/FreeCADPlus/freecad_plus/dimension_formula.py",
+    "src/Mod/FreeCADPlus/freecad_plus/document.py",
+    "src/Mod/FreeCADPlus/freecad_plus/external.py",
+    "src/Mod/FreeCADPlus/freecad_plus/file_recovery.py",
+    "src/Mod/FreeCADPlus/freecad_plus/file_workflows.py",
+    "src/Mod/FreeCADPlus/freecad_plus/modeling.py",
+    "src/Mod/FreeCADPlus/freecad_plus/part_copy.py",
+    "src/Mod/FreeCADPlus/freecad_plus/quantity_links.py",
+    "src/Mod/FreeCADPlus/freecad_plus/variables.py"
+  ]
+}

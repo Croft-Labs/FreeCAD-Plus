@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "checks": [
+    "toolbar first file opens",
+    "toolbar second file opens without closing first",
+    "second file has active model view",
+    "toolbar rejects duplicate filename without changing active document",
+    "Start opens second revision and replaces only its Start tab",
+    "original owner files remain byte-for-byte unchanged"
+  ],
+  "open_actions": [
+    [
+      "Std_Open",
+      "&Open\u2026"
+    ]
+  ]
+}

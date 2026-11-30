@@ -126,17 +126,14 @@ def open_resolved(filename, replacements, *, hidden=False):
     replacements={Path(a).resolve():Path(b).resolve() for a,b in replacements.items()}
     graph=external.archive_graph(path,replacements)
     before=set(App.listDocuments());previous=App.ActiveDocument
-    for saved,info in graph.items():
-        for doc in App.listDocuments().values():
-            actual=Path(doc.FileName).resolve() if doc.FileName else None
-            if (actual==saved)!=(str(doc.Uid)==info['uid']):
-                raise ValueError('An open file conflicts with a recovered file identity')
+    document.check_open_graph(graph)
     opened={}
     try:
         with tempfile.TemporaryDirectory(prefix='freecad-recovery-') as temporary:
             # archive_graph insertion order is dependency first.
             for index,(saved,info) in enumerate(graph.items()):
-                existing=next((d for d in App.listDocuments().values() if str(d.Uid)==info['uid']),None)
+                existing=next((d for d in App.listDocuments().values()
+                               if d.FileName and Path(d.FileName).resolve()==saved),None)
                 if existing:opened[saved]=existing;continue
                 with zipfile.ZipFile(saved) as source:
                     tree=ET.fromstring(source.read('Document.xml'))

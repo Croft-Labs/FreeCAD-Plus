@@ -1,0 +1,11 @@
+test_pending_modeling_request_rejects_other_revision (TestFileWorkflows.TestFileWorkflows.test_pending_modeling_request_rejects_other_revision) ... ok
+test_task_switching_cancel_accept_and_edit (TestExtrudeWorkflow.TestSheetExtrude.test_task_switching_cancel_accept_and_edit) ... ok
+test_real_commands_and_in_place_accept (TestExtrudeWorkflow.TestExtrudeWorkflow.test_real_commands_and_in_place_accept) ... ok
+test_empty_selection_picker_and_legacy_passthrough (TestComponentModeling.TestComponentModeling.test_empty_selection_picker_and_legacy_passthrough) ... ok
+test_external_unused_context_and_wrong_consumer (TestComponentModeling.TestComponentModeling.test_external_unused_context_and_wrong_consumer) ... ok
+test_sketch_projection_checks_original_occurrence_before_mutation (TestComponentModeling.TestComponentModeling.test_sketch_projection_checks_original_occurrence_before_mutation) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 11.054s
+
+OK

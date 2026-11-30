@@ -1,5 +1,27 @@
 # Component/document architecture
 
+## Versioned files and scoped identity — November 29, 2026
+
+Two differently named files may retain the same saved UUID (for example, v02 and
+v03). A UUID alone is not a globally unique lookup key among loaded documents.
+`document.check_open_paths` enforces case-insensitive filename uniqueness across
+open paths and incoming dependency graphs. `check_open_graph` additionally rejects
+an existing path whose live UUID disagrees with its saved archive.
+
+Native links retain their target paths and expected UUIDs. `external` validates
+those pairs, actual document/path cycles, unique catalog targets and the existing
+part-name scope. It does not reject UUID reuse across different file paths.
+Recovery reuses only exact-path loaded documents. No source identity is rewritten.
+
+Quantity metadata remains document-local: explicit owning context wins, otherwise
+the active document disambiguates. Unscoped ambiguous resolution fails. Inline
+editor pins and copied metadata include native document identity. Assembly
+bookmarks add an optional fourth file-path element to existing references; old
+three-element references resolve relative to their host. External bookmarks use
+their explicit file, preventing another revision from being selected.
+
+See [native acceptance and installation](evidence/versioned-files-20261129/README.md).
+
 ## Deferred dimension errors — November 29, 2026
 
 `task_status.DimensionError` owns the presentation of pending validation errors

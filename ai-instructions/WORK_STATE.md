@@ -1,3 +1,11 @@
+# Versioned files open concurrently — November 29, 2026
+
+Installed the owner-requested filename/part-name rules. Copies of v02/v03 open
+together through the toolbar and Start. Same filenames are rejected; importing
+conflicting part names is still blocked. 135 installed regressions plus six final routing checks passed,
+1 fixture-dependent skip. One legacy native-editor test fails identically
+on the pre-change baseline. Restart required. See [verification record](evidence/versioned-files-20261129/README.md).
+
 # Document tabs and Start navigation installed — November 29, 2026
 
 All four approved changes are installed. The 23 native navigation checks and

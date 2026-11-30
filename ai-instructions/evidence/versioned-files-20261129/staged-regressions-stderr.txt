@@ -1,0 +1,34 @@
+Document with the UUID '892bbfa8-ceca-4f17-9c02-f629781494d1' already exists, change to '6c4090a3-0d42-4df8-8a51-a4bd7c192c83'
+Document with the UUID '4c0ea286-0048-4d9a-a610-2e51a830c427' already exists, change to '86865def-1dbc-400e-a979-8dedef376ee9'
+Document with the UUID '3eae72e3-3b06-4875-933d-8b7169e32a34' already exists, change to 'e4a2e437-21ed-467f-87d7-4baad2697c4a'
+Document with the UUID '91f2e7d3-e6b3-464f-ba91-63959ebaf42f' already exists, change to 'c9c17f81-c161-47b7-a49f-031b1d0842cc'
+Document with the UUID '6cbf367c-1691-49d6-a1d4-22f0d0c11143' already exists, change to '229a31d0-b2c9-41e6-b5bc-e234aa95bbe7'
+Document with the UUID 'dc8c8af2-2676-4af6-b7ed-757ab9f37bb6' already exists, change to 'b2a31fc0-81b1-433f-9771-4e8b7b0d8f56'
+Error calling Python override of QObject::eventFilter(): Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\versionopen29\runtime\Mod\FreeCADPlus\freecad_plus\task_status.py", line 33, in eventFilter
+    if obj==self.field and event.type()==QtCore.QEvent.FocusIn and self.pending is not None:
+            ^^^^^^^^^^
+AttributeError: 'DimensionError' object has no attribute 'field'
+RuntimeError: Internal C++ object (PySide6.QtWidgets.QDialog) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\versionopen29\runtime\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\versionopen29\runtime\Mod\FreeCADPlus\freecad_plus\sketch_pattern_linked.py", line 90, in plan
+    raise ValueError('Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.')
+<class 'ValueError'>: Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\versionopen29\runtime\Mod\FreeCADPlus\freecad_plus\sketch_pattern_linked.py", line 90, in plan
+    raise ValueError('Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.')
+<class 'ValueError'>: Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.
+RuntimeError: Internal C++ object (PySide6.QtWidgets.QDialog) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\versionopen29\runtime\Mod\FreeCADPlus\freecad_plus\sketch_pattern_linked.py", line 90, in plan
+    raise ValueError('Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.')
+<class 'ValueError'>: Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\versionopen29\runtime\Mod\FreeCADPlus\freecad_plus\sketch_pattern_linked.py", line 90, in plan
+    raise ValueError('Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.')
+<class 'ValueError'>: Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.

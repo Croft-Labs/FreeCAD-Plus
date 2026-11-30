@@ -52,7 +52,7 @@ def _imports(root):
     imported = list(root.Imports)
     identities = json.loads(root.ImportIdentities)
     if (identities != [str(o.Document.Uid) for o in imported]
-            or len(set(identities)) != len(identities)):
+            or len(set(imported)) != len(imported)):
         raise ValueError("Missing or mismatched imported file identity")
     return imported
 
@@ -72,16 +72,12 @@ def available_definitions(root):
 
 
 def validate_graph(doc):
-    active, done, identities = set(), {}, {}
+    active, done = set(), {}
     def visit(current):
         if current in active:
             raise ValueError("Circular file imports are not allowed")
         if current in done:
             return done[current]
-        uid = str(current.Uid)
-        if uid in identities and identities[uid] != current:
-            raise ValueError("Duplicate defining-file identity")
-        identities[uid] = current
         root = _root(current)
         active.add(current)
         imports = _imports(root)
@@ -147,7 +143,7 @@ def prepare_import(doc, source):
     todo, seen = [target], set()
     while todo:
         current = todo.pop()
-        if current.Document == doc or str(current.Document.Uid) == str(doc.Uid):
+        if current.Document == doc:
             raise ValueError("Circular file imports are not allowed")
         if current in seen:
             continue
@@ -222,7 +218,7 @@ def archive_graph(filename, replacements=None):
     An explicit replacement map is used by identity-checked relocation; searching
     and user decisions remain outside this read-only graph validator.
     """
-    active, done, identities, archives = set(), {}, {}, {}
+    active, done, archives = set(), {}, {}
     replacements={Path(a).resolve():Path(b).resolve() for a,b in (replacements or {}).items()}
     def relocated(path):
         path=Path(path).resolve()
@@ -294,9 +290,6 @@ def archive_graph(filename, replacements=None):
         if uid_node is None:
             raise ValueError("Missing defining-file identity")
         uid = uid_node.get("value")
-        if uid in identities and identities[uid] != path:
-            raise ValueError("Duplicate defining-file identity at different paths")
-        identities[uid] = path
         active.add(path)
         imports = root.findall("./Properties/Property[@name='Imports']/XLinkSubList/XLink")
         if int(schema.get("value")) < 4 and imports:
@@ -305,7 +298,7 @@ def archive_graph(filename, replacements=None):
         ids = json.loads(recorded.get("value")) if recorded is not None else []
         if int(schema.get("value")) >= 4 and recorded is None:
             raise ValueError("Missing external catalog metadata")
-        if len(ids) != len(imports) or len(set(ids)) != len(ids):
+        if len(ids) != len(imports) or len({link.get('file') for link in imports}) != len(imports):
             raise ValueError("Missing or mismatched imported file identity")
         allowed = set()
         for link, expected in zip(imports, ids):

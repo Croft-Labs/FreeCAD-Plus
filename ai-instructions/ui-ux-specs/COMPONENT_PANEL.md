@@ -288,6 +288,17 @@ the user accepts conversion or **Save .cadprt copy**, and ends on completion or
 error. Cancel and errors must leave no lingering busy cursor.
 See [approval and acceptance evidence](../evidence/file-formats-20261125/README.md).
 
+## Opening versioned files — November 29, 2026
+
+Owner decision: differently named versions such as v02 and v03 may be open
+simultaneously even when their saved internal document IDs match. Two files with
+the same filename may not be open simultaneously, including from different
+folders; compare filenames case-insensitively. Opening the identical path reuses
+the existing document. Duplicate part names across unrelated open files are
+allowed; importing still requires unique names within the destination catalog.
+Do not alter source files or replace one revision with another when opening.
+See [implemented behavior and checks](../evidence/versioned-files-20261129/README.md).
+
 ## Clone from direct children — November 25, 2026
 
 Owner refinement: **only whole objects** can be cloned. Default result labels are

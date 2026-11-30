@@ -22,7 +22,7 @@ def counts(definitions):
     """Count descendant instances, not unique definitions; visibility is irrelevant."""
     memo, visiting = {}, set()
     def count(part):
-        key = (str(part.Document.Uid), part.Name, part.ID)
+        key = (part.Document.Name, str(part.Document.Uid), part.Name, part.ID)
         if key in visiting:
             raise ValueError('Circular component nesting cannot be counted')
         if key not in memo:
@@ -49,22 +49,30 @@ def label(part, current):
 BOOKMARK = 'FreeCADPlus.ActiveAssembly'
 
 
-def _reference(obj):
-    return [str(obj.Document.Uid), obj.Name, obj.ID]
+def _reference(obj, host=None):
+    return [str(obj.Document.Uid), obj.Name, obj.ID,
+            obj.Document.FileName if obj.Document != host else '']
 
 
-def _resolve_reference(ref):
-    uid, name, object_id = ref
-    source = next((d for d in App.listDocuments().values() if str(d.Uid) == uid), None)
+def _resolve_reference(ref, host=None, filename=''):
+    from pathlib import Path
+    uid, name, object_id = ref[:3]
+    filename = ref[3] if len(ref) > 3 else filename
+    if filename:
+        source = next((d for d in App.listDocuments().values()
+                       if d.FileName and Path(d.FileName).resolve() == Path(filename).resolve()
+                       and str(d.Uid) == uid), None)
+    else:
+        source = document.reference_document(uid, host)
     obj = source.getObject(name) if source else None
     return obj if obj is not None and obj.ID == object_id else None
 
 
 def remember(doc, part, path=()):
     """Store navigation in the host archive without creating dependency edges."""
-    value = json.dumps({'version': 1, 'part': _reference(part),
+    value = json.dumps({'version': 1, 'part': _reference(part, doc),
                         'file': part.Document.FileName if part.Document != doc else '',
-                        'path': [_reference(obj) for obj in path]}, sort_keys=True)
+                        'path': [_reference(obj, doc) for obj in path]}, sort_keys=True)
     meta = dict(doc.Meta)
     if meta.get(BOOKMARK) != value:
         meta[BOOKMARK] = value
@@ -74,7 +82,7 @@ def remember(doc, part, path=()):
 def recalled_path(doc, part):
     try:
         data = json.loads(doc.Meta.get(BOOKMARK, '{}'))
-        path = tuple(_resolve_reference(ref) for ref in data.get('path', ()))
+        path = tuple(_resolve_reference(ref, doc) for ref in data.get('path', ()))
         if path and all(obj is not None for obj in path):
             from . import hierarchy
             if hierarchy.resolve(doc, path)[0] == part:
@@ -92,7 +100,7 @@ def recalled(doc):
             if data.get('version') != 1:
                 return None
             ref = data['part']
-            if _resolve_reference(ref) is None and data.get('file'):
+            if _resolve_reference(ref, doc, data.get('file', '')) is None and data.get('file'):
                 from pathlib import Path
                 from .external import archive_graph
                 path = Path(data['file']).resolve()
@@ -101,7 +109,7 @@ def recalled(doc):
         else:
             # Migration fallback only: saved bookmarks always beat workspace history.
             ref = json.loads(prefs.GetString(str(doc.Uid)))
-        part = _resolve_reference(ref)
+        part = _resolve_reference(ref, doc, data.get('file', '') if BOOKMARK in doc.Meta else '')
         if part is not None and part in document.validate(part.Document).Definitions:
             return part
     except (ValueError, TypeError, KeyError, AttributeError, RuntimeError, ReferenceError,
