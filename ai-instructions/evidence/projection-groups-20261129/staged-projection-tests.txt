@@ -1,0 +1,22 @@
+test_delete_group_undo_redo (TestProjectionGroups.TestProjectionGroups.test_delete_group_undo_redo) ... ok
+test_dependency_guard_atomic (TestProjectionGroups.TestProjectionGroups.test_dependency_guard_atomic) ... ok
+test_duplicate_and_invalid_input_atomic (TestProjectionGroups.TestProjectionGroups.test_duplicate_and_invalid_input_atomic) ... ok
+test_grouped_lists_and_edit_cancel (TestProjectionGroups.TestProjectionGroups.test_grouped_lists_and_edit_cancel) ... ok
+test_native_constraints_delete (TestProjectionGroups.TestProjectionGroups.test_native_constraints_delete) ... ok
+test_native_elements_delete (TestProjectionGroups.TestProjectionGroups.test_native_elements_delete) ... ok
+test_native_marker_select_delete (TestProjectionGroups.TestProjectionGroups.test_native_marker_select_delete) ... ok
+test_point_and_face_sources (TestProjectionGroups.TestProjectionGroups.test_point_and_face_sources) ... ok
+test_reference_mode_release (TestProjectionGroups.TestProjectionGroups.test_reference_mode_release) ... ok
+test_release_identity_constraints_undo (TestProjectionGroups.TestProjectionGroups.test_release_identity_constraints_undo) ... ok
+test_remove_source_edit_retains_other_identities (TestProjectionGroups.TestProjectionGroups.test_remove_source_edit_retains_other_identities) ... ok
+test_save_reopen (TestProjectionGroups.TestProjectionGroups.test_save_reopen) ... ok
+test_source_update (TestProjectionGroups.TestProjectionGroups.test_source_update) ... ok
+test_sources_and_stable_members_on_edit (TestProjectionGroups.TestProjectionGroups.test_sources_and_stable_members_on_edit) ... ok
+test_task_apply_cancel_done (TestProjectionGroups.TestProjectionGroups.test_task_apply_cancel_done) ... ok
+test_task_gestures_labels_and_undo (TestProjectionGroups.TestProjectionGroups.test_task_gestures_labels_and_undo) ... ok
+test_visibility_and_source_recompute (TestProjectionGroups.TestProjectionGroups.test_visibility_and_source_recompute) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 43.576s
+
+OK

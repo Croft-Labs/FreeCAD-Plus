@@ -77,6 +77,8 @@
 
 #include "DrawSketchHandler.h"
 #include "DrawSketchHandlerPattern.h"
+#include "DrawSketchHandlerExternal.h"
+#include "ProjectionGroups.h"
 #include "EditDatumDialog.h"
 #include "EditModeCoinManager.h"
 #include "SnapManager.h"
@@ -3321,6 +3323,8 @@ void ViewProviderSketch::drawEditMarkers(const std::vector<Base::Vector2d>& Edit
 
 void ViewProviderSketch::updateData(const App::Property* prop) {
     if (prop == &getSketchObject()->Constraints || prop == &getSketchObject()->Geometry
+        || prop == &getSketchObject()->ExternalGeo
+        || std::string(prop->getName()) == "ProjectionDefinitions"
         || std::string(prop->getName()) == "PatternDefinitions") {
         patternDisplayValid = false;
         patternDisplaySources.clear();
@@ -4222,7 +4226,7 @@ bool ViewProviderSketch::onDelete(const std::vector<std::string>& subList)
             resetPreselectPoint();
             Base::PyGILStateLocker lock;
             try {
-                Py::Module module(PyImport_ImportModule("freecad_plus.sketch_pattern_linked"), true);
+                Py::Module module(PyImport_ImportModule("freecad_plus.projections"), true);
                 Py::List names;
                 for (const auto& name : SubNames) names.append(Py::String(name));
                 module.callMemberFunction("delete_selection", Py::TupleN(
@@ -4231,7 +4235,7 @@ bool ViewProviderSketch::onDelete(const std::vector<std::string>& subList)
             catch (Py::Exception&) {
                 getSketchObject()->getDocument()->abortTransaction();
                 Base::PyException error;
-                Gui::NotifyError(this, QT_TRANSLATE_NOOP("Notifications", "Cannot delete pattern"), error.what());
+                Gui::NotifyError(this, QT_TRANSLATE_NOOP("Notifications", "Cannot delete sketch group"), error.what());
             }
             draw(false, true);
             signalConstraintsChanged();
@@ -4572,8 +4576,15 @@ void ViewProviderSketch::editPattern(const std::string& group)
         if (!doc) return;
         auto* obj = doc->getObject(objName.c_str());
         auto* vp = obj ? dynamic_cast<ViewProviderSketch*>(Gui::Application::Instance->getViewProvider(obj)) : nullptr;
-        if (vp && vp->isInEditMode())
-            ActivateHandler(vp->getDocument(), std::make_unique<DrawSketchHandlerPattern>(std::vector<int>{}, group));
+        if (vp && vp->isInEditMode()) {
+            if (isProjectionGroup(group)) {
+                ActivateHandler(vp->getDocument(), std::make_unique<DrawSketchHandlerExternal>(false, false, true));
+                Gui::Command::doCommand(Gui::Command::Gui,
+                    "from freecad_plus import projection_task; projection_task.show('%s')", group.substr(11).c_str());
+            }
+            else
+                ActivateHandler(vp->getDocument(), std::make_unique<DrawSketchHandlerPattern>(std::vector<int>{}, group));
+        }
     });
 }
 
@@ -4665,6 +4676,17 @@ const std::vector<Sketcher::Constraint*> ViewProviderSketch::getDisplayConstrain
             patternDisplayConstraints.push_back(display.get());
             patternDisplayCopies.push_back(std::move(display));
         }
+    }
+    for (const auto& row : projectionRows(getSketchObject())) {
+        auto display = std::make_unique<Sketcher::Constraint>();
+        display->Type = Sketcher::Block;
+        display->First = row.members.back();
+        display->PatternGroup = row.group;
+        display->PatternLabel = row.label.toStdString();
+        display->isVisible = row.visible;
+        linkedPatternMembers[row.group] = row.members;
+        patternDisplayConstraints.push_back(display.get());
+        patternDisplayCopies.push_back(std::move(display));
     }
     return patternDisplayConstraints;
 }

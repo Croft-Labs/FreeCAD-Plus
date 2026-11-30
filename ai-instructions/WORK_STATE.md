@@ -1,3 +1,12 @@
+# External projection workflow installed — November 29, 2026
+
+The approved source-list task and all three grouped projection surfaces are
+implemented and installed. Source links, edit/cancel, deletion, release, visibility
+and Undo/Redo are checked in native GUI tests. Save work and restart FreeCAD Plus
+to load the native update. Two existing inch-pattern regression failures reproduce
+on the pre-change installation and remain separately recorded. See the
+[delivery evidence](evidence/projection-groups-20261129/README.md).
+
 # Versioned files open concurrently — November 29, 2026
 
 Installed the owner-requested filename/part-name rules. Copies of v02/v03 open

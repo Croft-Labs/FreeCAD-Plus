@@ -59,6 +59,7 @@
 #include "TaskSketcherConstraints.h"
 #include "Utils.h"
 #include "ViewProviderSketch.h"
+#include "ProjectionGroups.h"
 #include "ui_TaskSketcherConstraints.h"
 
 
@@ -541,7 +542,8 @@ void ConstraintView::contextMenuEvent(QContextMenuEvent* event)
     if (std::any_of(items.begin(), items.end(), [](auto* row) {
             return !row->data(Qt::UserRole + 1).toString().isEmpty();
         })) {
-        auto* edit = menu.addAction(tr("Edit Pattern"), this, &ConstraintView::modifyCurrentItem);
+        auto* edit = menu.addAction(item && item->data(Qt::UserRole + 1).toString().startsWith(QStringLiteral("Projection:"))
+            ? tr("Edit External Projection") : tr("Edit Pattern"), this, &ConstraintView::modifyCurrentItem);
         edit->setEnabled(items.size() == 1);
         menu.addAction(tr("Delete"), this, &ConstraintView::deleteSelectedItems);
         menu.exec(event->globalPos());
@@ -1244,6 +1246,25 @@ void TaskSketcherConstraints::onListWidgetConstraintsItemActivated(QListWidgetIt
 
 void TaskSketcherConstraints::onListWidgetConstraintsItemChanged(QListWidgetItem* item)
 {
+    const auto group = item->data(Qt::UserRole + 1).toString().toStdString();
+    if (!inEditMode && isProjectionGroup(group)) {
+        const bool visible = item->checkState() == Qt::Checked;
+        auto* sketch = sketchView->getSketchObject();
+        auto* property = dynamic_cast<App::PropertyMap*>(sketch->getPropertyByName("ProjectionDefinitions"));
+        if (!property) return;
+        auto values = property->getValues();
+        auto it = values.find(group.substr(11));
+        if (it == values.end()) return;
+        auto record = QJsonDocument::fromJson(QByteArray::fromStdString(it->second)).object();
+        if (record.value(QStringLiteral("visible")).toBool(true) == visible) return;
+        record[QStringLiteral("visible")] = visible;
+        it->second = QJsonDocument(record).toJson(QJsonDocument::Compact).toStdString();
+        sketch->getDocument()->openTransaction("Projection marker visibility");
+        property->setValues(values);
+        sketch->solve();
+        sketch->getDocument()->commitTransaction();
+        return;
+    }
     const ConstraintItem* it = dynamic_cast<const ConstraintItem*>(item);
     if (!it || inEditMode)
         return;
@@ -1914,6 +1935,18 @@ void TaskSketcherConstraints::slotConstraintsChanged()
             row->setToolTip(tr("Delete releases the generated curves; double-click edits the pattern."));
             ui->listWidgetConstraints->addItem(row);
             row->setSelected(selectedPatterns.contains(QString::fromStdString(group)));
+        }
+    }
+    {
+        QSignalBlocker block(ui->listWidgetConstraints);
+        for (const auto& projection : projectionRows(sketch)) {
+            auto* row = new QListWidgetItem(Gui::BitmapFactory().iconFromTheme("Sketcher_Projection"), projection.label);
+            row->setData(Qt::UserRole + 1, QString::fromStdString(projection.group));
+            row->setFlags(row->flags() | Qt::ItemIsUserCheckable);
+            row->setCheckState(projection.visible ? Qt::Checked : Qt::Unchecked);
+            row->setToolTip(tr("Delete releases the projected curves; double-click edits the projection."));
+            ui->listWidgetConstraints->addItem(row);
+            row->setSelected(selectedPatterns.contains(QString::fromStdString(projection.group)));
         }
     }
 }

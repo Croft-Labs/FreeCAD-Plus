@@ -1,0 +1,72 @@
+{
+  "protected": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "afb821b712cf8aef0a7a79f45d00dacbe538e288150426032b160cc35f6e50a7",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  },
+  "files": [
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/selection_list.py",
+      "before": "0ec232a290fbe683b0489aed28378eee18fdfe2268fb62311b450ac26716c7bf",
+      "build": "26bdad5793cb5aa42aef0c484571c66a6fcca3e06653649df0be13ada65f0240",
+      "staged": "26bdad5793cb5aa42aef0c484571c66a6fcca3e06653649df0be13ada65f0240",
+      "installed": "26bdad5793cb5aa42aef0c484571c66a6fcca3e06653649df0be13ada65f0240"
+    },
+    {
+      "path": "Mod/FreeCADPlus/Init.py",
+      "before": "9850a3eeaf7aa893e72eff1e0207a5b582633799770874fb85231080801cd4ca",
+      "build": "b258f92954335fc35af5c7c58f959acad5b641e5fc27d6b740c78d14a9a31411",
+      "staged": "b258f92954335fc35af5c7c58f959acad5b641e5fc27d6b740c78d14a9a31411",
+      "installed": "b258f92954335fc35af5c7c58f959acad5b641e5fc27d6b740c78d14a9a31411"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestComponentModeling.py",
+      "before": "9a3c8db9316ac4ee379e5235a349f7d4a4133c94a34864b9354132fc933b187b",
+      "build": "a3a98ff6806897771ecda14786c61378fc3054246b20ed55644493cf870f328a",
+      "staged": "a3a98ff6806897771ecda14786c61378fc3054246b20ed55644493cf870f328a",
+      "installed": "a3a98ff6806897771ecda14786c61378fc3054246b20ed55644493cf870f328a"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestLinkedSketchPattern.py",
+      "before": "1afe19f5bfac9408deb0932dda501744c388d00d29ffb01ee79c22df333d3e82",
+      "build": "6a24099802b0e663d9a3e20aa41a0a180bacafd7099bd9c36c5858fb28324cc5",
+      "staged": "6a24099802b0e663d9a3e20aa41a0a180bacafd7099bd9c36c5858fb28324cc5",
+      "installed": "6a24099802b0e663d9a3e20aa41a0a180bacafd7099bd9c36c5858fb28324cc5"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestProjectionGroups.py",
+      "before": null,
+      "build": "983e74a51edfa339b2552297e9ffba535a96a7ad716a9bac89b24b8f56131b90",
+      "staged": "983e74a51edfa339b2552297e9ffba535a96a7ad716a9bac89b24b8f56131b90",
+      "installed": "983e74a51edfa339b2552297e9ffba535a96a7ad716a9bac89b24b8f56131b90"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/projections.py",
+      "before": null,
+      "build": "bf4d54c3b208aab616ff4a2da17fcb1930ce24489b27f0f6b9b30dd862383afb",
+      "staged": "bf4d54c3b208aab616ff4a2da17fcb1930ce24489b27f0f6b9b30dd862383afb",
+      "installed": "bf4d54c3b208aab616ff4a2da17fcb1930ce24489b27f0f6b9b30dd862383afb"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/projection_task.py",
+      "before": null,
+      "build": "3365304fd22585883a35d1e11c9aa9474342e5f4179f9638b57277582e16bd10",
+      "staged": "3365304fd22585883a35d1e11c9aa9474342e5f4179f9638b57277582e16bd10",
+      "installed": "3365304fd22585883a35d1e11c9aa9474342e5f4179f9638b57277582e16bd10"
+    },
+    {
+      "path": "lib/SketcherGui.pyd",
+      "before": "d9972fdae9640098f66f7eaad59f2088f44c0ae37b5365841808b25f21dd61cb",
+      "build": "75e9d1c54b3ec731896f68423b02ee7f7f29a9e9ec8e771e54a010b9d039d2c7",
+      "staged": "75e9d1c54b3ec731896f68423b02ee7f7f29a9e9ec8e771e54a010b9d039d2c7",
+      "installed": "75e9d1c54b3ec731896f68423b02ee7f7f29a9e9ec8e771e54a010b9d039d2c7"
+    },
+    {
+      "path": "lib/Sketcher.pyd",
+      "before": "88b5451f002653949caefde6c681ab652a3bf862ad69f42d6046d7312d160ccc",
+      "build": "ae54462c4e06f89315d37896014c0a05a6af994d0aab0da93401c0defd9a1c45",
+      "staged": "ae54462c4e06f89315d37896014c0a05a6af994d0aab0da93401c0defd9a1c45",
+      "installed": "ae54462c4e06f89315d37896014c0a05a6af994d0aab0da93401c0defd9a1c45"
+    }
+  ]
+}

@@ -43,6 +43,7 @@
 // other python types
 #include "ConstraintPy.h"
 #include "GeometryFacadePy.h"
+#include "ExternalGeometryFacade.h"
 #include "SketchAnalysis.h"
 
 
@@ -679,6 +680,45 @@ PyObject* SketchObjectPy::delExternal(PyObject* args)
     }
 
     Py_Return;
+}
+
+PyObject* SketchObjectPy::externalSource(PyObject* args) const
+{
+    int id;
+    if (!PyArg_ParseTuple(args, "i", &id)) return nullptr;
+    try {
+        auto [obj, sub] = getSketchObjectPtr()->externalSource(id);
+        return Py::new_reference_to(Py::TupleN(
+            obj ? Py::Object(obj->getPyObject(), true) : Py::None(), Py::String(sub)));
+    }
+    catch (const Base::Exception& e) { e.setPyException(); return nullptr; }
+}
+
+PyObject* SketchObjectPy::releaseExternal(PyObject* args)
+{
+    PyObject* values;
+    if (!PyArg_ParseTuple(args, "O", &values)) return nullptr;
+    try {
+        std::vector<int> ids;
+        for (const auto& value : Py::Sequence(values)) ids.push_back(Py::Long(value));
+        getSketchObjectPtr()->releaseExternal(ids);
+        Py_Return;
+    }
+    catch (const Base::Exception& e) { e.setPyException(); return nullptr; }
+    catch (Py::Exception&) { return nullptr; }
+}
+
+PyObject* SketchObjectPy::externalGeometryInfo(PyObject* args) const
+{
+    if (!PyArg_ParseTuple(args, "")) return nullptr;
+    Py::List result;
+    const auto& geometry = getSketchObjectPtr()->ExternalGeo.getValues();
+    for (size_t i = 2; i < geometry.size(); ++i) {
+        auto facade = ExternalGeometryFacade::getFacade(geometry[i]);
+        result.append(Py::TupleN(Py::Long(-int(i)-1), Py::String(std::to_string(facade->getId())),
+                                Py::String(facade->getRef())));
+    }
+    return Py::new_reference_to(result);
 }
 
 PyObject* SketchObjectPy::delConstraintOnPoint(PyObject* args)

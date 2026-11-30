@@ -1,0 +1,42 @@
+test_dense_inch_grid_defers_labels_and_preserves_chains (TestPatternGroups.TestPatternGroupView.test_dense_inch_grid_defers_labels_and_preserves_chains) ... ERROR
+test_group_pitch_editor_preserves_units (TestPatternGroups.TestPatternGroupView.test_group_pitch_editor_preserves_units) ... FAIL
+
+======================================================================
+ERROR: test_dense_inch_grid_defers_labels_and_preserves_chains (TestPatternGroups.TestPatternGroupView.test_dense_inch_grid_defers_labels_and_preserves_chains)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestPatternGroups.py", line 342, in test_dense_inch_grid_defers_labels_and_preserves_chains
+    self.assertAlmostEqual(self.p.options()[axis]['value'],2.54,places=10)
+                           ^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 433, in options
+    center=self.references.get(self.center), d1=self.extent_options(self.d1),
+                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 423, in extent_options
+    values['units']=units({'value':extent.value,'value2':extent.value2})
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\quantity_fields.py", line 128, in units
+    return {**{key: field._unit for key, field in fields.items()}, **export(fields)}
+                                                                     ^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\quantity_links.py", line 70, in export
+    if controller:controller.prepare()
+                  ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\dimension_formula.py", line 197, in prepare
+    if not self.valid:raise ValueError(self.field._formula_error)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Failed to parse expression '0.10 minm'
+
+======================================================================
+FAIL: test_group_pitch_editor_preserves_units (TestPatternGroups.TestPatternGroupView.test_group_pitch_editor_preserves_units)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestPatternGroups.py", line 452, in test_group_pitch_editor_preserves_units
+    self.assertEqual(c.PresentationUnit,'in');self.assertAlmostEqual(c.Value,.123456*25.4,places=10)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '' != 'in'
++ in
+
+
+----------------------------------------------------------------------
+Ran 2 tests in 5.609s
+
+FAILED (failures=1, errors=1)

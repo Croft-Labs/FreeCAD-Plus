@@ -2881,6 +2881,7 @@ void EditModeConstraintCoinManager::drawTypicalConstraintIcon(const constrIconQu
 
 QString EditModeConstraintCoinManager::iconTypeFromConstraint(Constraint* constraint)
 {
+    if (constraint->PatternGroup.starts_with("Projection:")) return QStringLiteral("Sketcher_Projection");
     if (!constraint->PatternGroup.empty()) return QStringLiteral("Sketcher_RectangularArray");
     /*! TODO: Consider pushing this functionality up into Constraint
      *

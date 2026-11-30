@@ -347,6 +347,20 @@ class SketchObject(Part2DObject):
         """
         ...
 
+    @constmethod
+    def externalSource(self, geoId: int) -> tuple:
+        """Return the current native (object, subelement) source of an external curve."""
+        ...
+
+    @constmethod
+    def externalGeometryInfo(self) -> list:
+        """Return native (geometry index, persistent ID, reference key) triples, including points."""
+        ...
+
+    def releaseExternal(self, geoIds: list) -> None:
+        """Convert external curves to editable geometry, retaining IDs and constraints."""
+        ...
+
     @overload
     def delConstraintOnPoint(self, vertexId: int) -> None: ...
     @overload

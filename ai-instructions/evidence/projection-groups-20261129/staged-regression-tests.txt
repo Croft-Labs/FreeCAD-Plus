@@ -1,0 +1,92 @@
+test_chained_patterns_update_in_dependency_order (TestLinkedSketchPattern.TestLinkedSketchPattern.test_chained_patterns_update_in_dependency_order) ... ok
+test_component_pattern_projection_survives_edit_and_reload (TestLinkedSketchPattern.TestLinkedSketchPattern.test_component_pattern_projection_survives_edit_and_reload) ... ok
+test_copies_have_no_constraints_or_unknowns_and_follow_source (TestLinkedSketchPattern.TestLinkedSketchPattern.test_copies_have_no_constraints_or_unknowns_and_follow_source) ... ok
+test_dialog_edit_preserves_live_link (TestLinkedSketchPattern.TestLinkedSketchPattern.test_dialog_edit_preserves_live_link) ... ok
+test_direction_reference_updates_and_circular_radial (TestLinkedSketchPattern.TestLinkedSketchPattern.test_direction_reference_updates_and_circular_radial) ... ok
+test_downstream_constraints_are_one_way_and_feedback_rejected (TestLinkedSketchPattern.TestLinkedSketchPattern.test_downstream_constraints_are_one_way_and_feedback_rejected) ... ok
+test_exact_arcs_splines_construction_and_grid_layouts (TestLinkedSketchPattern.TestLinkedSketchPattern.test_exact_arcs_splines_construction_and_grid_layouts) ... ok
+test_generated_geometry_tools_are_guarded_and_construction_follows_source (TestLinkedSketchPattern.TestLinkedSketchPattern.test_generated_geometry_tools_are_guarded_and_construction_follows_source) ... ok
+test_growth_does_not_add_constraints (TestLinkedSketchPattern.TestLinkedSketchPattern.test_growth_does_not_add_constraints) ... ok
+test_independent_preserves_positions_and_is_undoable (TestLinkedSketchPattern.TestLinkedSketchPattern.test_independent_preserves_positions_and_is_undoable) ... ok
+test_legacy_comparison_measurement (TestLinkedSketchPattern.TestLinkedSketchPattern.test_legacy_comparison_measurement) ... ok
+test_legacy_conversion_preserves_source_and_surviving_copies (TestLinkedSketchPattern.TestLinkedSketchPattern.test_legacy_conversion_preserves_source_and_surviving_copies) ... ok
+test_linked_layout_edits (TestLinkedSketchPattern.TestLinkedSketchPattern.test_linked_layout_edits) ... ok
+test_linked_legacy_round_trip_and_cancel_advanced (TestLinkedSketchPattern.TestLinkedSketchPattern.test_linked_legacy_round_trip_and_cancel_advanced) ... ok
+test_native_deletion_guards_and_group_undo (TestLinkedSketchPattern.TestLinkedSketchPattern.test_native_deletion_guards_and_group_undo) ... ok
+test_native_drag_source_updates_copies_without_accumulation (TestLinkedSketchPattern.TestLinkedSketchPattern.test_native_drag_source_updates_copies_without_accumulation) ... ok
+test_native_group_icon_opens_edit_and_detaches (TestLinkedSketchPattern.TestLinkedSketchPattern.test_native_group_icon_opens_edit_and_detaches) ... ok
+test_native_task_defaults_buttons_and_apply_reset (TestLinkedSketchPattern.TestLinkedSketchPattern.test_native_task_defaults_buttons_and_apply_reset) ... ok
+test_pattern_edit_updates_dependent_projection (TestLinkedSketchPattern.TestLinkedSketchPattern.test_pattern_edit_updates_dependent_projection) ... ok
+test_projection_keeps_curve_identity_when_pattern_wires_disconnect (TestLinkedSketchPattern.TestLinkedSketchPattern.test_projection_keeps_curve_identity_when_pattern_wires_disconnect) ... ok
+test_reference_dimensions_and_unrelated_geometry (TestLinkedSketchPattern.TestLinkedSketchPattern.test_reference_dimensions_and_unrelated_geometry) ... ok
+test_save_reopen_and_downstream_shape (TestLinkedSketchPattern.TestLinkedSketchPattern.test_save_reopen_and_downstream_shape) ... ok
+test_source_constraints_and_identity_preserved_on_edit (TestLinkedSketchPattern.TestLinkedSketchPattern.test_source_constraints_and_identity_preserved_on_edit) ... ok
+test_unused_reference_is_not_a_dependency (TestLinkedSketchPattern.TestLinkedSketchPattern.test_unused_reference_is_not_a_dependency) ... ok
+test_elements_context_action_removes_legacy_helpers (TestPatternDeletion.TestPatternDeletion.test_elements_context_action_removes_legacy_helpers) ... ok
+test_elements_delete_key_removes_whole_linked_pattern (TestPatternDeletion.TestPatternDeletion.test_elements_delete_key_removes_whole_linked_pattern) ... ok
+test_failed_dependent_delete_is_unchanged (TestPatternDeletion.TestPatternDeletion.test_failed_dependent_delete_is_unchanged) ... ok
+test_history_eye_edit_and_native_visibility_restore (TestPatternDeletion.TestPatternDeletion.test_history_eye_edit_and_native_visibility_restore) ... ok
+test_legacy_constraint_deletion_dissolves_elements (TestPatternDeletion.TestPatternDeletion.test_legacy_constraint_deletion_dissolves_elements) ... ok
+test_linked_constraint_list_delete_undo_redo (TestPatternDeletion.TestPatternDeletion.test_linked_constraint_list_delete_undo_redo) ... ok
+test_native_viewport_icon_delete (TestPatternDeletion.TestPatternDeletion.test_native_viewport_icon_delete) ... ok
+test_recipe_only_pattern_row_releases_free_copies (TestPatternDeletion.TestPatternDeletion.test_recipe_only_pattern_row_releases_free_copies) ... ok
+test_viewport_relationship_delete_retains_geometry_and_reopens (TestPatternDeletion.TestPatternDeletion.test_viewport_relationship_delete_retains_geometry_and_reopens) ... ok
+test_angular_radial_membership_survives_renumber (TestPatternGroups.TestPatternElements.test_angular_radial_membership_survives_renumber) ... ok
+test_dense_grids_single_row_preserve_geometry (TestPatternGroups.TestPatternElements.test_dense_grids_single_row_preserve_geometry) ... ok
+test_double_click_edit_cancel_apply_done_and_keyboard (TestPatternGroups.TestPatternElements.test_double_click_edit_cancel_apply_done_and_keyboard) ... ok
+test_free_copies_remain_one_editable_pattern (TestPatternGroups.TestPatternElements.test_free_copies_remain_one_editable_pattern) ... ok
+test_multiple_patterns_filter_and_viewport_selection (TestPatternGroups.TestPatternElements.test_multiple_patterns_filter_and_viewport_selection) ... ok
+test_visibility_selection_delete_and_undo (TestPatternGroups.TestPatternElements.test_visibility_selection_delete_and_undo) ... ok
+test_dense_inch_grid_defers_labels_and_preserves_chains (TestPatternGroups.TestPatternGroupView.test_dense_inch_grid_defers_labels_and_preserves_chains) ... ERROR
+test_group_pitch_editor_preserves_units (TestPatternGroups.TestPatternGroupView.test_group_pitch_editor_preserves_units) ... FAIL
+test_single_icon_list_hide_selection_delete_undo (TestPatternGroups.TestPatternGroupView.test_single_icon_list_hide_selection_delete_undo) ... ok
+test_angular_radial_drivers (TestPatternGroups.TestPatternGroups.test_angular_radial_drivers) ... ok
+test_fixed_length_grid12_no_fallback_and_edit (TestPatternGroups.TestPatternGroups.test_fixed_length_grid12_no_fallback_and_edit) ... ok
+test_hide_group_visibility_and_renumber_save (TestPatternGroups.TestPatternGroups.test_hide_group_visibility_and_renumber_save) ... ok
+test_projected_length_requires_direction_and_radial_fixed_line (TestPatternGroups.TestPatternGroups.test_projected_length_requires_direction_and_radial_fixed_line) ... ok
+test_second_pattern_separate_and_undo (TestPatternGroups.TestPatternGroups.test_second_pattern_separate_and_undo) ... ok
+test_sketch_projection_checks_original_occurrence_before_mutation (TestComponentModeling.TestComponentModeling.test_sketch_projection_checks_original_occurrence_before_mutation) ... ok
+test_whole_intersection_updates_plane_and_source (TestApprovedNative.TestApprovedNative.test_whole_intersection_updates_plane_and_source) ... ok
+test_intersection_task_keeps_sketch_edit (TestApprovedNative.TestApprovedNative.test_intersection_task_keeps_sketch_edit) ... ok
+test_intersection_body_frame (TestApprovedNative.TestApprovedNative.test_intersection_body_frame) ... ok
+test_intersection_native_viewport_pick (TestApprovedNative.TestApprovedNative.test_intersection_native_viewport_pick) ... ok
+
+======================================================================
+ERROR: test_dense_inch_grid_defers_labels_and_preserves_chains (TestPatternGroups.TestPatternGroupView.test_dense_inch_grid_defers_labels_and_preserves_chains)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\projectiongroups29\runtime\Mod\FreeCADPlus\TestPatternGroups.py", line 342, in test_dense_inch_grid_defers_labels_and_preserves_chains
+    self.assertAlmostEqual(self.p.options()[axis]['value'],2.54,places=10)
+                           ^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\projectiongroups29\runtime\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 433, in options
+    center=self.references.get(self.center), d1=self.extent_options(self.d1),
+                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\projectiongroups29\runtime\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 423, in extent_options
+    values['units']=units({'value':extent.value,'value2':extent.value2})
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\projectiongroups29\runtime\Mod\FreeCADPlus\freecad_plus\quantity_fields.py", line 128, in units
+    return {**{key: field._unit for key, field in fields.items()}, **export(fields)}
+                                                                     ^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\projectiongroups29\runtime\Mod\FreeCADPlus\freecad_plus\quantity_links.py", line 70, in export
+    if controller:controller.prepare()
+                  ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\projectiongroups29\runtime\Mod\FreeCADPlus\freecad_plus\dimension_formula.py", line 197, in prepare
+    if not self.valid:raise ValueError(self.field._formula_error)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Failed to parse expression '0.10 minm'
+
+======================================================================
+FAIL: test_group_pitch_editor_preserves_units (TestPatternGroups.TestPatternGroupView.test_group_pitch_editor_preserves_units)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\projectiongroups29\runtime\Mod\FreeCADPlus\TestPatternGroups.py", line 452, in test_group_pitch_editor_preserves_units
+    self.assertEqual(c.PresentationUnit,'in');self.assertAlmostEqual(c.Value,.123456*25.4,places=10)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '' != 'in'
++ in
+
+
+----------------------------------------------------------------------
+Ran 52 tests in 187.688s
+
+FAILED (failures=1, errors=1)

@@ -103,7 +103,8 @@ TaskDlgEditSketch::~TaskDlgEditSketch()
 
 void TaskDlgEditSketch::slotToolChanged(const std::string& toolname)
 {
-    const bool isolatedTool = toolname == "DSH_Symmetry" || toolname == "DSH_Pattern";
+    const bool isolatedTool = toolname == "DSH_Symmetry" || toolname == "DSH_Pattern"
+        || toolname == "DSH_Projection";
     hasToolFooter = isolatedTool;
     if (isolatedTool && symmetryPanelVisibility.empty()) {
         for (QWidget* panel : {static_cast<QWidget*>(Messages), static_cast<QWidget*>(Constraints),

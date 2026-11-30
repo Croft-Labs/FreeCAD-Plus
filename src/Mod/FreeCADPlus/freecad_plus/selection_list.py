@@ -37,7 +37,7 @@ def feature_picker_active():
     """Only feature collectors own History clicks; ordinary trees stay native."""
     import FreeCADGui as Gui
     import sys
-    for name in ('transform_task', 'mesh_task', 'intersection_task', 'trim_task', 'measurement_task'):
+    for name in ('transform_task', 'mesh_task', 'intersection_task', 'projection_task', 'trim_task', 'measurement_task'):
         task = getattr(sys.modules.get('freecad_plus.' + name), '_active', None)
         if task is not None and not task.closed:return True
     from . import extrude_task, plane_task, sketch_task, clone_task, appearance_task, transform_task

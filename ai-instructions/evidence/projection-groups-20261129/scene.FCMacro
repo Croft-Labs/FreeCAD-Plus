@@ -1,0 +1,46 @@
+import os,json,traceback,sys
+sys.dont_write_bytecode=True
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui
+from PySide6 import QtCore,QtWidgets,QtTest
+from freecad_plus import document,projection_task,projections,panel
+out=Path(os.environ['PLUS_TEST_DIR'])
+
+def settle():Gui.updateGui();QtTest.QTest.qWait(250)
+def run():
+    result={'ok':False}
+    try:
+        Gui.activateWorkbench('PartDesignWorkbench')
+        fixture=out.parent/'s5/projection.cadprt'
+        doc=document.open_document(fixture);s=next(o for o in doc.Objects if 'ProjectionDefinitions' in o.PropertiesList)
+        key=next(iter(projections.records(s)));before=projections.identities(s)
+        assert len(before)==3 and len(projections.sources(s,projections.records(s)[key]))==3
+        panel.show_panel().refresh();Gui.getMainWindow().showNormal();Gui.getMainWindow().resize(1450,1000)
+        Gui.activateWorkbench('SketcherWorkbench');assert Gui.getDocument(doc.Name).setEdit(s.Name);settle()
+        listing=Gui.getMainWindow().findChild(QtWidgets.QListWidget,'listWidgetConstraints')
+        row=next(listing.item(i) for i in range(listing.count()) if listing.item(i).text().startswith('External projection'))
+        listing.itemActivated.emit(row);settle();task=projection_task._active
+        assert task is not None and task.group==key and task.sources.count()==3
+        assert not Gui.getMainWindow().findChild(QtWidgets.QPushButton,'SketchCancelAction').isVisible()
+        task.form.grab().save(str(out/'projection-task.png'))
+        task.clear_rows();task.reject();settle();assert before==projections.identities(s)
+        source=projections.sources(s,projections.records(s)[key])[0][0]
+        Gui.getDocument(doc.Name).resetEdit();source.moveGeometry(0,2,App.Vector(0,18,0));doc.recompute()
+        assert before==projections.identities(s) and abs(s.ExternalGeo[2].EndPoint.y-18)<1e-7
+        assert Gui.getDocument(doc.Name).setEdit(s.Name);settle();source.Visibility=False
+        view=Gui.activeDocument().activeView();view.viewTop();view.fitAll();settle()
+        Gui.Selection.clearSelection();view.saveImage(str(out/'projection-viewport.png'),1100,700,'Current')
+        for name in ('listWidgetConstraints','listWidgetElements'):
+            listing=Gui.getMainWindow().findChild(QtWidgets.QListWidget,name)
+            assert sum(listing.item(i).text().startswith('External projection') for i in range(listing.count()))==1
+            listing.grab().save(str(out/(name+'.png')))
+        result.update(ok=True,checks=7,runtime=App.getHomePath(),fixture=str(fixture))
+    except BaseException:result['error']=traceback.format_exc()
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    for name in list(App.listDocuments()):
+        try:
+            if Gui.getDocument(name).getInEdit():Gui.getDocument(name).resetEdit()
+            App.closeDocument(name)
+        except Exception:pass
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1800,run)

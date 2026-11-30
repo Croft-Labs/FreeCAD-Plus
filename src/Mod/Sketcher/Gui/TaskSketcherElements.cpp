@@ -58,6 +58,7 @@
 #include "TaskSketcherElements.h"
 #include "Utils.h"
 #include "ViewProviderSketch.h"
+#include "ProjectionGroups.h"
 #include "ui_TaskSketcherElements.h"
 
 // clang-format off
@@ -243,7 +244,7 @@ public:
 
     bool canBeHidden() const
     {
-        return State != GeometryState::External;
+        return State != GeometryState::External || isProjectionGroup(patternGroup);
     }
 
     bool isVisible() const
@@ -649,6 +650,11 @@ void ElementView::changeLayer(int layer)
 
         auto geometry = sketchobject->Geometry.getValues();
         auto newgeometry(geometry);
+        auto externals = sketchobject->ExternalGeo.getValues();
+        bool externalChanged = false;
+        std::set<int> groupedExternal;
+        for (const auto& row : projectionRows(sketchobject))
+            groupedExternal.insert(row.members.begin(), row.members.end());
 
         bool anychanged = false;
         for (auto geoid : geoids) {
@@ -668,6 +674,12 @@ void ElementView::changeLayer(int layer)
                     anychanged = true;
                 }
             }
+            else if (groupedExternal.contains(geoid)) {
+                auto* geo = externals[-geoid-1]->clone();
+                setSafeGeomLayerId(geo, layer);
+                externals[-geoid-1] = geo;
+                externalChanged = true;
+            }
             else {
                 Gui::TranslatedUserWarning(
                     sketchobject,
@@ -677,6 +689,10 @@ void ElementView::changeLayer(int layer)
             }
         }
 
+        if (externalChanged) {
+            sketchobject->ExternalGeo.setValues(std::move(externals));
+            sketchobject->solve();
+        }
         if (anychanged) {
             sketchobject->Geometry.setValues(std::move(newgeometry));
             sketchobject->solve();
@@ -695,6 +711,20 @@ void ElementView::changeLayer(ElementItem* item, int layer)
 
     if (!item->patternGroup.empty()) {
         auto* sketch = item->getSketchObject();
+        if (isProjectionGroup(item->patternGroup)) {
+            const auto members = item->patternMembers;
+            auto geometry = sketch->ExternalGeo.getValues();
+            doc->openTransaction("Projection visibility");
+            for (int id : members) {
+                auto* geo = geometry[-id-1]->clone();
+                setSafeGeomLayerId(geo, layer);
+                geometry[-id-1] = geo;
+            }
+            sketch->ExternalGeo.setValues(std::move(geometry));
+            sketch->solve();
+            doc->commitTransaction();
+            return;
+        }
         auto geometry = sketch->Geometry.getValues();
         const auto members = item->patternMembers;
         const auto helpers = item->patternHelpers;
@@ -778,7 +808,8 @@ void ElementView::contextMenuEvent(QContextMenuEvent* event)
             return !static_cast<ElementItem*>(item)->patternGroup.empty();
         })) {
         // A pattern is an operation, not a single curve to constrain or rename.
-        auto* edit = menu.addAction(tr("Edit Pattern"), this, [this] {
+        auto* edit = menu.addAction(currentItem() && isProjectionGroup(static_cast<ElementItem*>(currentItem())->patternGroup)
+            ? tr("Edit External Projection") : tr("Edit Pattern"), this, [this] {
             Q_EMIT itemActivated(currentItem());
         });
         edit->setEnabled(items.size() == 1);
@@ -1171,7 +1202,8 @@ void ElementItemDelegate::drawSubControl(
 
         case LineSelect: {
             if (!item->patternGroup.empty())
-                Gui::BitmapFactory().iconFromTheme("Sketcher_RectangularArray").paint(painter, rect);
+                Gui::BitmapFactory().iconFromTheme(isProjectionGroup(item->patternGroup)
+                    ? "Sketcher_Projection" : "Sketcher_RectangularArray").paint(painter, rect);
             else
                 drawSelectIcon(Sketcher::PointPos::none);
             break;
@@ -1572,8 +1604,9 @@ void TaskSketcherElements::setItemVisibility(QListWidgetItem* it)
     }
     const auto& geometry = item->getSketchObject()->Geometry.getValues();
     item->setHidden(std::all_of(item->patternMembers.begin(), item->patternMembers.end(), [&](int id) {
-        auto* geo = geometry[id];
-        const auto state = Sketcher::GeometryFacade::isInternalAligned(geo) ? GeometryState::InternalAlignment
+        auto* geo = item->getSketchObject()->getGeometry(id);
+        const auto state = id < 0 ? GeometryState::External
+            : Sketcher::GeometryFacade::isInternalAligned(geo) ? GeometryState::InternalAlignment
             : Sketcher::GeometryFacade::getConstruction(geo) ? GeometryState::Construction : GeometryState::Normal;
         return filtered(state, geo->getTypeId());
     }));
@@ -1834,7 +1867,7 @@ void TaskSketcherElements::onListWidgetElementsItemPressed(QListWidgetItem* it)
                 item->selectedMembers.clear();
                 if (item->isLineSelected) {
                     for (int id : item->patternMembers) {
-                        const auto name = fmt::format("Edge{}", id + 1);
+                        const auto name = id >= 0 ? fmt::format("Edge{}", id + 1) : fmt::format("ExternalEdge{}", -id - 2);
                         elementSubNames.push_back(name);
                         item->selectedMembers.insert(name);
                     }
@@ -2191,6 +2224,12 @@ void TaskSketcherElements::slotElementsChanged()
     const std::vector<Part::Geometry*>& ext_vals =
         sketchView->getSketchObject()->getExternalGeometry();
 
+    const auto projections = projectionRows(sketch);
+    std::map<int, size_t> projectionOwners;
+    std::map<size_t, ElementItem*> projectionItems;
+    for (size_t n = 0; n < projections.size(); ++n)
+        for (int id : projections[n].members) projectionOwners[id] = n;
+
     const std::vector<App::DocumentObject*> linkobjs =
         sketchView->getSketchObject()->ExternalGeometry.getValues();
     const std::vector<std::string> linksubs =
@@ -2202,6 +2241,12 @@ void TaskSketcherElements::slotElementsChanged()
         Base::Type type = (*it)->getTypeId();
 
         if (j > 2) {// we do not want the H and V axes
+
+            const auto projection = projectionOwners.find(-j);
+            if (projection != projectionOwners.end() && projectionItems.contains(projection->second)) {
+                elementMap[-j] = projectionItems[projection->second];
+                continue;
+            }
 
             auto layerId = getSafeGeomLayerId(*it);
 
@@ -2287,6 +2332,16 @@ void TaskSketcherElements::slotElementsChanged()
                                           : (QStringLiteral("%1-").arg(i - 2) + tr("Other"))),
                 sketchView);
 
+            if (projection != projectionOwners.end()) {
+                const auto& row = projections[projection->second];
+                itemN->patternGroup = row.group;
+                itemN->patternMembers = row.members;
+                itemN->label = row.label;
+                itemN->setText(row.label);
+                itemN->setData(Qt::UserRole + 1, QString::fromStdString(row.group));
+                itemN->setToolTip(tr("Double-click to edit projection. Delete removes its projected curves."));
+                projectionItems[projection->second] = itemN;
+            }
             ui->listWidgetElements->addItem(itemN);
 
             elementMap[itemN->ElementNbr] = itemN;

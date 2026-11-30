@@ -105,6 +105,11 @@ class TestComponentModeling(unittest.TestCase):
         self.assertEqual(App.getActiveTransaction(),transaction);self.assertEqual(self.doc.UndoCount,undo)
         self.assertIsNotNone(Gui.getDocument(self.doc.Name).getInEdit())
         with messages():self.select(self.root,self.sub(self.second,self.pad,edge));settle()
+        from freecad_plus import projection_task
+        self.assertIsNotNone(projection_task._active)
+        self.assertEqual(projection_task._active.sources.count(),1)
+        self.assertEqual(list(target.ExternalGeometry),before)
+        self.assertTrue(projection_task._active.apply())
         self.assertEqual(len(target.ExternalGeometry),1)
         self.assertEqual(target.ExternalGeometry[0][0],self.pad)
         Gui.runCommand('Sketcher_LeaveSketch');settle()

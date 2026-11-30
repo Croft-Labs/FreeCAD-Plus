@@ -254,6 +254,8 @@ public:
     int setGeometry(int GeoId, const Part::Geometry*);
     /// returns GeoId of all geometries projected from the same external geometry reference
     std::vector<int> getRelatedGeometry(int GeoId) const;
+    std::pair<App::DocumentObject*, std::string> externalSource(int geoId) const;
+    void releaseExternal(const std::vector<int>& geoIds);
     /// Sync frozen external geometries
     int syncGeometry(const std::vector<int>& geoIds);
 

@@ -249,6 +249,10 @@ class TestLinkedSketchPattern(unittest.TestCase):
         components.edit_feature(self.doc,target);QtTest.QTest.qWait(200);Gui.runCommand('Sketcher_Projection');QtTest.QTest.qWait(100)
         for i in range(4):
             Gui.Selection.clearSelection();Gui.Selection.addSelection(self.doc.Name,root.Name,hierarchy.subname((instance,))+self.s.Name+'.Edge'+str(i+1));QtTest.QTest.qWait(80)
+        from freecad_plus import projection_task
+        self.assertIsNotNone(projection_task._active)
+        self.assertEqual(projection_task._active.sources.count(),4)
+        projection_task._active.accept();QtTest.QTest.qWait(150)
         Gui.runCommand('Sketcher_LeaveSketch');QtTest.QTest.qWait(150);self.doc.recompute()
         self.assertEqual(len(target.Shape.Edges),4)
         path=self.out/'component-pattern-projection.cadprt';names=(self.s.Name,target.Name)

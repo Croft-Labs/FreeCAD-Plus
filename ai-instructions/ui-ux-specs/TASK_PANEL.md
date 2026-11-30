@@ -1,5 +1,44 @@
 # Task panel
 
+## External projection groups — November 29, 2026
+
+Owner approved the direct Qt screenshots and requested implementation in chat
+(“implement”). Companion review `4bf34d5d588b`, fixture baseline
+`f5a6dc37dae35e7aeae2a0497d18197b06d1ce32`, approved capture fingerprint
+`e266f1e6b210fc3aafeeb5a73d10de34ff9322211812adce917238e86ca1c485`.
+The capture remained fresh at implementation start. Approval was given in chat;
+the companion approval field was not altered on the owner's behalf.
+
+In a Plus sketch, External Projection opens an isolated task, following Sketch
+Pattern: source list, click-add/Shift-click-remove, Delete/Remove/Clear, linked
+guidance, and bottom Done/Apply/Cancel. Source labels show readable object and
+element names; internal mapped topology names remain stored, not displayed.
+Apply commits one group and clears picks for another. Done commits pending picks
+and closes; an empty Done closes. Cancel discards unapplied picks while preserving
+prior Apply results. Canceling an existing group's edit leaves its saved state
+unchanged. The normal sketch sections and top action Cancel return on leaving the
+task, according to their previous visibility.
+
+Each operation has one projection icon in the viewport, one Constraints entry,
+and one condensed Elements entry with matching name/count. Double-click the icon
+or either entry to reopen the source list. Curves remain individually pickable.
+The Constraints checkbox controls the marker; the Elements checkbox controls its
+curves. Preserve those states and native source links through recomputation.
+
+Deleting the Elements operation removes its projected curves and relationship.
+Deleting the Constraints relationship or viewport marker retains ordinary editable
+curves and existing authored constraints, and lists those curves individually.
+Source geometry is never deleted. Reject removal that would orphan dependent
+constraints, pattern references or downstream element references. Keep deletion
+atomic and Undo/Redo capable. Do not silently retarget deleted source curves.
+
+Preserve native edge/face/point projection, defining/reference mode, component
+and occurrence admission, original sketch coordinate graphics, and Classic
+document behavior. Existing ungrouped external geometry is not silently regrouped.
+New groups use native serialized external geometry identities; no fake solver
+constraints or copied source-shape dependency mechanism is introduced. See the
+[implementation and native evidence](../evidence/projection-groups-20261129/README.md).
+
 ## Reference dimension variables — November 29, 2026
 
 Owner approved publishing reference (driven) dimensions as live measured variables,

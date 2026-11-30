@@ -258,6 +258,11 @@ private:
         }
     }
 
+    std::string getToolName() const override
+    {
+        return collectOnly && !intersection ? "DSH_Projection" : "DSH_None";
+    }
+
     QString getCrosshairCursorSVGName() const override
     {
         if (intersection) {
@@ -273,7 +278,9 @@ private:
         setAxisPickStyle(true);
         if (collectOnly) {
             Gui::Command::doCommand(Gui::Command::Gui,
-                "from freecad_plus import intersection_task; intersection_task.handler_closed()");
+                intersection
+                    ? "from freecad_plus import intersection_task; intersection_task.handler_closed()"
+                    : "from freecad_plus import projection_task; projection_task.handler_closed()");
         }
     }
 

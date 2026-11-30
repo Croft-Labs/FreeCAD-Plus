@@ -1,0 +1,11 @@
+{
+  "Mod/FreeCADPlus/freecad_plus/selection_list.py": "26bdad5793cb5aa42aef0c484571c66a6fcca3e06653649df0be13ada65f0240",
+  "Mod/FreeCADPlus/Init.py": "b258f92954335fc35af5c7c58f959acad5b641e5fc27d6b740c78d14a9a31411",
+  "Mod/FreeCADPlus/TestComponentModeling.py": "a3a98ff6806897771ecda14786c61378fc3054246b20ed55644493cf870f328a",
+  "Mod/FreeCADPlus/TestLinkedSketchPattern.py": "6a24099802b0e663d9a3e20aa41a0a180bacafd7099bd9c36c5858fb28324cc5",
+  "Mod/FreeCADPlus/TestProjectionGroups.py": "983e74a51edfa339b2552297e9ffba535a96a7ad716a9bac89b24b8f56131b90",
+  "Mod/FreeCADPlus/freecad_plus/projections.py": "bf4d54c3b208aab616ff4a2da17fcb1930ce24489b27f0f6b9b30dd862383afb",
+  "Mod/FreeCADPlus/freecad_plus/projection_task.py": "3365304fd22585883a35d1e11c9aa9474342e5f4179f9638b57277582e16bd10",
+  "lib/SketcherGui.pyd": "75e9d1c54b3ec731896f68423b02ee7f7f29a9e9ec8e771e54a010b9d039d2c7",
+  "lib/Sketcher.pyd": "ae54462c4e06f89315d37896014c0a05a6af994d0aab0da93401c0defd9a1c45"
+}

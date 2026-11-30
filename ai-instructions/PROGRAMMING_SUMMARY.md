@@ -1,5 +1,14 @@
 # FreeCAD Plus: Programming Summary
 
+## External projection groups installed — November 29, 2026
+
+The approved Plus task collects native source curves with Done/Apply/Cancel.
+Projection relationships have a viewport icon, Constraints row and condensed
+Elements group. Editing retains source identities; Elements Delete removes the
+projection while relationship Delete releases editable curves. Existing authored
+constraints are retained and orphaning dependencies are guarded. See the
+[implementation, native captures and verification](evidence/projection-groups-20261129/README.md).
+
 ## Versioned file opening installed — November 29, 2026
 
 Document UUIDs are scoped by owning file/document. Open/recovery reject duplicate

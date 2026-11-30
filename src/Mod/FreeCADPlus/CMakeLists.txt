@@ -37,6 +37,9 @@ set(FreeCADPlus_SRCS
     freecad_plus/clone_appearance.py
     freecad_plus/intersections.py
     freecad_plus/intersection_task.py
+    freecad_plus/projections.py
+    freecad_plus/projection_task.py
+    TestProjectionGroups.py
     freecad_plus/mesh_shape.py
     freecad_plus/mesh_ui.py
     freecad_plus/mesh_task.py

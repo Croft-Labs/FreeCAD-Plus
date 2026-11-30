@@ -1823,6 +1823,13 @@ void CmdSketcherProjection::activated(int iMsg)
     bool extGeoRef = Gui::WindowParameter::getDefaultParameter()
                          ->GetGroup("Mod/Sketcher/General")
                          ->GetBool("AlwaysExtGeoReference", false);
+    if (Gui::isComponentModelingDocument(getDocument())) {
+        ActivateHandler(getActiveGuiDocument(),
+                        std::make_unique<DrawSketchHandlerExternal>(extGeoRef, false, true));
+        doCommand(Gui, "from freecad_plus import projection_task; projection_task.show(defining=%s)",
+                  extGeoRef || geometryCreationMode == GeometryCreationMode::Construction ? "False" : "True");
+        return;
+    }
     ActivateHandler(
         getActiveGuiDocument(),
         std::make_unique<DrawSketchHandlerExternal>(extGeoRef, false)

@@ -7700,6 +7700,56 @@ int SketchObject::addExternal(App::DocumentObject* Obj, const char* SubName, boo
 }
 // clang-format off
 
+std::pair<App::DocumentObject*, std::string> SketchObject::externalSource(int geoId) const
+{
+    if (geoId > GeoEnum::RefExt || -geoId - 1 >= ExternalGeo.getSize())
+        throw Base::ValueError("Choose an external curve");
+    const auto ref = ExternalGeometryFacade::getFacade(ExternalGeo[-geoId - 1])->getRef();
+    auto it = std::find(externalGeoRef.begin(), externalGeoRef.end(), ref);
+    if (ref.empty() || it == externalGeoRef.end()) return {nullptr, {}};
+    auto index = std::distance(externalGeoRef.begin(), it);
+    return {ExternalGeometry.getValues().at(index), ExternalGeometry.getSubValues().at(index)};
+}
+
+void SketchObject::releaseExternal(const std::vector<int>& geoIds)
+{
+    std::set<int> selected;
+    for (int id : geoIds) {
+        if (id > GeoEnum::RefExt || -id - 1 >= ExternalGeo.getSize())
+            throw Base::ValueError("A projected curve is no longer available");
+        for (int related : getRelatedGeometry(id)) selected.insert(related);
+        selected.insert(id);
+    }
+    if (selected.empty()) return;
+    Base::StateLocker lock(managedoperation, true);
+    auto geometry = Geometry.getValues();
+    std::map<int, int> mapping;
+    std::set<long> removed;
+    for (int id : selected) {
+        auto* geo = ExternalGeo[-id - 1]->clone();
+        auto facade = ExternalGeometryFacade::getFacade(geo);
+        removed.insert(facade->getId());
+        const bool construction = !facade->testFlag(ExternalGeometryExtension::Defining);
+        geo->deleteExtension(ExternalGeometryExtension::getClassTypeId());
+        GeometryFacade::setConstruction(geo, construction);
+        mapping[id] = int(geometry.size());
+        geometry.push_back(geo);
+    }
+    // Keep serialized geometry identities. Remap existing equations before native
+    // external deletion so neither unrelated constraints nor expressions disappear.
+    Geometry.setValues(std::move(geometry));
+    std::vector<Constraint*> constraints;
+    for (const auto* original : Constraints.getValues()) {
+        auto* c = original->clone();
+        for (int* id : {&c->First, &c->Second, &c->Third})
+            if (auto it = mapping.find(*id); it != mapping.end()) *id = it->second;
+        constraints.push_back(c);
+    }
+    Constraints.setValues(std::move(constraints));
+    delExternalPrivate(removed, true);
+    solve();
+}
+
 int SketchObject::delExternal(int ExtGeoId)
 {
     return delExternal(std::vector<int>{ExtGeoId});
@@ -9608,6 +9658,16 @@ void SketchObject::rebuildExternalGeometry(std::optional<ExternalToAdd> extToAdd
             }
             // This is an existing geometry. Update it while keeping the old flags
             ExternalGeometryFacade::copyFlags(geoms[it->second], geo.get());
+            if (getPropertyByName("ProjectionDefinitions")) {
+                // Preserve the optional GUI extension without linking App to Gui.
+                // Its visual-layer index is distinct from GeometryLayerId.
+                for (const auto& weak : geoms[it->second]->getExtensions()) {
+                    const auto extension = weak.lock();
+                    if (extension && std::string_view(extension->getTypeId().getName())
+                            == "SketcherGui::ViewProviderSketchGeometryExtension")
+                        geo->setExtension(extension->copy());
+                }
+            }
             geoms[it->second] = geo.release();
         }
     }
@@ -11750,8 +11810,10 @@ App::ElementNamePair SketchObject::getElementName(
     // Recipe relationships are selectable sketch subelements, but have no
     // solver constraint index or topological shape. Preserve their stable key.
     if (std::string_view(name).starts_with("Pattern")) {
-        auto* definitions = dynamic_cast<App::PropertyMap*>(getPropertyByName("PatternDefinitions"));
-        if (definitions && definitions->getValues().contains(std::string(name + 7)))
+        const bool projection = std::string_view(name).starts_with("PatternProjection:");
+        auto* definitions = dynamic_cast<App::PropertyMap*>(getPropertyByName(
+            projection ? "ProjectionDefinitions" : "PatternDefinitions"));
+        if (definitions && definitions->getValues().contains(std::string(name + (projection ? 18 : 7))))
             ret.oldName = name;
         return ret;
     }
