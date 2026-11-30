@@ -475,3 +475,175 @@ class TestConstraintVariableList(unittest.TestCase):
         self.assertEqual(self.names,[c.Name for c in self.sketch.Constraints])
         self.assertEqual(self.expressions,list(self.sketch.ExpressionEngine))
         self.assertIn('new_pitch [Variable]',self.listing.item(1).text())
+
+
+class TestVariableSurfaces(unittest.TestCase):
+    def setUp(self):
+        from freecad_plus import reference_dimensions
+        self.docs=set(App.listDocuments());self.widgets=[];self.window_geometry=Gui.getMainWindow().saveGeometry()
+        self.prefs=App.ParamGet('User parameter:BaseApp/Preferences/General')
+        self.mode=self.prefs.GetInt('TaskPanelUIMode',0);self.prefs.SetInt('TaskPanelUIMode',0)
+        self.doc=App.newDocument('VariableSurfaces');self.doc.UndoMode=1
+        self.sketch=self.doc.addObject('Sketcher::SketchObject','Sketch')
+        for i,length in enumerate((4.76,2,3,.98)):
+            self.sketch.addGeometry(Part.LineSegment(App.Vector(0,i*5,0),App.Vector(length,i*5,0)))
+            self.sketch.addConstraint(Sketcher.Constraint('Distance',i,length))
+        self.sketch.setDriving(0,False)
+        self.measured=reference_dimensions.publish(self.sketch,0,'tine_span',unit='mm')
+        self.sketch.renameConstraint(1,'OldDrivingName');self.sketch.renameConstraint(2,'OrdinaryName')
+        draft=variables.Draft(self.doc);self.row=draft.add('tine_pitch','2 mm');draft.apply()
+        self.varset=self.doc.getObject(self.row['object'])
+        self.sketch.setExpression('Constraints[1]',self.row['object']+'.'+self.row['property'])
+        self.consumer=self.doc.addObject('PartDesign::Feature','Consumer');self.consumer.addProperty('App::PropertyLength','Length')
+        self.consumer.setExpression('Length',self.sketch.Name+'.'+self.measured['property']);self.doc.recompute()
+        self.names=[c.Name for c in self.sketch.Constraints];self.engine=list(self.sketch.ExpressionEngine)
+        Gui.getMainWindow().showNormal();Gui.getMainWindow().resize(1300,900);self.wait()
+
+    def wait(self):Gui.updateGui();QtTest.QTest.qWait(160)
+
+    def tearDown(self):
+        for w in reversed(self.widgets):
+            try:w.close();w.deleteLater()
+            except RuntimeError:pass
+        for name in set(App.listDocuments())-self.docs:App.closeDocument(name)
+        self.prefs.SetInt('TaskPanelUIMode',self.mode)
+        Gui.getMainWindow().restoreGeometry(self.window_geometry)
+        self.wait()
+
+    def walk(self,model,parent=QtCore.QModelIndex()):
+        for row in range(model.rowCount(parent)):
+            index=model.index(row,0,parent);yield index
+            yield from self.walk(model,index)
+
+    def tree(self,obj,needle):
+        Gui.Selection.clearSelection();Gui.Selection.addSelection(obj);self.wait()
+        trees=[t for t in Gui.getMainWindow().findChildren(QtWidgets.QTreeView) if t.inherits('Gui::PropertyEditor::PropertyEditor')]
+        tree=next(t for t in trees if any(needle in str(i.data()) for i in self.walk(t.model())))
+        tree.expandAll();self.wait();return tree
+
+    def test_native_property_names_and_tooltips(self):
+        tree=self.tree(self.sketch,'tine_span');rows=list(self.walk(tree.model()))
+        text=[str(i.data()) for i in rows]
+        self.assertIn('tine_span [Variable]',text);self.assertIn('tine_pitch [Variable]',text)
+        self.assertTrue(any('Ordinary' in t for t in text));self.assertIn('Constraint4',text)
+        for index in rows:
+            self.assertNotIn('Measured_',str(index.data()));self.assertNotIn('V_',str(index.data(QtCore.Qt.ToolTipRole)))
+        target=next(i for i in rows if str(i.data()).startswith('tine_span'))
+        tree.scrollTo(target,QtWidgets.QAbstractItemView.PositionAtTop);tree.repaint();self.wait()
+        tree.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'properties-sketch.png'))
+        tree=self.tree(self.varset,'tine_pitch');rows=list(self.walk(tree.model()))
+        self.assertIn('tine_pitch [Variable]',[str(i.data()) for i in rows])
+        for index in rows:self.assertNotIn('V_',str(index.data(QtCore.Qt.ToolTipRole)))
+        target=next(i for i in rows if str(i.data()).startswith('tine_pitch'))
+        tree.scrollTo(target,QtWidgets.QAbstractItemView.PositionAtTop);tree.repaint();self.wait()
+        tree.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'properties-variables.png'))
+        self.assertEqual(self.names,[c.Name for c in self.sketch.Constraints]);self.assertEqual(self.engine,list(self.sketch.ExpressionEngine))
+
+    def test_existing_property_rows_follow_rename_undo(self):
+        tree=self.tree(self.sketch,'tine_span');model=tree.model()
+        index=next(i for i in self.walk(model) if str(i.data()).startswith('tine_span'))
+        retained=QtCore.QPersistentModelIndex(index)
+        draft=variables.Draft(self.doc);draft.rename(self.measured['id'],'measured_width')
+        self.doc.openTransaction('Rename variable');draft.apply();self.doc.commitTransaction();self.wait()
+        self.assertIn('measured_width',str(retained.data()));self.doc.undo();self.wait()
+        self.assertIn('tine_span',str(retained.data()));self.doc.redo();self.wait()
+        self.assertIn('measured_width',str(retained.data()))
+        self.assertEqual(self.names,[c.Name for c in self.sketch.Constraints]);self.assertEqual(self.engine,list(self.sketch.ExpressionEngine))
+        self.assertIn(self.names[0],dict(self.consumer.ExpressionEngine)['Length'])
+        self.assertAlmostEqual(self.consumer.Length.Value,4.76)
+
+    def test_property_value_edit_keeps_binding_identity(self):
+        tree=self.tree(self.varset,'tine_pitch');model=tree.model()
+        index=next(i for i in self.walk(model) if str(i.data()).startswith('tine_pitch'))
+        value=index.siblingAtColumn(1)
+        tree.scrollTo(value);tree.openPersistentEditor(value);self.wait()
+        editor=tree.findChild(QtWidgets.QWidget,'PlusInlineDimension');self.assertIsNotNone(editor)
+        editor.formula.setPlainText('3.25 mm');QtTest.QTest.keyClick(editor.formula,QtCore.Qt.Key_Return);self.doc.recompute();self.wait()
+        self.assertAlmostEqual(getattr(self.varset,self.row['property']).Value,3.25)
+        self.assertAlmostEqual(self.sketch.getDatum(1).Value,3.25)
+        self.assertEqual(self.engine,list(self.sketch.ExpressionEngine))
+        tree.closePersistentEditor(value)
+        tree=self.tree(self.sketch,'tine_span');index=next(i for i in self.walk(tree.model()) if str(i.data()).startswith('tine_span'))
+        self.assertFalse(index.siblingAtColumn(1).flags() & QtCore.Qt.ItemIsEditable)
+
+    def expression_editor(self):
+        field=Gui.UiLoader().createWidget('Gui::QuantitySpinBox');self.widgets.append(field)
+        field.setProperty('binding',self.doc.Name+'#'+self.consumer.Name+'.Length')
+        field.resize(300,45);field.show();field.setFocus();self.wait()
+        labels=[w for w in field.findChildren(QtWidgets.QLabel) if 'ExpressionLabel' in w.metaObject().className()]
+        self.assertTrue(labels);self.assertTrue(any('tine_span' in w.toolTip() for w in labels))
+        self.assertFalse(any('Measured_' in w.toolTip() for w in labels))
+        QtTest.QTest.keyClicks(field,'=');self.wait()
+        dlg=next(w for w in QtWidgets.QApplication.topLevelWidgets() if w.objectName()=='DlgExpressionInput' and w.isVisible())
+        self.widgets.append(dlg);edit=dlg.findChild(QtWidgets.QPlainTextEdit,'expression');self.assertIsNotNone(edit)
+        return dlg,edit
+
+    def test_native_completion_alias_search_and_canonical_insertion(self):
+        dlg,edit=self.expression_editor();edit.setFocus();edit.clear();QtTest.QTest.keyClicks(edit,self.varset.Name+'.tine_');self.wait()
+        completer=edit.findChild(QtWidgets.QCompleter);self.assertIsNotNone(completer)
+        # Programmatic changes use the same native tokenizer/completion signal.
+        completer.setCompletionPrefix(self.varset.Name+'.tine_');self.wait()
+        self.assertGreater(completer.completionCount(),0)
+        self.assertIn('tine_pitch',[str(completer.completionModel().index(i,0).data()) for i in range(completer.completionCount())])
+        completer.setCurrentRow(0);canonical=completer.currentCompletion()
+        self.assertEqual(canonical,self.varset.Name+'.'+self.row['property'])
+        completer.activated[str].emit(canonical);self.wait();self.assertIn(self.row['property'],edit.toPlainText())
+        self.assertAlmostEqual(self.consumer.evalExpression(edit.toPlainText()).Value,2)
+        edit.setPlainText(self.sketch.Name+'.Constraints.tine_');edit.moveCursor(QtGui.QTextCursor.End);self.wait()
+        completer.setCompletionPrefix(self.sketch.Name+'.Constraints.tine_');self.wait()
+        values=[]
+        for i in range(completer.completionCount()):
+            completer.setCurrentRow(i);values.append((str(completer.currentIndex().data()),completer.currentCompletion()))
+        self.assertIn(('tine_span',self.sketch.Name+'.'+self.measured['property']),values)
+        self.assertIn(('tine_pitch',self.sketch.Name+'.Constraints.OldDrivingName'),values)
+        completer.complete();self.wait()
+        completer.popup().grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'completion.png'))
+        dlg.reject();self.assertEqual(self.engine,list(self.sketch.ExpressionEngine))
+
+    def test_context_expressions_classic_and_unregistered_names(self):
+        path=self.measured['property'];prop=self.row['property']
+        self.assertEqual(variables.property_expression(self.sketch,'.'+path+' * 2'),'tine_span * 2')
+        self.assertEqual(variables.property_expression(self.varset,prop+' * 2'),'tine_pitch * 2')
+        self.assertEqual(variables.property_expression(self.doc,self.sketch.Name+'.'+path),'tine_span')
+        self.assertEqual(variables.property_name(self.sketch,'Constraints.OrdinaryName'),'')
+        self.assertEqual(variables.property_name(self.varset,'V_not_registered'),'')
+        self.prefs.SetInt('TaskPanelUIMode',1)
+        self.assertEqual(variables.property_name(self.sketch,path),'')
+        self.assertEqual(variables.property_expression(self.sketch,'.'+path),'.'+path)
+        tree=self.tree(self.sketch,'Measured_');self.assertFalse(any('[Variable]' in str(i.data()) for i in self.walk(tree.model())))
+
+    def test_save_reopen_preserves_names_and_paths(self):
+        path=Path(os.environ['PLUS_TEST_DIR'])/'variable-surfaces.FCStd'
+        self.doc.recompute();self.doc.saveAs(str(path));App.closeDocument(self.doc.Name)
+        self.doc=App.openDocument(str(path));self.sketch=self.doc.getObject('Sketch')
+        tree=self.tree(self.sketch,'tine_span')
+        self.assertTrue(any('tine_pitch' in str(i.data()) for i in self.walk(tree.model())))
+        self.assertEqual(self.names,[c.Name for c in self.sketch.Constraints]);self.assertEqual(self.engine,list(self.sketch.ExpressionEngine))
+        self.assertAlmostEqual(self.doc.getObject('Consumer').Length.Value,4.76)
+
+
+    def test_other_document_names_are_resolved_in_owner_context(self):
+        other=App.newDocument('OtherVariables');other.UndoMode=1
+        draft=variables.Draft(other);row=draft.add('different_pitch','7 mm');draft.apply()
+        obj=other.getObject(row['object']);other.removeObject(obj.Name)
+        obj=other.addObject('App::VarSet',self.varset.Name);obj.addProperty('App::PropertyLength',self.row['property'])
+        setattr(obj,self.row['property'],7)
+        obj.addProperty('App::PropertyString',variables.META)
+        setattr(obj,variables.META,json.dumps({self.row['property']:dict(id='other',name='different_pitch')}))
+        self.assertEqual(variables.property_name(obj,self.row['property']),'different_pitch')
+        self.assertEqual(variables.property_name(self.varset,self.row['property']),'tine_pitch')
+        tree=self.tree(self.varset,'tine_pitch');self.assertFalse(any('different_pitch' in str(i.data()) for i in self.walk(tree.model())))
+        self.assertEqual(variables.property_expression(obj,self.row['property']+' * 2'),'different_pitch * 2')
+
+    def test_open_completion_follows_variable_rename_and_undo(self):
+        dlg,edit=self.expression_editor();edit.setFocus();edit.clear();QtTest.QTest.keyClicks(edit,self.varset.Name+'.tine_');self.wait()
+        completer=edit.findChild(QtWidgets.QCompleter);self.assertGreater(completer.completionCount(),0)
+        draft=variables.Draft(self.doc);draft.rename(self.row['id'],'pin_pitch')
+        self.doc.openTransaction('Rename variable');draft.apply();self.doc.commitTransaction();self.wait()
+        completer.setCompletionPrefix(self.varset.Name+'.pin_');self.wait()
+        self.assertGreater(completer.completionCount(),0);completer.setCurrentRow(0)
+        self.assertEqual(completer.currentIndex().data(),'pin_pitch')
+        self.assertEqual(completer.currentCompletion(),self.varset.Name+'.'+self.row['property'])
+        self.doc.undo();self.wait();completer.setCompletionPrefix(self.varset.Name+'.tine_');self.wait()
+        self.assertGreater(completer.completionCount(),0);completer.setCurrentRow(0)
+        self.assertEqual(completer.currentIndex().data(),'tine_pitch');dlg.reject()

@@ -96,10 +96,36 @@ def display_expression(doc,text):
     return translate(text,{r['object']+'.'+r['property']:r['name'] for r in rows(doc)})
 
 
-def property_expression(doc,text):
+def property_name(obj,path):
+    """An optional UI alias for an exact native property path, never a binding."""
+    from .ui_modes import modes
+    if modes()[2]!='Plus':return ''
+    if obj.TypeId=='App::VarSet':
+        return metadata(obj).get(path,{}).get('name','') if path in obj.PropertiesList else ''
+    if obj.isDerivedFrom('Sketcher::SketchObject'):
+        from .reference_dimensions import constraint_index
+        from .sketch_dimension import leader_names
+        index=constraint_index(obj,path)
+        if index is not None:
+            names=leader_names(obj)
+            if 0<=index<len(names):return names[index]
+    return ''
+
+
+def property_expression(context,text):
     """Native Properties presentation only; never used to write a binding."""
     from .ui_modes import modes
-    return display_expression(doc,text) if modes()[2]=='Plus' else text
+    if modes()[2]!='Plus':return text
+    obj=context if hasattr(context,'Document') else None
+    doc=obj.Document if obj else context
+    text=display_expression(doc,text)
+    if obj and obj.isDerivedFrom('Sketcher::SketchObject'):
+        from .reference_dimensions import display_expression as measured_expression
+        text=measured_expression(obj,text)
+    elif obj and obj.TypeId=='App::VarSet':
+        text=translate(text,{prop:info['name'] for prop,info in metadata(obj).items()
+                             if prop in obj.PropertiesList})
+    return text
 
 
 def ref(row,doc):return dict(document=str(doc.Uid),object=row['object'],property=row['property'],variable=row['id'])

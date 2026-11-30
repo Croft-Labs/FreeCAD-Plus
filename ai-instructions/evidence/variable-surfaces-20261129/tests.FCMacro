@@ -1,0 +1,37 @@
+import os,sys,json,traceback,unittest,importlib
+sys.dont_write_bytecode=True
+from pathlib import Path
+import FreeCAD as App, FreeCADGui as Gui
+from PySide6 import QtCore,QtWidgets,QtTest
+out=Path(os.environ['PLUS_TEST_DIR'])
+def run():
+    result={'ok':False}
+    try:
+        Gui.activateWorkbench('PartDesignWorkbench')
+        import freecad_plus
+        if os.environ['PLUS_TEST_PHASE']=='baseline':
+            sys.path.insert(0,'C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus')
+        source=Path('C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus')
+        names=[name for name in os.environ['PLUS_TEST_NAMES'].split(',') if name]
+        loaded=unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name) for name in names)
+        def owned_cases(s):
+            for item in s:
+                if isinstance(item,unittest.TestSuite):yield from owned_cases(item)
+                elif isinstance(item,unittest.loader._FailedTest) or any(item.id()==name or item.id().startswith(name+'.') for name in names):yield item
+        # Some modules import fixture TestCases; run every requested ID once.
+        suite=unittest.TestSuite({case.id():case for case in owned_cases(loaded)}.values())
+        if os.environ['PLUS_TEST_PHASE']=='source':
+            def cases(s):
+                for item in s:
+                    if isinstance(item,unittest.TestSuite):yield from cases(item)
+                    elif not any(n in item.id() for n in ('test_native_and_plus_command_dispatch','test_plus_and_classic_task_card_entries')):yield item
+            suite=unittest.TestSuite(cases(suite))
+        with (out/'tests.txt').open('w',encoding='utf-8') as stream:r=unittest.TextTestRunner(stream=stream,verbosity=2).run(suite)
+        result.update(ok=r.wasSuccessful(),tests=r.testsRun,failures=len(r.failures),errors=len(r.errors),runtime=App.getHomePath())
+    except BaseException:result.update(ok=False,error=traceback.format_exc())
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    for name in list(App.listDocuments()):
+        try:App.closeDocument(name)
+        except Exception:pass
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1800,run)

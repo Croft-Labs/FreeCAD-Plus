@@ -1,0 +1,7 @@
+{
+  "Mod/FreeCADPlus/freecad_plus/variables.py": "d76c7ee5b7e942a4fc8636df0a85e9474923b06884a1f022809c22dfa6de6521",
+  "Mod/FreeCADPlus/TestVariables.py": "43f42f5b68000dabe7cd854ac76c845190caf4d96cf09da332adbb01ac125597",
+  "bin/FreeCADBase.dll": "aa3ffe3c2111fbd0f7782b9626c1c9d609d051660e214cd752ba1166bea53b6c",
+  "bin/FreeCADApp.dll": "6916a7b2d7e29e837c66025eb6a80d51ce719843eb5d159676198020aa4175b4",
+  "bin/FreeCADGui.dll": "79262b7383c6f4e130a067fa3721ca6ee50400184e3cb0ea1392595d5c71439a"
+}

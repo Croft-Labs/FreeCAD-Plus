@@ -1416,6 +1416,7 @@ SET(FreeCADGui_SRCS
     ExpressionBinding.h
     ExpressionBindingPy.h
     ExpressionCompleter.h
+    VariableDisplay.h
     FreeCADGuiInit.py
     FreeCADStyle.h
     GraphicsViewZoom.h

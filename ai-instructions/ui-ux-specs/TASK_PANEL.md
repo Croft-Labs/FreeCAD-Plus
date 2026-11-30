@@ -1,5 +1,17 @@
 # Task panel
 
+## Variable names across native UI — approved November 29, 2026
+
+Owner approved implementation of the remaining variable-name preview after the
+pending-feature audit. Properties constraint and variable rows show the public
+variable name with `[Variable]`, retaining native driving/driven editability.
+Related property and formula-icon tooltips show public names. Native expression
+autocomplete shows and matches public names while inserting the same persistent
+native paths. Preserve ordinary names, canonical identities, quantities, units,
+selection/value editing, rename refresh, Undo/Redo and save/reopen. Classic task
+presentation retains its native naming. See the
+[implementation and verification](../evidence/variable-surfaces-20261129/README.md).
+
 ## External projection groups — November 29, 2026
 
 Owner approved the direct Qt screenshots and requested implementation in chat

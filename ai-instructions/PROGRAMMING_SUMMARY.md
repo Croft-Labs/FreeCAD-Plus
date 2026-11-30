@@ -1,5 +1,13 @@
 # FreeCAD Plus: Programming Summary
 
+## Native variable names installed — November 29, 2026
+
+Properties rows, property/formula-icon tooltips and native autocomplete now use
+public variable names. Properties retain `[Variable]`; completion inserts the same
+canonical paths. Native identities, ordinary names and Classic presentation remain
+intact. Renames/Undo, editing, document context and persistence are verified. See
+[implementation, installed checks and screenshots](evidence/variable-surfaces-20261129/README.md).
+
 ## External projection groups installed — November 29, 2026
 
 The approved Plus task collects native source curves with Done/Apply/Cancel.

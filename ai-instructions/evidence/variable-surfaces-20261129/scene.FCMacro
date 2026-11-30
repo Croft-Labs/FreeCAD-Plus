@@ -1,0 +1,46 @@
+import os,sys,json,traceback
+sys.dont_write_bytecode=True
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui
+from PySide6 import QtCore,QtGui,QtWidgets,QtTest
+from TestVariables import TestVariableSurfaces
+out=Path(os.environ['PLUS_TEST_DIR'])
+def run():
+    result={'ok':False};case=None
+    try:
+        Gui.activateWorkbench('PartDesignWorkbench')
+        QtWidgets.QApplication.setStyle('Fusion')
+        QtWidgets.QApplication.setPalette(QtWidgets.QApplication.style().standardPalette())
+        case=TestVariableSurfaces();case.setUp()
+        App.closeDocument(case.doc.Name)
+        case.doc=App.openDocument(str(out.parent/'s4/variable-surfaces.FCStd'))
+        case.sketch=case.doc.getObject('Sketch');case.consumer=case.doc.getObject('Consumer')
+        from freecad_plus import variables
+        case.row=next(r for r in variables.rows(case.doc) if r['name']=='tine_pitch')
+        case.varset=case.doc.getObject(case.row['object'])
+        case.measured=next(r for r in variables.rows(case.doc) if r['name']=='tine_span')
+        case.names=[c.Name for c in case.sketch.Constraints];case.engine=list(case.sketch.ExpressionEngine)
+        for obj,needle,name in ((case.sketch,'tine_span','properties-sketch.png'),(case.varset,'tine_pitch','properties-variables.png')):
+            tree=case.tree(obj,needle);tree.setMinimumWidth(650);tree.setAlternatingRowColors(False)
+            palette=tree.palette();palette.setColor(QtGui.QPalette.Base,QtGui.QColor('white'));palette.setColor(QtGui.QPalette.Text,QtGui.QColor('black'))
+            tree.setPalette(palette);tree.viewport().setAutoFillBackground(True)
+            tree.header().resizeSection(0,355);tree.collapseAll()
+            rows=list(case.walk(tree.model()));target=next(i for i in rows if str(i.data()).startswith(needle))
+            parent=target.parent()
+            while parent.isValid():tree.expand(parent);parent=parent.parent()
+            tree.scrollTo(target,QtWidgets.QAbstractItemView.PositionAtTop);tree.repaint();case.wait()
+            assert '[Variable]' in target.data()
+            # Native rows use transparent backgrounds; capture against the test palette.
+            capture=QtGui.QImage(tree.size(),QtGui.QImage.Format_RGB32);capture.fill(QtGui.QColor('white'))
+            painter=QtGui.QPainter(capture);painter.drawPixmap(0,0,tree.grab());painter.end();capture.save(str(out/name))
+        case.test_native_completion_alias_search_and_canonical_insertion()
+        assert case.engine==list(case.sketch.ExpressionEngine)
+        result.update(ok=True,checks=4,runtime=App.getHomePath(),saved_names=[r['name'] for r in variables.rows(case.doc)])
+    except BaseException:result['error']=traceback.format_exc()
+    finally:
+        if case:
+            try:case.tearDown()
+            except Exception:pass
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1800,run)

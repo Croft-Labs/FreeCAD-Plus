@@ -4,8 +4,8 @@ Owner requested a variable indicator in addition to the native driving/driven
 indication, followed by implementation. The previous variable-label preview was
 refined with `[Variable]` in review `9ecc652f14e2`; production preserves the native
 icons, numbers, units, precision, selection and visibility controls. This delivery
-covers the Constraints list. Properties/completion surfaces and Start-tab navigation
-remain separate pending work.
+covers the Constraints list. Properties/completion surfaces were subsequently delivered in the
+[remaining variable-name update](../variable-surfaces-20261129/README.md). Start-tab navigation was also delivered separately.
 
 ## Implementation
 

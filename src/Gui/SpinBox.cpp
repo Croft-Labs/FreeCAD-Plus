@@ -33,6 +33,7 @@
 #include <App/PropertyUnits.h>
 
 #include "SpinBox.h"
+#include "VariableDisplay.h"
 #include "Command.h"
 #include "Dialogs/DlgExpressionInput.h"
 #include "QuantitySpinBox_p.h"
@@ -125,7 +126,7 @@ void ExpressionSpinBox::showExpression(Number number)
         p.setColor(QPalette::Text, Qt::lightGray);
         lineedit->setPalette(p);
     }
-    iconLabel->setExpressionText(QString::fromStdString(getExpression()->toString()));
+    iconLabel->setExpressionText(Gui::variableDisplayExpression(getPath().getDocumentObject(), getExpression()->toString()));
 }
 
 void ExpressionSpinBox::clearExpression()

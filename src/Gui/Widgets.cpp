@@ -44,6 +44,7 @@
 #include <App/Material.h>
 
 #include "Widgets.h"
+#include "VariableDisplay.h"
 #include "InlineDimension.h"
 #include "Action.h"
 #include "Application.h"
@@ -1638,7 +1639,7 @@ void ExpLineEdit::onChange()
         QPalette p(palette());
         p.setColor(QPalette::Text, Qt::lightGray);
         setPalette(p);
-        iconLabel->setExpressionText(QString::fromStdString(getExpression()->toString()));
+        iconLabel->setExpressionText(Gui::variableDisplayExpression(getPath().getDocumentObject(), getExpression()->toString()));
     }
     else {
         setReadOnly(false);
@@ -1670,7 +1671,7 @@ void ExpLineEdit::resizeEvent(QResizeEvent* event)
             QPalette p(palette());
             p.setColor(QPalette::Text, Qt::lightGray);
             setPalette(p);
-            iconLabel->setExpressionText(QString::fromStdString(getExpression()->toString()));
+            iconLabel->setExpressionText(Gui::variableDisplayExpression(getPath().getDocumentObject(), getExpression()->toString()));
         }
         else {
             setReadOnly(false);

@@ -1,3 +1,11 @@
+# Remaining variable-name preview installed — November 29, 2026
+
+Properties constraints/variables, related tooltips and native formula completion
+show public variable names. Stored references and value-edit targets are unchanged.
+The previously pending variable-name surfaces are now delivered. Save and restart
+FreeCAD Plus to load the native update. See the
+[verification record and native captures](evidence/variable-surfaces-20261129/README.md).
+
 # External projection workflow installed — November 29, 2026
 
 The approved source-list task and all three grouped projection surfaces are

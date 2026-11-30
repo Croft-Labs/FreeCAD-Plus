@@ -42,6 +42,7 @@
 #include <CXX/Extensions.hxx>
 
 #include "ExpressionCompleter.h"
+#include "VariableDisplay.h"
 
 
 FC_LOG_LEVEL_INIT("Completer", true, true)
@@ -255,12 +256,14 @@ public:
 
     QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override
     {
-        if (role != Qt::EditRole && role != Qt::DisplayRole && role != Qt::UserRole) {
+        if (role != Qt::EditRole && role != Qt::DisplayRole && role != Qt::UserRole
+            && role != Qt::ToolTipRole) {
             return {};
         }
         QVariant variant;
         Info info = getInfo(index);
-        _data(info, index.row(), &variant, nullptr, role == Qt::UserRole);
+        _data(info, index.row(), &variant, nullptr, role == Qt::UserRole,
+              role == Qt::DisplayRole || role == Qt::ToolTipRole);
         FC_TRACE(
             info.doc << "," << info.obj << "," << info.prop << "," << info.contextualHierarchy
                      << "," << index.row() << ": " << variant.toString().toUtf8().constData()
@@ -314,7 +317,8 @@ public:
     // this function is called in two modes:
     // - obtain the count of a node identified by Info,row => count != nullptr, v==nullptr
     // - get the text of an item. This text will contain separators but NO full path
-    void _data(const Info& info, int row, QVariant* v, int* count, bool sep = false) const
+    void _data(const Info& info, int row, QVariant* v, int* count, bool sep = false,
+               bool display = false) const
     {
         int idx;
         // identify the document index. For any children of the root, it is given by traversing
@@ -404,6 +408,10 @@ public:
                 // we resolved the property
                 if (propName) {
                     res = QString::fromLatin1(propName);
+                    if (display) {
+                        const auto alias = variableDisplayName(obj, propName);
+                        if (!alias.isEmpty()) res = alias;
+                    }
                     // resolve the property
                     if (sep && !noProperty && !retrieveSubPaths(prop).empty()) {
                         res += QLatin1Char('.');
@@ -497,6 +505,10 @@ public:
                 }
                 if (v) {
                     QString res = QString::fromLatin1(propName);
+                    if (display) {
+                        const auto alias = variableDisplayName(obj, propName);
+                        if (!alias.isEmpty()) res = alias;
+                    }
 
                     // check to see if we have accessible paths from this prop name?
                     if (sep && !retrieveSubPaths(prop).empty()) {
@@ -525,6 +537,10 @@ public:
 
             if (v) {
                 auto str = paths[idx].getSubPathStr();
+                if (display) {
+                    const auto alias = variableDisplayName(obj, std::string(propName) + str);
+                    if (!alias.isEmpty()) { *v = alias; return; }
+                }
                 if (str.size() && (str[0] == '.' || str[0] == '#')) {
                     // skip the "."
                     *v = QString::fromLatin1(str.c_str() + 1);
@@ -721,6 +737,8 @@ ExpressionCompleter::ExpressionCompleter(
     , checkInList(checkInList)
 {
     setCaseSensitivity(Qt::CaseInsensitive);
+    // Match the visible alias; pathFromIndex still inserts the canonical UserRole.
+    setCompletionRole(Qt::DisplayRole);
 }
 
 void ExpressionCompleter::init()

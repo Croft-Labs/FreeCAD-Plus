@@ -61,6 +61,7 @@
 #include <Gui/SpinBox.h>
 #include <Gui/VectorListEditor.h>
 #include <Gui/ViewProviderDocumentObject.h>
+#include <Gui/VariableDisplay.h>
 
 // NOLINTBEGIN(cppcoreguidelines-pro-*,cppcoreguidelines-prefer-member-initializer)
 
@@ -68,18 +69,7 @@
 // document retain immutable property paths for evaluation and serialization.
 static std::string displayExpression(const App::ObjectIdentifier& path, const std::string& text)
 {
-    auto object = path.getDocumentObject();
-    if (!object || !object->getDocument()) return text;
-    Base::PyGILStateLocker lock;
-    try {
-        Py::Module module(PyImport_ImportModule("freecad_plus.variables"), true);
-        Py::Tuple args(2);
-        args[0] = Py::Object(object->getDocument()->getPyObject(), true);
-        args[1] = Py::String(text);
-        return Py::String(module.callMemberFunction("property_expression", args)).as_string();
-    }
-    catch (Py::Exception&) { PyErr_Clear(); }
-    return text;
+    return Gui::variableDisplayExpression(path.getDocumentObject(), text).toStdString();
 }
 using namespace Gui::PropertyEditor;
 using namespace Gui::Dialog;
@@ -383,6 +373,12 @@ int PropertyItem::decimals() const
 
 QVariant PropertyItem::displayName() const
 {
+    if (isBound()) {
+        const auto& path = getPath();
+        const auto alias = Gui::variableDisplayName(path.getDocumentObject(),
+            path.getPropertyName() + path.getSubPathStr());
+        if (!alias.isEmpty()) return alias + QStringLiteral(" [Variable]");
+    }
     return {displayText};
 }
 
@@ -691,6 +687,17 @@ QVariant PropertyItem::dataPropertyName(int role) const
     }
     if (role == Qt::DisplayRole) {
         return displayName();
+    }
+    if (role == Qt::ToolTipRole && isBound()) {
+        const auto& path = getPath();
+        const auto alias = Gui::variableDisplayName(path.getDocumentObject(),
+            path.getPropertyName() + path.getSubPathStr());
+        if (!alias.isEmpty()) {
+            auto text = alias + QStringLiteral(" [Variable]");
+            if (hasExpression())
+                text += QStringLiteral("\n") + QString::fromStdString(displayExpression(path, getExpressionString()));
+            return text;
+        }
     }
     // no properties set
     if (propertyItems.empty()) {

@@ -1,0 +1,100 @@
+test_external_rename_refresh_and_invalid_names (TestVariables.TestConstraintVariableList.test_external_rename_refresh_and_invalid_names) ... ok
+test_names_marker_tooltips_checkbox_and_native_identity (TestVariables.TestConstraintVariableList.test_names_marker_tooltips_checkbox_and_native_identity) ... ok
+test_native_list_rename_undo_redo_and_reopen (TestVariables.TestConstraintVariableList.test_native_list_rename_undo_redo_and_reopen) ... ok
+test_angular_variable_and_formula_popup_caret (TestVariables.TestVariables.test_angular_variable_and_formula_popup_caret) ... ok
+test_compact_sketch_formula_in_inches_survives_save_reopen (TestVariables.TestVariables.test_compact_sketch_formula_in_inches_survives_save_reopen) ... ok
+test_dimension_variable_creation_prepares_native_accept (TestVariables.TestVariables.test_dimension_variable_creation_prepares_native_accept) ... ok
+test_duplicate_rename_does_not_change_existing_references (TestVariables.TestVariables.test_duplicate_rename_does_not_change_existing_references) ... ok
+test_duplicates_cycles_units_and_delete_are_guarded (TestVariables.TestVariables.test_duplicates_cycles_units_and_delete_are_guarded) ... ok
+test_entered_units_order_and_integer_guards (TestVariables.TestVariables.test_entered_units_order_and_integer_guards) ... ok
+test_existing_precision_and_dimension_cancel (TestVariables.TestVariables.test_existing_precision_and_dimension_cancel) ... ok
+test_formula_completion_growth_and_precision (TestVariables.TestVariables.test_formula_completion_growth_and_precision) ... ok
+test_formula_invalid_and_self_dependency_leave_document_unchanged (TestVariables.TestVariables.test_formula_invalid_and_self_dependency_leave_document_unchanged) ... ok
+test_formula_unit_hint_excludes_scalar_arithmetic (TestVariables.TestVariables.test_formula_unit_hint_excludes_scalar_arithmetic) ... ok
+test_home_command_active_owner_without_selection (TestVariables.TestVariables.test_home_command_active_owner_without_selection) ... ok
+test_inline_formula_creates_variable_and_reopens (TestVariables.TestVariables.test_inline_formula_creates_variable_and_reopens) ... ok
+test_legacy_adoption_and_precise_values (TestVariables.TestVariables.test_legacy_adoption_and_precise_values) ... ok
+test_multiple_dimension_popups_share_pending_variables (TestVariables.TestVariables.test_multiple_dimension_popups_share_pending_variables) ... ok
+test_native_dimension_leaders_plain_with_formula_and_state_colors (TestVariables.TestVariables.test_native_dimension_leaders_plain_with_formula_and_state_colors) ... ok
+test_native_id_rename_recompute_save_and_undo (TestVariables.TestVariables.test_native_id_rename_recompute_save_and_undo) ... ok
+test_native_named_dimension_accepts_arithmetic (TestVariables.TestVariables.test_native_named_dimension_accepts_arithmetic) ... ok
+test_native_new_dimension_collapsed_variable_accept_and_reopen (TestVariables.TestVariables.test_native_new_dimension_collapsed_variable_accept_and_reopen) ... ok
+test_native_new_dimension_truncates_and_cancel_is_atomic (TestVariables.TestVariables.test_native_new_dimension_truncates_and_cancel_is_atomic) ... ok
+test_pending_popup_cancel_and_parent_commit (TestVariables.TestVariables.test_pending_popup_cancel_and_parent_commit) ... ok
+test_pending_variable_in_body_pattern_and_rename (TestVariables.TestVariables.test_pending_variable_in_body_pattern_and_rename) ... ok
+test_real_native_dimension_command (TestVariables.TestVariables.test_real_native_dimension_command) ... ok
+test_real_native_multiline_formula (TestVariables.TestVariables.test_real_native_multiline_formula) ... ok
+test_rename_refreshes_open_sketch_and_grid_and_stores_canonical_sources (TestVariables.TestVariables.test_rename_refreshes_open_sketch_and_grid_and_stores_canonical_sources) ... ok
+test_secondary_precision_and_history_editor (TestVariables.TestVariables.test_secondary_precision_and_history_editor) ... ok
+test_sketch_formula_popup_and_measurement_viewer (TestVariables.TestVariables.test_sketch_formula_popup_and_measurement_viewer) ... ok
+test_stale_editor_does_not_overwrite (TestVariables.TestVariables.test_stale_editor_does_not_overwrite) ... ok
+test_task_apply_reset_cancel (TestVariables.TestVariables.test_task_apply_reset_cancel) ... ok
+test_variable_section_collapses_resizes_and_retains_draft (TestVariables.TestVariables.test_variable_section_collapses_resizes_and_retains_draft) ... ok
+test_angular_measurement (TestReferenceVariables.TestReferenceVariables.test_angular_measurement) ... ok
+test_constraint_rename_delete_and_undo (TestReferenceVariables.TestReferenceVariables.test_constraint_rename_delete_and_undo) ... ok
+test_feedback_rejected_before_mutation (TestReferenceVariables.TestReferenceVariables.test_feedback_rejected_before_mutation) ... ok
+test_identity_rename_reorder_save_undo (TestReferenceVariables.TestReferenceVariables.test_identity_rename_reorder_save_undo) ... ok
+test_measured_angle_drives_circular_pattern_without_unit_drift (TestReferenceVariables.TestReferenceVariables.test_measured_angle_drives_circular_pattern_without_unit_drift) ... ok
+test_measured_value_readonly_in_variable_grid (TestReferenceVariables.TestReferenceVariables.test_measured_value_readonly_in_variable_grid) ... ok
+test_measured_variable_drives_same_sketch_pattern (TestReferenceVariables.TestReferenceVariables.test_measured_variable_drives_same_sketch_pattern) ... ok
+test_native_pattern_accepts_measured_pitch_and_chains (TestReferenceVariables.TestReferenceVariables.test_native_pattern_accepts_measured_pitch_and_chains) ... ok
+test_native_reference_dialog_publish_reopen_cancel (TestReferenceVariables.TestReferenceVariables.test_native_reference_dialog_publish_reopen_cancel) ... ok
+test_native_same_sketch_formula_and_reopen (TestReferenceVariables.TestReferenceVariables.test_native_same_sketch_formula_and_reopen) ... ok
+test_native_variable_leader_names_and_edit_expansion (TestReferenceVariables.TestReferenceVariables.test_native_variable_leader_names_and_edit_expansion) ... ok
+test_pattern_indirect_measurement_edit_rejects_feedback (TestReferenceVariables.TestReferenceVariables.test_pattern_indirect_measurement_edit_rejects_feedback) ... ok
+test_same_sketch_chain_and_downstream_updates (TestReferenceVariables.TestReferenceVariables.test_same_sketch_chain_and_downstream_updates) ... ok
+test_source_drag_updates_and_pattern_measurement (TestReferenceVariables.TestReferenceVariables.test_source_drag_updates_and_pattern_measurement) ... ok
+test_variable_removal_guard_and_downstream_sketch (TestReferenceVariables.TestReferenceVariables.test_variable_removal_guard_and_downstream_sketch) ... ok
+test_angle_formula_and_scalar_exclusion (TestDimensionFormula.TestDimensionFormula.test_angle_formula_and_scalar_exclusion) ... ok
+test_bound_native_formula_button_uses_inline_editor (TestDimensionFormula.TestDimensionFormula.test_bound_native_formula_button_uses_inline_editor) ... ok
+test_bound_native_task_formula_cancel (TestDimensionFormula.TestDimensionFormula.test_bound_native_task_formula_cancel) ... ok
+test_compact_angle_and_invalid_collapse (TestDimensionFormula.TestDimensionFormula.test_compact_angle_and_invalid_collapse) ... ok
+test_compact_arithmetic_and_fx_are_one_persisted_expression (TestDimensionFormula.TestDimensionFormula.test_compact_arithmetic_and_fx_are_one_persisted_expression) ... ERROR
+test_compact_mixed_units_whitespace_and_precise_literals (TestDimensionFormula.TestDimensionFormula.test_compact_mixed_units_whitespace_and_precise_literals) ... ok
+test_initial_native_value_keeps_precision_without_edit (TestDimensionFormula.TestDimensionFormula.test_initial_native_value_keeps_precision_without_edit) ... ok
+test_modal_dimension_releases_viewer_for_measurement_and_restores_cancel (TestDimensionFormula.TestDimensionFormula.test_modal_dimension_releases_viewer_for_measurement_and_restores_cancel) ... ok
+test_move_component_input_accepts_formula_without_changing_move_semantics (TestDimensionFormula.TestDimensionFormula.test_move_component_input_accepts_formula_without_changing_move_semantics) ... ok
+test_native_expression_save_rename_reopen_and_undo (TestDimensionFormula.TestDimensionFormula.test_native_expression_save_rename_reopen_and_undo) ... ok
+test_pattern_recipe_formula_updates_and_reopens (TestDimensionFormula.TestDimensionFormula.test_pattern_recipe_formula_updates_and_reopens) ... ok
+test_pending_popup_variables_materialize_with_formula_only_on_apply (TestDimensionFormula.TestDimensionFormula.test_pending_popup_variables_materialize_with_formula_only_on_apply) ... ok
+test_pending_variable_draft_rebases_a_committed_rename_only (TestDimensionFormula.TestDimensionFormula.test_pending_variable_draft_rebases_a_committed_rename_only) ... ok
+test_popup_rename_updates_other_inline_fields (TestDimensionFormula.TestDimensionFormula.test_popup_rename_updates_other_inline_fields) ... ok
+test_popup_swapped_names_keep_both_field_identities (TestDimensionFormula.TestDimensionFormula.test_popup_swapped_names_keep_both_field_identities) ... ok
+test_properties_compact_bare_value_and_formula_reopen (TestDimensionFormula.TestDimensionFormula.test_properties_compact_bare_value_and_formula_reopen) ... ok
+test_properties_formula_to_literal_and_invalid_close (TestDimensionFormula.TestDimensionFormula.test_properties_formula_to_literal_and_invalid_close) ... ok
+test_properties_placement_angle (TestDimensionFormula.TestDimensionFormula.test_properties_placement_angle) ... ok
+test_real_properties_enter_escape_reopen_and_height (TestDimensionFormula.TestDimensionFormula.test_real_properties_enter_escape_reopen_and_height) ... ok
+test_rename_refreshes_open_properties_and_other_windows_by_identity (TestDimensionFormula.TestDimensionFormula.test_rename_refreshes_open_properties_and_other_windows_by_identity) ... ok
+test_reusing_old_name_does_not_retarget_an_open_formula (TestDimensionFormula.TestDimensionFormula.test_reusing_old_name_does_not_retarget_an_open_formula) ... ok
+test_task_formula_completion_units_invalid_and_reset (TestDimensionFormula.TestDimensionFormula.test_task_formula_completion_units_invalid_and_reset) ... ok
+test_unbound_native_dimension_dialog_and_empty_document (TestDimensionFormula.TestDimensionFormula.test_unbound_native_dimension_dialog_and_empty_document) ... ok
+
+======================================================================
+ERROR: test_compact_arithmetic_and_fx_are_one_persisted_expression (TestDimensionFormula.TestDimensionFormula.test_compact_arithmetic_and_fx_are_one_persisted_expression)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestDimensionFormula.py", line 163, in test_compact_arithmetic_and_fx_are_one_persisted_expression
+    self.doc=document.open_document(path);self.box=self.doc.getObject(name);quantity_fields.restore(self.box,{'Length':field})
+                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\quantity_fields.py", line 106, in restore
+    restore_units(fields, getattr(feature, 'QuantityPresentationUnits', {}))
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\quantity_fields.py", line 113, in restore_units
+    restore_links(fields, units)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\quantity_links.py", line 91, in restore
+    if controller:controller.reload()
+                  ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\dimension_formula.py", line 102, in reload
+    self.variable_rows=copy.deepcopy(self.draft()[0].rows)
+                                     ^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\dimension_formula.py", line 78, in draft
+    doc,owner,target=context(self.field)
+                     ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\dimension_formula.py", line 30, in context
+    if doc is None or str(doc.Uid)!=pinned[0]:raise ValueError('The dimension document is no longer available.')
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: The dimension document is no longer available.
+
+----------------------------------------------------------------------
+Ran 70 tests in 94.135s
+
+FAILED (errors=1)

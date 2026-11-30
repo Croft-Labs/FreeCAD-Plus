@@ -1,0 +1,44 @@
+{
+  "protected": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "88ea700d5d464deadd05401d6662077979ca39105a908b2d85fbbf977317ad77",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  },
+  "files": [
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/variables.py",
+      "before": "62a8d04c65e031bc36a8fb684f09592192854f9a35c3d3d4e3c71b045573206f",
+      "build": "d76c7ee5b7e942a4fc8636df0a85e9474923b06884a1f022809c22dfa6de6521",
+      "staged": "d76c7ee5b7e942a4fc8636df0a85e9474923b06884a1f022809c22dfa6de6521",
+      "installed": "d76c7ee5b7e942a4fc8636df0a85e9474923b06884a1f022809c22dfa6de6521"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestVariables.py",
+      "before": "7cc2c8994fd6d53845461584def23dc8e357d5528c15392942490fb98eedc63c",
+      "build": "43f42f5b68000dabe7cd854ac76c845190caf4d96cf09da332adbb01ac125597",
+      "staged": "43f42f5b68000dabe7cd854ac76c845190caf4d96cf09da332adbb01ac125597",
+      "installed": "43f42f5b68000dabe7cd854ac76c845190caf4d96cf09da332adbb01ac125597"
+    },
+    {
+      "path": "bin/FreeCADBase.dll",
+      "before": "f598d122f2e45938c2052e154301707a4d1d91786cd1ed74ed1f575d13ea42be",
+      "build": "aa3ffe3c2111fbd0f7782b9626c1c9d609d051660e214cd752ba1166bea53b6c",
+      "staged": "aa3ffe3c2111fbd0f7782b9626c1c9d609d051660e214cd752ba1166bea53b6c",
+      "installed": "aa3ffe3c2111fbd0f7782b9626c1c9d609d051660e214cd752ba1166bea53b6c"
+    },
+    {
+      "path": "bin/FreeCADApp.dll",
+      "before": "615a9f30e81ef7387091d0dbfa7fedba2fe09526551990c806ec28c11e1966b2",
+      "build": "6916a7b2d7e29e837c66025eb6a80d51ce719843eb5d159676198020aa4175b4",
+      "staged": "6916a7b2d7e29e837c66025eb6a80d51ce719843eb5d159676198020aa4175b4",
+      "installed": "6916a7b2d7e29e837c66025eb6a80d51ce719843eb5d159676198020aa4175b4"
+    },
+    {
+      "path": "bin/FreeCADGui.dll",
+      "before": "486ba06d34a79a609c8f77d5586ee4d91cd36c764c2bad2427bbb3271a517c81",
+      "build": "79262b7383c6f4e130a067fa3721ca6ee50400184e3cb0ea1392595d5c71439a",
+      "staged": "79262b7383c6f4e130a067fa3721ca6ee50400184e3cb0ea1392595d5c71439a",
+      "installed": "79262b7383c6f4e130a067fa3721ca6ee50400184e3cb0ea1392595d5c71439a"
+    }
+  ]
+}
