@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Reference image task. Coin previews are independent of saved document objects."""
 from . import result_names
+from .feature_visibility import committing
 import json
 import math
 import tempfile
@@ -279,6 +280,7 @@ class ImageTask(QtCore.QObject):
             except (RuntimeError,ReferenceError):pass
             self.mask=None
 
+    @committing
     def commit(self):
         self.check()
         if not self.filename:raise ValueError('Choose an image first')

@@ -115,6 +115,9 @@ def native_open(contents, feature=None):
     try:owner=derived_geometry.owner(feature)
     except ValueError:return
     if owner is None or feature not in document.history(owner.Document,owner):return
+    from . import feature_visibility
+    feature_visibility.native_begin(owner, feature)
+    feature_visibility.native_enter(feature)
     # Reuse the native Part Design Preview box, including dress-ups and holes.
     preview=next((w.findChild(QtWidgets.QCheckBox,'showFinalCheckBox') for w in contents
                   if w.findChild(QtWidgets.QCheckBox,'showFinalCheckBox')),None)
@@ -139,7 +142,10 @@ def native_accept(contents):
             try:
                 feature=names.feature
                 if feature is None:
-                    names.value();continue
+                    names.value()
+                    from . import feature_visibility
+                    feature_visibility.native_create_prepare(names)
+                    continue
                 if feature.Document.getObject(feature.Name)!=feature:raise ValueError('The result is no longer available.')
                 if not feature.Document.HasPendingTransaction:raise ValueError('Reopen this feature before changing its name.')
                 assign(feature,names.value());names.status.setText('')
@@ -160,6 +166,10 @@ def native_create(contents):
     names=Names(contents[-1].layout(),owner,section=True)
     names.setProperty('PlusNativeNames',True)
     names.feature=None
+    names.doc=App.ActiveDocument
+    from . import feature_visibility
+    feature_visibility.begin(names)
+    names.destroyed.connect(lambda:feature_visibility.end(names))
     if primitives:
         bases=('Plane','Box','Cylinder','Cone','Sphere','Ellipsoid','Torus','Prism','Wedge','Helix','Spiral','Circle','Ellipse','Vertex','Line','Polygon')
         names.seed=lambda:bases[primitives.currentIndex()]
@@ -185,4 +195,6 @@ def native_created(obj):
     if dock:
         for names in dock.findChildren(Names):
             if names.property('PlusNativeNames') and names.feature is None and names.owner.Document==obj.Document:
+                from . import feature_visibility
+                feature_visibility.native_created(names, obj)
                 assign(obj,names.value());names.drafts.clear();native_refresh(names);return

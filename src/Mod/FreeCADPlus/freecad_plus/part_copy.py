@@ -76,6 +76,8 @@ def remap_metadata(mapping, host):
     groups={}
     for old,new in mapping.items():
         source_document=old.Document
+        from . import feature_visibility
+        feature_visibility.remap(old, new, mapping)
         for prop in ('TransformSteps','TrimSettings','MeshSettings','ImageSettings','Configuration'):
             if prop in new.PropertiesList and new.getTypeIdOfProperty(prop)=='App::PropertyString':
                 raw=getattr(new,prop)

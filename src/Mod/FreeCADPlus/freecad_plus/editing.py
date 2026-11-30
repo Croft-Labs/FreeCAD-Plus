@@ -347,10 +347,14 @@ def edit_feature(doc, feature):
     # Match native feature double-click: the dialog owns commit/cancel, and
     # mutations are recorded in the defining document even from another view.
     transaction_id = App.setActiveTransaction("Edit " + feature.Label)
+    from . import feature_visibility
+    feature_visibility.native_begin(definition, feature)
     try:
         if not Gui.getDocument(doc.Name).setEdit(parent, 0, subname):
             raise ValueError("This item has no available native editor")
+        feature_visibility.native_enter(feature)
     except Exception:
+        feature_visibility.end(feature)
         App.closeActiveTransaction(True, transaction_id)
         raise
 

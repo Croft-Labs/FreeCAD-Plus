@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Approved shared Extrude creation/editing task; no model writes before OK."""
 from . import result_names
+from .feature_visibility import committing
 import FreeCAD as App
 import FreeCADGui as Gui
 import Part
@@ -716,6 +717,7 @@ class ExtrudeTask(QtCore.QObject):
         self.refresh_target()
 
     def getStandardButtons(self):return QtWidgets.QDialogButtonBox.Ok|QtWidgets.QDialogButtonBox.Cancel
+    @committing
     def accept(self):
         try:
             self.check()

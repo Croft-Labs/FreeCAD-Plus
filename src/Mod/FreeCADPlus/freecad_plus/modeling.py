@@ -141,8 +141,15 @@ def _enter_editor(doc, definition, path, feature):
         # them at this result, even when it is not the component's last Body.
         body_route = route[:-(len(feature.Name) + 1)]
         Gui.getDocument(doc.Name).activeView().setActiveObject('pdbody', parent, body_route)
-    if not Gui.getDocument(doc.Name).setEdit(parent, 0, route):
-        raise ValueError('The native feature editor could not be opened')
+    from . import feature_visibility
+    feature_visibility.native_begin(definition, feature)
+    try:
+        if not Gui.getDocument(doc.Name).setEdit(parent, 0, route):
+            raise ValueError('The native feature editor could not be opened')
+        feature_visibility.native_enter(feature)
+    except Exception:
+        feature_visibility.end(feature)
+        raise
     Gui.Selection.clearSelection()
 
 

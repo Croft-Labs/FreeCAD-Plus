@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Occurrence-aware native Clone/Extract task; previews never mutate documents."""
 from . import result_names
+from .feature_visibility import committing
 import FreeCAD as App, FreeCADGui as Gui, Part
 from PySide6 import QtCore, QtWidgets
 from pivy import coin
@@ -247,6 +248,7 @@ class GeometryTask(QtCore.QObject):
     def slotDeletedDocument(self,doc):
         if doc==self.doc or doc==self.owner_doc:self.reject()
 
+    @committing
     def accept(self):
         try:
             self.check();self.fields();names=self.names.values();self.busy=True

@@ -1,0 +1,115 @@
+import json, os, sys, traceback
+sys.dont_write_bytecode = True
+from pathlib import Path
+import FreeCAD as App, FreeCADGui as Gui, Part
+from PySide6 import QtCore, QtWidgets, QtGui, QtTest
+from freecad_plus import document, modeling, panel, extrude_task, editing
+
+out = Path(os.environ['PLUS_PREVIEW_OUT'])
+
+frames = []
+
+def capture(name, title, detail):
+    Gui.Selection.clearSelection()
+    dock.refresh(); dock.tabs.setCurrentIndex(2); dock.trees[2].expandAll()
+    for item in dock._maps[2].values():
+        if item.text(0) == 'Coordinate System': item.setExpanded(False)
+    QtTest.QTest.qWait(350)
+    view.fitAll(); QtTest.QTest.qWait(250)
+    tree = dock.trees[2]
+    image = QtGui.QImage(900, 510, QtGui.QImage.Format_RGB32)
+    image.fill(QtGui.QColor('white'))
+    view.saveImage(str(out/(name+'-view.png')), 640, 430, 'White')
+    painter = QtGui.QPainter(image)
+    painter.fillRect(0, 0, 900, 70, QtGui.QColor('#eaf0f6'))
+    painter.setPen(QtGui.QColor('#20364f')); painter.setFont(QtGui.QFont('Segoe UI', 13, QtGui.QFont.Bold))
+    painter.drawText(16, 27, title)
+    painter.setFont(QtGui.QFont('Segoe UI', 10)); painter.drawText(16, 52, detail)
+    painter.drawPixmap(0, 80, tree.grab().copy(0, 0, 260, 430))
+    painter.drawImage(260, 80, QtGui.QImage(str(out/(name+'-view.png'))))
+    painter.end()
+    image.save(str(out/(name+'.png'))); frames.append(image)
+
+def run():
+    global doc, dock, view
+    result = {'ok':False, 'installed_behavior_check':True}
+    task = None
+    try:
+        main = Gui.getMainWindow(); main.resize(1280, 900); main.show()
+        Gui.activateWorkbench('PartDesignWorkbench')
+        App.ParamGet('User parameter:BaseApp/Preferences/General').SetInt('TaskPanelUIMode', 0)
+        doc = document.new_document('Edit visibility preview')
+        owner = document.validate(doc).Definitions[0]; owner.Label = 'Bracket'
+        sketches = []
+        for i, label in enumerate(('Profile', 'Layout guide', 'Sketch 3', 'Sketch 4', 'Sketch 5')):
+            obj = modeling.new_sketch(doc); obj.Label = label
+            obj.addGeometry(Part.Circle(App.Vector(i*13,0,0),App.Vector(0,0,1),5), False)
+            obj.ViewObject.LineWidth = 3
+            sketches.append(obj)
+        profile, guide = sketches[:2]
+        block = owner.newObject('Part::Feature','OtherSolid'); block.Label = 'Other solid'
+        block.Shape = Part.makeBox(12,12,9,App.Vector(25,15,0))
+        doc.recompute()
+        dock = panel.show_panel(); dock.resize(330, 700)
+        view = Gui.activeDocument().activeView(); view.setAnimationEnabled(False)
+        view.viewAxonometric(); view.setCameraType('Orthographic'); view.fitAll()
+        camera = view.getCamera()
+        for obj in sketches: obj.Visibility = obj in (profile, guide)
+        block.Visibility = False
+        Gui.Selection.clearSelection(); Gui.Selection.addSelection(profile)
+        task = extrude_task.show()
+        task.end1['length'].setValue(12); task.changed(); QtTest.QTest.qWait(250)
+        capture('01-create-extrude', '1  Create Extrude: your chosen scene', 'Profile + Layout guide visible. The guide is NOT an Extrude input.')
+        assert task.accept()
+        feature = task.result; task = None
+        # Ordinary document view is deliberately different before reopening.
+        block.Visibility = True
+        for obj in sketches: obj.Visibility = True
+        task = extrude_task.show(feature)
+        view.setCamera(camera)
+        capture('02-reopen-extrude', '2  Reopen Extrude', 'Restores Profile + Layout guide from the accepted feature.')
+        result['reopened_extrude_guide_visible'] = bool(guide.Visibility)
+        task.reject(); task = None
+        # Use an independent sketch so unrelated geometry is not auto-hidden as a dependency.
+        target = sketches[-1]
+        for obj in sketches: obj.Visibility = True
+        block.Visibility = True; feature.Visibility = True
+        editing.edit_feature(doc, target)
+        QtTest.QTest.qWait(350)
+        for obj in sketches[:-1]: obj.Visibility = False
+        block.Visibility = False; feature.Visibility = False
+        view.viewTop(); view.setCamera(camera)
+        from freecad_plus import feature_visibility as fv
+        result['before_capture'] = dict(actual=block.Visibility, desired=fv._active.desired.get(block), status=block.getPropertyStatus('Visibility'), native=fv._active.native)
+        capture('03-first-sketch', '3  Edit Sketch 5: hide surrounding geometry', 'Only the edited sketch remains visible. This is the scene to remember.')
+        result['before_reset'] = dict(actual=block.Visibility, desired=fv._active.desired.get(block), pending=[o.Name for o in fv._active.pending])
+        Gui.activeDocument().resetEdit(); Gui.Control.closeDialog(); App.closeActiveTransaction()
+        result['saved'] = json.loads(getattr(target,fv.PROPERTY,'{}'))
+        for obj in sketches: obj.Visibility = True
+        block.Visibility = True; feature.Visibility = True
+        editing.edit_feature(doc, target); QtTest.QTest.qWait(350)
+        view.setCamera(camera)
+        capture('04-reopen-sketch', '4  Reopen Sketch 5', 'Restores the saved clear editing scene; sketch eye remains visible.')
+        result['reopened_sketch_other_solid_visible'] = bool(block.Visibility)
+        Gui.activeDocument().resetEdit(); Gui.Control.closeDialog(); App.closeActiveTransaction()
+        doc.recompute(); doc.saveAs(str(out/'Editing contexts.cadprt'))
+        sheet = QtGui.QImage(1800, 1020, QtGui.QImage.Format_RGB32); sheet.fill(QtGui.QColor('white'))
+        painter = QtGui.QPainter(sheet)
+        for i, image in enumerate(frames): painter.drawImage((i%2)*900, (i//2)*510, image)
+        painter.end(); sheet.save(os.environ['PLUS_PREVIEW_IMAGE'])
+        assert result['reopened_extrude_guide_visible']
+        assert not result['reopened_sketch_other_solid_visible']
+        result['ok'] = True
+    except BaseException:
+        result['error'] = traceback.format_exc()
+    finally:
+        if task: task.reject()
+        if Gui.activeDocument() and Gui.activeDocument().getInEdit(): Gui.activeDocument().resetEdit()
+        Gui.Control.closeDialog()
+        App.closeActiveTransaction()
+        for name in list(App.listDocuments()): App.closeDocument(name)
+        (out/'result.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
+        QtCore.QTimer.singleShot(150, Gui.getMainWindow().close)
+
+QtCore.QTimer.singleShot(1800, run)
+

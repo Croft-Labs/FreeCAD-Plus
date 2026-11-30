@@ -1,0 +1,118 @@
+{
+  "ok": true,
+  "installed_behavior_check": true,
+  "reopened_extrude_guide_visible": true,
+  "before_capture": {
+    "actual": false,
+    "desired": true,
+    "status": [
+      "Hidden",
+      "Output",
+      "NoModify"
+    ],
+    "native": true
+  },
+  "before_reset": {
+    "actual": false,
+    "desired": false,
+    "pending": []
+  },
+  "saved": {
+    "objects": {
+      "Body": {
+        "id": 3234,
+        "visible": true
+      },
+      "Extrude": {
+        "id": 3243,
+        "visible": false
+      },
+      "Origin002": {
+        "id": 3219,
+        "visible": true
+      },
+      "Origin003": {
+        "id": 3226,
+        "visible": true
+      },
+      "Origin004": {
+        "id": 3235,
+        "visible": false
+      },
+      "Origin005": {
+        "id": 3242,
+        "visible": true
+      },
+      "OtherSolid": {
+        "id": 3233,
+        "visible": false
+      },
+      "Sketch": {
+        "id": 3228,
+        "visible": false
+      },
+      "Sketch001": {
+        "id": 3229,
+        "visible": false
+      },
+      "Sketch002": {
+        "id": 3230,
+        "visible": false
+      },
+      "Sketch003": {
+        "id": 3231,
+        "visible": false
+      },
+      "XY_Plane001": {
+        "id": 3223,
+        "visible": false
+      },
+      "XY_Plane002": {
+        "id": 3239,
+        "visible": true
+      },
+      "XZ_Plane001": {
+        "id": 3224,
+        "visible": false
+      },
+      "XZ_Plane002": {
+        "id": 3240,
+        "visible": true
+      },
+      "X_Axis001": {
+        "id": 3220,
+        "visible": true
+      },
+      "X_Axis002": {
+        "id": 3236,
+        "visible": true
+      },
+      "YZ_Plane001": {
+        "id": 3225,
+        "visible": false
+      },
+      "YZ_Plane002": {
+        "id": 3241,
+        "visible": true
+      },
+      "Y_Axis001": {
+        "id": 3221,
+        "visible": true
+      },
+      "Y_Axis002": {
+        "id": 3237,
+        "visible": true
+      },
+      "Z_Axis001": {
+        "id": 3222,
+        "visible": true
+      },
+      "Z_Axis002": {
+        "id": 3238,
+        "visible": true
+      }
+    },
+    "version": 1
+  },
+  "reopened_sketch_other_solid_visible": false
+}

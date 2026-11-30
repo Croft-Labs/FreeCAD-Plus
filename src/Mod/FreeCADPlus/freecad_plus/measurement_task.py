@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Measurement task and modeless dimension utility; preview never edits a document."""
+from .feature_visibility import committing
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtCore, QtWidgets
@@ -199,6 +200,7 @@ class MeasurementTask(QtCore.QObject):
         self.form.delta.setChecked(True);self.form.save.setChecked(False);self.form.link.setChecked(False)
         self.busy=False;self.display()
 
+    @committing
     def apply(self):
         try:
             self.check()
@@ -241,6 +243,8 @@ class MeasurementTask(QtCore.QObject):
     def reject(self):
         global _active,_popup
         if self.closed:return True
+        from . import panel
+        panel.end_feature_task(self)
         self.closed=True;self.timer.stop();App.removeDocumentObserver(self)
         if self.overlay is not None:
             try:self.view.getSceneGraph().removeChild(self.overlay)
@@ -275,6 +279,8 @@ def show(feature=None):
     if Gui.Control.activeDialog():raise ValueError('Finish the current task first.')
     initial=[(e.DocumentName,e.ObjectName,s) for e in Gui.Selection.getSelectionEx('*',0) for s in e.SubElementNames or ('',)]
     task=MeasurementTask(feature);_active=task;Gui.Control.showDialog(task)
+    from . import panel
+    panel.begin_feature_task(task)
     if feature is None:
         for doc,name,sub in initial:task.addSelection(doc,name,sub)
     return task

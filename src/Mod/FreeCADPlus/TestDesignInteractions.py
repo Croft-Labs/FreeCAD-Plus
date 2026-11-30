@@ -99,20 +99,16 @@ class TestDesignInteractions(unittest.TestCase):
         self.assertFalse(Gui.activeDocument().Modified)
         task.reject();self.assertEqual(self.snapshot(),before);self.assertFalse(Gui.activeDocument().Modified)
 
-    def test_history_eyes_keep_task_and_support_then_persist_intent(self):
+    def test_history_eyes_keep_task_and_support_then_cancel_restores(self):
         solid=modeling.extrude_new_solid(self.doc,self.circle(),5)
         self.owner.Origin.Visibility=False
         for obj in self.owner.Origin.OriginFeatures:obj.Visibility=False
-        task=sketch_task.show();task.choose('XY Plane');refs=list(task.refs)
+        before=self.snapshot();task=sketch_task.show();task.choose('XY Plane');refs=list(task.refs)
         self.eye(solid);self.assertFalse(solid.Visibility);self.assertFalse(task.closed);self.assertEqual(task.refs,refs)
-        self.assertFalse(App.getActiveTransaction());self.assertFalse(self.doc.HasPendingTransaction)
         xy=next(o for o in self.owner.Origin.OriginFeatures if o.Role=='XY_Plane')
         self.eye(xy);self.assertFalse(xy.Visibility)
         self.eye(xy);self.assertTrue(xy.Visibility)
-        task.reject();self.assertFalse(solid.Visibility);self.assertTrue(xy.Visibility)
-        self.assertTrue(self.owner.Origin.Visibility)
-        self.doc.undo();self.doc.recompute();self.assertFalse(xy.Visibility)
-        self.doc.redo();self.doc.recompute();self.assertTrue(xy.Visibility)
+        task.reject();self.assertEqual(self.snapshot(),before)
 
     def test_drawing_history_eyes_do_not_finish_transaction(self):
         solid=modeling.extrude_new_solid(self.doc,self.circle(),5)
@@ -221,7 +217,7 @@ class TestDesignInteractions(unittest.TestCase):
         self.eye(solid);self.assertFalse(solid.Visibility)
         self.assertTrue(self.owner.ViewObject.LinkVisibility)
         Gui.activeDocument().resetEdit();App.closeActiveTransaction();settle()
-        expected=dict(before);expected[solid.Name]=(False,before[solid.Name][1])
+        expected=dict(before)
         self.assertEqual(self.render_visibility(old),expected)
         self.doc.undo();settle();self.assertEqual(self.render_visibility(old),before)
 
@@ -238,7 +234,7 @@ class TestDesignInteractions(unittest.TestCase):
         self.assertTrue(profile.ViewObject.ShowSupport);self.assertTrue(profile.ViewObject.ShowLinks)
         self.eye(solid);self.assertFalse(solid.Visibility)
         Gui.activeDocument().resetEdit();App.closeActiveTransaction();settle()
-        expected=dict(before);expected[solid.Name]=(False,before[solid.Name][1])
+        expected=dict(before)
         self.assertEqual(self.render_visibility(old),expected)
 
     def test_external_sketch_preserves_source_and_host_render_visibility(self):

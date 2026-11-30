@@ -150,7 +150,7 @@ class TestExtrudeValidityDisplay(unittest.TestCase):
         from freecad_plus import external
         folder=Path(os.environ['PLUS_TEST_DIR'])/'validity-external';folder.mkdir(exist_ok=True)
         document.save_document(self.doc,folder/'Host.cadprt')
-        source=document.new_document('ValiditySource');owner=document.validate(source).Definitions[0]
+        source=document.new_document('ValiditySource');owner=document.validate(source).Definitions[0];owner.Label='External part'
         document.save_document(source,folder/'Source.cadprt');external.import_file(self.doc,source)
         App.setActiveDocument(self.doc.Name);editing.edit_unused(self.doc,owner);self.owner=owner
         target,profile=self.fixture();task=self.task(target,profile)
@@ -196,8 +196,9 @@ class TestExtrudeVisibility(TestDesignInteractions):
         before=self.snapshot();appearance=self.materials(target);Gui.activeDocument().Modified=False
         task=self.open(profile)
         self.assertTrue(profile.Visibility);self.assertTrue(target.Visibility);self.assertTrue(sheet.Visibility)
-        self.assertFalse(hidden.Visibility);self.assertFalse(wire.Visibility)
-        self.assertTrue(all(not obj.Visibility for obj in self.owner.Origin.OriginFeatures))
+        self.assertFalse(hidden.Visibility);self.assertTrue(wire.Visibility)
+        self.assertEqual([o.Visibility for o in self.owner.Origin.OriginFeatures],
+                         [task.presentation.saved[o] for o in self.owner.Origin.OriginFeatures])
         self.assertEqual(target.ViewObject.Transparency,65)
         self.assertEqual(self.doc.UndoCount,before[-1]);self.assertFalse(self.doc.HasPendingTransaction)
         self.assertFalse(Gui.activeDocument().Modified)
@@ -205,21 +206,12 @@ class TestExtrudeVisibility(TestDesignInteractions):
         self.assertEqual(self.snapshot(),before);self.assertEqual(self.materials(target),appearance)
         self.assertFalse(Gui.activeDocument().Modified)
 
-    def test_eye_clicks_persist_and_remain_undoable(self):
-        target,profile,hidden,sheet,wire=self.scene();task=self.open(profile)
+    def test_eye_clicks_are_edit_choices_and_cancel_restores(self):
+        target,profile,hidden,sheet,wire=self.scene();before=self.snapshot();task=self.open(profile)
         self.eye(target);self.assertFalse(target.Visibility);self.assertFalse(task.closed)
         self.eye(hidden);self.assertTrue(hidden.Visibility)
-        self.eye(wire);self.assertTrue(wire.Visibility)
-        plane=next(o for o in self.owner.Origin.OriginFeatures if o.Role=='XY_Plane')
-        self.eye(plane);self.assertTrue(plane.Visibility)
         task.end1['length'].setValue(7);task.commit_numbers();settle()
-        self.assertTrue(wire.Visibility);self.assertTrue(plane.Visibility)
-        task.reject()
-        self.assertFalse(target.Visibility);self.assertTrue(hidden.Visibility)
-        self.assertTrue(wire.Visibility);self.assertTrue(plane.Visibility)
-        self.doc.undo();settle();self.assertFalse(hidden.Visibility)
-        self.doc.undo();settle();self.assertTrue(target.Visibility)
-        self.doc.redo();settle();self.assertFalse(target.Visibility)
+        task.reject();self.assertEqual(self.snapshot(),before)
 
     def test_target_field_color_focus_and_original_material_on_accept(self):
         target,profile,hidden,sheet,wire=self.scene()
@@ -241,19 +233,14 @@ class TestExtrudeVisibility(TestDesignInteractions):
             self.assertEqual(self.materials(task.result),appearance)
         finally:prefs.SetUnsigned('SelectionColor',saved)
 
-    def test_edit_shows_only_profile_target_and_restores_cancel(self):
+    def test_legacy_edit_retains_scene_and_restores_cancel(self):
         target,profile,hidden,sheet,wire=self.scene()
         feature=extrusion.save(self.doc,[(profile,'')],{'target':(target,'')},dict(extrusion.DEFAULTS,operation='Add'))
         before=self.snapshot();appearance=self.materials(target)
         task=extrude_task.show(feature);settle()
-        self.assertTrue(profile.Visibility);self.assertTrue(target.Visibility)
-        self.assertFalse(feature.Visibility);self.assertFalse(hidden.Visibility)
-        self.assertFalse(sheet.Visibility);self.assertFalse(wire.Visibility)
-        self.assertEqual(target.ViewObject.Transparency,65)
+        self.assertTrue(sheet.Visibility);self.assertTrue(wire.Visibility)
+        self.assertFalse(hidden.Visibility)
         task.reject();self.assertEqual(self.snapshot(),before);self.assertEqual(self.materials(target),appearance)
-        task=extrude_task.show(feature);self.eye(sheet);self.assertTrue(sheet.Visibility)
-        self.assertTrue(task.accept());self.assertTrue(sheet.Visibility)
-        self.assertFalse(target.Visibility);self.assertTrue(feature.Visibility)
 
     def test_planar_sheet_face_associativity_and_save_fixture(self):
         sheet=self.owner.newObject('Part::Feature','SheetProfile')
@@ -268,7 +255,7 @@ class TestExtrudeVisibility(TestDesignInteractions):
         before=feature.Shape.CenterOfMass;sheet.Placement.Base.x+=5;self.doc.recompute()
         self.assertAlmostEqual(feature.Shape.CenterOfMass.x-before.x,5,places=5)
         task=extrude_task.show(feature);settle()
-        self.assertFalse(sheet.Visibility);self.assertTrue(task.valid,task.status.text())
+        self.assertTrue(sheet.Visibility);self.assertTrue(task.valid,task.status.text())
         task.end1['length'].setValue(3);self.assertTrue(task.accept())
         self.assertEqual(feature.ID,identity);self.assertAlmostEqual(feature.Shape.Volume,36,places=5)
         folder=__import__('pathlib').Path(__import__('os').environ['PLUS_TEST_DIR'])/'face-persistence'
@@ -303,7 +290,7 @@ class TestExtrudeVisibility(TestDesignInteractions):
     def test_plane_and_native_datum_tasks_keep_history_controls(self):
         solid=modeling.extrude_new_solid(self.doc,self.circle(),5)
         task=plane_task.show();self.eye(solid);self.assertFalse(solid.Visibility)
-        self.assertFalse(task.closed);task.reject();self.assertFalse(solid.Visibility)
+        self.assertFalse(task.closed);task.reject();self.assertTrue(solid.Visibility)
         for kind in ('Line','Point'):
             feature=idle_tasks.create_datum(kind);settle()
             transaction=App.getActiveTransaction();undo=self.doc.UndoCount
@@ -311,7 +298,7 @@ class TestExtrudeVisibility(TestDesignInteractions):
             self.assertEqual(App.getActiveTransaction(),transaction);self.assertEqual(self.doc.UndoCount,undo)
             self.assertEqual(Gui.activeDocument().getInEdit().Object,feature)
             self.dialog(QtWidgets.QDialogButtonBox.Cancel)
-            self.assertFalse(solid.Visibility)
+            self.assertTrue(solid.Visibility)
 
     def test_visibility_does_not_recompute_manual_preview(self):
         target,profile,hidden,sheet,wire=self.scene();task=self.open(profile)
@@ -342,9 +329,9 @@ class TestExtrudeVisibility(TestDesignInteractions):
         import os,zipfile,xml.etree.ElementTree as ET
         target,profile,hidden,sheet,wire=self.scene();before=self.snapshot();appearance=self.materials(target)
         task=self.open(profile)
-        path=Path(os.environ['PLUS_TEST_DIR'])/'during-preview.FCStd'
+        path=Path(os.environ['PLUS_TEST_DIR'])/'during-preview.cadprt'
         self.doc.saveAs(str(path))
-        self.assertFalse(task.closed);self.assertFalse(wire.Visibility);self.assertEqual(target.ViewObject.Transparency,65)
+        self.assertFalse(task.closed);self.assertTrue(wire.Visibility);self.assertEqual(target.ViewObject.Transparency,65)
         task.reject();self.assertEqual(self.snapshot(),before);self.assertEqual(self.materials(target),appearance)
         with zipfile.ZipFile(path) as archive:
             tree=ET.fromstring(archive.read('Document.xml'))
@@ -358,7 +345,7 @@ class TestExtrudeVisibility(TestDesignInteractions):
         folder=Path(os.environ['PLUS_TEST_DIR'])/'external-visibility';folder.mkdir(exist_ok=True)
         document.save_document(self.doc,folder/'Host.cadprt')
         source=document.new_document('ExternalDisplay')
-        owner=document.validate(source).Definitions[0]
+        owner=document.validate(source).Definitions[0];owner.Label='External part'
         document.save_document(source,folder/'Source.cadprt');external.import_file(self.doc,source)
         App.setActiveDocument(self.doc.Name);editing.edit_unused(self.doc,owner)
         profile=modeling.new_sketch(self.doc);profile.addGeometry(Part.Circle(App.Vector(),App.Vector(0,0,1),3),False)
@@ -374,7 +361,7 @@ class TestExtrudeVisibility(TestDesignInteractions):
         self.assertEqual(self.materials(solid),appearance)
         task=extrude_task.show();self.panel.refresh()
         row=next(i.data(0,panel._ROLE) for i in self.panel._maps[2].values() if panel.lookup(i.data(0,panel._ROLE).ref)==solid)
-        self.panel.toggle_history_visibility(row);task.reject();self.assertFalse(solid.Visibility)
+        self.panel.toggle_history_visibility(row);task.reject();self.assertTrue(solid.Visibility)
         self.assertEqual(self.snapshot()[:2],host_before[:2])
 
     def test_part_tree_visibility_joins_native_task_transaction(self):

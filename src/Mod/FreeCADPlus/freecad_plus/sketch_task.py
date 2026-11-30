@@ -2,6 +2,7 @@
 """Approved shared creation/placement task for native sketches."""
 from . import result_names
 from .quantity_fields import units
+from .feature_visibility import committing
 import FreeCAD as App
 import FreeCADGui as Gui
 import Part
@@ -71,6 +72,7 @@ class SketchPlacementTask(plane_task.PlaneTask):
             self.status.setText('Using the selected plane’s origin and orientation.' if support else
                                 'Using the projected part origin and X axis.')
 
+    @committing
     def accept(self):
         transaction_id = None
         try:

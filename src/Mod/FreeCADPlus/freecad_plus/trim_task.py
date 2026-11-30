@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 from . import result_names
 from .quantity_fields import units
+from .feature_visibility import committing
 import json
 import FreeCAD as App,FreeCADGui as Gui
 from PySide6 import QtCore,QtWidgets
@@ -134,6 +135,7 @@ class TrimTask(QtCore.QObject):
             self.form.apply.setEnabled(True);self.form.done.setEnabled(True)
         except Exception as exc:
             self.form.status.setError(str(exc));self.form.apply.setEnabled(False);self.form.done.setEnabled(False)
+    @committing
     def apply(self):
         try:
             self.check();self.busy=True;self.preview.clear();self.waste.clear()

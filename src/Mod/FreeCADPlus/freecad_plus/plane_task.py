@@ -2,6 +2,7 @@
 """Approved New Plane task; model changes occur only on acceptance."""
 from . import result_names
 from .quantity_fields import units
+from .feature_visibility import committing
 import math
 from .selection_list import removing, reference_key
 import FreeCAD as App
@@ -480,6 +481,7 @@ class PlaneTask(QtCore.QObject):
     def getStandardButtons(self):
         return QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel
 
+    @committing
     def accept(self):
         try:
             self.offset.interpretText()

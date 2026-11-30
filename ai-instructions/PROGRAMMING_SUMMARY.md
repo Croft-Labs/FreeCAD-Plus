@@ -1,5 +1,13 @@
 # FreeCAD Plus: Programming Summary
 
+## Saved feature editing visibility — November 29, 2026
+
+Features remember the scene chosen during creation or the last accepted edit.
+Reopening restores it independently of geometry inputs; Cancel and exit restore
+the normal document view. Context survives file reopening and copied parts rebase
+its identities. Legacy features learn their context on the next accepted edit.
+See [implementation and installed checks](evidence/feature-visibility-20261129/README.md).
+
 ## Native variable names installed — November 29, 2026
 
 Properties rows, property/formula-icon tooltips and native autocomplete now use

@@ -192,4 +192,4 @@ class TestShellWorkflow(unittest.TestCase):
         self.assertEqual(task.faces.count(), 8)
         self.assertGreater(task.faces.verticalScrollBar().maximum(), 0)
         task.reject(); self.assertEqual(widget.tabs.currentIndex(), 1)
-        self.assertFalse(solid.Visibility)
+        self.assertTrue(solid.Visibility)

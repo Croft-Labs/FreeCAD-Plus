@@ -476,7 +476,18 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     for member in target_route[:-1]:
                         member.Visibility = True
                 target_route[-1].Visibility = shown
-        if placement is not None:
+        from . import feature_visibility
+        if feature_visibility.toggle(definition, routes, shown):
+            if extrude is not None:
+                extrude.refresh_visibility()
+            if self._sketch_drawing is not None:
+                drawing = self._sketch_drawing
+                drawing.restore()
+                for target_route in routes:
+                    for member in (target_route if shown else target_route[-1:]):
+                        drawing.masked.pop(member, None)
+                drawing.apply()
+        elif placement is not None:
             placement.origin_visibility.toggle_many(routes, shown, row.label)
         elif extrude is not None:
             extrude.presentation.toggle_many(routes, shown, row.label)
@@ -1803,12 +1814,21 @@ def show_created_component(doc, definition, path=()):
 
 
 def begin_feature_task(task):
+    from . import feature_visibility
+    saved = None
+    origins = getattr(task, 'origin_visibility', None)
+    if origins is not None:
+        saved = feature_visibility.snapshot(task.definition)
+        saved.update(origins.saved)
+    feature_visibility.begin(task, saved=saved)
     if _panel is not None and not _panel._closed:
         task._history_panel = _panel
         _panel.begin_feature_task(task)
 
 
 def end_feature_task(task):
+    from . import feature_visibility
+    feature_visibility.end(task)
     owner = getattr(task, '_history_panel', None)
     if owner is not None:
         owner.end_feature_task(task)

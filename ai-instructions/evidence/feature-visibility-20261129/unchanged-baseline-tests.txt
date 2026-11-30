@@ -1,0 +1,34 @@
+test_native_dressup_list_focus_and_duplicate_add (TestShellWorkflow.TestShellWorkflow.test_native_dressup_list_focus_and_duplicate_add) ... ERROR
+test_list_delete_remove_clear_and_parameter_focus (TestShellWorkflow.TestShellWorkflow.test_list_delete_remove_clear_and_parameter_focus) ... FAIL
+test_preview_controls_and_blur_commit (TestShellWorkflow.TestShellWorkflow.test_preview_controls_and_blur_commit) ... FAIL
+
+======================================================================
+ERROR: test_native_dressup_list_focus_and_duplicate_add (TestShellWorkflow.TestShellWorkflow.test_native_dressup_list_focus_and_duplicate_add)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestShellWorkflow.py", line 137, in test_native_dressup_list_focus_and_duplicate_add
+    feature = Gui.activeDocument().getInEdit().Object
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'Object'
+
+======================================================================
+FAIL: test_list_delete_remove_clear_and_parameter_focus (TestShellWorkflow.TestShellWorkflow.test_list_delete_remove_clear_and_parameter_focus)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestShellWorkflow.py", line 64, in test_list_delete_remove_clear_and_parameter_focus
+    self.assertIsNone(task.pick)
+AssertionError: 'profile' is not None
+
+======================================================================
+FAIL: test_preview_controls_and_blur_commit (TestShellWorkflow.TestShellWorkflow.test_preview_controls_and_blur_commit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestShellWorkflow.py", line 115, in test_preview_controls_and_blur_commit
+    self.assertEqual(task.value, 2); self.assertGreater(task.revisions, revisions)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1.0 != 2
+
+----------------------------------------------------------------------
+Ran 3 tests in 2.611s
+
+FAILED (failures=2, errors=1)

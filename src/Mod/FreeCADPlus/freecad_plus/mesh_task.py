@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Native mesher controls with a post-open mixed source collector."""
 from . import result_names
+from .feature_visibility import committing
 import math
 import FreeCAD as App,FreeCADGui as Gui
 from PySide6 import QtCore,QtWidgets
@@ -88,6 +89,7 @@ class MeshTask(QtCore.QObject):
         except Exception as exc:self.form.status.setError(str(exc))
         finally:self.busy=False
     def cancel_mesh(self):self.cancelled=True
+    @committing
     def apply(self):
         if self.busy:return False
         try:

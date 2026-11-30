@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Whole-shape transformation collector; no active native Body is required."""
 from . import result_names
+from .feature_visibility import committing
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtCore, QtWidgets
@@ -161,6 +162,7 @@ class TransformTask(QtCore.QObject):
             self.form.status.setText('Ready. One Undo step.')
         except Exception as exc:self.form.status.setError(str(exc))
 
+    @committing
     def apply(self):
         if self.busy:return False
         try:

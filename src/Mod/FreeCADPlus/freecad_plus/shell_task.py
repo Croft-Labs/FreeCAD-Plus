@@ -2,6 +2,7 @@
 """Shell collector: no model mutation until acceptance, no active Body authority."""
 from . import result_names
 from .selection_list import removing, reference_key
+from .feature_visibility import committing
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtCore, QtWidgets
@@ -205,6 +206,7 @@ class ShellTask(extrude_task.ExtrudeTask):
         if self.hidden:self.hide_results(self.hidden_objects)
         self.refresh_target()
 
+    @committing
     def accept(self):
         try:
             self.check(); self.thickness.interpretText(); self.value = self.thickness.value()

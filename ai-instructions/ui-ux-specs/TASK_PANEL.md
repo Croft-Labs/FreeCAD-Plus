@@ -1,5 +1,23 @@
 # Task panel
 
+## Saved per-feature edit visibility — approved November 29, 2026
+
+Each feature remembers the visible/hidden scene from its creation or last accepted
+edit, including unrelated geometry. Reopening restores those choices; do not infer
+visibility from the input list. Done/Apply saves the context with the feature's
+Undo step. Cancel keeps the last accepted context. Leaving the editor restores the
+outside document scene, retaining normal successful result/input visibility changes.
+Sketcher's Exit Sketch accepts its scene; the edited sketch remains visibly editable
+and its History eye stays on, with its prior visibility restored afterward.
+
+Saved contexts survive file reopening and object relabeling. Independent part
+copies remap context to copied geometry. Deleted/reused identities are ignored;
+objects added later retain their current visibility. Older features establish a
+context on their next accepted edit. Temporary preview masks, colors and materials
+remain separate. No additional controls are required. This supersedes earlier
+input-only Extrude edit visibility and persistent outside-view eye changes during
+feature editing. Native Classic documents retain their native behavior.
+
 ## Variable names across native UI — approved November 29, 2026
 
 Owner approved implementation of the remaining variable-name preview after the

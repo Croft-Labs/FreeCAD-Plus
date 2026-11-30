@@ -29,6 +29,9 @@ def transaction(doc, label, *, check_names=True):
     """Do not consume or commit a caller's pending transaction."""
     if doc.HasPendingTransaction:
         raise ValueError("Finish the current operation first")
+    from . import feature_visibility
+    visibility = feature_visibility.before_transaction(doc)
+    committed = False
     doc.openTransaction(label)
     try:
         yield
@@ -38,12 +41,16 @@ def transaction(doc, label, *, check_names=True):
         if check_names:
             from . import naming
             naming.validate_for_save(doc)
+        feature_visibility.save_transaction(visibility)
     except Exception:
         doc.abortTransaction()
         doc.recompute()
         raise
     else:
         doc.commitTransaction()
+        committed = True
+    finally:
+        feature_visibility.after_transaction(visibility, committed)
 
 
 def validate(doc):

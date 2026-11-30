@@ -3,7 +3,7 @@
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtWidgets
-from . import document,editing,geometry,result_names
+from . import document,editing,geometry,result_names,feature_visibility,panel
 from .task_status import TaskStatus
 
 BASES={'Part_Cut':'Cut','Part_Fuse':'Fusion','Part_Common':'Common','Part_Section':'Section',
@@ -29,6 +29,7 @@ def dispatch(command):
         QtWidgets.QMessageBox.warning(Gui.getMainWindow(),'Ineligible geometry',str(error))
         return True
     _active=task;Gui.Control.showDialog(_active)
+    panel.begin_feature_task(task)
     return True
 
 
@@ -58,10 +59,12 @@ def finish(task):
     if any(hasattr(o,'Shape') and (o.Shape.isNull() or 'Invalid' in o.State) for o in objects):
         raise ValueError('The operation did not produce valid results. Correct the inputs and retry.')
     task.results=objects
+    feature_visibility.save_transaction(task._visibility_operation)
 
 
 class OperationTask:
     def __init__(self,command):
+        self.feature = None
         self.command=command;self.doc=App.ActiveDocument;self.owner,self.path=editing.context_path(self.doc)
         self.selection=[(entry.Object,tuple(entry.SubElementNames)) for entry in Gui.Selection.getSelectionEx('',0)]
         geometry.require_part_boolean_inputs(self.doc,[(o,s) for o,subs in self.selection for s in subs or ('',)])
@@ -89,8 +92,10 @@ class OperationTask:
             return [label,*result_names.defaults(self.owner,[label+'.'+str(i) for i in range(len(shape.childShapes(False,False)))])]
         return result_names.defaults(self.owner,[base]*(len(self.objects) if self.command=='Part_Defeaturing' else 1))
 
+    @feature_visibility.committing
     def accept(self):
         global _running
+        self._visibility_operation = None
         try:
             if App.ActiveDocument!=self.doc or editing.context_path(self.doc)!=(self.owner,self.path):raise ValueError('The active component changed. Reopen the operation.')
             self.labels=self.names.values()
@@ -99,16 +104,22 @@ class OperationTask:
             for obj,subs in self.selection:
                 for sub in subs or ('',):Gui.Selection.addSelection(obj,sub)
             _running=self
+            self._visibility_operation = feature_visibility.before_transaction(self.owner.Document)
             Gui.runCommand(self.command)
             if not self.results:raise ValueError(self.error or 'The operation was not completed. Correct the inputs and retry.')
+            feature_visibility.after_transaction(self._visibility_operation, True)
+            self._visibility_operation = None
             return self.reject()
         except (ValueError,RuntimeError,ReferenceError) as error:
             self.status.setError(str(error));return False
-        finally:_running=None
+        finally:
+            feature_visibility.after_transaction(self._visibility_operation, False)
+            _running=None
 
     def reject(self):
         global _active
         self.closed=True
+        panel.end_feature_task(self)
         if _active is self:_active=None;Gui.Control.closeDialog()
         return True
 

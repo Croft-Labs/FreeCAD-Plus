@@ -44,22 +44,11 @@ class ExtrudeDisplay:
                 visit(child)
         visit(task.owner)
         self.desired = dict(self.saved)
-        if task.feature is None:
-            for obj in self.saved:
-                if not document.owned_children(obj) and not task.usable_geometry(obj, self.sheet):
-                    self.desired[obj] = False
-                elif obj.TypeId == 'App::Link':
-                    self.desired[obj] = False
-        else:
-            self.desired = {obj: False for obj in self.saved}
-            # Face donors stay hidden: the task draws just the referenced face.
-            reveal = [obj for obj, _ in task.refs if obj.isDerivedFrom('Sketcher::SketchObject')
-                      or (self.sheet and hasattr(obj, 'Shape') and not obj.Shape.Faces)]
-            if task.mode() != 'New Solid' and 'target' in task.links:
-                reveal.append(task.links['target'][0])
-            for obj in reveal:
-                for member in document.owned_path(task.owner, obj) or ():
-                    self.desired[member] = True
+        from . import feature_visibility
+        session = feature_visibility.begin(task, saved=self.saved)
+        if session is not None:
+            self.desired = session.desired
+            self.manual.update(obj for obj in session.choices if obj != task.feature)
         for obj in self.saved:
             # A Body delegates face colors to its Tip. Editing its container
             # appearance also pastes properties into every historical feature,
@@ -128,6 +117,9 @@ class ExtrudeDisplay:
                 pass
 
     def toggle_many(self, routes, shown, label):
+        from . import feature_visibility
+        if feature_visibility.toggle(self.task.owner, routes, shown):
+            return
         self.restore()
         try:
             changed = tuple(dict.fromkeys(obj for route in routes for obj in (route if shown else route[-1:])))

@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 set(FreeCADPlus_SRCS
     Init.py
+    freecad_plus/feature_visibility.py
+    TestFeatureVisibility.py
     freecad_plus/measurements.py
     freecad_plus/measurement_task.py
     freecad_plus/dimension_actions.py

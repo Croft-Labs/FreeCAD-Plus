@@ -1,0 +1,33 @@
+import os,json,traceback
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui
+from PySide6 import QtCore,QtWidgets,QtTest
+from freecad_plus import document,editing,extrude_task,feature_visibility
+out=Path(os.environ['PLUS_TEST_DIR'])
+def run():
+    result={'ok':False}
+    try:
+        path=out.parent/'s11/Editing contexts.cadprt'
+        doc=App.openDocument(str(path));owner=document.validate(doc).Definitions[0]
+        editing.edit((document.validate(doc).Group[0],))
+        from freecad_plus import extrusion
+        feature=next(o for o in doc.Objects if extrusion.is_extrusion(o))
+        guide=doc.getObjectsByLabel('Layout guide')[0];solid=doc.getObjectsByLabel('Other solid')[0]
+        sketch=doc.getObjectsByLabel('Sketch 5')[0]
+        outside=feature_visibility.snapshot(owner)
+        task=extrude_task.show(feature)
+        assert guide.Visibility
+        task.reject();assert outside==feature_visibility.snapshot(owner)
+        editing.edit_feature(doc,sketch);QtTest.QTest.qWait(80)
+        assert not solid.Visibility
+        Gui.activeDocument().resetEdit();Gui.Control.closeDialog()
+        assert outside==feature_visibility.snapshot(owner)
+        result.update(ok=True,checks=4,runtime=App.getHomePath())
+    except BaseException:result['error']=traceback.format_exc()
+    finally:
+        if extrude_task._active:extrude_task._active.reject()
+        if Gui.editDocument():Gui.editDocument().resetEdit()
+        for name in list(App.listDocuments()):App.closeDocument(name)
+        (out/'result.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
+        QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1800,run)

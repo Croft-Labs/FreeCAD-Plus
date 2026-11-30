@@ -1,0 +1,17 @@
+test_accept_updates_context_and_undo_restores_previous (TestFeatureVisibility.TestFeatureVisibility.test_accept_updates_context_and_undo_restores_previous) ... ok
+test_create_reopen_cancel_and_outside_scene (TestFeatureVisibility.TestFeatureVisibility.test_create_reopen_cancel_and_outside_scene) ... ok
+test_failed_transaction_does_not_save_context (TestFeatureVisibility.TestFeatureVisibility.test_failed_transaction_does_not_save_context) ... ok
+test_immediate_compound_records_context_in_its_undo_step (TestFeatureVisibility.TestFeatureVisibility.test_immediate_compound_records_context_in_its_undo_step) ... ok
+test_multi_result_apply_retains_accepted_state_on_cancel (TestFeatureVisibility.TestFeatureVisibility.test_multi_result_apply_retains_accepted_state_on_cancel) ... ok
+test_native_sketch_exit_and_reopen (TestFeatureVisibility.TestFeatureVisibility.test_native_sketch_exit_and_reopen) ... ok
+test_native_space_visibility_and_primitive_creation (TestFeatureVisibility.TestFeatureVisibility.test_native_space_visibility_and_primitive_creation) ... ok
+test_new_native_sketch (TestFeatureVisibility.TestFeatureVisibility.test_new_native_sketch) ... ok
+test_new_objects_keep_current_state_and_legacy_first_edit (TestFeatureVisibility.TestFeatureVisibility.test_new_objects_keep_current_state_and_legacy_first_edit) ... ok
+test_no_recompute_links_or_context_on_cancelled_creation (TestFeatureVisibility.TestFeatureVisibility.test_no_recompute_links_or_context_on_cancelled_creation) ... ok
+test_part_copy_maps_context_to_copied_objects (TestFeatureVisibility.TestFeatureVisibility.test_part_copy_maps_context_to_copied_objects) ... ok
+test_save_reopen_and_deleted_reused_name (TestFeatureVisibility.TestFeatureVisibility.test_save_reopen_and_deleted_reused_name) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 19.183s
+
+OK
