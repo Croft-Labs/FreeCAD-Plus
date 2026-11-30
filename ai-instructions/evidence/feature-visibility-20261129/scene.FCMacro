@@ -112,4 +112,3 @@ def run():
         QtCore.QTimer.singleShot(150, Gui.getMainWindow().close)
 
 QtCore.QTimer.singleShot(1800, run)
-
