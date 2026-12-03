@@ -1,5 +1,12 @@
 # FreeCAD Plus: Programming Summary
 
+## Trim & Slice Modeling button restored — December 3, 2026
+
+The native Part Boolean Tools inventory replaced the Plus layout and omitted
+`Plus_TrimBody`. The ribbon now preserves its dedicated Trim & Slice button after
+Part initializes, without duplicating it. The existing keep-one/keep-both workflow
+remains intact. See [installed checks](evidence/trim-button-20261203/README.md).
+
 ## Measurement selection inside feature tasks — December 2, 2026
 
 `measurement_task` intercepts dimension-utility viewer picks before parent Coin

@@ -1,0 +1,23 @@
+{
+  "protected": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "c36ee4f02f41f480fe572cf58e0c6500ade6a0e902b68a587c86fcb830353bb4",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  },
+  "files": [
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/toolbars.py",
+      "before": "7a8b8dc0c5db761704045d77632c5664bd76e2da0a4bb1eb2be56cc1a5ed4e74",
+      "source": "de2153cfb509862431e83a3ff6af7d1bc634014afe2df9dc2750347b783079f7",
+      "staged": "de2153cfb509862431e83a3ff6af7d1bc634014afe2df9dc2750347b783079f7",
+      "installed": "de2153cfb509862431e83a3ff6af7d1bc634014afe2df9dc2750347b783079f7"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestPlusToolbars.py",
+      "before": "69aeb9ab5814a92d9a213f44f0be9928d2f34aecec228ea5430614ecf995987e",
+      "source": "15c47028e3c2828578cf5aff8de041b679c5aa0f3cae1eeeafcea5ab966268fd",
+      "staged": "15c47028e3c2828578cf5aff8de041b679c5aa0f3cae1eeeafcea5ab966268fd",
+      "installed": "15c47028e3c2828578cf5aff8de041b679c5aa0f3cae1eeeafcea5ab966268fd"
+    }
+  ]
+}

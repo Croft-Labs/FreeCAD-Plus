@@ -60,6 +60,36 @@ class TestPlusToolbars(unittest.TestCase):
         self.ribbon.tabbar.setCurrentIndex(index)
         settle()
 
+    def test_trim_slice_survives_native_part_inventory_and_opens_task(self):
+        from freecad_plus import document, trim_task
+        document.new_document('TrimButtonFixture')
+        for activate_part in (False, True):
+            if activate_part:
+                Gui.activateWorkbench('PartWorkbench')
+            self.tab('Home'); self.tab('Modeling'); settle()
+            buttons = [b for b in self.ribbon.scroll.widget().findChildren(QtWidgets.QToolButton)
+                       if b.property('PlusCommands') == ['Plus_TrimBody']]
+            self.assertEqual(len(buttons), 1)
+            button = buttons[0]
+            self.ribbon.scroll.ensureWidgetVisible(button)
+            settle()
+            self.assertTrue(button.isVisible()); self.assertTrue(button.isEnabled())
+            self.assertEqual(button.defaultAction(), Gui.Command.get('Plus_TrimBody').getAction()[0])
+            self.assertIn('both sides', button.toolTip())
+            QtTest.QTest.mouseClick(button, QtCore.Qt.LeftButton); settle()
+            task = trim_task._active
+            self.assertIsNotNone(task)
+            try:
+                self.assertTrue(task.form.keep_one.isChecked())
+                self.assertTrue(task.form.keep_both.isVisible())
+                task.form.keep_both.click()
+                self.assertTrue(task.form.keep_both.isChecked())
+                if activate_part:
+                    self.ribbon.bar.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'modeling-ribbon.png'))
+                    task.form.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'trim-slice-task.png'))
+            finally:
+                task.reject()
+
     def test_ribbon_background_follows_theme(self):
         prefs = App.ParamGet('User parameter:BaseApp/Preferences/MainWindow')
         saved = {key: prefs.GetString(key) for key in ('Theme', 'StyleSheet')}

@@ -1,0 +1,6 @@
+test_trim_slice_survives_native_part_inventory_and_opens_task (TestPlusToolbars.TestPlusToolbars.test_trim_slice_survives_native_part_inventory_and_opens_task) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 8.888s
+
+OK

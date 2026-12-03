@@ -1,5 +1,14 @@
 # Toolbars and buttons
 
+
+## Trim & Slice access — December 3, 2026
+
+Keep a dedicated Trim & Slice button in Modeling > Boolean Tools. Loading the
+Classic Part inventory must not remove this Plus command or duplicate its button.
+The button opens the existing plane/surface task with Keep one side and Keep both
+sides. The latter creates two separate bodies. This restores the developed feature's
+access; its task, geometry behavior and icon are unchanged.
+
 ## Combined Boolean — approved November 28, 2026
 
 The Plus Modeling ribbon uses one Boolean entry instead of Boolean Operation,

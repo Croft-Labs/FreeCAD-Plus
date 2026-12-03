@@ -608,6 +608,12 @@ class Ribbon(QtCore.QObject):
         if commands is None:
             commands = [entry[2][0] for title, entries in layout.MODELING
                         if title == 'Boolean Tools' for entry in entries]
+        else:
+            # Part's native inventory cannot include this Plus-only workflow.
+            # Keep its dedicated Modeling button even after Part initializes.
+            commands = list(commands)
+            if 'Plus_TrimBody' not in commands:
+                commands.append('Plus_TrimBody')
         # Before Part has been activated, its toolbar widgets don't exist yet.
         # Build equivalent hidden native controls, rather than treating native
         # compound commands as nested toolbars with a different ribbon layout.
