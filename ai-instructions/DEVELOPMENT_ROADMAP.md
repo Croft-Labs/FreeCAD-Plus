@@ -1,3 +1,11 @@
+## Extrude taper reversal installed — December 2, 2026
+
+The approved per-side Reverse taper buttons are implemented and installed.
+All 48 applicable installed regressions and fresh-process reopening pass; one
+pre-existing visibility failure reproduces on the unchanged baseline and remains
+excluded. The reported angle-entry error is not reproduced for supported simple
+profiles; exact error/model details remain needed. See [evidence](evidence/taper-reversal-20261202/README.md).
+
 ## Saved feature editing visibility — November 29, 2026
 
 Features remember the scene chosen during creation or the last accepted edit.

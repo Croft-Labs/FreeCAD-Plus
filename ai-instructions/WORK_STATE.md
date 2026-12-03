@@ -1,3 +1,12 @@
+## Extrude taper reversal installed — December 2, 2026
+
+Approved buttons are installed and verified; restart FreeCAD Plus to load the
+Python update. [Evidence](evidence/taper-reversal-20261202/README.md) records native
+tests, screenshot, payload hashes and the unchanged existing visibility failure.
+The specific taper-entry error still needs the owner's exact message/profile/end
+condition. Do not describe it as fixed. Feature-selection highlight preview
+`629961ef95bd` remains separate, pending approval and implementation.
+
 ## Saved feature editing visibility — November 29, 2026
 
 Features remember the scene chosen during creation or the last accepted edit.

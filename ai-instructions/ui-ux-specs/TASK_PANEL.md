@@ -1,5 +1,27 @@
 # Task panel
 
+## Extrude taper reversal — approved December 2, 2026
+
+Owner approved the direct native-widget proposal with “APPROVED, IMPLEMENT”.
+Companion `2c41c37237ac`, fixture base `9eb2d7da3d7f2550058724b9a01d3d62c8e966b0`,
+fingerprint `01452a162c2b32f08bb3d389aeedcd28588750aefd1492834b90ae96630f5c67`
+was re-inspected as fresh and within scope. Chat approval is authoritative;
+no companion approval state was modified. The [approved proposal](../evidence/taper-reversal-20261202/proposed.png)
+used actual task widgets with prototype buttons and separately evaluated native
+geometry; [installed evidence](../evidence/taper-reversal-20261202/README.md) is distinct.
+
+Extrude has **Reverse taper** beside Taper angle and Side 2 taper. Each flips only
+its signed angle; the main extrusion direction and other side remain unchanged.
+Side 2 follows the existing Two sides visibility. Zero remains zero; repeated
+reversal restores the value. Preserve units, precision, formulas and variable or
+measurement dependencies by negating the expression, not the source variable.
+Invalid drafts remain editable and are reported on explicit reversal. Existing
+creation/edit, automatic/manual preview, saved identity, Cancel and Undo remain.
+Other feature editors are unchanged. Taper still requires Length ends and closed
+Sheet profiles; this change does not extend kernel eligibility or claim a fix for
+the owner's unreproduced angle-entry error. The earlier selection-highlight
+proposal remains separate and is not implemented by this approval.
+
 ## Saved per-feature edit visibility — approved November 29, 2026
 
 Each feature remembers the visible/hidden scene from its creation or last accepted

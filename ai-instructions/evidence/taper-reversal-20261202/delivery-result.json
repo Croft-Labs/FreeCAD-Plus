@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "installed_functionality": true,
+  "feature": "Extrude",
+  "file": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\validation\\taper-20261202\\delivery-1\\taper-result.cadprt",
+  "volumes": [
+    6736.692716896427,
+    4496.982930632768
+  ],
+  "source": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\extrude_task.py"
+}

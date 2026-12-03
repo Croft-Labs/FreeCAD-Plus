@@ -1,0 +1,15 @@
+test_curve_visibility_and_revolve_scope (TestExtrudeWorkflow.TestSheetExtrude.test_curve_visibility_and_revolve_scope) ... FAIL
+
+======================================================================
+FAIL: test_curve_visibility_and_revolve_scope (TestExtrudeWorkflow.TestSheetExtrude.test_curve_visibility_and_revolve_scope)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudeWorkflow.py", line 161, in test_curve_visibility_and_revolve_scope
+    task=extrude_task.show();self.assertFalse(curve.Visibility)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 1 test in 0.706s
+
+FAILED (failures=1)

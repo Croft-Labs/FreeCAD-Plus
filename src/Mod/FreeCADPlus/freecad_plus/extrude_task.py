@@ -110,6 +110,15 @@ class ExtrudeTask(QtCore.QObject):
         self.taper_row, self.taper = self.numeric(self.advanced.layout,'Taper angle',0,' °')
         self.taper2_row, self.taper2 = self.numeric(self.advanced.layout,'Side 2 taper',0,' °')
         self.taper.setRange(-89.99,89.99); self.taper2.setRange(-89.99,89.99)
+        if self.engine is extrusion:
+            for holder, field, name in ((self.taper_row, self.taper, 'Reverse taper angle'),
+                                        (self.taper2_row, self.taper2, 'Reverse side 2 taper')):
+                button = QtWidgets.QPushButton('Reverse taper')
+                button.setObjectName('ReverseTaper2' if field is self.taper2 else 'ReverseTaper')
+                button.setAccessibleName(name)
+                button.setToolTip('Reverse the taper angle without reversing the extrusion direction.')
+                button.clicked.connect(lambda checked=False, field=field: self.reverse_taper(field))
+                holder.layout().itemAt(0).layout().addWidget(button)
         self.refine = QtWidgets.QCheckBox('Refine result'); self.refine.setChecked(True)
         self.advanced.layout.addWidget(self.refine); self.refine.toggled.connect(self.changed)
         self.preview = self.section(layout,'Preview')
@@ -283,6 +292,35 @@ class ExtrudeTask(QtCore.QObject):
         self.numbers.append(field); self.values[field] = value
         field.committed.connect(self.commit_numbers)
         return holder, field
+
+    def reverse_taper(self, field):
+        """Negate the draft expression, retaining its units and live dependencies."""
+        from . import dimension_actions, variables
+        dimension_actions.attach(field)
+        editor = getattr(field, '_formula_controller', None)
+        if editor is not None:
+            try:
+                editor.prepare()
+            except Exception as exc:
+                editor.errors.setError(str(exc), confirmed=True)
+                return False
+            text = editor.formula.toPlainText().strip()
+            if variables.LITERAL.fullmatch(text):
+                if field.value() == 0:
+                    return editor.commit()
+                text = text[1:] if text.startswith('-') else '-' + text.lstrip('+')
+            else:
+                text = '-(' + text + ')'
+            editor.formula.setPlainText(text)
+            return editor.commit()
+        # An undecorated native field still has a deferred literal draft.
+        if not field.hasAcceptableInput():
+            self.status.setError('Enter a valid taper angle before reversing it.')
+            return False
+        field.interpretText()
+        field.setValue(-field.value())
+        field.committed.emit()
+        return True
 
     def reference(self, layout, title, key, placeholder):
         holder = QtWidgets.QWidget(); box = QtWidgets.QVBoxLayout(holder); box.setContentsMargins(0,0,0,0); box.setSpacing(2)

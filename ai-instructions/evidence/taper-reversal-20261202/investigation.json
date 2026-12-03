@@ -1,0 +1,377 @@
+{
+  "ok": true,
+  "kernel": [
+    {
+      "profile": "circle",
+      "output": "Solid",
+      "angle": 0,
+      "valid": true,
+      "volume": 2513.274122871837,
+      "faces": 3,
+      "solids": 1
+    },
+    {
+      "profile": "circle",
+      "output": "Solid",
+      "angle": 1,
+      "valid": true,
+      "volume": 2548.5329716865017,
+      "faces": 3,
+      "solids": 1
+    },
+    {
+      "profile": "circle",
+      "output": "Solid",
+      "angle": 5,
+      "valid": true,
+      "volume": 2693.2844689200106,
+      "faces": 3,
+      "solids": 1
+    },
+    {
+      "profile": "circle",
+      "output": "Solid",
+      "angle": -5,
+      "valid": true,
+      "volume": 2341.471678385057,
+      "faces": 3,
+      "solids": 1
+    },
+    {
+      "profile": "circle",
+      "output": "Sheet",
+      "angle": 0,
+      "valid": true,
+      "volume": -1675.5160819145565,
+      "faces": 1,
+      "solids": 0
+    },
+    {
+      "profile": "circle",
+      "output": "Sheet",
+      "angle": 1,
+      "valid": true,
+      "volume": 1698.9947547215074,
+      "faces": 1,
+      "solids": 0
+    },
+    {
+      "profile": "circle",
+      "output": "Sheet",
+      "angle": 5,
+      "valid": true,
+      "volume": 1794.8389874832228,
+      "faces": 1,
+      "solids": 0
+    },
+    {
+      "profile": "circle",
+      "output": "Sheet",
+      "angle": -5,
+      "valid": true,
+      "volume": 1560.2971271265876,
+      "faces": 1,
+      "solids": 0
+    },
+    {
+      "profile": "rectangle",
+      "output": "Solid",
+      "angle": 0,
+      "valid": true,
+      "volume": 1919.9999999999998,
+      "faces": 6,
+      "solids": 1
+    },
+    {
+      "profile": "rectangle",
+      "output": "Solid",
+      "angle": 1,
+      "valid": true,
+      "volume": 1955.9559673694207,
+      "faces": 6,
+      "solids": 1
+    },
+    {
+      "profile": "rectangle",
+      "output": "Solid",
+      "angle": 5,
+      "valid": true,
+      "volume": 2104.402095324723,
+      "faces": 6,
+      "solids": 1
+    },
+    {
+      "profile": "rectangle",
+      "output": "Solid",
+      "angle": -5,
+      "valid": true,
+      "volume": 1746.048529522538,
+      "faces": 6,
+      "solids": 1
+    },
+    {
+      "profile": "rectangle",
+      "output": "Sheet",
+      "angle": 0,
+      "valid": true,
+      "volume": -1279.9999999999998,
+      "faces": 4,
+      "solids": 0
+    },
+    {
+      "profile": "rectangle",
+      "output": "Sheet",
+      "angle": 1,
+      "valid": true,
+      "volume": 1303.9359791802087,
+      "faces": 4,
+      "solids": 0
+    },
+    {
+      "profile": "rectangle",
+      "output": "Sheet",
+      "angle": 5,
+      "valid": true,
+      "volume": 1402.0638448125435,
+      "faces": 4,
+      "solids": 0
+    },
+    {
+      "profile": "rectangle",
+      "output": "Sheet",
+      "angle": -5,
+      "valid": true,
+      "volume": 1163.161467611087,
+      "faces": 4,
+      "solids": 0
+    },
+    {
+      "profile": "ring",
+      "output": "Solid",
+      "angle": 0,
+      "valid": true,
+      "volume": 1884.9555921538777,
+      "faces": 4,
+      "solids": 1
+    },
+    {
+      "profile": "ring",
+      "output": "Solid",
+      "angle": 1,
+      "valid": true,
+      "volume": 1902.503337352733,
+      "faces": 4,
+      "solids": 1
+    },
+    {
+      "profile": "ring",
+      "output": "Solid",
+      "angle": 5,
+      "valid": true,
+      "volume": 1972.9087897876163,
+      "faces": 4,
+      "solids": 1
+    },
+    {
+      "profile": "ring",
+      "output": "Solid",
+      "angle": -5,
+      "valid": true,
+      "volume": 1797.0023945201392,
+      "faces": 4,
+      "solids": 1
+    },
+    {
+      "profile": "ring",
+      "output": "Sheet",
+      "angle": 0,
+      "valid": true,
+      "volume": -2094.395102393196,
+      "faces": 2,
+      "solids": 0
+    },
+    {
+      "profile": "ring",
+      "output": "Sheet",
+      "angle": 1,
+      "valid": true,
+      "volume": 2129.6539512078602,
+      "faces": 2,
+      "solids": 0
+    },
+    {
+      "profile": "ring",
+      "output": "Sheet",
+      "angle": 5,
+      "valid": true,
+      "volume": 2274.4054484413696,
+      "faces": 2,
+      "solids": 0
+    },
+    {
+      "profile": "ring",
+      "output": "Sheet",
+      "angle": -5,
+      "valid": true,
+      "volume": 1922.5926579064162,
+      "faces": 2,
+      "solids": 0
+    },
+    {
+      "profile": "open",
+      "output": "Solid",
+      "angle": 0,
+      "error": "The selected curves are open; choose Sheet or complete a closed region."
+    },
+    {
+      "profile": "open",
+      "output": "Solid",
+      "angle": 1,
+      "error": "The selected curves are open; choose Sheet or complete a closed region."
+    },
+    {
+      "profile": "open",
+      "output": "Solid",
+      "angle": 5,
+      "error": "The selected curves are open; choose Sheet or complete a closed region."
+    },
+    {
+      "profile": "open",
+      "output": "Solid",
+      "angle": -5,
+      "error": "The selected curves are open; choose Sheet or complete a closed region."
+    },
+    {
+      "profile": "open",
+      "output": "Sheet",
+      "angle": 0,
+      "valid": true,
+      "volume": 0.0,
+      "faces": 1,
+      "solids": 0
+    },
+    {
+      "profile": "open",
+      "output": "Sheet",
+      "angle": 1,
+      "error": "Sheet taper requires closed profile curves; use zero taper for open curves."
+    },
+    {
+      "profile": "open",
+      "output": "Sheet",
+      "angle": 5,
+      "error": "Sheet taper requires closed profile curves; use zero taper for open curves."
+    },
+    {
+      "profile": "open",
+      "output": "Sheet",
+      "angle": -5,
+      "error": "Sheet taper requires closed profile curves; use zero taper for open curves."
+    }
+  ],
+  "editor": [
+    {
+      "text": "1",
+      "stage": "typing",
+      "focus": true,
+      "field_error": null,
+      "error_visible": false,
+      "task_status": "Tool volume \u00b7 creates a separate solid.",
+      "value": 1.0,
+      "stored": 0
+    },
+    {
+      "text": "1",
+      "stage": "blur",
+      "field_error": null,
+      "error_visible": false,
+      "task_status": "Tool volume \u00b7 creates a separate solid.",
+      "value": 1.0,
+      "stored": 1.0,
+      "valid": true
+    },
+    {
+      "text": "5",
+      "stage": "typing",
+      "focus": true,
+      "field_error": null,
+      "error_visible": false,
+      "task_status": "Tool volume \u00b7 creates a separate solid.",
+      "value": 5.0,
+      "stored": 1.0
+    },
+    {
+      "text": "5",
+      "stage": "blur",
+      "field_error": null,
+      "error_visible": false,
+      "task_status": "Tool volume \u00b7 creates a separate solid.",
+      "value": 5.0,
+      "stored": 5.0,
+      "valid": true
+    },
+    {
+      "text": "-",
+      "stage": "typing",
+      "focus": true,
+      "field_error": "Failed to parse expression '-'",
+      "error_visible": false,
+      "task_status": "Tool volume \u00b7 creates a separate solid.",
+      "value": 5.0,
+      "stored": 5.0
+    },
+    {
+      "text": "-5",
+      "stage": "typing",
+      "focus": true,
+      "field_error": null,
+      "error_visible": false,
+      "task_status": "Tool volume \u00b7 creates a separate solid.",
+      "value": -5.0,
+      "stored": 5.0
+    },
+    {
+      "text": "-5",
+      "stage": "blur",
+      "field_error": null,
+      "error_visible": false,
+      "task_status": "Tool volume \u00b7 creates a separate solid.",
+      "value": -5.0,
+      "stored": -5.0,
+      "valid": true
+    },
+    {
+      "text": "1 +",
+      "stage": "typing",
+      "focus": true,
+      "field_error": "Failed to parse expression '1 +'",
+      "error_visible": false,
+      "task_status": "Tool volume \u00b7 creates a separate solid.",
+      "value": 1.0,
+      "stored": -5.0
+    },
+    {
+      "text": "5 deg",
+      "stage": "typing",
+      "focus": true,
+      "field_error": null,
+      "error_visible": false,
+      "task_status": "Tool volume \u00b7 creates a separate solid.",
+      "value": 5.0,
+      "stored": -5.0
+    },
+    {
+      "text": "5 deg",
+      "stage": "blur",
+      "field_error": null,
+      "error_visible": false,
+      "task_status": "Tool volume \u00b7 creates a separate solid.",
+      "value": 5.0,
+      "stored": 5.0,
+      "valid": true
+    }
+  ],
+  "runtime": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\\\",
+  "extrusion_source": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\extrusion.py",
+  "task_source": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\extrude_task.py"
+}

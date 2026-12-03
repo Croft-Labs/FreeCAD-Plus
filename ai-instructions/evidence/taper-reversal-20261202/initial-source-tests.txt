@@ -1,0 +1,106 @@
+test_add_subtract_identity_and_target_routing (TestExtrudeWorkflow.TestExtrudeWorkflow.test_add_subtract_identity_and_target_routing) ... ok
+test_background_setup_preserves_numeric_draft (TestExtrudeWorkflow.TestExtrudeWorkflow.test_background_setup_preserves_numeric_draft) ... ok
+test_context_and_pending_transaction_rejection (TestExtrudeWorkflow.TestExtrudeWorkflow.test_context_and_pending_transaction_rejection) ... ok
+test_external_extrude_is_source_owned_and_persistent (TestExtrudeWorkflow.TestExtrudeWorkflow.test_external_extrude_is_source_owned_and_persistent) ... ok
+test_external_unused_result_is_owned_and_undone_in_source (TestExtrudeWorkflow.TestExtrudeWorkflow.test_external_unused_result_is_owned_and_undone_in_source) ... ok
+test_extrusion_creates_body_atomically_and_recomputes (TestExtrudeWorkflow.TestExtrudeWorkflow.test_extrusion_creates_body_atomically_and_recomputes) ... ok
+test_holes_curves_and_open_profile_errors (TestExtrudeWorkflow.TestExtrudeWorkflow.test_holes_curves_and_open_profile_errors) ... ok
+test_independent_results_do_not_reuse_active_body (TestExtrudeWorkflow.TestExtrudeWorkflow.test_independent_results_do_not_reuse_active_body) ... ok
+test_invalid_geometry_and_lengths_leave_no_body (TestExtrudeWorkflow.TestExtrudeWorkflow.test_invalid_geometry_and_lengths_leave_no_body) ... ok
+test_operation_rerouting_and_cycles_preserve_identity (TestExtrudeWorkflow.TestExtrudeWorkflow.test_operation_rerouting_and_cycles_preserve_identity) ... ok
+test_preview_is_read_only_and_new_result_is_associative (TestExtrudeWorkflow.TestExtrudeWorkflow.test_preview_is_read_only_and_new_result_is_associative) ... ok
+test_preview_result_does_not_change_visibility_or_undo (TestExtrudeWorkflow.TestExtrudeWorkflow.test_preview_result_does_not_change_visibility_or_undo) ... ok
+test_real_commands_and_in_place_accept (TestExtrudeWorkflow.TestExtrudeWorkflow.test_real_commands_and_in_place_accept) ... ok
+test_reference_start_end_and_saved_limit_follow (TestExtrudeWorkflow.TestExtrudeWorkflow.test_reference_start_end_and_saved_limit_follow) ... ok
+test_region_picker_keeps_holes_and_native_edge_references (TestExtrudeWorkflow.TestExtrudeWorkflow.test_region_picker_keeps_holes_and_native_edge_references) ... ok
+test_rejection_is_atomic (TestExtrudeWorkflow.TestExtrudeWorkflow.test_rejection_is_atomic) ... ok
+test_reverse_taper_changes_geometry_without_reversing_extrusion (TestExtrudeWorkflow.TestExtrudeWorkflow.test_reverse_taper_changes_geometry_without_reversing_extrusion) ... ok
+test_reverse_taper_is_extrude_only (TestExtrudeWorkflow.TestExtrudeWorkflow.test_reverse_taper_is_extrude_only) ... ok
+test_reverse_taper_keeps_property_measurement_reference (TestExtrudeWorkflow.TestExtrudeWorkflow.test_reverse_taper_keeps_property_measurement_reference) ... ERROR
+test_reverse_taper_keeps_variable_live_through_edit_undo_and_reopen (TestExtrudeWorkflow.TestExtrudeWorkflow.test_reverse_taper_keeps_variable_live_through_edit_undo_and_reopen) ... ERROR
+test_reverse_taper_preserves_units_precision_and_arithmetic (TestExtrudeWorkflow.TestExtrudeWorkflow.test_reverse_taper_preserves_units_precision_and_arithmetic) ... ok
+test_reverse_taper_sides_are_independent_and_manual_preview_is_retained (TestExtrudeWorkflow.TestExtrudeWorkflow.test_reverse_taper_sides_are_independent_and_manual_preview_is_retained) ... ok
+test_reverse_taper_validates_pending_input_without_discarding_it (TestExtrudeWorkflow.TestExtrudeWorkflow.test_reverse_taper_validates_pending_input_without_discarding_it) ... ok
+test_save_reopen_fixture_with_downstream (TestExtrudeWorkflow.TestExtrudeWorkflow.test_save_reopen_fixture_with_downstream) ... ok
+test_shared_task_prefill_blur_manual_and_cancel (TestExtrudeWorkflow.TestExtrudeWorkflow.test_shared_task_prefill_blur_manual_and_cancel) ... ok
+test_sketch_without_body_and_undo (TestExtrudeWorkflow.TestExtrudeWorkflow.test_sketch_without_body_and_undo) ... ok
+test_start_offsets_symmetric_and_independent_sides (TestExtrudeWorkflow.TestExtrudeWorkflow.test_start_offsets_symmetric_and_independent_sides) ... ok
+test_taper_and_custom_direction_measurement (TestExtrudeWorkflow.TestExtrudeWorkflow.test_taper_and_custom_direction_measurement) ... ok
+test_target_body_transform_and_native_pattern_polarity (TestExtrudeWorkflow.TestExtrudeWorkflow.test_target_body_transform_and_native_pattern_polarity) ... ok
+test_task_cleanup_on_document_close (TestExtrudeWorkflow.TestExtrudeWorkflow.test_task_cleanup_on_document_close) ... ok
+test_through_all_first_last_and_shape (TestExtrudeWorkflow.TestExtrudeWorkflow.test_through_all_first_last_and_shape) ... ok
+test_closed_curves_are_uncapped_and_mode_edits_keep_identity (TestExtrudeWorkflow.TestSheetExtrude.test_closed_curves_are_uncapped_and_mode_edits_keep_identity) ... ok
+test_curve_visibility_and_revolve_scope (TestExtrudeWorkflow.TestSheetExtrude.test_curve_visibility_and_revolve_scope) ... FAIL
+test_edge_and_face_inputs_and_new_only_boundary (TestExtrudeWorkflow.TestSheetExtrude.test_edge_and_face_inputs_and_new_only_boundary) ... ok
+test_existing_features_without_output_remain_solid (TestExtrudeWorkflow.TestSheetExtrude.test_existing_features_without_output_remain_solid) ... ok
+test_limits_taper_and_degenerate_profile (TestExtrudeWorkflow.TestSheetExtrude.test_limits_taper_and_degenerate_profile) ... ok
+test_line_sheet_preview_save_edit_undo_and_associativity (TestExtrudeWorkflow.TestSheetExtrude.test_line_sheet_preview_save_edit_undo_and_associativity) ... ok
+test_multiple_curves_and_open_taper (TestExtrudeWorkflow.TestSheetExtrude.test_multiple_curves_and_open_taper) ... ok
+test_offsets_reverse_symmetric_two_sides_and_direction (TestExtrudeWorkflow.TestSheetExtrude.test_offsets_reverse_symmetric_two_sides_and_direction) ... ok
+test_task_switching_cancel_accept_and_edit (TestExtrudeWorkflow.TestSheetExtrude.test_task_switching_cancel_accept_and_edit) ... ok
+test_tilted_limit_start_reference_and_rotated_sketch (TestExtrudeWorkflow.TestSheetExtrude.test_tilted_limit_start_reference_and_rotated_sketch) ... ok
+test_background_validation_does_not_reveal_focused_draft (TestDimensionErrors.TestDimensionErrors.test_background_validation_does_not_reveal_focused_draft) ... ok
+test_completion_popup_is_part_of_active_edit (TestDimensionErrors.TestDimensionErrors.test_completion_popup_is_part_of_active_edit) ... ok
+test_correcting_before_blur_discards_pending_error (TestDimensionErrors.TestDimensionErrors.test_correcting_before_blur_discards_pending_error) ... ok
+test_native_bound_field_does_not_apply_invalid_draft (TestDimensionErrors.TestDimensionErrors.test_native_bound_field_does_not_apply_invalid_draft) ... ok
+test_property_cell_retains_invalid_text_and_cancel (TestDimensionErrors.TestDimensionErrors.test_property_cell_retains_invalid_text_and_cancel) ... ok
+test_reentry_hides_old_error_and_confirmation_still_validates (TestDimensionErrors.TestDimensionErrors.test_reentry_hides_old_error_and_confirmation_still_validates) ... ok
+test_task_draft_errors_wait_for_focus_exit (TestDimensionErrors.TestDimensionErrors.test_task_draft_errors_wait_for_focus_exit) ... ok
+test_unfocused_errors_still_appear_and_queued_close_is_safe (TestDimensionErrors.TestDimensionErrors.test_unfocused_errors_still_appear_and_queued_close_is_safe) ... ok
+
+======================================================================
+ERROR: test_reverse_taper_keeps_property_measurement_reference (TestExtrudeWorkflow.TestExtrudeWorkflow.test_reverse_taper_keeps_property_measurement_reference)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestExtrudeWorkflow.py", line 362, in test_reverse_taper_keeps_property_measurement_reference
+    task,e=self.taper_task()
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestExtrudeWorkflow.py", line 275, in taper_task
+    sketch=self.circle(10);Gui.Selection.clearSelection();Gui.Selection.addSelection(sketch)
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestFeatureCenteredModeling.py", line 36, in circle
+    sketch = modeling.new_sketch(self.doc)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\modeling.py", line 26, in new_sketch
+    definition, path = _context(doc)
+                       ^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\modeling.py", line 17, in _context
+    definition, path = editing.context_path(doc)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\editing.py", line 222, in context_path
+    root = validate(doc)
+           ^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\document.py", line 59, in validate
+    return validate_graph(doc)
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\external.py", line 103, in validate_graph
+    return visit(doc)
+           ^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\external.py", line 90, in visit
+    document._validate_local(current, external)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\document.py", line 141, in _validate_local
+    raise ValueError("Unsupported component modeling content for this schema")
+ValueError: Unsupported component modeling content for this schema
+
+======================================================================
+ERROR: test_reverse_taper_keeps_variable_live_through_edit_undo_and_reopen (TestExtrudeWorkflow.TestExtrudeWorkflow.test_reverse_taper_keeps_variable_live_through_edit_undo_and_reopen)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestExtrudeWorkflow.py", line 337, in test_reverse_taper_keeps_variable_live_through_edit_undo_and_reopen
+    self.assertTrue(task.accept(),task.status.text());feature=task.result;name=feature.Name;identity=feature.ID
+                                  ^^^^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (TaskStatus) already deleted.
+
+======================================================================
+FAIL: test_curve_visibility_and_revolve_scope (TestExtrudeWorkflow.TestSheetExtrude.test_curve_visibility_and_revolve_scope)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestExtrudeWorkflow.py", line 161, in test_curve_visibility_and_revolve_scope
+    task=extrude_task.show();self.assertFalse(curve.Visibility)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 49 tests in 37.534s
+
+FAILED (failures=1, errors=2)

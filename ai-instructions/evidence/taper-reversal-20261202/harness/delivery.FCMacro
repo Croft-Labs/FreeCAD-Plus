@@ -1,0 +1,66 @@
+import os,sys,json,traceback
+from pathlib import Path
+sys.dont_write_bytecode=True
+import FreeCAD as App,FreeCADGui as Gui,Part
+from PySide6 import QtCore,QtGui,QtWidgets,QtTest
+from freecad_plus import document,modeling,extrude_task,editing,dimension_actions
+out=Path(os.environ['PLUS_TEST_DIR'])
+def run():
+    result={'ok':False,'installed_functionality':True};task=None
+    try:
+        win=Gui.getMainWindow();win.showNormal();win.resize(1400,1000);win.raise_();win.activateWindow()
+        Gui.activateWorkbench('PartDesignWorkbench')
+        doc=document.new_document('Installed taper reversal');sketch=modeling.new_sketch(doc)
+        points=[(-10,-6),(10,-6),(10,6),(-10,6)]
+        for a,b in zip(points,points[1:]+points[:1]):sketch.addGeometry(Part.LineSegment(App.Vector(*a,0),App.Vector(*b,0)),False)
+        doc.recompute();Gui.Selection.clearSelection();Gui.Selection.addSelection(sketch)
+        Gui.runCommand('PartDesign_Pad');task=extrude_task._active;assert task
+        task.sides.setCurrentText('Two sides');task.advanced.header.setChecked(True)
+        QtTest.QTest.qWait(150)
+        task.end1['length'].setValue(20);task.end1['length'].committed.emit()
+        task.taper.setValue(5);task.taper.committed.emit();task.taper2.setValue(3);task.taper2.committed.emit()
+        snaps=[];images=[];volumes=[]
+        for index in range(2):
+            if index:
+                task=editing.edit_feature(doc,feature);task.advanced.header.setChecked(True)
+                QtTest.QTest.qWait(150)
+                button=task.form.findChild(QtWidgets.QPushButton,'ReverseTaper')
+                for section in (task.operation,task.profile,task.extent,task.preview):section.header.setChecked(False)
+                QtTest.QTest.qWait(120)
+                QtTest.QTest.mouseClick(button,QtCore.Qt.LeftButton);QtTest.QTest.qWait(150)
+            assert task.valid,task.status.text()
+            assert task.values[task.taper]==(5 if index==0 else -5)
+            assert task.values[task.taper2]==3 and not task.reverse.isChecked()
+            for section in (task.operation,task.profile,task.extent,task.preview):section.header.setChecked(False)
+            dock=win.findChild(QtWidgets.QDockWidget,'Tasks');dock.setFixedWidth(500)
+            for scroll in dock.findChildren(QtWidgets.QAbstractScrollArea):scroll.verticalScrollBar().setValue(0)
+            QtTest.QTest.qWait(150)
+            pix=win.grab();ratio=pix.devicePixelRatioF();pos=task.advanced.mapTo(win,QtCore.QPoint())
+            rect=QtCore.QRect(round(pos.x()*ratio),round(pos.y()*ratio),round(task.advanced.width()*ratio),round(task.advanced.height()*ratio))
+            snap=pix.copy(rect).toImage();snap.setDevicePixelRatio(1);snaps.append(snap)
+            snap.save(str(out/('controls-'+str(index)+'.png')))
+            assert task.accept();feature=task.result;task=None
+            volumes.append(feature.Shape.Volume)
+            Gui.Selection.clearSelection();view=Gui.activeDocument().activeView();view.setAnimationEnabled(False);view.viewAxonometric();view.fitAll();view.getCameraNode().height=44
+            QtTest.QTest.qWait(160)
+            path=out/('result-'+str(index)+'.png');view.saveImage(str(path),650,450,'White');images.append(path)
+        assert volumes[0]>volumes[1]
+        file=out/'taper-result.cadprt';document.save_document(doc,file)
+        sheet=QtGui.QImage(1460,1030,QtGui.QImage.Format_ARGB32);sheet.fill(QtGui.QColor('#f4f5f7'))
+        p=QtGui.QPainter(sheet);p.setPen(QtGui.QColor('#17212b'));p.setFont(QtGui.QFont('Segoe UI',21,QtGui.QFont.Bold))
+        p.drawText(24,43,'Installed · Extrude taper reversal')
+        p.setFont(QtGui.QFont('Segoe UI',11));p.drawText(24,75,'Actual installed controls and saved native solids · real button click · second-side taper remains 3°')
+        for i in range(2):
+            x=24+i*720;p.setFont(QtGui.QFont('Segoe UI',15,QtGui.QFont.Bold))
+            p.drawText(x,118,'Before · 5°' if i==0 else 'After Reverse taper · −5°')
+            p.drawImage(QtCore.QRect(x,138,690,440),QtGui.QImage(str(images[i])))
+            p.drawImage(x,595,snaps[i].scaled(690,350,QtCore.Qt.KeepAspectRatio,QtCore.Qt.SmoothTransformation))
+        p.setFont(QtGui.QFont('Segoe UI',12));p.drawText(24,972,'The taper reverses; extrusion direction and the other side remain unchanged.');p.end()
+        assert sheet.save(str(out/'installed-taper.png'))
+        result.update(ok=True,feature=feature.Name,file=str(file),volumes=volumes,source=extrude_task.__file__)
+    except BaseException:result['error']=traceback.format_exc()
+    if task:task.reject()
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    for name in list(App.listDocuments()):App.closeDocument(name)
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1700,run)

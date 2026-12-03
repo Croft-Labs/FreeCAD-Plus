@@ -1,0 +1,27 @@
+import os,sys,json,traceback
+from pathlib import Path
+sys.dont_write_bytecode=True
+import FreeCAD as App,FreeCADGui as Gui
+from PySide6 import QtCore,QtWidgets,QtTest
+from freecad_plus import document,editing
+out=Path(os.environ['PLUS_TEST_DIR'])
+def run():
+    result={'ok':False};task=None
+    try:
+        Gui.activateWorkbench('PartDesignWorkbench')
+        saved=json.loads((Path(os.environ['PLUS_PREVIEW_WORKTREE'])/'result.json').read_text())
+        doc=document.open_document(saved['file']);feature=doc.getObject(saved['feature'])
+        assert feature.Shape.isValid() and feature.Extrude_taper==-5 and feature.Extrude_taper2==3
+        volume=feature.Shape.Volume;task=editing.edit_feature(doc,feature)
+        task.advanced.header.setChecked(True);QtTest.QTest.qWait(150)
+        task.form.findChild(QtWidgets.QPushButton,'ReverseTaper').click()
+        assert task.values[task.taper]==5 and task.values[task.taper2]==3
+        task.reject();task=None
+        assert feature.Extrude_taper==-5 and abs(feature.Shape.Volume-volume)<1e-8
+        result.update(ok=True,saved_angle=feature.Extrude_taper,second_angle=feature.Extrude_taper2,cancel_preserved=True)
+    except BaseException:result['error']=traceback.format_exc()
+    if task:task.reject()
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    for name in list(App.listDocuments()):App.closeDocument(name)
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1700,run)

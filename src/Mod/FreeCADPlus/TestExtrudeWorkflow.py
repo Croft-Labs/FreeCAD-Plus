@@ -270,6 +270,111 @@ class TestExtrudeWorkflow(TestFeatureCenteredModeling):
                     self.options(length=5,direction='Selected axis / line',measure=measure))
             self.assertAlmostEqual(shape.BoundBox.ZMax,expected,places=5)
 
+    def taper_task(self):
+        from freecad_plus import dimension_actions
+        sketch=self.circle(10);Gui.Selection.clearSelection();Gui.Selection.addSelection(sketch)
+        task=extrude_task.show();task.advanced.header.setChecked(True)
+        QtTest.QTest.qWait(100)
+        dimension_actions.attach(task.taper)
+        return task,task.taper._formula_controller
+
+    def test_reverse_taper_changes_geometry_without_reversing_extrusion(self):
+        task,e=self.taper_task();e.formula.setPlainText('5 deg');self.assertTrue(e.commit())
+        button=task.form.findChild(QtWidgets.QPushButton,'ReverseTaper')
+        wide=task.result_shape.Volume;bounds=task.result_shape.BoundBox
+        button.click();self.assertEqual(task.values[task.taper],-5)
+        self.assertTrue(task.valid,task.status.text());self.assertLess(task.result_shape.Volume,wide)
+        self.assertFalse(task.reverse.isChecked())
+        self.assertAlmostEqual(task.result_shape.BoundBox.ZMin,bounds.ZMin)
+        self.assertAlmostEqual(task.result_shape.BoundBox.ZMax,bounds.ZMax)
+        button.click();self.assertEqual(task.values[task.taper],5)
+        self.assertAlmostEqual(task.result_shape.Volume,wide)
+        e.formula.setPlainText('0 deg');button.click()
+        self.assertEqual(task.values[task.taper],0);self.assertTrue(task.valid)
+
+    def test_reverse_taper_sides_are_independent_and_manual_preview_is_retained(self):
+        from freecad_plus import dimension_actions
+        task,e=self.taper_task();task.sides.setCurrentText('Two sides')
+        QtTest.QTest.qWait(30);dimension_actions.attach(task.taper2)
+        second=task.taper2._formula_controller
+        e.formula.setPlainText('5 deg');e.commit();second.formula.setPlainText('3 deg');second.commit()
+        task.reverse.setChecked(True);task.automatic.setChecked(False);revision=task.revisions
+        button=task.form.findChild(QtWidgets.QPushButton,'ReverseTaper2');button.click()
+        self.assertEqual(task.values[task.taper],5);self.assertEqual(task.values[task.taper2],-3)
+        self.assertTrue(task.reverse.isChecked());self.assertEqual(task.revisions,revision)
+        task.refresh_button.click();self.assertTrue(task.valid,task.status.text())
+        task.sides.setCurrentText('One side');self.assertFalse(button.isVisible())
+        task.sides.setCurrentText('Symmetric');self.assertFalse(button.isVisible())
+        task.sides.setCurrentText('Two sides');self.assertTrue(button.isVisible())
+        self.assertEqual(task.values[task.taper2],-3)
+
+    def test_reverse_taper_validates_pending_input_without_discarding_it(self):
+        task,e=self.taper_task();button=task.form.findChild(QtWidgets.QPushButton,'ReverseTaper')
+        before=self.snapshot();e.formula.setPlainText('5 deg');e.commit()
+        for invalid in ('-', '1 +', '90 deg', '3 mm'):
+            e.formula.setFocus();e.formula.setPlainText(invalid);button.setFocus();button.click()
+            self.assertEqual(e.formula.toPlainText(),invalid);self.assertFalse(e.valid)
+            self.assertEqual(task.values[task.taper],5);self.assertTrue(e.status.error)
+        e.formula.setPlainText('2.5 deg');button.click()
+        self.assertTrue(e.valid,e.status.text());self.assertEqual(task.values[task.taper],-2.5)
+        task.reject();self.assertEqual(self.snapshot(),before)
+
+    def test_reverse_taper_preserves_units_precision_and_arithmetic(self):
+        task,e=self.taper_task();button=task.form.findChild(QtWidgets.QPushButton,'ReverseTaper')
+        for text,unit in (('0.0123456789 rad','rad'),('2.123456789 deg','deg'),('1.4 deg * 0.7','deg'),('2.5','deg')):
+            e.formula.setPlainText(text);self.assertTrue(e.valid,e.status.text());value=task.taper.value()
+            button.click();self.assertAlmostEqual(task.values[task.taper],-value,places=10)
+            self.assertEqual(task.taper._unit,unit)
+            button.click();self.assertAlmostEqual(task.values[task.taper],value,places=10)
+            self.assertTrue(task.valid,task.status.text())
+
+    def test_reverse_taper_keeps_variable_live_through_edit_undo_and_reopen(self):
+        from freecad_plus import variables
+        draft=variables.Draft(self.doc,self.owner);row=draft.add('TaperControl','6 deg');draft.apply()
+        task,e=self.taper_task();e.formula.setPlainText('TaperControl / 2')
+        task.form.findChild(QtWidgets.QPushButton,'ReverseTaper').click()
+        self.assertEqual(task.values[task.taper],-3)
+        self.assertTrue(task.accept());feature=task.result;name=feature.Name;identity=feature.ID
+        self.assertIn(row['property'],dict(feature.ExpressionEngine)['Extrude_taper'])
+        variable=self.doc.getObject(row['object']);self.assertEqual(getattr(variable,row['property']).Value,6)
+        self.doc.openTransaction('Change source taper');setattr(variable,row['property'],8);self.doc.recompute();self.doc.commitTransaction()
+        self.assertEqual(feature.Extrude_taper,-4)
+        original=feature.Shape.Volume;before=self.snapshot();task=editing.edit_feature(self.doc,feature)
+        task.advanced.header.setChecked(True);QtTest.QTest.qWait(100)
+        button=task.form.findChild(QtWidgets.QPushButton,'ReverseTaper');button.click()
+        self.assertEqual(task.values[task.taper],4);task.reject()
+        self.assertEqual(feature.Extrude_taper,-4);self.assertEqual(self.snapshot(),before)
+        self.assertAlmostEqual(feature.Shape.Volume,original)
+        task=editing.edit_feature(self.doc,feature);task.advanced.header.setChecked(True);QtTest.QTest.qWait(100)
+        task.form.findChild(QtWidgets.QPushButton,'ReverseTaper').click();self.assertTrue(task.accept())
+        self.assertEqual(feature.ID,identity);self.assertEqual(feature.Extrude_taper,4)
+        self.doc.undo();self.doc.recompute();self.assertEqual(feature.Extrude_taper,-4)
+        self.doc.redo();self.doc.recompute();self.assertEqual(feature.Extrude_taper,4)
+        path=self.output/'reversed-taper.cadprt';document.save_document(self.doc,path);App.closeDocument(self.doc.Name)
+        self.doc=document.open_document(path);feature=self.doc.getObject(name)
+        self.assertEqual(feature.Extrude_taper,4);self.assertIn(row['property'],dict(feature.ExpressionEngine)['Extrude_taper'])
+        setattr(self.doc.getObject(row['object']),row['property'],10);self.doc.recompute()
+        self.assertEqual(feature.Extrude_taper,5)
+
+    def test_reverse_taper_keeps_property_measurement_reference(self):
+        from freecad_plus import dimension_actions
+        source=self.owner.newObject('Part::Feature','AngleSource');source.Shape=Part.makeLine(App.Vector(),App.Vector(1,0,0))
+        source.addProperty('App::PropertyAngle','Angle');source.Angle=4
+        task,e=self.taper_task()
+        reference=dict(document=str(self.doc.Uid),object=source.Name,property='Angle')
+        dimension_actions.set_field(task.taper,source.Angle,'deg',reference)
+        task.form.findChild(QtWidgets.QPushButton,'ReverseTaper').click()
+        self.assertEqual(task.values[task.taper],-4);self.assertTrue(task.accept())
+        feature=task.result;self.assertIn(source.Name+'.Angle',dict(feature.ExpressionEngine)['Extrude_taper'])
+        source.Angle=7;self.doc.recompute();self.assertEqual(feature.Extrude_taper,-7)
+
+    def test_reverse_taper_is_extrude_only(self):
+        from freecad_plus import revolve_task
+        sketch=self.circle();Gui.Selection.clearSelection();Gui.Selection.addSelection(sketch)
+        task=revolve_task.show()
+        self.assertIsNone(task.form.findChild(QtWidgets.QPushButton,'ReverseTaper'))
+        task.reject()
+
     def test_holes_curves_and_open_profile_errors(self):
         sketch=self.circle(5);sketch.addGeometry(Part.Circle(App.Vector(),App.Vector(0,0,1),2),False);self.doc.recompute()
         shape,_,_=extrusion.evaluate(self.owner,[(sketch,'')],{},self.options(length=3))

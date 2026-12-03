@@ -1,5 +1,11 @@
 # FreeCAD Plus: Programming Summary
 
+## Extrude taper reversal — December 2, 2026
+
+`extrude_task.ExtrudeTask.reverse_taper` reverses each signed taper independently,
+retaining formulas, units and dependencies. Native checks cover editing, saved
+reopening, Undo and Cancel. See [delivery and investigation evidence](evidence/taper-reversal-20261202/README.md).
+
 ## Saved feature editing visibility — November 29, 2026
 
 Features remember the scene chosen during creation or the last accepted edit.

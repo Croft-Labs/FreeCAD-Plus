@@ -1,0 +1,7 @@
+test_reverse_taper_keeps_variable_live_through_edit_undo_and_reopen (TestExtrudeWorkflow.TestExtrudeWorkflow.test_reverse_taper_keeps_variable_live_through_edit_undo_and_reopen) ... ok
+test_reverse_taper_keeps_property_measurement_reference (TestExtrudeWorkflow.TestExtrudeWorkflow.test_reverse_taper_keeps_property_measurement_reference) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 3.880s
+
+OK

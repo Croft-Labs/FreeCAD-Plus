@@ -1,0 +1,58 @@
+import os,sys,json,traceback
+from pathlib import Path
+sys.dont_write_bytecode=True
+import FreeCAD as App,FreeCADGui as Gui,Part
+from PySide6 import QtCore,QtWidgets,QtTest
+from freecad_plus import document,modeling,extrusion,extrude_task,dimension_actions
+out=Path(os.environ['PLUS_TEST_DIR']);results={'ok':False,'kernel':[],'editor':[]}
+
+def record():
+    (out/'result.json').write_text(json.dumps(results,indent=2))
+
+def run():
+    task=None
+    try:
+        win=Gui.getMainWindow();win.showNormal();win.resize(1300,1000)
+        Gui.activateWorkbench('PartDesignWorkbench')
+        doc=document.new_document('Taper investigation');owner=document.validate(doc).Definitions[0]
+        profiles={}
+        for name in ('circle','rectangle','ring','open'):
+            s=modeling.new_sketch(doc);s.Label=name;profiles[name]=s
+            if name in ('circle','ring'):
+                s.addGeometry(Part.Circle(App.Vector(),App.Vector(0,0,1),10),False)
+                if name=='ring':s.addGeometry(Part.Circle(App.Vector(),App.Vector(0,0,1),5),False)
+            elif name=='rectangle':
+                pts=[(-10,-6),(10,-6),(10,6),(-10,6)]
+                for a,b in zip(pts,pts[1:]+pts[:1]):s.addGeometry(Part.LineSegment(App.Vector(*a,0),App.Vector(*b,0)),False)
+            else:s.addGeometry(Part.LineSegment(App.Vector(),App.Vector(10,0,0)),False)
+        doc.recompute()
+        for name in ('circle','rectangle','ring','open'):
+            for output in ('Solid','Sheet'):
+                for angle in (0,1,5,-5):
+                    item={'profile':name,'output':output,'angle':angle}
+                    try:
+                        shape,_,_=extrusion.evaluate(owner,[(profiles[name],'')],{},dict(extrusion.DEFAULTS,output=output,length=8,taper=angle))
+                        item.update(valid=shape.isValid(),volume=shape.Volume,faces=len(shape.Faces),solids=len(shape.Solids))
+                    except Exception as exc:item['error']=str(exc)
+                    results['kernel'].append(item);record();App.Console.PrintMessage(str(item)+'\n')
+        Gui.Selection.clearSelection();Gui.Selection.addSelection(profiles['circle'])
+        task=extrude_task.show();task.advanced.header.click();QtTest.QTest.qWait(500)
+        dimension_actions.attach(task.taper);QtTest.QTest.qWait(150)
+        editor=task.taper._formula_controller
+        win.raise_();win.activateWindow();QtWidgets.QApplication.setActiveWindow(win)
+        for value in ('1','5','-','-5','1 +','5 deg'):
+            editor.formula.setFocus();editor.formula.selectAll();QtTest.QTest.keyClicks(editor.formula,value);QtTest.QTest.qWait(250)
+            results['editor'].append({'text':value,'stage':'typing','focus':editor.formula.hasFocus(),'field_error':getattr(task.taper,'_formula_error',None),'error_visible':editor.status.isVisible(),'task_status':task.status.text(),'value':task.taper.value(),'stored':task.values[task.taper]})
+            if value not in ('-','1 +'):
+                task.display.setFocus();QtTest.QTest.qWait(300)
+                results['editor'].append({'text':value,'stage':'blur','field_error':getattr(task.taper,'_formula_error',None),'error_visible':editor.status.isVisible(),'task_status':task.status.text(),'value':task.taper.value(),'stored':task.values[task.taper],'valid':task.valid})
+            record()
+        task.advanced.grab().save(str(out/'current-taper-controls.png'))
+        results.update(ok=True,runtime=App.getHomePath(),extrusion_source=extrusion.__file__,task_source=extrude_task.__file__)
+    except BaseException:results['error']=traceback.format_exc()
+    finally:
+        if task:task.reject()
+        record()
+        for name in list(App.listDocuments()):App.closeDocument(name)
+        QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1700,run)
