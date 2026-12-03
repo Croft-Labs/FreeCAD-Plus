@@ -1,3 +1,11 @@
+## Measurement selection correction — December 2, 2026
+
+Offset-plane/XY measurement now collects History and viewer picks while a parent
+feature stays open. Native origin-plane distance/angle handling is restored and
+linked measured dimensions recompute. Installed suite: 64 passes, no exclusions.
+See [delivery evidence](evidence/measurement-selection-20261202/README.md).
+Earlier feature-selection highlight preview remains pending separately.
+
 ## Tapered reference-end correction — December 2, 2026
 
 The owner identified the prior error as the Length-only taper guard. The geometry

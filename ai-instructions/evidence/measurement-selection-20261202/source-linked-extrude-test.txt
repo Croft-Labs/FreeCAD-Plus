@@ -1,0 +1,6 @@
+test_plane_measurement_link_drives_extrude_and_saved_edit (TestMeasurements.TestMeasurements.test_plane_measurement_link_drives_extrude_and_saved_edit) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.114s
+
+OK

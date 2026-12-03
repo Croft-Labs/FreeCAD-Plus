@@ -1,0 +1,64 @@
+{
+  "protected_before": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "c36ee4f02f41f480fe572cf58e0c6500ade6a0e902b68a587c86fcb830353bb4",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\Launch FreeCAD Plus.bat": "93fc8ae0d07d4cc868f9322a36767b14f78a7fc099cbbb4d0b8d07121511330e",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  },
+  "files": [
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/measurement_task.py",
+      "build_path": "Mod/FreeCADPlus/freecad_plus/measurement_task.py",
+      "source": "4db88f56c0b33dbc8c7d171efbbd4d57675426a43b1f9848ef524684b0566732",
+      "build": "4db88f56c0b33dbc8c7d171efbbd4d57675426a43b1f9848ef524684b0566732",
+      "before": "be57d284707db1689a439e180446f3cb26f8df3e7f8f4096df5f39dbfbbf2e6f",
+      "installed": "4db88f56c0b33dbc8c7d171efbbd4d57675426a43b1f9848ef524684b0566732"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/measurements.py",
+      "build_path": "Mod/FreeCADPlus/freecad_plus/measurements.py",
+      "source": "e3978457e324d0d2f8c5bfd5d76d44aab8771125e263dd37864faa4757236248",
+      "build": "e3978457e324d0d2f8c5bfd5d76d44aab8771125e263dd37864faa4757236248",
+      "before": "f80ba8d1c62eb43675e202d226f618273f64adee35db33834884e27743c17101",
+      "installed": "e3978457e324d0d2f8c5bfd5d76d44aab8771125e263dd37864faa4757236248"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/panel.py",
+      "build_path": "Mod/FreeCADPlus/freecad_plus/panel.py",
+      "source": "e7cdcce2bc2e83fd4f2bebea913b53638fab14cfccd72cdd5d1b4410ab093642",
+      "build": "e7cdcce2bc2e83fd4f2bebea913b53638fab14cfccd72cdd5d1b4410ab093642",
+      "before": "39b5c557646a1562042feb8041e44ba7d57f26420ef271fc95c2ea23ad4f233e",
+      "installed": "e7cdcce2bc2e83fd4f2bebea913b53638fab14cfccd72cdd5d1b4410ab093642"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/selection_list.py",
+      "build_path": "Mod/FreeCADPlus/freecad_plus/selection_list.py",
+      "source": "5b858aca42132d743d6b947224c299f6f4ae41830948e227ff66376f9fe06829",
+      "build": "5b858aca42132d743d6b947224c299f6f4ae41830948e227ff66376f9fe06829",
+      "before": "26bdad5793cb5aa42aef0c484571c66a6fcca3e06653649df0be13ada65f0240",
+      "installed": "5b858aca42132d743d6b947224c299f6f4ae41830948e227ff66376f9fe06829"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestMeasurements.py",
+      "build_path": "Mod/FreeCADPlus/TestMeasurements.py",
+      "source": "c85ddb3ce701b01dfcea57bff655a06ad9fc56621d260adaaa1e9d53dd80b45b",
+      "build": "c85ddb3ce701b01dfcea57bff655a06ad9fc56621d260adaaa1e9d53dd80b45b",
+      "before": "e9c2ceb077034f7f9d6e375038ee79d42d27c317ff9fc0c5b9e9e24b8c9f239d",
+      "installed": "c85ddb3ce701b01dfcea57bff655a06ad9fc56621d260adaaa1e9d53dd80b45b"
+    },
+    {
+      "path": "lib/Part.pyd",
+      "build_path": "Mod/Part/Part.pyd",
+      "build": "40d99043b61b313f43e4c82093748d84196a9c77818d1858c1f196d5a0c994de",
+      "before": "e13c41187488545da396a76323b49b2f765fd8997cd81dce0282b0d9f6cb704e",
+      "installed": "40d99043b61b313f43e4c82093748d84196a9c77818d1858c1f196d5a0c994de"
+    }
+  ],
+  "rollback": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\validation\\measurement-selection-20261202\\rollback",
+  "protected_after": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "c36ee4f02f41f480fe572cf58e0c6500ade6a0e902b68a587c86fcb830353bb4",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\Launch FreeCAD Plus.bat": "93fc8ae0d07d4cc868f9322a36767b14f78a7fc099cbbb4d0b8d07121511330e",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  }
+}

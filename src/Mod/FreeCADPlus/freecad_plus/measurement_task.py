@@ -6,10 +6,17 @@ import FreeCADGui as Gui
 from PySide6 import QtCore, QtWidgets
 from . import measurements as model
 from .task_status import TaskStatus
-from .selection_list import SelectionList
+from .selection_list import SelectionList, pick_intent, removing, reference_key
 
 _active=None
 _popup=None
+
+
+def route_selection(doc,name,sub,point=None):
+    """A dimension utility owns picks until it closes, without notifying its parent."""
+    if _popup is None or _popup.closed:return False
+    _popup.addSelection(doc,name,sub,point)
+    return True
 
 
 def context():
@@ -67,6 +74,7 @@ class MeasurementTask(QtCore.QObject):
         else:
             from pivy import coin
             self.click=self.view.addEventCallbackPivy(coin.SoMouseButtonEvent.getClassTypeId(),self.viewer_click)
+            QtWidgets.QApplication.instance().installEventFilter(self)
             self.form.hint.setText('Click geometry or an existing measurement in the document viewer.')
         if feature:
             self.refs=model.references(feature)
@@ -82,7 +90,16 @@ class MeasurementTask(QtCore.QObject):
         if self.feature and self.feature.Document.getObject(self.feature.Name)!=self.feature:raise ValueError('The measurement was deleted.')
 
     def eventFilter(self,widget,event):
-        if event.type()==QtCore.QEvent.KeyPress and event.key() in (QtCore.Qt.Key_Delete,QtCore.Qt.Key_Backspace):self.remove();return True
+        if self.closed:return False
+        if widget is self.form.picks and event.type()==QtCore.QEvent.KeyPress and event.key() in (QtCore.Qt.Key_Delete,QtCore.Qt.Key_Backspace):self.remove();return True
+        if self.field is not None and event.type() in (QtCore.QEvent.MouseButtonPress,QtCore.QEvent.MouseButtonRelease,QtCore.QEvent.MouseButtonDblClick) and event.button()==QtCore.Qt.LeftButton:
+            viewport=self.view.graphicsView().viewport()
+            if isinstance(widget,QtWidgets.QWidget) and (widget is viewport or viewport.isAncestorOf(widget)):
+                if event.type()==QtCore.QEvent.MouseButtonPress:
+                    point=viewport.mapFromGlobal(widget.mapToGlobal(event.position().toPoint()));ratio=viewport.devicePixelRatioF()
+                    self.pick_at((round(point.x()*ratio),round((viewport.height()-1-point.y())*ratio)),bool(event.modifiers() & QtCore.Qt.ShiftModifier))
+                # Consume before the parent's Coin callback (including sketch-region picks).
+                return True
         return False
 
     def viewer_click(self,callback):
@@ -90,10 +107,16 @@ class MeasurementTask(QtCore.QObject):
         event=callback.getEvent()
         if event.getState()!=coin.SoButtonEvent.DOWN or event.getButton()!=coin.SoMouseButtonEvent.BUTTON1:return
         callback.setHandled()
+        self.pick_at(tuple(event.getPosition().getValue()),event.wasShiftDown())
+
+    def pick_at(self,position,remove=False):
         try:
-            info=self.view.getObjectInfo(tuple(event.getPosition().getValue()))
+            info=self.view.getObjectInfo(position)
             if not info:return
-            self.addSelection(info['Document'],info['Object'],info.get('Component',''),(info.get('x',0),info.get('y',0),info.get('z',0)))
+            root=info.get('ParentObject')
+            selection=(root.Document.Name,root.Name,info['SubName']) if root is not None else (info['Document'],info['Object'],info.get('Component',''))
+            with pick_intent(remove):
+                self.addSelection(*selection,(info.get('x',0),info.get('y',0),info.get('z',0)))
         except Exception as error:self.form.status.setError(str(error))
 
     def addSelection(self,doc,name,sub,point=None):
@@ -104,15 +127,22 @@ class MeasurementTask(QtCore.QObject):
             if model.is_measurement(resolved):
                 if self.field is None:
                     raise ValueError('Open the measurement from History to edit it, or select geometry for a new measurement.')
-                self.existing=resolved;self.refs=[];self.points=[];self.form.link.setChecked(True)
+                if removing():
+                    if self.existing==resolved:self.existing=None
+                else:self.existing=resolved;self.refs=[];self.points=[];self.form.link.setChecked(True)
             else:
                 if self.owner:
                     from . import geometry,planes
                     geometry.require_access(self.doc,obj,sub,active=self.owner,active_path=self.path)
                     obj,sub=planes.canonical(self.owner,[(obj,sub)])[0]
                 ref=(obj,sub);model.shape(ref)
-                self.existing=None
-                if ref not in self.refs:
+                index=next((i for i,old in enumerate(self.refs) if reference_key(old)==reference_key(ref)),None)
+                if removing():
+                    if index is not None:
+                        self.refs.pop(index)
+                        if index<len(self.points):self.points.pop(index)
+                elif index is None:
+                    self.existing=None
                     self.refs.append(ref)
                     picked=App.Vector(*point) if point is not None else model.center(ref)
                     if point is not None and self.owner:
@@ -253,6 +283,7 @@ class MeasurementTask(QtCore.QObject):
         if self.field is None:Gui.Selection.removeObserver(self)
         else:
             from pivy import coin
+            QtWidgets.QApplication.instance().removeEventFilter(self)
             try:self.view.removeEventCallbackPivy(coin.SoMouseButtonEvent.getClassTypeId(),self.click)
             except (RuntimeError,ReferenceError):pass
         if _active is self:_active=None;Gui.Control.closeDialog()

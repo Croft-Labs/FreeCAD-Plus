@@ -569,8 +569,11 @@ class ComponentPanel(QtWidgets.QDockWidget):
                                 try:
                                     _, obj = self._checked(row)
                                     with pick_intent(bool(event.modifiers() & QtCore.Qt.ShiftModifier)):
-                                        Gui.Selection.clearSelection()
-                                        Gui.Selection.addSelection(*(row.selection or (obj.Document.Name, obj.Name, '')))
+                                        from .measurement_task import route_selection
+                                        selection=row.selection or (obj.Document.Name, obj.Name, '')
+                                        if not route_selection(*selection):
+                                            Gui.Selection.clearSelection()
+                                            Gui.Selection.addSelection(*selection)
                                 except (ValueError, RuntimeError, ReferenceError) as error:
                                     self._message(str(error))
                         return True

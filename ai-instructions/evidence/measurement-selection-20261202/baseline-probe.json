@@ -1,0 +1,111 @@
+{
+  "ok": true,
+  "shapes": {
+    "XY_Plane001": {
+      "type": "Face",
+      "center": [
+        -5e+99,
+        -5e+99,
+        0.0
+      ]
+    },
+    "Plane": {
+      "type": "Face",
+      "center": [
+        20.0,
+        12.5,
+        10.0
+      ]
+    }
+  },
+  "distance_error": "Could not get shape",
+  "variants": [
+    [
+      [
+        "",
+        ""
+      ],
+      {
+        "error": "Could not get shape"
+      }
+    ],
+    [
+      [
+        "",
+        "Face1"
+      ],
+      {
+        "error": "Select measurable geometry in the document viewer."
+      }
+    ],
+    [
+      [
+        "Face1",
+        ""
+      ],
+      {
+        "error": "Could not get shape"
+      }
+    ],
+    [
+      [
+        "Face1",
+        "Face1"
+      ],
+      {
+        "error": "Select measurable geometry in the document viewer."
+      }
+    ]
+  ],
+  "direct": [
+    {
+      "object": "Plane",
+      "rows": 1,
+      "status": "Choose a measurement compatible with this dimension field."
+    },
+    {
+      "object": "XY_Plane001",
+      "rows": 2,
+      "status": "Could not get shape"
+    }
+  ],
+  "hits": {
+    "Plane": [
+      336,
+      246
+    ],
+    "XY_Plane001": [
+      696,
+      48
+    ]
+  },
+  "viewer": [
+    {
+      "object": "Plane",
+      "rows": 1,
+      "status": "Ready. Choose units, then Use measurement.",
+      "parent_refs": [
+        [
+          "Profile",
+          ""
+        ]
+      ]
+    },
+    {
+      "object": "XY_Plane001",
+      "rows": 1,
+      "status": "Cannot calculate area",
+      "parent_refs": [
+        [
+          "Profile",
+          ""
+        ]
+      ]
+    }
+  ],
+  "selection_event": {
+    "rows": 0,
+    "status": "Select geometry to start a measurement.",
+    "parent_status": "Select a sketch or a face of a solid or sheet."
+  }
+}

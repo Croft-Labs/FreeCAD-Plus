@@ -1,3 +1,10 @@
+## Measurement selection correction — December 2, 2026
+
+The shared dimension utility now owns viewer and History picks without changing
+the parent feature inputs. Offset-plane/XY distance, linked Extrude recomputation,
+saved editing, Cancel and native click gestures pass installed checks. See
+[verification and delivery](evidence/measurement-selection-20261202/README.md).
+
 ## Tapered reference-end correction — December 2, 2026
 
 The clarified XY-plane failure is the removed Length-only restriction. Existing

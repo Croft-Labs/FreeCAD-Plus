@@ -2162,6 +2162,13 @@ Rows retain native identities and support editing, visibility and guarded deleti
 Editable length and angle fields have a measurement icon and `{}` side by side.
 The modeless measurement popup accepts geometry and saved measurement annotations
 clicked in the viewer; it does not use a separate saved-measurement browser.
+December 2 correction: while the utility is open, viewer and History label picks
+populate its Selected objects list before the parent feature can consume them.
+Origin XY and offset planes are valid distance references. Repeated clicks retain
+one input; Shift-click removes a matching input without adding an absent one.
+Remove/Clear continue to work, and closing the utility restores parent picking.
+Existing controls, layout, units, coordinate graphics and saved identities remain
+unchanged. See [native correction evidence](../evidence/measurement-selection-20261202/README.md).
 Choose a compatible scalar result and units, then Use measurement. Copying is
 independent; Keep linked explicitly creates a native expression. A newly saved
 measurement commits with the parent operation; cancelling that operation leaves no

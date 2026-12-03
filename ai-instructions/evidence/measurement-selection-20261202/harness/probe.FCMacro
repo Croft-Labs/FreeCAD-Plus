@@ -1,0 +1,54 @@
+import os,json,traceback
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui,Part
+from PySide6 import QtCore,QtWidgets,QtTest
+from freecad_plus import document,editing,planes,measurements,measurement_task,extrude_task
+out=Path(os.environ['PLUS_TEST_DIR'])
+def run():
+    result={'ok':False}
+    try:
+        win=Gui.getMainWindow();win.showNormal();win.resize(1500,1000);Gui.activateWorkbench('PartDesignWorkbench')
+        doc=document.new_document('PlaneMeasurementProbe');root=document.validate(doc);owner=root.Definitions[0];editing.edit((root.Group[0],))
+        xy=next(o for o in owner.Origin.OriginFeatures if o.Role=='XY_Plane')
+        offset=planes.save(doc,[(xy,'')],10)
+        sketch=owner.newObject('Sketcher::SketchObject','Profile');sketch.addGeometry(Part.Circle(App.Vector(),App.Vector(0,0,1),15),False);sketch.Placement.Base.z=20;doc.recompute()
+        result['shapes']={}
+        for obj in (xy,offset):
+            try:
+                shp=measurements.shape((obj,''));result['shapes'][obj.Name]={'type':shp.ShapeType,'center':tuple(measurements.center((obj,'')))}
+            except Exception as e:result['shapes'][obj.Name]={'error':str(e)}
+        try:result['distance']={k:v.Value for k,v in measurements.evaluate([(xy,''),(offset,'')],'Distance')[1].items()}
+        except Exception as e:result['distance_error']=str(e)
+        result['variants']=[]
+        for subs in (('',''),('','Face1'),('Face1',''),('Face1','Face1')):
+            try:values=measurements.evaluate([(offset,subs[0]),(xy,subs[1])],'Distance',points=[App.Vector(0,0,10),App.Vector()])[1];item={k:v.Value for k,v in values.items()}
+            except Exception as e:item={'error':str(e)}
+            result['variants'].append([subs,item])
+        Gui.Selection.clearSelection();Gui.Selection.addSelection(sketch);parent=extrude_task.show()
+        view=Gui.activeDocument().activeView();view.setAnimationEnabled(False);view.viewAxonometric()
+        xy.ViewObject.Visibility=True;offset.ViewObject.Visibility=True;view.fitAll();QtTest.QTest.qWait(300)
+        task=measurement_task.popup(parent.end1['length']);task.dialog.move(30,70);QtTest.QTest.qWait(200)
+        result['direct']=[]
+        for obj in (offset,xy):
+            task.addSelection(doc.Name,obj.Name,'');result['direct'].append({'object':obj.Name,'rows':task.form.picks.count(),'status':task.form.status.text()})
+        task.clear();widget=view.graphicsView().viewport();ratio=widget.devicePixelRatioF()
+        hits={}
+        for x in range(30,int(widget.width()*ratio)-30,18):
+            for y in range(30,int(widget.height()*ratio)-30,18):
+                info=view.getObjectInfo((x,y))
+                if not info:continue
+                obj=doc.getObject(info['Object']);obj=obj.getSubObject(info.get('Component',''),1) if info.get('Component') else obj
+                if obj in (offset,xy) and obj.Name not in hits:hits[obj.Name]=(x,y)
+            if len(hits)==2:break
+        result['hits']=hits;result['viewer']=[]
+        for name,(x,y) in hits.items():
+            task.clear();QtTest.QTest.mouseClick(widget,QtCore.Qt.LeftButton,QtCore.Qt.NoModifier,QtCore.QPoint(round(x/ratio),widget.height()-1-round(y/ratio)));QtTest.QTest.qWait(150)
+            result['viewer'].append({'object':name,'rows':task.form.picks.count(),'status':task.form.status.text(),'parent_refs':[(o.Name,s) for o,s in parent.refs]})
+        task.clear();Gui.Selection.clearSelection();Gui.Selection.addSelection(offset);QtTest.QTest.qWait(100)
+        result['selection_event']={'rows':task.form.picks.count(),'status':task.form.status.text(),'parent_status':parent.status.text()}
+        task.dialog.grab().save(str(out/'baseline-popup.png'));task.reject();parent.reject();result['ok']=True
+    except BaseException:result['error']=traceback.format_exc()
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    for name in list(App.listDocuments()):App.closeDocument(name)
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1700,run)

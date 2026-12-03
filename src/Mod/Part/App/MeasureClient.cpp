@@ -490,6 +490,8 @@ MeasureDistanceInfoPtr MeasureDistanceHandler(const App::SubObjectT& subject)
 void Part::MeasureClient::initialize()
 {
     App::MeasureManager::addMeasureHandler("Part", PartMeasureTypeCb);
+    // Origin planes/axes are App geometry, but Part supplies their native shapes.
+    App::MeasureManager::addMeasureHandler("App", PartMeasureTypeCb);
 }
 
 Part::CallbackRegistrationList Part::MeasureClient::reportLengthCB()
@@ -526,6 +528,7 @@ Part::CallbackRegistrationList Part::MeasureClient::reportAreaCB()
 Part::CallbackRegistrationList Part::MeasureClient::reportAngleCB()
 {
     CallbackRegistrationList callbacks;
+    callbacks.emplace_back("App", "Angle", MeasureAngleHandler);
     callbacks.emplace_back("Part", "Angle", MeasureAngleHandler);
     callbacks.emplace_back("PartDesign", "Angle", MeasureAngleHandler);
     callbacks.emplace_back("Sketcher", "Angle", MeasureAngleHandler);
@@ -537,6 +540,7 @@ Part::CallbackRegistrationList Part::MeasureClient::reportAngleCB()
 Part::CallbackRegistrationList Part::MeasureClient::reportDistanceCB()
 {
     CallbackRegistrationList callbacks;
+    callbacks.emplace_back("App", "Distance", MeasureDistanceHandler);
     callbacks.emplace_back("Part", "Distance", MeasureDistanceHandler);
     callbacks.emplace_back("PartDesign", "Distance", MeasureDistanceHandler);
     callbacks.emplace_back("Sketcher", "Distance", MeasureDistanceHandler);

@@ -43,6 +43,8 @@ def shape(ref):
 
 def center(ref):
     geometry=shape(ref)
+    # Origin planes are unbounded; their area centroid is not a usable pick point.
+    if ref[0].isDerivedFrom('App::Plane') and geometry.ShapeType=='Face':return geometry.valueAt(0,0)
     return geometry.Point if geometry.ShapeType=='Vertex' else geometry.CenterOfMass
 
 

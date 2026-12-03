@@ -1,0 +1,28 @@
+import os,json,traceback
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui
+from PySide6 import QtCore,QtWidgets
+from freecad_plus import document,editing,measurements,measurement_task,extrusion
+out=Path(os.environ['PLUS_TEST_DIR'])
+def run():
+    result={'ok':False}
+    try:
+        Gui.activateWorkbench('PartDesignWorkbench')
+        doc=document.open_document(Path(os.environ['PLUS_PREVIEW_WORKTREE'])/'measured-extrude.cadprt')
+        root=document.validate(doc);editing.edit((root.Group[0],))
+        feature=next(o for o in doc.Objects if extrusion.is_extrusion(o))
+        measure=next(o for o in doc.Objects if measurements.is_measurement(o))
+        assert abs(feature.Shape.BoundBox.ZLength-14)<1e-6
+        offset,xy=[o for o,s in measurements.references(measure)]
+        assert xy.Role=='XY_Plane';offset.Offset=18;doc.recompute()
+        assert abs(measure.Distance.Value-18)<1e-6 and abs(feature.Shape.BoundBox.ZLength-18)<1e-6
+        task=editing.edit_feature(doc,feature);popup=measurement_task.popup(task.end1['length'])
+        popup.addSelection(doc.Name,offset.Name,'');popup.addSelection(doc.Name,xy.Name,'')
+        assert popup.form.picks.count()==2 and abs(popup.values['Distance'].Value-18)<1e-6
+        popup.reject();task.reject();assert abs(feature.Shape.BoundBox.ZLength-18)<1e-6
+        result.update(ok=True,reopened_dimension=14,moved_plane_dimension=18,linked_limit=xy.Name,cancel_preserved=True)
+    except BaseException:result['error']=traceback.format_exc()
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    for name in list(App.listDocuments()):App.closeDocument(name)
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1700,run)

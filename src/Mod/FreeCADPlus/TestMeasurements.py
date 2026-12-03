@@ -32,6 +32,127 @@ class TestMeasurements(unittest.TestCase):
         self.assertAlmostEqual(values['Distance'].Value,25.4)
         self.assertEqual(before,[o.Name for o in self.doc.Objects]);self.assertEqual(undo,self.doc.UndoCount);self.assertEqual(App.ActiveDocument,self.doc)
         self.assertTrue(self.doc.HasPendingTransaction);self.doc.abortTransaction()
+
+    def plane_pair(self):
+        from freecad_plus import planes
+        xy=next(o for o in self.owner.Origin.OriginFeatures if o.Role=='XY_Plane')
+        return xy,planes.save(self.doc,[(xy,'')],10)
+
+    def history_pick(self,obj,modifiers=QtCore.Qt.NoModifier):
+        widget=panel.show_panel();widget.refresh();widget.tabs.setCurrentIndex(2)
+        tree=widget.trees[2];tree.expandAll()
+        item=next(item for item in widget._maps[2].values() if item.data(0,panel._ROLE).kind=='history' and panel.lookup(item.data(0,panel._ROLE).ref)==obj)
+        tree.scrollToItem(item);QtTest.QTest.qWait(50)
+        rect=tree.visualItemRect(item)
+        x=tree.columnViewportPosition(0)+tree.columnWidth(0)-15
+        QtTest.QTest.mouseClick(tree.viewport(),QtCore.Qt.LeftButton,modifiers,QtCore.QPoint(x,rect.center().y()))
+        QtTest.QTest.qWait(60)
+
+    def test_origin_plane_distance_angle_saved_recompute_and_reopen(self):
+        xy,offset=self.plane_pair();xz=next(o for o in self.owner.Origin.OriginFeatures if o.Role=='XZ_Plane')
+        before=[o.Name for o in self.doc.Objects];undo=self.doc.UndoCount
+        mode,values,points=measurements.evaluate([(offset,''),(xy,'')],with_positions=True)
+        self.assertEqual(mode,'Distance');self.assertAlmostEqual(values['Distance'].Value,10)
+        self.assertTrue(all(p.Length<100 for p in points));self.assertLess(measurements.center((xy,'')).Length,1e-7)
+        self.assertAlmostEqual(measurements.evaluate([(xy,''),(xz,'')],'Angle')[1]['Angle'].Value,90)
+        self.assertEqual([o.Name for o in self.doc.Objects],before);self.assertEqual(self.doc.UndoCount,undo)
+        obj=measurements.save(self.doc,self.owner,[(offset,''),(xy,'')],'Distance','mm')
+        self.assertEqual(measurements.references(obj),[(offset,''),(xy,'')])
+        self.doc.openTransaction('Move plane');offset.Offset=14;self.doc.recompute();self.doc.commitTransaction()
+        self.assertAlmostEqual(obj.Distance.Value,14);self.doc.undo();self.doc.recompute();self.assertAlmostEqual(obj.Distance.Value,10)
+        self.doc.redo();self.doc.recompute();self.assertAlmostEqual(obj.Distance.Value,14)
+        name=obj.Name;file=Path(os.environ['PLUS_TEST_DIR'])/'origin-plane-measurement.cadprt'
+        document.save_document(self.doc,file);App.closeDocument(self.doc.Name);self.doc=document.open_document(file)
+        obj=self.doc.getObject(name);self.assertAlmostEqual(measurements.results(obj)['Distance'].Value,14)
+
+    def test_measurement_history_picks_own_extrude_and_plane_workflows(self):
+        from freecad_plus import extrude_task,plane_task
+        xy,offset=self.plane_pair()
+        sketch=self.owner.newObject('Sketcher::SketchObject','Profile');sketch.addGeometry(Part.Circle(App.Vector(),App.Vector(0,0,1),4),False);self.doc.recompute()
+        for kind in ('Extrude','Plane'):
+            Gui.Selection.clearSelection()
+            if kind=='Extrude':Gui.Selection.addSelection(sketch);parent=extrude_task.show();field=parent.end1['length']
+            else:parent=plane_task.show();field=parent.offset
+            try:
+                refs=list(parent.refs);selected=[(e.ObjectName,tuple(e.SubElementNames)) for e in Gui.Selection.getSelectionEx('*',0)]
+                before=field.value();task=measurement_task.popup(field)
+                self.history_pick(offset);self.history_pick(xy)
+                self.assertEqual(task.refs,[(offset,''),(xy,'')],task.form.status.text());self.assertAlmostEqual(task.values['Distance'].Value,10)
+                self.assertEqual(parent.refs,refs);self.assertEqual([(e.ObjectName,tuple(e.SubElementNames)) for e in Gui.Selection.getSelectionEx('*',0)],selected)
+                self.history_pick(xy);self.assertEqual(len(task.refs),2)
+                self.history_pick(xy,QtCore.Qt.ShiftModifier);self.assertEqual(task.refs,[(offset,'')])
+                self.history_pick(xy,QtCore.Qt.ShiftModifier);self.assertEqual(task.refs,[(offset,'')])
+                self.history_pick(xy);task.form.picks.setCurrentRow(0);task.remove();self.assertEqual(task.refs,[(xy,'')])
+                task.clear();self.assertEqual(task.form.picks.count(),0)
+                self.history_pick(offset);self.history_pick(xy)
+                if kind=='Extrude':
+                    task.dialog.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'extrude-plane-measurement.png'))
+                    self.assertTrue(task.accept(),task.form.status.text());self.assertAlmostEqual(field.value(),10)
+                else:task.reject();self.assertEqual(field.value(),before)
+                self.assertEqual(parent.refs,refs)
+            finally:
+                if measurement_task._popup:measurement_task._popup.reject()
+                parent.reject()
+
+    def test_measurement_viewer_preempts_parent_region_and_shift(self):
+        from freecad_plus import extrude_task
+        xy,offset=self.plane_pair();self.box.Visibility=False
+        sketch=self.owner.newObject('Sketcher::SketchObject','Profile');sketch.addGeometry(Part.Circle(App.Vector(),App.Vector(0,0,1),15),False);sketch.Placement.Base.z=20;self.doc.recompute()
+        Gui.Selection.clearSelection();Gui.Selection.addSelection(sketch);parent=extrude_task.show()
+        try:
+            view=Gui.activeDocument().activeView();view.setAnimationEnabled(False);view.viewAxonometric()
+            xy.Visibility=True;offset.Visibility=True;view.fitAll();QtTest.QTest.qWait(200)
+            task=measurement_task.popup(parent.end1['length']);task.form.mode.setCurrentText('Distance');task.dialog.move(30,70);QtTest.QTest.qWait(150)
+            widget=view.graphicsView().viewport();ratio=widget.devicePixelRatioF();hits={}
+            for x in range(25,round(widget.width()*ratio)-25,12):
+                for y in range(25,round(widget.height()*ratio)-25,12):
+                    info=view.getObjectInfo((x,y))
+                    if not info:continue
+                    obj=self.doc.getObject(info['Object']);obj=obj.getSubObject(info.get('Component',''),1) if info.get('Component') else obj
+                    if obj in (xy,offset) and obj.Name not in hits:hits[obj.Name]=(x,y)
+                if len(hits)==2:break
+            self.assertEqual(len(hits),2,'Both planes must be pickable in the real viewer')
+            parent_calls=[];original=parent.pick_region_at
+            def record(*args,**kwargs):parent_calls.append(args);return original(*args,**kwargs)
+            parent.pick_region_at=record
+            def click(obj,modifiers=QtCore.Qt.NoModifier):
+                x,y=hits[obj.Name];QtTest.QTest.mouseClick(widget,QtCore.Qt.LeftButton,modifiers,QtCore.QPoint(round(x/ratio),widget.height()-1-round(y/ratio)));QtTest.QTest.qWait(80)
+            click(offset);click(xy)
+            self.assertEqual(task.form.picks.count(),2,task.form.status.text());self.assertAlmostEqual(task.values['Distance'].Value,10)
+            self.assertFalse(parent_calls,'The parent must not consume measurement viewer clicks')
+            click(xy,QtCore.Qt.ShiftModifier);self.assertEqual(task.form.picks.count(),1)
+            click(xy,QtCore.Qt.ShiftModifier);self.assertEqual(task.form.picks.count(),1)
+            click(xy);self.assertEqual(task.form.picks.count(),2)
+            self.assertEqual(parent.refs,[(sketch,'')]);task.reject()
+            click(offset);self.assertTrue(parent_calls,'Closing the utility must restore parent picking')
+        finally:
+            if measurement_task._popup:measurement_task._popup.reject()
+            parent.reject()
+
+    def test_plane_measurement_link_drives_extrude_and_saved_edit(self):
+        from freecad_plus import extrude_task
+        xy,offset=self.plane_pair()
+        sketch=self.owner.newObject('Sketcher::SketchObject','Profile');sketch.addGeometry(Part.Circle(App.Vector(),App.Vector(0,0,1),3),False);self.doc.recompute()
+        Gui.Selection.clearSelection();Gui.Selection.addSelection(sketch);parent=extrude_task.show()
+        try:
+            task=measurement_task.popup(parent.end1['length']);self.history_pick(offset);self.history_pick(xy)
+            task.form.save.setChecked(True);task.form.link.setChecked(True)
+            self.assertTrue(task.accept(),task.form.status.text())
+            self.assertFalse(any(measurements.is_measurement(o) for o in self.doc.Objects))
+            accepted=parent.accept();self.assertTrue(accepted,parent.status.text() if not accepted else '');feature=parent.result
+        finally:
+            if measurement_task._popup:measurement_task._popup.reject()
+            if not parent.closed:parent.reject()
+        measured=next(o for o in self.doc.Objects if measurements.is_measurement(o))
+        self.assertEqual(measurements.references(measured),[(offset,''),(xy,'')]);self.assertAlmostEqual(feature.Shape.BoundBox.ZLength,10)
+        offset.Offset=14;self.doc.recompute();self.assertAlmostEqual(measured.Distance.Value,14);self.assertAlmostEqual(feature.Shape.BoundBox.ZLength,14)
+        volume=feature.Shape.Volume;task=editing.edit_feature(self.doc,feature)
+        self.assertAlmostEqual(task.end1['length'].value(),14)
+        popup=measurement_task.popup(task.end1['length']);self.history_pick(offset);self.history_pick(xy);popup.reject();task.reject()
+        self.assertAlmostEqual(feature.Shape.Volume,volume)
+        name=feature.Name;file=Path(os.environ['PLUS_TEST_DIR'])/'measured-extrude.cadprt';document.save_document(self.doc,file)
+        App.closeDocument(self.doc.Name);self.doc=document.open_document(file);feature=self.doc.getObject(name)
+        self.assertAlmostEqual(feature.Shape.BoundBox.ZLength,14)
     def test_save_units_history_edit_and_cancel(self):
         obj=measurements.save(self.doc,self.owner,[(self.box,'Face1'),(self.box,'Face2')],'Distance','in','Gap')
         self.assertEqual(obj.DisplayUnit,'in');self.assertIn(obj,document.history(self.doc,self.owner));document.validate(self.doc)

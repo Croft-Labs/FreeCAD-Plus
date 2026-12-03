@@ -1,5 +1,12 @@
 # FreeCAD Plus: Programming Summary
 
+## Measurement selection inside feature tasks — December 2, 2026
+
+`measurement_task` intercepts dimension-utility viewer picks before parent Coin
+callbacks; `panel` routes History picks to that utility. `Part::MeasureClient`
+registers origin geometry for native distance/angle calculation. See
+[diagnosis and installed verification](evidence/measurement-selection-20261202/README.md).
+
 ## Tapered Extrude reference ends — December 2, 2026
 
 `extrusion.tapered_reference_end` derives the live distance to a parallel stopping
