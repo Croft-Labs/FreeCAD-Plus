@@ -1,10 +1,18 @@
+## Tapered reference-end correction — December 2, 2026
+
+The clarified XY-plane failure is the removed Length-only restriction. Existing
+Up to face/shape controls now retain their associative parallel-plane reference
+while applying native taper, with actual cap coverage checks. See
+[verification and delivery](evidence/taper-reference-ends-20261202/README.md).
+Curved/tilted stopping faces remain explicitly unsupported for nonzero taper.
+
 ## Extrude taper reversal installed — December 2, 2026
 
 The approved per-side Reverse taper buttons are implemented and installed.
 All 48 applicable installed regressions and fresh-process reopening pass; one
 pre-existing visibility failure reproduces on the unchanged baseline and remains
-excluded. The reported angle-entry error is not reproduced for supported simple
-profiles; exact error/model details remain needed. See [evidence](evidence/taper-reversal-20261202/README.md).
+excluded. The later reference-end correction above addresses the clarified angle
+error. See [button-delivery evidence](evidence/taper-reversal-20261202/README.md).
 
 ## Saved feature editing visibility — November 29, 2026
 

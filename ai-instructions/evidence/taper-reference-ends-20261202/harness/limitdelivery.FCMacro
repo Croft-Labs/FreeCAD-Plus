@@ -1,0 +1,59 @@
+import os,sys,json,traceback
+from pathlib import Path
+sys.dont_write_bytecode=True
+import FreeCAD as App,FreeCADGui as Gui,Part
+from PySide6 import QtCore,QtGui,QtWidgets,QtTest
+from freecad_plus import document,modeling,extrude_task,extrusion,editing
+out=Path(os.environ['PLUS_TEST_DIR'])
+def run():
+    result={'ok':False};task=None
+    try:
+        win=Gui.getMainWindow();win.showNormal();win.resize(1440,1040)
+        Gui.activateWorkbench('PartDesignWorkbench')
+        doc=document.new_document('Taper to XY plane');owner=document.validate(doc).Definitions[0]
+        xy=next(o for o in owner.Origin.OriginFeatures if o.Role=='XY_Plane')
+        sketch=modeling.new_sketch(doc);sketch.addGeometry(Part.Circle(App.Vector(),App.Vector(0,0,1),4),False)
+        sketch.Placement.Base.z=10;doc.recompute();Gui.Selection.clearSelection();Gui.Selection.addSelection(sketch)
+        Gui.runCommand('PartDesign_Pad');task=extrude_task._active;assert task
+        task.reverse.setChecked(True);task.end1['kind'].setCurrentText('Up to shape')
+        task.fields['limit'].setFocus();QtTest.QTest.qWait(30);Gui.Selection.addSelection(xy);QtTest.QTest.qWait(50)
+        assert task.links['limit']==(xy,'')
+        task.advanced.header.setChecked(True);QtTest.QTest.qWait(150)
+        task.taper.setValue(5);task.taper.committed.emit()
+        assert task.valid,task.status.text();assert abs(task.result_shape.BoundBox.ZMin)<1e-7
+        for section in (task.operation,task.profile,task.preview):section.header.setChecked(False)
+        dock=win.findChild(QtWidgets.QDockWidget,'Tasks');dock.setFixedWidth(500)
+        for scroll in dock.findChildren(QtWidgets.QAbstractScrollArea):scroll.verticalScrollBar().setValue(0)
+        QtTest.QTest.qWait(150)
+        def crop(widget):
+            pix=win.grab();ratio=pix.devicePixelRatioF();pos=widget.mapTo(win,QtCore.QPoint())
+            img=pix.copy(QtCore.QRect(round(pos.x()*ratio),round(pos.y()*ratio),round(widget.width()*ratio),round(widget.height()*ratio))).toImage()
+            img.setDevicePixelRatio(1);return img
+        extent=crop(task.extent);advanced=crop(task.advanced)
+        assert task.accept();feature=task.result;task=None
+        assert feature.Extrude_end=='Up to shape' and feature.Extrude_taper==5
+        assert abs(feature.Shape.BoundBox.ZMin)<1e-7 and abs(feature.Shape.BoundBox.ZMax-10)<1e-7
+        Gui.Selection.clearSelection();view=Gui.activeDocument().activeView();view.setAnimationEnabled(False);view.viewAxonometric()
+        camera=view.getCameraNode();rotation=App.Rotation(*camera.orientation.getValue().getValue())
+        position=feature.Shape.BoundBox.Center+rotation.multVec(App.Vector(0,0,60))
+        camera.position.setValue(tuple(position));camera.focalDistance=60;camera.height=22
+        QtTest.QTest.qWait(150);view.saveImage(str(out/'native-shape.png'),850,740,'White')
+        file=out/'taper-to-xy.cadprt';document.save_document(doc,file)
+        sheet=QtGui.QImage(1440,980,QtGui.QImage.Format_ARGB32);sheet.fill(QtGui.QColor('#f4f5f7'))
+        p=QtGui.QPainter(sheet);p.setPen(QtGui.QColor('#17212b'));p.setFont(QtGui.QFont('Segoe UI',21,QtGui.QFont.Bold))
+        p.drawText(24,43,'Installed · Tapered Extrude up to XY plane')
+        p.setFont(QtGui.QFont('Segoe UI',12));p.drawText(24,78,'Actual native command, XY-plane selection, 5° taper, preview and accepted solid')
+        p.drawImage(QtCore.QRect(24,110,850,740),QtGui.QImage(str(out/'native-shape.png')))
+        p.drawImage(900,110,extent.scaled(515,400,QtCore.Qt.KeepAspectRatio,QtCore.Qt.SmoothTransformation))
+        p.drawImage(900,530,advanced.scaled(515,320,QtCore.Qt.KeepAspectRatio,QtCore.Qt.SmoothTransformation))
+        p.drawText(24,900,'Sketch at Z = 10 mm; extrusion stops at XY (Z = 0 mm). The plane reference stays linked.')
+        p.drawText(24,936,'Reverse taper remains available. No dimensioned Length is required for this reference end.');p.end()
+        assert sheet.save(str(out/'installed-taper-to-xy.png'))
+        result.update(ok=True,file=str(file),feature=feature.Name,zmin=feature.Shape.BoundBox.ZMin,zmax=feature.Shape.BoundBox.ZMax,
+                      volume=feature.Shape.Volume,taper=feature.Extrude_taper,end=feature.Extrude_end,limit=extrusion.references(feature)['limit'][0].Name)
+    except BaseException:result['error']=traceback.format_exc()
+    if task:task.reject()
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    for name in list(App.listDocuments()):App.closeDocument(name)
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1700,run)

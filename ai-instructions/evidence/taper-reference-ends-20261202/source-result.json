@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "tests": 54,
+  "failures": 0,
+  "errors": 0,
+  "excluded": [
+    "TestExtrudeWorkflow.TestSheetExtrude.test_curve_visibility_and_revolve_scope"
+  ],
+  "traces": []
+}

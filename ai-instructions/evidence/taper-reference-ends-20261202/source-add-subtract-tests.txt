@@ -1,0 +1,6 @@
+test_taper_reference_add_subtract_and_moving_limit (TestExtrudeWorkflow.TestExtrudeWorkflow.test_taper_reference_add_subtract_and_moving_limit) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.089s
+
+OK

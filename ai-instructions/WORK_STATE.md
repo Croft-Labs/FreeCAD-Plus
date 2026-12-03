@@ -1,10 +1,18 @@
+## Tapered reference-end correction — December 2, 2026
+
+The owner identified the prior error as the Length-only taper guard. The geometry
+correction supports Up to face/shape with a parallel stopping plane, including XY,
+while keeping the reference associative. See [delivery evidence](evidence/taper-reference-ends-20261202/README.md)
+for current checks and supported boundaries. This supersedes the unreproduced-error
+status below. Earlier selection-highlight preview remains pending separately.
+
 ## Extrude taper reversal installed — December 2, 2026
 
 Approved buttons are installed and verified; restart FreeCAD Plus to load the
 Python update. [Evidence](evidence/taper-reversal-20261202/README.md) records native
 tests, screenshot, payload hashes and the unchanged existing visibility failure.
-The specific taper-entry error still needs the owner's exact message/profile/end
-condition. Do not describe it as fixed. Feature-selection highlight preview
+The taper-entry error was subsequently identified and corrected as recorded above.
+Feature-selection highlight preview
 `629961ef95bd` remains separate, pending approval and implementation.
 
 ## Saved feature editing visibility — November 29, 2026

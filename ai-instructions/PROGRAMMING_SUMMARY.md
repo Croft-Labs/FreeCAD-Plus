@@ -1,5 +1,12 @@
 # FreeCAD Plus: Programming Summary
 
+## Tapered Extrude reference ends — December 2, 2026
+
+`extrusion.tapered_reference_end` derives the live distance to a parallel stopping
+plane while retaining saved face/shape references; `check_taper_end_coverage`
+validates the actual tapered cap. This resolves the owner's XY-plane rejection.
+See [native checks and delivery](evidence/taper-reference-ends-20261202/README.md).
+
 ## Extrude taper reversal — December 2, 2026
 
 `extrude_task.ExtrudeTask.reverse_taper` reverses each signed taper independently,

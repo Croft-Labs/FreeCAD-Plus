@@ -375,6 +375,112 @@ class TestExtrudeWorkflow(TestFeatureCenteredModeling):
         self.assertIsNone(task.form.findChild(QtWidgets.QPushButton,'ReverseTaper'))
         task.reject()
 
+    def test_taper_up_to_xy_matches_length_for_solid_and_sheet(self):
+        sketch=self.circle(4);sketch.Placement.Base.z=10;self.doc.recompute()
+        xy=next(o for o in self.owner.Origin.OriginFeatures if o.Role=='XY_Plane')
+        before=self.snapshot()
+        for output in ('Solid','Sheet'):
+            for angle in (5,-5):
+                for end in ('Up to face','Up to shape'):
+                    values=self.options(output=output,end=end,length=99,reverse=True,taper=angle,offset=1)
+                    result,_,_=extrusion.evaluate(self.owner,[(sketch,'')],{'limit':(xy,'')},values)
+                    expected,_,_=extrusion.evaluate(self.owner,[(sketch,'')],{},self.options(output=output,length=11,reverse=True,taper=angle))
+                    self.assertTrue(result.isValid());self.assertAlmostEqual(result.Area,expected.Area,places=6)
+                    self.assertEqual(len(result.Solids),1 if output=='Solid' else 0)
+                    self.assertAlmostEqual(result.BoundBox.ZMin,-1,places=6)
+                    self.assertAlmostEqual(result.BoundBox.ZMax,10,places=6)
+        self.assertEqual(self.snapshot(),before)
+
+    def test_taper_up_to_solid_uses_near_face_and_checks_full_end_coverage(self):
+        sketch=self.circle(4)
+        limit=self.owner.newObject('Part::Feature','Stop');limit.Shape=Part.makeBox(30,30,3,App.Vector(-15,-15,8));self.doc.recompute()
+        for output in ('Solid','Sheet'):
+            shape,_,_=extrusion.evaluate(self.owner,[(sketch,'')],{'limit':(limit,'')},self.options(output=output,end='Up to shape',taper=5))
+            self.assertAlmostEqual(shape.BoundBox.ZMax,8)
+            small=self.owner.newObject('Part::Feature','SmallStop');small.Shape=Part.makePlane(9,9,App.Vector(-4.5,-4.5,8));self.doc.recompute()
+            with self.assertRaisesRegex(ValueError,'complete tapered end'):
+                extrusion.evaluate(self.owner,[(sketch,'')],{'limit':(small,'Face1')},self.options(output=output,end='Up to face',taper=5))
+            shape,_,_=extrusion.evaluate(self.owner,[(sketch,'')],{'limit':(small,'Face1')},self.options(output=output,end='Up to face',taper=-5))
+            self.assertTrue(shape.isValid());self.assertAlmostEqual(shape.BoundBox.ZMax,8)
+
+    def test_taper_reference_custom_direction_measurement_and_two_sides(self):
+        sketch=self.circle(4)
+        upper=self.owner.newObject('Part::Feature','Upper');upper.Shape=Part.makePlane(60,60,App.Vector(-30,-30,8))
+        lower=self.owner.newObject('Part::Feature','Lower');lower.Shape=Part.makePlane(60,60,App.Vector(-30,-30,-4))
+        axis=self.owner.newObject('Part::Feature','Direction');axis.Shape=Part.makeLine(App.Vector(),App.Vector(0,1,1));self.doc.recompute()
+        for output in ('Solid','Sheet'):
+            for measure in ('Along direction','Along profile normal'):
+                values=self.options(output=output,end='Up to face',end2='Up to shape',sides='Two sides',taper=3,taper2=-2,
+                                    direction='Selected axis / line',measure=measure)
+                links={'limit':(upper,'Face1'),'secondlimit':(lower,''),'direction':(axis,'Edge1')}
+                shape,_,_=extrusion.evaluate(self.owner,[(sketch,'')],links,values)
+                self.assertTrue(shape.isValid());self.assertAlmostEqual(shape.BoundBox.ZMax,8,places=6)
+                self.assertAlmostEqual(shape.BoundBox.ZMin,-4,places=6)
+
+    def test_taper_reference_keeps_holes_and_start_offset(self):
+        sketch=self.circle(8);sketch.addGeometry(Part.Circle(App.Vector(),App.Vector(0,0,1),3),False)
+        cap=self.owner.newObject('Part::Feature','Cap');cap.Shape=Part.makePlane(40,40,App.Vector(-20,-20,10));self.doc.recompute()
+        values=self.options(end='Up to shape',taper=4,start='Offset',start_offset=2,offset=-1)
+        result,_,_=extrusion.evaluate(self.owner,[(sketch,'')],{'limit':(cap,'')},values)
+        expected,_,_=extrusion.evaluate(self.owner,[(sketch,'')],{},self.options(length=7,taper=4,start='Offset',start_offset=2))
+        self.assertAlmostEqual(result.Volume,expected.Volume,places=6)
+        self.assertAlmostEqual(result.BoundBox.ZMin,2);self.assertAlmostEqual(result.BoundBox.ZMax,9)
+
+    def test_taper_reference_explicit_unsupported_and_unreachable_errors(self):
+        sketch=self.circle(4)
+        limit=self.owner.newObject('Part::Feature','Limit');limit.Shape=Part.makePlane(30,30,App.Vector(-15,-15,8));self.doc.recompute()
+        for output in ('Solid','Sheet'):
+            links={'limit':(limit,'Face1')};values=self.options(output=output,end='Up to shape',taper=5)
+            limit.Placement.Rotation=App.Rotation(App.Vector(1,0,0),10);self.doc.recompute()
+            with self.assertRaisesRegex(ValueError,'parallel'):extrusion.evaluate(self.owner,[(sketch,'')],links,values)
+            limit.Placement=App.Placement(App.Vector(0,0,-10),App.Rotation());self.doc.recompute()
+            with self.assertRaisesRegex(ValueError,'ahead'):extrusion.evaluate(self.owner,[(sketch,'')],links,values)
+            limit.Placement=App.Placement();self.doc.recompute()
+            with self.assertRaisesRegex(ValueError,'One side or Two sides'):
+                extrusion.evaluate(self.owner,[(sketch,'')],links,dict(values,sides='Symmetric'))
+
+    def test_taper_reference_task_reversal_saved_links_and_recompute(self):
+        sketch=self.circle(4);sketch.Placement.Base.z=10;self.doc.recompute()
+        xy=next(o for o in self.owner.Origin.OriginFeatures if o.Role=='XY_Plane')
+        Gui.Selection.clearSelection();Gui.Selection.addSelection(sketch);task=extrude_task.show()
+        task.reverse.setChecked(True);task.end1['kind'].setCurrentText('Up to shape');task.links['limit']=(xy,'')
+        task.advanced.header.setChecked(True);QtTest.QTest.qWait(100)
+        task.taper.setValue(5);task.taper.committed.emit();task.refresh_fields();task.changed()
+        self.assertTrue(task.valid,task.status.text());self.assertAlmostEqual(task.result_shape.BoundBox.ZMin,0)
+        task.form.findChild(QtWidgets.QPushButton,'ReverseTaper').click()
+        self.assertEqual(task.values[task.taper],-5);self.assertTrue(task.valid,task.status.text())
+        self.assertTrue(task.accept());feature=task.result;name=feature.Name;identity=feature.ID
+        self.assertEqual(feature.Extrude_end,'Up to shape');self.assertEqual(extrusion.references(feature)['limit'],(xy,''))
+        sketch.Placement.Base.z=14;self.doc.recompute()
+        self.assertAlmostEqual(feature.Shape.BoundBox.ZMin,0);self.assertAlmostEqual(feature.Shape.BoundBox.ZMax,14)
+        before=feature.Shape.Volume;task=editing.edit_feature(self.doc,feature)
+        self.assertEqual(task.end1['kind'].currentText(),'Up to shape');self.assertEqual(task.links['limit'],(xy,''))
+        task.advanced.header.setChecked(True);QtTest.QTest.qWait(100);task.form.findChild(QtWidgets.QPushButton,'ReverseTaper').click()
+        task.reject();self.assertEqual(feature.ID,identity);self.assertAlmostEqual(feature.Shape.Volume,before)
+        file=self.output/'taper-up-to-xy.cadprt';document.save_document(self.doc,file);App.closeDocument(self.doc.Name)
+        self.doc=document.open_document(file);feature=self.doc.getObject(name)
+        self.assertEqual(feature.Extrude_end,'Up to shape');self.assertEqual(feature.Extrude_taper,-5)
+        sketch=planes.flatten(feature.ProfileReferences)[0][0]
+        sketch.Placement.Base.z=12;self.doc.recompute();self.assertAlmostEqual(feature.Shape.BoundBox.ZMin,0)
+        self.assertAlmostEqual(feature.Shape.BoundBox.ZMax,12)
+
+    def test_taper_reference_add_subtract_and_moving_limit(self):
+        target=self.target();sketch=self.circle(2);sketch.Placement.Base.z=6
+        cap=self.owner.newObject('Part::Feature','Cap');cap.Shape=Part.makePlane(30,30,App.Vector(-15,-15,10));self.doc.recompute()
+        links={'target':(target,''),'limit':(cap,'Face1')}
+        feature=extrusion.save(self.doc,[(sketch,'')],links,self.options(operation='Add',end='Up to face',taper=5))
+        self.assertTrue(feature.Shape.isValid());self.assertGreater(feature.Shape.Volume,target.Shape.Volume)
+        self.assertAlmostEqual(feature.Shape.BoundBox.ZMax,10)
+        self.doc.openTransaction('Move stop plane');cap.Placement.Base.z=2;self.doc.recompute();self.doc.commitTransaction()
+        self.assertAlmostEqual(feature.Shape.BoundBox.ZMax,12)
+        self.doc.undo();self.doc.recompute();self.assertAlmostEqual(feature.Shape.BoundBox.ZMax,10)
+        self.doc.redo();self.doc.recompute();self.assertAlmostEqual(feature.Shape.BoundBox.ZMax,12)
+        cut_profile=self.circle(1);cut_profile.Placement.Base.z=14;self.doc.recompute()
+        xy=next(o for o in self.owner.Origin.OriginFeatures if o.Role=='XY_Plane')
+        result,_,_=extrusion.evaluate(self.owner,[(cut_profile,'')],{'target':(feature,''),'limit':(xy,'')},
+                                     self.options(operation='Subtract',end='Up to shape',taper=2,reverse=True))
+        self.assertTrue(result.isValid());self.assertEqual(len(result.Solids),1);self.assertLess(result.Volume,feature.Shape.Volume)
+
     def test_holes_curves_and_open_profile_errors(self):
         sketch=self.circle(5);sketch.addGeometry(Part.Circle(App.Vector(),App.Vector(0,0,1),2),False);self.doc.recompute()
         shape,_,_=extrusion.evaluate(self.owner,[(sketch,'')],{},self.options(length=3))

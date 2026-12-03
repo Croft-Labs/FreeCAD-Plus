@@ -1,0 +1,30 @@
+{
+  "protected_before": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "5224724d330438a6e15fd39299ce829c106f1e45b1b87ad1a73b88b68095ddf3",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\Launch FreeCAD Plus.bat": "93fc8ae0d07d4cc868f9322a36767b14f78a7fc099cbbb4d0b8d07121511330e",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  },
+  "files": [
+    {
+      "path": "freecad_plus/extrusion.py",
+      "before": "b4182cee79914b64d738fe5a2ba853f0d7761f8061165810e6312084ba4deec3",
+      "source": "fdae0aafc68607d39a0c4355351406748db4845d38fecb69a1ccba6810acc72d",
+      "build": "fdae0aafc68607d39a0c4355351406748db4845d38fecb69a1ccba6810acc72d",
+      "installed": "fdae0aafc68607d39a0c4355351406748db4845d38fecb69a1ccba6810acc72d"
+    },
+    {
+      "path": "TestExtrudeWorkflow.py",
+      "before": "f8c1b63c36ba266aff577bf18b45be5b6ee2ca4fbfa36f3ef00e7113e581dea9",
+      "source": "6616907e3f1ab9a3b388d69b4690e4924e628bb6e5d0ecbdaf5209c29b805ebb",
+      "build": "6616907e3f1ab9a3b388d69b4690e4924e628bb6e5d0ecbdaf5209c29b805ebb",
+      "installed": "6616907e3f1ab9a3b388d69b4690e4924e628bb6e5d0ecbdaf5209c29b805ebb"
+    }
+  ],
+  "protected_after": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "5224724d330438a6e15fd39299ce829c106f1e45b1b87ad1a73b88b68095ddf3",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\Launch FreeCAD Plus.bat": "93fc8ae0d07d4cc868f9322a36767b14f78a7fc099cbbb4d0b8d07121511330e",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  }
+}

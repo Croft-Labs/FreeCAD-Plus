@@ -112,8 +112,8 @@ def validate(definition, refs, links, values, feature=None, *, stored=False):
             links.pop(key, None)
         if kind in ('To first', 'To last', 'Through all') and 'target' not in links:
             raise ValueError('This end condition needs an explicit target solid.')
-        if kind != 'Length' and values['taper' + suffix]:
-            raise ValueError('Taper requires a Length end condition.')
+        if kind not in ('Length', 'Up to face', 'Up to shape') and values['taper' + suffix]:
+            raise ValueError('Taper supports Length, Up to face, or Up to shape ends.')
     document.require_predecessors(definition, feature, refs + list(links.values()))
     return refs, links, values
 
@@ -240,7 +240,8 @@ Passing an entire closed solid to native UpToShape can leave a closed shell
 which OCC cannot extend to. Resolve its forward boundary geometrically, then
 let the native until-face solver construct and validate the cap.
     """
-    span = max((limit.BoundBox.getPoint(i) - profile.CenterOfMass).dot(direction) for i in range(8))
+    origin = profile.CenterOfMass if hasattr(profile, 'CenterOfMass') else profile.Vertexes[0].Point
+    span = max((limit.BoundBox.getPoint(i) - origin).dot(direction) for i in range(8))
     if span <= 1e-7:
         raise ValueError('The limiting shape is behind the profile; reverse direction.')
     probe = profile.extrude(direction * (span + max(1., limit.BoundBox.DiagonalLength * .01)))
@@ -248,7 +249,7 @@ let the native until-face solver construct and validate the cap.
     for face in limit.Faces:
         contact = face.common(probe)
         if contact.Area > 1e-7:
-            distance = (contact.CenterOfMass - profile.CenterOfMass).dot(direction)
+            distance = (contact.CenterOfMass - origin).dot(direction)
             if distance > 1e-7:
                 candidates.append((distance, face))
     if not candidates:
@@ -265,6 +266,46 @@ def kernel_snapshot(shape):
     result = Part.Shape()
     result.importBrepFromString(shape.exportBrepToString())
     return Part.cast_to_shape(result)
+
+
+def tapered_reference_end(profile, limit, axis, offset, normal):
+    """Resolve a live parallel planar end to the native tapered-length kernel.
+
+    Native Pad's until-face path ignores TaperAngle. Keep the reference in the
+    saved recipe and derive this evaluation's distance instead of dropping taper.
+    """
+    if not limit.Faces:
+        raise ValueError('Select a planar limiting face or shape for the taper.')
+    footprint = profile if profile.Faces else Part.makeFace(profile.Wires, 'Part::FaceMakerBullseye')
+    cap = limit.Faces[0] if len(limit.Faces) == 1 else shape_limit_face(footprint, limit, axis)
+    if not isinstance(cap.Surface, Part.Plane):
+        raise ValueError('Tapered reference ends require a planar stopping face.')
+    n = cap.normalAt(0, 0)
+    if normal is None or abs(abs(normal.dot(n)) - 1) > 1e-7:
+        raise ValueError('The taper limiting plane must be parallel to the profile plane.')
+    denominator = axis.dot(n)
+    if abs(denominator) < 1e-7:
+        raise ValueError('The extrusion direction cannot reach the limiting plane.')
+    cap = cap.copy()
+    cap.translate(axis * offset)
+    length = (cap.CenterOfMass - profile.Vertexes[0].Point).dot(n) / denominator
+    if length <= 1e-7:
+        raise ValueError('The limiting plane must be ahead of the profile; reverse direction or change the limit.')
+    return length, cap
+
+
+def check_taper_end_coverage(tool, cap, sheet=False):
+    """Finite reference faces must cover the actual tapered end, not its source."""
+    if sheet:
+        end = tool.section(cap.Surface.toShape())
+        covered = tool.section(cap)
+        full, contact = end.Length, covered.Length
+    else:
+        end = tool.common(cap.Surface.toShape())
+        covered = end.common(cap)
+        full, contact = end.Area, covered.Area
+    if full <= 1e-9 or full - contact > max(1e-7, full * 1e-7):
+        raise ValueError('The selected limiting face does not cover the complete tapered end.')
 
 
 def name_tool(tool, refs, feature, target=None, namespace='PlusExtrude1'):
@@ -342,11 +383,22 @@ def evaluate(definition, refs, links, values, feature=None, *, stored=False):
         pad.AlongSketchNormal = v['measure'] == 'Along profile normal'
         pad.SideType = v['sides']
         pad.Refine = v['refine']
+        taper_caps = []
         for suffix, key in (('', 'limit'), ('2', 'secondlimit')):
             if suffix and v['sides'] != 'Two sides':
                 continue
             kind = v['end' + suffix]
             length = v['length' + suffix]
+            if v['taper' + suffix] and kind in ('Up to face', 'Up to shape'):
+                if v['sides'] == 'Symmetric':
+                    raise ValueError('Use One side or Two sides for a tapered reference end.')
+                axis = -direction if suffix else direction
+                length, cap = tapered_reference_end(face, planes.shape(definition, links[key]),
+                                                    axis, v['offset' + suffix], normal)
+                taper_caps.append(cap)
+                if v['measure'] == 'Along profile normal':
+                    length *= factor
+                kind = 'Length'
             if kind == 'Through all':
                 # Native Pad lacks Pocket's ThroughAll enum. Bound the prism
                 # with the target's corners in the actual chosen direction.
@@ -366,7 +418,7 @@ def evaluate(definition, refs, links, values, feature=None, *, stored=False):
             setattr(pad, 'Length' + suffix, length)
             setattr(pad, 'Offset' + suffix, v['offset' + suffix])
             setattr(pad, 'TaperAngle' + suffix, v['taper' + suffix])
-            if key in links:
+            if key in links and kind != 'Length':
                 limit = body.newObject('PartDesign::Feature', 'LimitSnapshot')
                 limit.BaseFeature = None
                 limit.Shape = kernel_snapshot(planes.shape(definition, links[key]))
@@ -388,6 +440,8 @@ def evaluate(definition, refs, links, values, feature=None, *, stored=False):
         tool.Placement = pad.Placement.multiply(tool.Placement)
         if tool.isNull() or not tool.isValid() or not tool.Solids:
             raise ValueError('The extrusion cannot reach its end. Check profile, direction, limit and taper.')
+        for cap in taper_caps:
+            check_taper_end_coverage(tool, cap)
         tool = name_tool(tool, refs, feature, target)
     try:
         result = tool if target is None else (target.fuse(tool) if v['operation'] == 'Add' else target.cut(tool))
@@ -463,11 +517,20 @@ def evaluate_sheet(definition, refs, links, v, feature):
         for suffix in ('', '2') if v['sides'] == 'Two sides' else ('',):
             axis = -direction if suffix else direction
             kind = v['end' + suffix]
+            taper_cap = None
+            if v['taper' + suffix] and kind in ('Up to face', 'Up to shape'):
+                if v['sides'] == 'Symmetric':
+                    raise ValueError('Use One side or Two sides for a Sheet with a limiting face.')
+                reference_length, taper_cap = tapered_reference_end(
+                    profile, planes.shape(definition, links['secondlimit' if suffix else 'limit']),
+                    axis, v['offset' + suffix], normal)
+                kind = 'Length'
             extrusion = scratch.addObject('Part::Extrusion', 'SheetEvaluation')
             extrusion.Base = source; extrusion.DirMode = 'Custom'; extrusion.Dir = axis
             extrusion.Solid = False
             if kind == 'Length':
-                length = v['length' + suffix] / factor if v['measure'] == 'Along profile normal' else v['length' + suffix]
+                length = (reference_length if taper_cap is not None else
+                          v['length' + suffix] / factor if v['measure'] == 'Along profile normal' else v['length' + suffix])
                 extrusion.LengthFwd = length
                 extrusion.Symmetric = v['sides'] == 'Symmetric'
                 extrusion.TaperAngle = v['taper' + suffix]
@@ -513,6 +576,8 @@ def evaluate_sheet(definition, refs, links, v, feature):
                 piece = min(candidates, key=lambda item: item[0])[1]
             if piece.isNull() or not piece.isValid() or not piece.Faces or piece.Solids or piece.Area < 1e-9:
                 raise ValueError('The sheet extrusion is degenerate; check the curves, direction and taper.')
+            if taper_cap is not None:
+                check_taper_end_coverage(piece, taper_cap, sheet=True)
             pieces.append(piece)
     result = pieces[0] if len(pieces) == 1 else pieces[0].fuse(pieces[1])
     if v['refine']:

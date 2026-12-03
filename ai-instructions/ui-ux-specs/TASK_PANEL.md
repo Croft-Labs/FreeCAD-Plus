@@ -1,5 +1,24 @@
 # Task panel
 
+## Tapered reference ends — December 2, 2026 correction
+
+Owner identified the exact error: an Extrude to the XY plane previews correctly
+without taper, and a Length extrusion accepts taper, but combining Up to shape
+and taper was rejected. Correct this geometry evaluation within the existing
+approved task controls; no new layout or selection workflow is introduced.
+
+With nonzero taper, **Up to face / Up to shape** accepts a stopping plane parallel
+to the profile, including the XY origin plane or the first applicable planar face
+of a solid. Keep the selected reference and end mode in the saved feature and
+derive the required distance on each recompute. Apply the end offset along the
+side's extrusion direction. Preserve units, custom directions, sign reversal,
+independent two-sided angles, Solid/Sheet, Add/Subtract, Undo and saved editing.
+Finite limiting faces must cover the complete tapered end. Behind/coincident
+limits fail explicitly. Curved or tilted stopping faces and symmetric tapered
+reference ends remain unsupported with specific errors; zero-taper reference
+ends retain their existing native behavior. Open Sheet taper remains unsupported.
+See [native reproduction and delivery](../evidence/taper-reference-ends-20261202/README.md).
+
 ## Extrude taper reversal — approved December 2, 2026
 
 Owner approved the direct native-widget proposal with “APPROVED, IMPLEMENT”.
@@ -17,9 +36,9 @@ reversal restores the value. Preserve units, precision, formulas and variable or
 measurement dependencies by negating the expression, not the source variable.
 Invalid drafts remain editable and are reported on explicit reversal. Existing
 creation/edit, automatic/manual preview, saved identity, Cancel and Undo remain.
-Other feature editors are unchanged. Taper still requires Length ends and closed
-Sheet profiles; this change does not extend kernel eligibility or claim a fix for
-the owner's unreproduced angle-entry error. The earlier selection-highlight
+Other feature editors are unchanged. This button delivery did not extend kernel
+eligibility; the subsequent tapered reference-end correction above resolves the
+owner's now-identified Length-only rejection. The earlier selection-highlight
 proposal remains separate and is not implemented by this approval.
 
 ## Saved per-feature edit visibility — approved November 29, 2026
@@ -1338,8 +1357,9 @@ display rules. Existing native body-centered features retain their editors.
 
 Geometry boundaries: closed planar profiles must produce one valid solid;
 targets are current component-owned native Body results. Start references must
-be parallel to the profile. Taper uses Length ends; native until-face coverage
-restrictions apply to face/shape limits. Whole solid limits resolve the first
+be parallel to the profile. Taper accepts Length ends and parallel planar reference
+ends as specified above; native until-face coverage restrictions remain for
+zero-taper face/shape limits. Whole solid limits resolve the first
 forward boundary intersected by the profile. Moving an operation to another
 internal Body after it has downstream features is rejected. Imported-Part
 targets and legacy migration remain separate. These are explicit validation

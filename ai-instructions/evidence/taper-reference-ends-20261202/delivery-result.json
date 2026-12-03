@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "file": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\validation\\taper-limits-20261202\\limitdelivery-2\\taper-to-xy.cadprt",
+  "feature": "Extrude",
+  "zmin": 0.0,
+  "zmax": 10.0,
+  "volume": 620.6118504850895,
+  "taper": 5.0,
+  "end": "Up to shape",
+  "limit": "XY_Plane001"
+}

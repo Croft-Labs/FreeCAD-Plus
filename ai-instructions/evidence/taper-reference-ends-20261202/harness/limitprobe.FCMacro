@@ -1,0 +1,37 @@
+import os,sys,json,traceback
+from pathlib import Path
+sys.dont_write_bytecode=True
+import FreeCAD as App,FreeCADGui as Gui,Part
+from PySide6 import QtCore,QtWidgets
+from freecad_plus import document,modeling,extrusion,planes
+out=Path(os.environ['PLUS_TEST_DIR'])
+def run():
+    result={'ok':False}
+    try:
+        Gui.activateWorkbench('PartDesignWorkbench')
+        doc=document.new_document('Taper to XY');owner=document.validate(doc).Definitions[0]
+        xy=next(o for o in owner.Origin.OriginFeatures if o.Role=='XY_Plane')
+        sketch=modeling.new_sketch(doc);sketch.addGeometry(Part.Circle(App.Vector(),App.Vector(0,0,1),4),False)
+        sketch.Placement.Base.z=10;doc.recompute()
+        values=dict(extrusion.DEFAULTS,end='Up to shape',reverse=True,taper=5)
+        try:extrusion.evaluate(owner,[(sketch,'')],{'limit':(xy,'')},values)
+        except Exception as exc:result['current_error']=str(exc)
+        cap=planes.shape(owner,(xy,''));face,placement,_=extrusion.profile_shape(owner,[(sketch,'')])
+        n=cap.normalAt(0,0);axis=App.Vector(0,0,-1)
+        length=(cap.CenterOfMass-face.CenterOfMass).dot(n)/axis.dot(n)
+        tapered,_,_=extrusion.evaluate(owner,[(sketch,'')],{},dict(extrusion.DEFAULTS,length=length,reverse=True,taper=5))
+        end=tapered.common(cap.Surface.toShape());contact=end.common(cap)
+        result.update(length=length,zmin=tapered.BoundBox.ZMin,zmax=tapered.BoundBox.ZMax,volume=tapered.Volume,cap_area=end.Area,covered_area=contact.Area,limit_type=cap.ShapeType)
+        # Native reference termination does not consume its taper parameter.
+        with extrusion.kernel_document() as scratch:
+            body=scratch.addObject('PartDesign::Body','Body')
+            profile=body.newObject('PartDesign::Feature','Profile');profile.Shape=extrusion.kernel_snapshot(face)
+            limit=body.newObject('PartDesign::Feature','Limit');limit.BaseFeature=None;limit.Shape=extrusion.kernel_snapshot(cap)
+            pad=body.newObject('PartDesign::Pad','Pad');pad.Profile=(profile,[]);pad.UseCustomVector=True;pad.Direction=axis;pad.Type='UpToFace';pad.UpToFace=(limit,['Face1']);pad.TaperAngle=5
+            scratch.recompute();result['native_up_to_volume']=pad.AddSubShape.Volume
+        result['ok']=True
+    except BaseException:result['error']=traceback.format_exc()
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    for name in list(App.listDocuments()):App.closeDocument(name)
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1700,run)

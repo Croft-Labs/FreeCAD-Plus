@@ -1,0 +1,12 @@
+{
+  "ok": true,
+  "current_error": "Taper requires a Length end condition.",
+  "length": 10.0,
+  "zmin": 0.0,
+  "zmax": 10.0,
+  "volume": 620.6118504850895,
+  "cap_area": 74.6584405264362,
+  "covered_area": 74.6584405264362,
+  "limit_type": "Face",
+  "native_up_to_volume": 502.6548245743671
+}
