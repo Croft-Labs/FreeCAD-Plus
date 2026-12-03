@@ -117,6 +117,7 @@ set(FreeCADPlus_SRCS
     TestThickenWorkflow.py
     TestRevolveWorkflow.py
     TestExtrudeWorkflow.py
+    TestExtrudeFaces.py
     TestTargetCoordinateWorkflow.py
     TestPlaneHistoryWorkflow.py
     TestTaskStatus.py
@@ -266,7 +267,7 @@ install(FILES
     TestSketchDeferredUpdates.py
     TestPatternDeletion.py
     TestDimensionErrors.py
-    TestThickenWorkflow.py TestFeatureCenteredModeling.py TestComponentPlanes.py TestSketchPlacement.py TestRevolveWorkflow.py TestExtrudeWorkflow.py TestTargetCoordinateWorkflow.py TestPlaneHistoryWorkflow.py TestTaskStatus.py TestTaskEntryWorkflows.py TestExtrudeVisibility.py TestDesignInteractions.py DESTINATION Mod/FreeCADPlus)
+    TestThickenWorkflow.py TestFeatureCenteredModeling.py TestComponentPlanes.py TestSketchPlacement.py TestRevolveWorkflow.py TestExtrudeWorkflow.py TestExtrudeFaces.py TestTargetCoordinateWorkflow.py TestPlaneHistoryWorkflow.py TestTaskStatus.py TestTaskEntryWorkflows.py TestExtrudeVisibility.py TestDesignInteractions.py DESTINATION Mod/FreeCADPlus)
 install(FILES
     freecad_plus/__init__.py
     freecad_plus/instance_remove.py

@@ -1,0 +1,6 @@
+{
+  "src\\Mod\\Part\\App\\ExtrusionHelper.cpp": "c5bc285b78ba6c578103f02c55221771cd4963ae112ad9d492532f750a536e15",
+  "src\\Mod\\FreeCADPlus\\freecad_plus\\extrusion.py": "9cafbd825aacc5cba33977b275f1e3ba9253d0d6410e7622ec3f7663ac969a0a",
+  "src\\Mod\\FreeCADPlus\\TestExtrudeFaces.py": "d9b6475ecf605d345651a44d2e6c0e4528cd8ed4149c440e810ece30027157b6",
+  "src\\Mod\\FreeCADPlus\\CMakeLists.txt": "04e4b90e956a018ef298a3f236eb30cf141b89d054c91837b90399a224ec0e7a"
+}

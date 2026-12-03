@@ -1,3 +1,12 @@
+## Extrude coplanar face correction — December 3, 2026
+
+Native drafted extrusion now normalizes genuinely planar spline surfaces before
+refinement. Plus two-sided sheets sew their matching boundaries before refinement,
+so continuous faces merge across the sketch plane. Real creases, curved faces,
+holes, disconnected sheets and the Refine result option remain intact. The native
+Part kernel and Python evaluator are installed. See
+[diagnosis, regression checks and delivery](evidence/extrude-faces-20261203/README.md).
+
 ## Trim & Slice Modeling button restored — December 3, 2026
 
 The native Part Boolean Tools inventory replaced the Plus layout and omitted

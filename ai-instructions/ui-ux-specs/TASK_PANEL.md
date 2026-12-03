@@ -2302,3 +2302,17 @@ Companion session `e3120571c23b`, candidate fingerprint
 `c1161970bfb2b6e0f9bec5096f7721a883f323239cd3c57ad485d5efb2782d80`,
 was checked before implementation; approval was given in chat, not by altering
 tool approval state. See [proposal and installed native evidence](../evidence/pattern-appearance-20261128/README.md).
+
+### Extrude continuous coplanar faces — December 3, 2026 correction
+
+With the existing default **Refine result** enabled, solid and sheet Extrude merge
+continuous coplanar side faces produced by collinear profile segments and by the
+two extrusion directions, including nonzero taper. These are actual single faces,
+not hidden display edges. Preserve noncoplanar draft creases, curved surfaces,
+holes, separate profiles and original sketch geometry. Disabling Refine continues
+to preserve the unrefined face segmentation.
+
+Draft signs remain relative to each side's extrusion direction: equal nonzero
+signs create a real change in slope at the sketch plane; opposite equal-magnitude
+signs produce a continuous slope and should have no coplanar seam there. No
+controls or sign conventions change. See [verification](../evidence/extrude-faces-20261203/README.md).

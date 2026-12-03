@@ -700,7 +700,13 @@ void ExtrusionHelper::makeElementDraft(
             }
 
             mkGenerator.Build();
-            drafts.push_back(TopoShape(0, hasher).makeElementShape(mkGenerator, list_of_sections));
+            TopoShape draft(0, hasher);
+            draft.makeElementShape(mkGenerator, list_of_sections);
+            // Ruled lofts can represent exactly planar sides as B-splines. Convert
+            // those surfaces to planes before downstream refinement/side fusion,
+            // as in Part::Loft. Keep curved faces and the mapped topology intact.
+            draft.linearize(LinearizeFace::linearizeFaces, LinearizeEdge::noEdges);
+            drafts.push_back(draft);
         }
         catch (Standard_Failure&) {
             throw;

@@ -1,0 +1,305 @@
+{
+  "ok": true,
+  "report": [
+    {
+      "output": "Solid",
+      "sides": "One side",
+      "taper": 0,
+      "taper2": 0,
+      "faces": 6,
+      "surfaces": [
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane"
+      ],
+      "planes": [
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>"
+      ],
+      "volume": 1500.0
+    },
+    {
+      "output": "Solid",
+      "sides": "Two sides",
+      "taper": 0,
+      "taper2": 0,
+      "faces": 6,
+      "surfaces": [
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane"
+      ],
+      "planes": [
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>"
+      ],
+      "volume": 2400.0
+    },
+    {
+      "output": "Solid",
+      "sides": "One side",
+      "taper": 5,
+      "taper2": 0,
+      "faces": 8,
+      "surfaces": [
+        "BSplineSurface",
+        "Plane",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface",
+        "Plane",
+        "Plane"
+      ],
+      "planes": [
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>"
+      ],
+      "volume": 1577.828291626109
+    },
+    {
+      "output": "Solid",
+      "sides": "Two sides",
+      "taper": 5,
+      "taper2": -5,
+      "faces": 13,
+      "surfaces": [
+        "BSplineSurface",
+        "BSplineSurface",
+        "Plane",
+        "BSplineSurface",
+        "Plane",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface",
+        "Plane"
+      ],
+      "planes": [
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>"
+      ],
+      "volume": 2450.5449162002815
+    },
+    {
+      "output": "Solid",
+      "sides": "Two sides",
+      "taper": 5,
+      "taper2": 5,
+      "faces": 14,
+      "surfaces": [
+        "BSplineSurface",
+        "BSplineSurface",
+        "Plane",
+        "Plane",
+        "BSplineSurface",
+        "Plane",
+        "Plane",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface"
+      ],
+      "planes": [
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>"
+      ],
+      "volume": 2505.662774221616
+    },
+    {
+      "output": "Sheet",
+      "sides": "One side",
+      "taper": 0,
+      "taper2": 0,
+      "faces": 4,
+      "surfaces": [
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane"
+      ],
+      "planes": [
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>"
+      ],
+      "volume": -1000.0
+    },
+    {
+      "output": "Sheet",
+      "sides": "Two sides",
+      "taper": 0,
+      "taper2": 0,
+      "faces": 8,
+      "surfaces": [
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane"
+      ],
+      "planes": [
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>"
+      ],
+      "volume": -400.0
+    },
+    {
+      "output": "Sheet",
+      "sides": "One side",
+      "taper": 5,
+      "taper2": 0,
+      "faces": 6,
+      "surfaces": [
+        "BSplineSurface",
+        "Plane",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface"
+      ],
+      "planes": [
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>"
+      ],
+      "volume": 1051.6729092439186
+    },
+    {
+      "output": "Sheet",
+      "sides": "Two sides",
+      "taper": 5,
+      "taper2": -5,
+      "faces": 12,
+      "surfaces": [
+        "BSplineSurface",
+        "Plane",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface",
+        "Plane",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface"
+      ],
+      "planes": [
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>"
+      ],
+      "volume": 436.9187353824541
+    },
+    {
+      "output": "Sheet",
+      "sides": "Two sides",
+      "taper": 5,
+      "taper2": 5,
+      "faces": 12,
+      "surfaces": [
+        "BSplineSurface",
+        "Plane",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface",
+        "Plane",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface",
+        "BSplineSurface"
+      ],
+      "planes": [
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>"
+      ],
+      "volume": 424.6703224888246
+    }
+  ],
+  "faces": 13,
+  "runtime": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\\\"
+}

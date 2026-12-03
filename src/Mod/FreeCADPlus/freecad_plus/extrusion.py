@@ -581,6 +581,14 @@ def evaluate_sheet(definition, refs, links, v, feature):
             pieces.append(piece)
     result = pieces[0] if len(pieces) == 1 else pieces[0].fuse(pieces[1])
     if v['refine']:
+        if len(pieces) > 1:
+            # A sheet fuse may keep the two directions in separate shells.
+            # Refinement works within shells, so join their shared boundaries
+            # first. This is still an uncapped sheet, never a solid.
+            result.sewShape()
+            # sewShape mutates topology without updating cached element maps.
+            # These are still scratch names; publish final names below.
+            result = kernel_snapshot(result)
         result = result.removeSplitter()
     if result.isNull() or not result.isValid() or not result.Faces or result.Solids:
         raise ValueError('The extrusion must produce valid uncapped sheets.')

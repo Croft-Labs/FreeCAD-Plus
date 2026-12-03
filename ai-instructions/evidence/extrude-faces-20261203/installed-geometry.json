@@ -1,0 +1,243 @@
+{
+  "ok": true,
+  "report": [
+    {
+      "output": "Solid",
+      "sides": "One side",
+      "taper": 0,
+      "taper2": 0,
+      "faces": 6,
+      "surfaces": [
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane"
+      ],
+      "planes": [
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>"
+      ],
+      "volume": 1500.0
+    },
+    {
+      "output": "Solid",
+      "sides": "Two sides",
+      "taper": 0,
+      "taper2": 0,
+      "faces": 6,
+      "surfaces": [
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane"
+      ],
+      "planes": [
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>"
+      ],
+      "volume": 2400.0
+    },
+    {
+      "output": "Solid",
+      "sides": "One side",
+      "taper": 5,
+      "taper2": 0,
+      "faces": 6,
+      "surfaces": [
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane"
+      ],
+      "planes": [
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>"
+      ],
+      "volume": 1577.8282916261085
+    },
+    {
+      "output": "Solid",
+      "sides": "Two sides",
+      "taper": 5,
+      "taper2": -5,
+      "faces": 6,
+      "surfaces": [
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane"
+      ],
+      "planes": [
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>"
+      ],
+      "volume": 2450.544916200279
+    },
+    {
+      "output": "Solid",
+      "sides": "Two sides",
+      "taper": 5,
+      "taper2": 5,
+      "faces": 10,
+      "surfaces": [
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane"
+      ],
+      "planes": [
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>"
+      ],
+      "volume": 2505.6627742216156
+    },
+    {
+      "output": "Sheet",
+      "sides": "One side",
+      "taper": 0,
+      "taper2": 0,
+      "faces": 4,
+      "surfaces": [
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane"
+      ],
+      "planes": [
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>"
+      ],
+      "volume": -1000.0
+    },
+    {
+      "output": "Sheet",
+      "sides": "Two sides",
+      "taper": 0,
+      "taper2": 0,
+      "faces": 4,
+      "surfaces": [
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane"
+      ],
+      "planes": [
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>"
+      ],
+      "volume": -1600.0
+    },
+    {
+      "output": "Sheet",
+      "sides": "One side",
+      "taper": 5,
+      "taper2": 0,
+      "faces": 4,
+      "surfaces": [
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane"
+      ],
+      "planes": [
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>"
+      ],
+      "volume": 1051.6729092439184
+    },
+    {
+      "output": "Sheet",
+      "sides": "Two sides",
+      "taper": 5,
+      "taper2": -5,
+      "faces": 4,
+      "surfaces": [
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane"
+      ],
+      "planes": [
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>"
+      ],
+      "volume": 1627.327555994666
+    },
+    {
+      "output": "Sheet",
+      "sides": "Two sides",
+      "taper": 5,
+      "taper2": 5,
+      "faces": 8,
+      "surfaces": [
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane",
+        "Plane"
+      ],
+      "planes": [
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>",
+        "<Plane object>"
+      ],
+      "volume": 1636.8268841875074
+    }
+  ],
+  "faces": 6,
+  "runtime": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\\\"
+}

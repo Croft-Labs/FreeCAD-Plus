@@ -1,0 +1,15 @@
+test_disconnected_open_sheets_and_rotated_profiles (TestExtrudeFaces.TestExtrudeFaces.test_disconnected_open_sheets_and_rotated_profiles) ... ok
+test_holes_and_curved_sides_are_preserved (TestExtrudeFaces.TestExtrudeFaces.test_holes_and_curved_sides_are_preserved) ... ok
+test_real_draft_creases_and_profile_corners_remain (TestExtrudeFaces.TestExtrudeFaces.test_real_draft_creases_and_profile_corners_remain) ... ok
+test_refine_off_retains_segments_without_changing_geometry (TestExtrudeFaces.TestExtrudeFaces.test_refine_off_retains_segments_without_changing_geometry) ... ok
+test_saved_feature_recompute_undo_reopen_and_downstream_face (TestExtrudeFaces.TestExtrudeFaces.test_saved_feature_recompute_undo_reopen_and_downstream_face) ... ok
+test_segmented_sides_and_continuous_two_direction_draft (TestExtrudeFaces.TestExtrudeFaces.test_segmented_sides_and_continuous_two_direction_draft) ... ok
+testExtrudeTaperInverted (TestPartApp.PartExtrusionTests.testExtrudeTaperInverted)
+With Inverted taper (Part::Extrusion default), the outer grows ... ok
+testExtrudeTaperSameAsOuter (TestPartApp.PartExtrusionTests.testExtrudeTaperSameAsOuter)
+Regression test for issue #28709: with SameAsOuter taper (the ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 4.899s
+
+OK
