@@ -1,0 +1,23 @@
+{
+  "protected": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "1afb856d43859051b575c9e473ae8179f3ba8d10a82e81625a01baa91fa4d500",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  },
+  "files": [
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/mesh_shape.py",
+      "before": "ca7b901f92a0ad3e1b706f2d4529396650e8475655cdf795540df1501a5ae63a",
+      "source": "0a262eb52b4eded5a4b2874fd5853d01427b0d9becc62f0be6724e3482a5a7e9",
+      "staged": "0a262eb52b4eded5a4b2874fd5853d01427b0d9becc62f0be6724e3482a5a7e9",
+      "installed": "0a262eb52b4eded5a4b2874fd5853d01427b0d9becc62f0be6724e3482a5a7e9"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestMeshSettings.py",
+      "before": "a58996619485bfa41664f3690ab22b2440f8d2fcf111c8147f5bb4f2f2190a84",
+      "source": "e948773722c7476c98161b522109e8557bfc4ea220718d5ce28f3ad14a7a08ea",
+      "staged": "e948773722c7476c98161b522109e8557bfc4ea220718d5ce28f3ad14a7a08ea",
+      "installed": "e948773722c7476c98161b522109e8557bfc4ea220718d5ce28f3ad14a7a08ea"
+    }
+  ]
+}

@@ -11,8 +11,8 @@ import Part,Mesh,MeshPart
 from . import document,planes,modeling,derived_geometry
 
 
-def source(owner,ref,consumer=None):
-    obj,sub=planes.canonical(owner,[ref])[0]
+def source(owner,ref,consumer=None,*,stored=False):
+    obj,sub=planes.canonical(owner,[ref],stored=stored)[0]
     if obj.TypeId=='PartDesign::Body':obj=obj.Tip
     if obj is None or derived_geometry.object_kind(obj) not in ('body','surface'):
         raise ValueError('Choose a solid, sheet or face, not a datum or sketch')
@@ -32,10 +32,10 @@ def covers(first,second):
     return bool(outer and inner and inner.Faces) and all(any(face.isSame(other) for other in outer.Faces) for face in inner.Faces)
 
 
-def normalize(owner,refs,consumer=None):
+def normalize(owner,refs,consumer=None,*,stored=False):
     result=[]
     for value in refs:
-        ref=source(owner,value,consumer)
+        ref=source(owner,value,consumer,stored=stored)
         if any(covers(old,ref) for old in result):continue
         covered=[index for index,old in enumerate(result) if covers(ref,old)]
         position=covered[0] if covered else len(result)
@@ -43,13 +43,13 @@ def normalize(owner,refs,consumer=None):
     return result
 
 
-def compute(owner,refs,settings,cancel=None):
-    refs=normalize(owner,refs)
+def compute(owner,refs,settings,cancel=None,*,consumer=None,stored=False):
+    refs=normalize(owner,refs,consumer,stored=stored)
     if not refs:raise ValueError('Select solids, sheets or faces to mesh')
     shapes=[];colors=[]
     from .appearance import materials
     for ref in refs:
-        planes.canonical(owner,[ref]);shape=planes.shape(owner,ref)
+        planes.canonical(owner,[ref],stored=stored);shape=planes.shape(owner,ref)
         if not shape.Faces or not shape.isValid():raise ValueError('Each input must have valid faces')
         shapes.append(shape)
         obj,sub=ref
@@ -144,7 +144,10 @@ class Meshed:
         try:
             settings=linked_settings(obj)
             settings.pop('executable',None)  # A document must not choose a local executable.
-            value=self.pending or compute(derived_geometry.owner(obj),planes.flatten(obj.MeshSources),settings)
+            # Recompute follows the saved owner and sources, not the GUI's
+            # active component. Interactive picks still use normal admission.
+            value=self.pending or compute(derived_geometry.owner(obj),planes.flatten(obj.MeshSources),settings,
+                                          consumer=obj,stored=True)
             self.pending=None;obj.Mesh=value[0];obj.GeometryError=''
             if settings.get('colors') and settings['method']==0:
                 colors=list(dict.fromkeys(value[1])) if settings.get('group_colors') else value[1]

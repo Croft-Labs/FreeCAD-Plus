@@ -373,6 +373,12 @@ Mesh from Shape allows selection after opening, with solid/surface collection an
 native meshing settings. One application creates one combined mesh in component
 History. Empty lists stay empty; successful Apply resets and failures retain inputs.
 Source geometry remains. This approval resolves the combined-output preview assumption.
+Saved meshes follow their stored source geometry when recomputed, regardless of the
+active component or file, including no active document. Interactive creation/edit
+selection still requires the owning component. This December 3 correction preserves
+mesh settings, source links and feature identity; see
+[verification](../evidence/mesh-recompute-20261203/README.md).
+
 
 Trim Body collects a target solid and either connected surfaces forming one combined
 boundary or a fundamental/created plane. Include offset and reverse. Finite tool

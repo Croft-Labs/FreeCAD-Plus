@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "scenarios": [
+    {
+      "context": "file",
+      "meshes": [
+        {
+          "valid": true,
+          "error": "",
+          "facets": 1044
+        },
+        {
+          "valid": true,
+          "error": "",
+          "facets": 44
+        }
+      ]
+    },
+    {
+      "context": "different_component",
+      "meshes": [
+        {
+          "valid": true,
+          "error": "",
+          "facets": 1044
+        },
+        {
+          "valid": true,
+          "error": "",
+          "facets": 44
+        }
+      ]
+    },
+    {
+      "context": "different_document",
+      "meshes": [
+        {
+          "valid": true,
+          "error": "",
+          "facets": 1044
+        },
+        {
+          "valid": true,
+          "error": "",
+          "facets": 44
+        }
+      ]
+    }
+  ],
+  "recipes_and_identity_preserved": true,
+  "runtime": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\\\",
+  "original_unchanged": true
+}

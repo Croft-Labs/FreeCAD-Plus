@@ -1,5 +1,14 @@
 # FreeCAD Plus: Programming Summary
 
+## Mesh recompute independent of active component — December 3, 2026
+
+Saved Mesh from Shape features now validate their stored owner and source links
+without interactive selection admission. Ownership, valid geometry and History
+checks remain; creation/edit picks still require the correct active component.
+Source edits update meshes with another component/file active or no active document.
+Installed checks and the private owner-file reproduction pass. See
+[verification and delivery](evidence/mesh-recompute-20261203/README.md).
+
 ## Extrude coplanar face correction — December 3, 2026
 
 Native drafted extrusion now normalizes genuinely planar spline surfaces before

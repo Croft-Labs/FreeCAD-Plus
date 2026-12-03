@@ -122,3 +122,107 @@ class TestMeshSettings(unittest.TestCase):
         a=appearance.materials(sheet)[0];b=appearance.materials(result)[0]
         self.assertEqual(a.DiffuseColor,b.DiffuseColor);self.assertAlmostEqual(a.Transparency,b.Transparency)
         self.assertAlmostEqual(a.Shininess,b.Shininess)
+
+
+class TestMeshRecompute(unittest.TestCase):
+    setUp = TestMeshSettings.setUp
+    tearDown = TestMeshSettings.tearDown
+
+    def settings(self, colors=False):
+        return dict(method=0, parameters=dict(LinearDeflection=.1, AngularDeflection=.5, Relative=False),
+                    colors=colors, group_colors=colors)
+
+    def assert_mesh(self, mesh, width):
+        self.assertEqual(mesh.GeometryError, '')
+        self.assertNotIn('Invalid', mesh.State)
+        self.assertGreater(mesh.Mesh.CountFacets, 0)
+        self.assertAlmostEqual(mesh.Mesh.BoundBox.XLength, width, places=5)
+
+    def test_source_updates_without_owner_active_or_active_document(self):
+        mesh = mesh_shape.save(self.doc, [(self.box, '')], self.settings())
+        second = hierarchy.create_definition(self.doc, 'Other component')
+        contexts = (lambda: editing.edit_unused(self.doc, second),
+                    lambda: editing.edit_file(self.doc),
+                    lambda: App.setActiveDocument(''))
+        for width, switch in enumerate(contexts, 25):
+            with self.subTest(width=width):
+                switch()
+                active = App.ActiveDocument
+                self.box.Shape = Part.makeBox(width, 14, 10)
+                self.doc.recompute()
+                self.assert_mesh(mesh, width)
+                self.assertEqual(App.ActiveDocument, active)
+
+    def test_two_owners_update_together_with_another_file_active(self):
+        first = mesh_shape.save(self.doc, [(self.box, '')], self.settings())
+        second = hierarchy.create_definition(self.doc, 'Second mesh component')
+        second.Placement.Base = App.Vector(70, 10, 5)
+        box = second.newObject('Part::Feature', 'SecondBox')
+        box.Shape = Part.makeBox(9, 8, 7)
+        self.doc.recompute()
+        editing.edit_unused(self.doc, second)
+        mesh = mesh_shape.save(self.doc, [(box, '')], self.settings())
+        other = document.new_document('OtherMeshFile')
+        document.validate(other).Definitions[0].Label = 'Other file component'
+        active_context = editing.context_path(other)
+        self.box.Shape = Part.makeBox(31, 14, 10)
+        box.Shape = Part.makeBox(17, 8, 7)
+        self.doc.recompute()
+        self.assert_mesh(first, 31); self.assert_mesh(mesh, 17)
+        self.assertAlmostEqual(mesh.Mesh.BoundBox.XMin, 0, places=5)
+        self.assertEqual(App.ActiveDocument, other)
+        self.assertEqual(editing.context_path(other), active_context)
+
+    def test_colored_face_and_sheet_sources_recompute_in_file_context(self):
+        self.box.ViewObject.ShapeAppearance = [App.Material(DiffuseColor=(1, 0, 0))]
+        mesh = mesh_shape.save(self.doc, [(self.box, 'Face1'), (self.sheet, '')], self.settings(colors=True))
+        recipe = mesh.MeshSettings
+        refs = list(mesh.MeshSources)
+        editing.edit_file(self.doc)
+        self.sheet.Shape = Part.makePlane(12, 9, App.Vector(30, 0, 0))
+        self.doc.recompute()
+        self.assertEqual(mesh.GeometryError, '')
+        self.assertNotIn('Invalid', mesh.State)
+        self.assertAlmostEqual(mesh.Mesh.Area, self.box.Shape.Faces[0].Area + 108, places=5)
+        self.assertEqual(len(mesh.FaceColors), mesh.Mesh.CountFacets)
+        self.assertEqual(mesh.MeshSettings, recipe)
+        self.assertEqual(mesh.MeshSources, refs)
+
+    def test_reopen_then_undo_redo_without_component_editing(self):
+        mesh = mesh_shape.save(self.doc, [(self.box, '')], self.settings())
+        names = (mesh.Name, self.box.Name)
+        identity = mesh.ID
+        path = self.out / 'InactiveMesh.cadprt'
+        document.save_document(self.doc, path)
+        App.closeDocument(self.doc.Name)
+        self.doc = App.openDocument(str(path))
+        mesh, box = [self.doc.getObject(n) for n in names]
+        editing.edit_file(self.doc)
+        mesh.touch(); self.doc.recompute()
+        self.assert_mesh(mesh, 20)
+        with document.transaction(self.doc, 'Change mesh source'):
+            box.Shape = Part.makeBox(37, 14, 10)
+            self.doc.recompute()
+        self.assert_mesh(mesh, 37)
+        self.doc.undo(); self.doc.recompute(); self.assert_mesh(mesh, 20)
+        self.doc.redo(); self.doc.recompute(); self.assert_mesh(mesh, 37)
+        self.assertEqual(mesh.ID, identity)
+
+    def test_stored_sources_still_reject_foreign_and_missing_geometry(self):
+        mesh = mesh_shape.save(self.doc, [(self.box, '')], self.settings())
+        second = hierarchy.create_definition(self.doc, 'Foreign component')
+        foreign = second.newObject('Part::Feature', 'ForeignSolid')
+        foreign.Shape = Part.makeBox(5, 5, 5)
+        self.doc.recompute()
+        editing.edit_unused(self.doc, second)
+        with self.assertRaises(ValueError):
+            mesh_shape.compute(self.owner, [(self.box, '')], self.settings())
+        with self.assertRaises(ValueError):
+            mesh_shape.compute(self.owner, [(foreign, '')], self.settings(), consumer=mesh, stored=True)
+        self.box.Shape = Part.Shape()
+        self.doc.recompute()
+        self.assertTrue(mesh.GeometryError)
+        self.assertEqual(mesh.Mesh.CountFacets, 0)
+        self.box.Shape = Part.makeBox(24, 14, 10)
+        self.doc.recompute()
+        self.assert_mesh(mesh, 24)

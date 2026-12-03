@@ -1,0 +1,10 @@
+test_colored_face_and_sheet_sources_recompute_in_file_context (TestMeshSettings.TestMeshRecompute.test_colored_face_and_sheet_sources_recompute_in_file_context) ... ok
+test_reopen_then_undo_redo_without_component_editing (TestMeshSettings.TestMeshRecompute.test_reopen_then_undo_redo_without_component_editing) ... ok
+test_source_updates_without_owner_active_or_active_document (TestMeshSettings.TestMeshRecompute.test_source_updates_without_owner_active_or_active_document) ... ok
+test_stored_sources_still_reject_foreign_and_missing_geometry (TestMeshSettings.TestMeshRecompute.test_stored_sources_still_reject_foreign_and_missing_geometry) ... ok
+test_two_owners_update_together_with_another_file_active (TestMeshSettings.TestMeshRecompute.test_two_owners_update_together_with_another_file_active) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 2.662s
+
+OK
