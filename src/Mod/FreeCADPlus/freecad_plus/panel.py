@@ -1349,10 +1349,38 @@ class ComponentPanel(QtWidgets.QDockWidget):
 
     def add_edit_actions(self, menu, actions, row):
         action = menu.addAction('Edit within assembly')
-        try:action.setEnabled(self._assembly_edit_row(row) is not None)
+        try:action.setEnabled(row.kind in ('model', 'unused') or self._assembly_edit_row(row) is not None)
         except (ValueError, RuntimeError, ReferenceError):action.setEnabled(False)
         actions[action] = lambda r: self.edit_row(r, mode='assembly')
         actions[menu.addAction('Edit in isolation')] = lambda r: self.edit_row(r, mode='isolation')
+
+    def _confirm_assembly_activation(self, row):
+        """Preflight the Parts activation notice without changing either context."""
+        from . import assembly_activation_ui
+        binding = self._assembly_guard()
+        doc, obj = self._checked(row)
+        owner, route = self._assembly_context(binding)
+        prefs = App.ParamGet('User parameter:BaseApp/Preferences/Mod/FreeCADPlus')
+        if owner is None or prefs.GetBool('SuppressAssemblyActivationNotice', False):
+            return True, False
+        context = self._context(*binding)
+        signature = (identity(owner), tuple(identity(link) for link in route))
+        dialog = assembly_activation_ui.notice(self, obj.Label, owner.Label)
+        try:
+            accepted = dialog.exec() == QtWidgets.QMessageBox.Ok
+            suppress = dialog.checkBox().isChecked()
+        finally:
+            dialog.deleteLater()
+        if not accepted:
+            return False, False
+        if self._assembly_guard() != binding:
+            raise ValueError('The active file tab changed; select the part again')
+        self._checked(row)
+        current, route = self._assembly_context(binding)
+        if (current is None or (identity(current), tuple(identity(link) for link in route)) != signature
+                or self._context(*binding) != context or self._assembly_edit_row(row) is not None):
+            raise ValueError('The assembly or editing context changed; select the part again')
+        return True, suppress
 
     def edit_row(self, row, mode=None):
         doc, obj = self._checked(row)
@@ -1360,7 +1388,13 @@ class ComponentPanel(QtWidgets.QDockWidget):
             constraints.open_task(joint=obj)
             return
         member = self._assembly_edit_row(row) if row.kind in ('model','unused','assembly','occurrence') else None
-        if mode == 'assembly' and member is None:
+        switch_assembly = row.kind in ('model', 'unused') and member is None
+        suppress_notice = False
+        if switch_assembly:
+            accepted, suppress_notice = self._confirm_assembly_activation(row)
+            if not accepted:
+                return
+        if mode == 'assembly' and member is None and not switch_assembly:
             raise ValueError('This component is outside the active assembly')
         if member is not None and mode != 'isolation':
             anchor = lookup(member.anchor) if member.anchor else (obj if not member.path else None)
@@ -1396,6 +1430,13 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 editing.edit(tuple(lookup(ref) for ref in route))
         else:
             return
+        if switch_assembly:
+            # Editing may have moved to a loaded, unimported part's own file.
+            # Promote only after successful entry; failures must not silence the notice.
+            self.activate_assembly(obj)
+            if suppress_notice:
+                App.ParamGet('User parameter:BaseApp/Preferences/Mod/FreeCADPlus').SetBool(
+                    'SuppressAssemblyActivationNotice', True)
         self.refresh()
         # Entering Edit marks the exact occurrence separately from all active rows.
         if row.kind != 'file':

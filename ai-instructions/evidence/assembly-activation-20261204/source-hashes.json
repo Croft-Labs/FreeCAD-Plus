@@ -1,0 +1,7 @@
+{
+  "src/Mod/FreeCADPlus/CMakeLists.txt": "a636c0cdeef786334652f488e32e97168db5be72a6fdae0c8bc1ca9b9fe13791",
+  "src/Mod/FreeCADPlus/TestAssemblyActivation.py": "19546b16cde5a784e7d1e8a19292cd5a8c12e1be3efc7117461ddf45c91123fb",
+  "src/Mod/FreeCADPlus/TestComponentPanel.py": "ab46eaeef4bae28dddeba1d0a9d0870b012d8b15fee367581f01f7f564bc937c",
+  "src/Mod/FreeCADPlus/freecad_plus/panel.py": "abb11393ec2306d6b4044230ea7b2302740234c1697767370d1bc66eed0c0a65",
+  "src/Mod/FreeCADPlus/freecad_plus/assembly_activation_ui.py": "ee0ea03015b6ea58b84da57a79671af0adc2e39006e0d1c50547f4379295c44f"
+}

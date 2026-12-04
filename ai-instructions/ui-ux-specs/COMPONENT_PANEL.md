@@ -1,5 +1,30 @@
 # Component panel
 
+## Parts activation requires assembly membership — approved December 4, 2026
+
+Double-click and right-click activation in Parts keep the current assembly only
+when the selected part is that assembly or occurs anywhere beneath it, including
+nested/shared/imported components. If it does not, make the selected part both the
+active part and active assembly after successful editing entry. No instance is
+inserted, copied or moved. With no current assembly, establish the selected part
+without an unrelated-assembly notice.
+
+Show the approved **Active assembly will change** warning naming the selected
+part and current assembly, with only **OK** and **Don't show me this again**.
+The checkbox is **checked by default**, explicitly confirmed by the owner.
+OK remembers suppression for this user after successful activation, across app
+restarts; unchecking retains future notices. Suppression hides only the notice,
+never the membership rule. Closing the window or pressing Esc cancels activation
+without changing context or preferences. Revalidate pending edits, file/view,
+assembly and selection after acknowledgement. Explicit Make active assembly remains
+an independent command; single-click selection does not activate a component.
+
+This supersedes the earlier rules that an unused/outside part retained the old
+assembly and that Edit within assembly was disabled for outside Parts entries.
+Both Edit within assembly and Edit in isolation use the new membership rule.
+See [implementation and verification](../evidence/assembly-activation-20261204/README.md).
+
+
 ## Edited sketch visibility — approved November 29, 2026
 
 While a sketch is being edited, its History eye stays visible, matching the native
@@ -191,8 +216,9 @@ See [delivery evidence](../evidence/history-appearance-20261127/README.md).
 
 Parts and Assembly component menus offer **Edit within assembly** and **Edit in
 isolation**. Within assembly preserves surrounding components and the exact chosen
-occurrence; isolation shows the selected component and its descendants. Within
-assembly is disabled for components outside the fixed active assembly. Double-click
+occurrence; isolation shows the selected component and its descendants. The
+December 4 activation rule supersedes disabling Within assembly for outside Parts
+entries: selecting it promotes the part after the one-time notice. Double-click
 on an assembly member uses within-assembly editing. Condensed groups edit their
 representative occurrence without expanding or acquiring disclosure arrows.
 Unplaced and imported assembly anchors preserve their native child coordinate frame.
@@ -824,12 +850,12 @@ Show the active definition in bold with the configured active-item fill color in
 
 ### Editing an unused model
 
-The November 24 active-assembly decision supersedes C09's temporary unused-model
-tree entry. Editing an unused definition retains the selected Assembly root and
-shows the edited part in Parts and History. Existing isolated viewport editing
-and display restoration remain. Saving retains definition edits, not temporary
-display state. An unused definition becomes the Assembly root only when selected
-as the active assembly. [C09](EVIDENCE_AND_DECISIONS.md#c09)
+The December 4 activation decision supersedes the November 24 retained-root rule.
+Activating an unused definition from Parts also makes it the active assembly, with
+the approved one-time notice when replacing another assembly. Existing isolated
+viewport editing and display restoration remain. Saving retains definition edits
+and navigation bookmarks, not temporary display state. No unused tree instance is
+created. [C09](EVIDENCE_AND_DECISIONS.md#c09)
 
 ### Part Type and visibility
 

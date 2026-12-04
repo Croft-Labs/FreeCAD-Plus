@@ -21,6 +21,9 @@ class TestComponentPanel(unittest.TestCase):
             self.skipTest('Set PLUS_TEST_DIR to an isolated validation directory')
         self.output = Path(os.environ['PLUS_TEST_DIR']) / self._testMethodName
         self.output.mkdir(exist_ok=True)
+        self.activation_prefs = App.ParamGet('User parameter:BaseApp/Preferences/Mod/FreeCADPlus')
+        self.saved_activation_notice = self.activation_prefs.GetBool('SuppressAssemblyActivationNotice', False)
+        self.activation_prefs.SetBool('SuppressAssemblyActivationNotice', True)
         self.before = set(App.listDocuments())
         # Drain native delayed SyncView selection before creating the next fixture.
         Gui.Selection.clearSelection()
@@ -44,6 +47,7 @@ class TestComponentPanel(unittest.TestCase):
         settle()
 
     def tearDown(self):
+        self.activation_prefs.SetBool('SuppressAssemblyActivationNotice', self.saved_activation_notice)
         self.widget.close()
         settle()
         Gui.Selection.clearSelection()

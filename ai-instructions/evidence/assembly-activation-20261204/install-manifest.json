@@ -1,0 +1,37 @@
+{
+  "protected": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "34940779644b7dfe64048692257e7bf577cb97cafae2eddedd89e59636130850",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  },
+  "files": [
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/panel.py",
+      "before": "e7cdcce2bc2e83fd4f2bebea913b53638fab14cfccd72cdd5d1b4410ab093642",
+      "source": "abb11393ec2306d6b4044230ea7b2302740234c1697767370d1bc66eed0c0a65",
+      "staged": "abb11393ec2306d6b4044230ea7b2302740234c1697767370d1bc66eed0c0a65",
+      "installed": "abb11393ec2306d6b4044230ea7b2302740234c1697767370d1bc66eed0c0a65"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/assembly_activation_ui.py",
+      "before": null,
+      "source": "ee0ea03015b6ea58b84da57a79671af0adc2e39006e0d1c50547f4379295c44f",
+      "staged": "ee0ea03015b6ea58b84da57a79671af0adc2e39006e0d1c50547f4379295c44f",
+      "installed": "ee0ea03015b6ea58b84da57a79671af0adc2e39006e0d1c50547f4379295c44f"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestAssemblyActivation.py",
+      "before": null,
+      "source": "19546b16cde5a784e7d1e8a19292cd5a8c12e1be3efc7117461ddf45c91123fb",
+      "staged": "19546b16cde5a784e7d1e8a19292cd5a8c12e1be3efc7117461ddf45c91123fb",
+      "installed": "19546b16cde5a784e7d1e8a19292cd5a8c12e1be3efc7117461ddf45c91123fb"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestComponentPanel.py",
+      "before": "ad75afe0ec05cd92facd2312176e32c09dc656847da8665be6153476760a39a7",
+      "source": "ab46eaeef4bae28dddeba1d0a9d0870b012d8b15fee367581f01f7f564bc937c",
+      "staged": "ab46eaeef4bae28dddeba1d0a9d0870b012d8b15fee367581f01f7f564bc937c",
+      "installed": "ab46eaeef4bae28dddeba1d0a9d0870b012d8b15fee367581f01f7f564bc937c"
+    }
+  ]
+}

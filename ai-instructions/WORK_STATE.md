@@ -1,3 +1,11 @@
+## Assembly-aware Parts activation — December 4, 2026
+
+Approved and installed: double-click and context-menu activation retain the active
+assembly for its own/nested members; outsiders become the active part and assembly.
+The notice names both parts and defaults Don't show me this again to checked.
+Suppression persists per user; cancellation/failure never changes the preference.
+See [verification and baseline limitations](evidence/assembly-activation-20261204/README.md).
+
 ## Trim & Slice moved to Other — December 3, 2026
 
 The approved Plus Trim & Slice button is installed in Modeling > Other with its
