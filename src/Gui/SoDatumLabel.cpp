@@ -49,6 +49,7 @@
 #include <Inventor/misc/SoState.h>
 
 #include <Base/Tools.h>
+#include <App/Application.h>
 
 #include <Gui/BitmapFactory.h>
 #include <Gui/Tools.h>
@@ -69,6 +70,27 @@ using namespace Gui;
 
 namespace
 {
+
+int dimensionOrientation()
+{
+    // -1 preserves legacy orientation until the owner chooses a mode.
+    return App::GetApplication().GetParameterGroupByPath(
+        "User parameter:BaseApp/Preferences/Units")->GetInt("DimensionTextOrientation", -1);
+}
+
+float readableAngle(float angle)
+{
+    while (angle > std::numbers::pi / 2) angle -= std::numbers::pi;
+    while (angle <= -std::numbers::pi / 2) angle += std::numbers::pi;
+    return angle;
+}
+
+void rotateTextCorner(SbVec3f& point, float angle)
+{
+    const float x = point[0], y = point[1];
+    point[0] = x * cosf(angle) - y * sinf(angle);
+    point[1] = x * sinf(angle) + y * cosf(angle);
+}
 
 void glVertex(const SbVec3f& pt)
 {
@@ -437,6 +459,11 @@ private:
         SbVec3f img2 = SbVec3f(-imgWidth / 2.0F, imgHeight / 2, 0.0F);
         SbVec3f img3 = SbVec3f(imgWidth / 2.0F, -imgHeight / 2, 0.0F);
         SbVec3f img4 = SbVec3f(imgWidth / 2.0F, imgHeight / 2, 0.0F);
+
+        rotateTextCorner(img1, geom.angle);
+        rotateTextCorner(img2, geom.angle);
+        rotateTextCorner(img3, geom.angle);
+        rotateTextCorner(img4, geom.angle);
 
         img1 += geom.textOffset;
         img2 += geom.textOffset;
@@ -884,6 +911,11 @@ void SoDatumLabel::generateAnglePrimitives(SoAction* action, const SbVec3f& p0)
     SbVec3f img2 = SbVec3f(-this->imgWidth / 2, this->imgHeight / 2, ZARROW_TEXT_OFFSET);
     SbVec3f img3 = SbVec3f(this->imgWidth / 2, -this->imgHeight / 2, ZARROW_TEXT_OFFSET);
     SbVec3f img4 = SbVec3f(this->imgWidth / 2, this->imgHeight / 2, ZARROW_TEXT_OFFSET);
+
+    rotateTextCorner(img1, geom.angle);
+    rotateTextCorner(img2, geom.angle);
+    rotateTextCorner(img3, geom.angle);
+    rotateTextCorner(img4, geom.angle);
 
     img1 += geom.textOffset;
     img2 += geom.textOffset;
@@ -1639,6 +1671,12 @@ SoDatumLabel::DistanceGeometry SoDatumLabel::calculateDistanceGeometry(const SbV
         geom.angle += (float)pi;
     }
 
+    const bool horizontal = dimensionOrientation() == 0;
+    if (horizontal) geom.angle = 0.F;
+    const float textSpan = horizontal
+        ? fabsf(geom.dir[0]) * this->imgWidth + fabsf(geom.dir[1]) * this->imgHeight
+        : this->imgWidth;
+
     geom.textOffset = geom.midpos + geom.normal * length + geom.dir * length2;
 
     geom.margin = this->imgHeight / 3.0F;
@@ -1652,9 +1690,9 @@ SoDatumLabel::DistanceGeometry SoDatumLabel::calculateDistanceGeometry(const SbV
     // Calculate the coordinates for the parallel datum lines
     geom.par1 = p1_ + geom.normal * length;
     geom.par2 = geom.midpos + geom.normal * length
-        + geom.dir * (length2 - this->imgWidth / 2 - geom.margin);
+        + geom.dir * (length2 - textSpan / 2 - geom.margin);
     geom.par3 = geom.midpos + geom.normal * length
-        + geom.dir * (length2 + this->imgWidth / 2 + geom.margin);
+        + geom.dir * (length2 + textSpan / 2 + geom.margin);
     geom.par4 = geom.p2 + geom.normal * length;
 
     geom.flipTriang = false;
@@ -1725,6 +1763,12 @@ SoDatumLabel::DiameterGeometry SoDatumLabel::calculateDiameterGeometry(const SbV
         geom.angle += (float)std::numbers::pi;
     }
 
+    const bool horizontal = dimensionOrientation() == 0;
+    if (horizontal) geom.angle = 0.F;
+    const float textSpan = horizontal
+        ? fabsf(geom.dir[0]) * this->imgWidth + fabsf(geom.dir[1]) * this->imgHeight
+        : this->imgWidth;
+
     geom.textOffset = geom.pos;
 
     geom.margin = this->imgHeight / 3.0F;
@@ -1736,14 +1780,14 @@ SoDatumLabel::DiameterGeometry SoDatumLabel::calculateDiameterGeometry(const SbV
     geom.ar2 = geom.ar1 + geom.normal * geom.arrowWidth;
     geom.ar1 -= geom.normal * geom.arrowWidth;
 
-    SbVec3f p3 = geom.pos + geom.dir * (this->imgWidth / 2 + geom.margin);
+    SbVec3f p3 = geom.pos + geom.dir * (textSpan / 2 + geom.margin);
     if ((p3 - geom.p1).length() > (geom.p2 - geom.p1).length()) {
         geom.p2 = p3;
     }
 
     // Calculate the line segment points around text
-    geom.pnt1 = geom.pos - geom.dir * (geom.margin + this->imgWidth / 2);
-    geom.pnt2 = geom.pos + geom.dir * (geom.margin + this->imgWidth / 2);
+    geom.pnt1 = geom.pos - geom.dir * (geom.margin + textSpan / 2);
+    geom.pnt2 = geom.pos + geom.dir * (geom.margin + textSpan / 2);
 
     if (geom.isDiameter) {
         // Create second arrowhead for diameter
@@ -1785,7 +1829,8 @@ SoDatumLabel::AngleGeometry SoDatumLabel::calculateAngleGeometry(const SbVec3f* 
     geom.r = 2 * geom.length;
 
     // set the text label angle to zero
-    geom.angle = 0.F;
+    geom.angle = dimensionOrientation() == 1
+        ? readableAngle(geom.startangle + geom.range / 2 + std::numbers::pi / 2) : 0.F;
 
     // useful information
     // v0 - vector for text position
@@ -1971,6 +2016,8 @@ SoDatumLabel::ArcLengthGeometry SoDatumLabel::calculateArcLengthGeometry(const S
     else if (geom.angle <= -pi / 2 + pi / 12) {
         geom.angle += (float)pi;
     }
+
+    if (dimensionOrientation() == 0) geom.angle = 0.F;
 
     // text location
     geom.textOffset = getLabelTextCenterArcLength(geom.ctr, geom.p1, geom.p2);

@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "tests": 29,
+  "failures": 1,
+  "errors": 0,
+  "excluded": [],
+  "traces": [
+    "Traceback (most recent call last):\n  File \"C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\TestVariables.py\", line 271, in test_sketch_formula_popup_and_measurement_viewer\n    self.assertIsNotNone(hit,'Native measurement annotation must be visible in sketch editing')\nAssertionError: unexpectedly None : Native measurement annotation must be visible in sketch editing\n"
+  ]
+}

@@ -1,0 +1,44 @@
+import os,sys,json,traceback
+sys.dont_write_bytecode=True
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui
+from PySide6 import QtCore,QtWidgets
+out=Path(os.environ['PLUS_TEST_DIR'])
+def trace(text):
+    with (out/'progress.txt').open('a') as stream:stream.write(text+'\n')
+def run():
+    result={'ok':False}
+    def modal_state():
+        trace('Dialogs: '+repr([(w.windowTitle(),[x.text() for x in w.findChildren(QtWidgets.QLabel)]) for w in QtWidgets.QApplication.topLevelWidgets() if isinstance(w,QtWidgets.QDialog) and w.isVisible()]))
+    watchdog=QtCore.QTimer();watchdog.timeout.connect(modal_state);watchdog.start(5000)
+    try:
+        Gui.activateWorkbench('PartDesignWorkbench')
+        from freecad_plus import local_dimensions as local,variables
+        trace('Opening saved part')
+        doc=App.openDocument(os.environ['PLUS_PREVIEW_WORKTREE']);sketch=doc.getObject('WingRoot')
+        trace('Opened saved part')
+        assert local.names(sketch)==['L1','L2','L3']
+        assert local.rows(sketch)[0]['shared']=='WingChord'
+        local.edit_dimension(sketch,0,text='150 mm')
+        assert abs(sketch.getDatum(1).Value-15)<1e-8 and abs(sketch.getDatum(2).Value-42)<1e-8
+        trace('Copying sketch')
+        copy=doc.copyObject(sketch);local.edit_dimension(copy,0,text='100 mm')
+        trace('Copied sketch')
+        assert abs(copy.getDatum(1).Value-10)<1e-8 and abs(sketch.getDatum(0).Value-150)<1e-8
+        assert len([r for r in variables.rows(doc) if r['name']=='WingChord'])==1
+        for index,expected in [(0,1),(1,0),(-1,-1)]:
+            trace('Testing copy choice '+str(index))
+            def choose(index=index):
+                dlg=QtWidgets.QApplication.activeModalWidget()
+                assert dlg is not None and dlg.windowTitle()=='Carbon Copy'
+                if index<0:dlg.reject()
+                else:dlg.findChild(QtWidgets.QComboBox).setCurrentIndex(index);dlg.accept()
+            QtCore.QTimer.singleShot(150,choose)
+            assert local.choose_copy(sketch)==expected
+        trace('All checks passed')
+        result.update(ok=True,reopened=True,local_formulas=True,independent_duplicate=True,shared_name_unique=True,copy_choices=True)
+    except BaseException:result['error']=traceback.format_exc()
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    for name in list(App.listDocuments()):App.closeDocument(name)
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1700,run)

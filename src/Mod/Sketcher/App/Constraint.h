@@ -121,6 +121,10 @@ public:
     Base::Quantity getPresentationValue() const;
     // Optional presentation only; absent in legacy files. Copied with constraints.
     std::string PresentationUnit;
+    // Sketch-local presentation identity, independent of native expression names.
+    // clone preserves it; copy allocates a fresh identity in the destination list.
+    unsigned long DimensionSerial {0};
+    std::string localDimensionName() const;
     // Presentation group only: every member remains a native solver equation.
     std::string PatternGroup;
     std::string PatternLabel;

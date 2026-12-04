@@ -4,6 +4,8 @@
 #include <set>
 #include <map>
 #include <memory>
+#include <App/Expression.h>
+#include <App/ObjectIdentifier.h>
 #include <Base/Interpreter.h>
 #include <Base/Exception.h>
 #include <Base/Console.h>
@@ -18,6 +20,18 @@ bool SketchObject::hasLinkedPatterns() const
     if (auto* published = dynamic_cast<App::PropertyMap*>(getPropertyByName("PlusReferenceVariables"));
         published && !published->getValues().empty())
         return true;
+    // Local measured dimensions need the same ordered solve as published ones.
+    for (const auto& [path, expression] : ExpressionEngine.getExpressions()) {
+        const auto deps = expression->getDeps();
+        const auto object = deps.find(const_cast<SketchObject*>(this));
+        if (object == deps.end()) continue;
+        const auto constraints = object->second.find("Constraints");
+        if (constraints == object->second.end()) continue;
+        for (const auto& ref : constraints->second) {
+            const auto* c = Constraints.getConstraint(ref);
+            if (c && !c->isDriving && !c->localDimensionName().empty()) return true;
+        }
+    }
     for (const auto* geo : Geometry.getValues())
         if (GeometryFacade::getFacade(geo)->testGeometryMode(GeometryMode::PatternGenerated))
             return true;

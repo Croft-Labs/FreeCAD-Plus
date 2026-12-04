@@ -583,7 +583,8 @@ PyObject* SketchObjectPy::carbonCopy(PyObject* args)
 {
     char* ObjectName;
     PyObject* construction = Py_True;
-    if (!PyArg_ParseTuple(args, "s|O!", &ObjectName, &PyBool_Type, &construction)) {
+    PyObject* independent = Py_False;
+    if (!PyArg_ParseTuple(args, "s|O!O!", &ObjectName, &PyBool_Type, &construction, &PyBool_Type, &independent)) {
         return nullptr;
     }
 
@@ -605,7 +606,7 @@ PyObject* SketchObjectPy::carbonCopy(PyObject* args)
         return nullptr;
     }
 
-    if (skObj->carbonCopy(Obj, Base::asBoolean(construction)) < 0) {
+    if (skObj->carbonCopy(Obj, Base::asBoolean(construction), Base::asBoolean(independent)) < 0) {
         std::stringstream str;
         str << "Not able to add the requested geometry";
         PyErr_SetString(PyExc_ValueError, str.str().c_str());

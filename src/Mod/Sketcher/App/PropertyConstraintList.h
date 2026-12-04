@@ -178,6 +178,8 @@ private:
     bool invalidIndices;
 
     void applyValues(std::vector<Constraint*>&&);
+    void assignDimensionIds(const std::vector<Constraint*>&);
+    unsigned long nextDimensionSerial {1};
     void applyValidGeometryKeys(const std::vector<unsigned int>& keys);
 
     static std::vector<Constraint*> _emptyValueList;

@@ -1,5 +1,13 @@
 # Default settings
 
+## Dimension text orientation — December 4, 2026
+
+Approved in the units section: Horizontal or Aligned with measurement for complete
+sketch dimension labels. Preserve legacy orientation until explicitly changed;
+Apply persists the selected mode and Cancel discards uncommitted changes.
+See [dimension contract](TASK_PANEL.md#sketch-local-dimensions-and-shared-variables--december-4-2026)
+and [installed verification](../evidence/local-dimensions-20261204/README.md).
+
 ## Fundamental planes — approved November 27, 2026
 
 New parts hide fundamental planes by default while keeping axes and origin visible.

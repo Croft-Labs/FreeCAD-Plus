@@ -58,7 +58,7 @@ class Grid(QtWidgets.QTableWidget):
                 item=QtWidgets.QTableWidgetItem(row[key]);item.setData(QtCore.Qt.UserRole,row['id']);self.setItem(i,j,item)
                 if key=='value' and row.get('reference'):
                     item.setFlags(item.flags() & ~QtCore.Qt.ItemIsEditable)
-                    item.setToolTip('Measured from a reference dimension; edit its source geometry to change it.')
+                    item.setToolTip('Published from a sketch dimension; edit its source dimension to change it.' if row.get('dimension') else 'Measured from a reference dimension; edit its source geometry to change it.')
             self.setRowHeight(i,48 if self.full else 32)
         self.busy=False
         if 0<=selected<self.rowCount():self.selectRow(selected)

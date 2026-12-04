@@ -1110,6 +1110,8 @@ PyObject* ConstraintPy::getCustomAttributes(const char* attr) const
         return PyUnicode_FromString(getConstraintPtr()->PatternLabel.c_str());
     if (std::string(attr) == "PatternDriver")
         return PyUnicode_FromString(getConstraintPtr()->PatternDriver.c_str());
+    if (std::string(attr) == "LocalDimensionId")
+        return PyUnicode_FromString(getConstraintPtr()->localDimensionName().c_str());
     if (std::string(attr) == "PresentationUnit")
         return PyUnicode_FromString(getConstraintPtr()->PresentationUnit.c_str());
     return nullptr;

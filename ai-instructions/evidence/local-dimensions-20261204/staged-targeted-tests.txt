@@ -1,0 +1,24 @@
+test_copy_into_nonempty_sketch (TestLocalDimensions.LocalDimensions.test_copy_into_nonempty_sketch) ... ok
+test_flipped_independent_copy (TestLocalDimensions.LocalDimensions.test_flipped_independent_copy) ... ok
+test_geometric_constraints_do_not_count (TestLocalDimensions.LocalDimensions.test_geometric_constraints_do_not_count) ... ok
+test_independent_copy (TestLocalDimensions.LocalDimensions.test_independent_copy) ... ok
+test_legacy_reserved_variable_remains_qualified (TestLocalDimensions.LocalDimensions.test_legacy_reserved_variable_remains_qualified) ... ok
+test_linked_copy_still_tracks_source (TestLocalDimensions.LocalDimensions.test_linked_copy_still_tracks_source) ... ok
+test_local_formula_and_identity (TestLocalDimensions.LocalDimensions.test_local_formula_and_identity) ... ok
+test_missing_and_cycles (TestLocalDimensions.LocalDimensions.test_missing_and_cycles) ... ok
+test_native_three_column_table (TestLocalDimensions.LocalDimensions.test_native_three_column_table) ... ok
+test_reference_dimension_local_formula (TestLocalDimensions.LocalDimensions.test_reference_dimension_local_formula) ... ok
+test_referenced_deletion_is_blocked (TestLocalDimensions.LocalDimensions.test_referenced_deletion_is_blocked) ... ok
+test_reorder_after_unreferenced_deletion (TestLocalDimensions.LocalDimensions.test_reorder_after_unreferenced_deletion) ... ok
+test_reserved_and_descriptive_names (TestLocalDimensions.LocalDimensions.test_reserved_and_descriptive_names) ... ok
+test_shared_alias_keeps_local_id (TestLocalDimensions.LocalDimensions.test_shared_alias_keeps_local_id) ... ok
+test_shared_expression_and_cross_sketch_consumer (TestLocalDimensions.LocalDimensions.test_shared_expression_and_cross_sketch_consumer) ... ok
+test_typed_ids (TestLocalDimensions.LocalDimensions.test_typed_ids) ... ok
+test_undo_redo_and_persisted_counter (TestLocalDimensions.LocalDimensions.test_undo_redo_and_persisted_counter) ... ok
+test_whole_sketch_duplicate_is_local (TestLocalDimensions.LocalDimensions.test_whole_sketch_duplicate_is_local) ... ok
+test_sketch_formula_popup_and_measurement_viewer (TestVariables.TestVariables.test_sketch_formula_popup_and_measurement_viewer) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 8.440s
+
+OK

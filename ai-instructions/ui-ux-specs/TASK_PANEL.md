@@ -1,5 +1,35 @@
 # Task panel
 
+## Sketch-local dimensions and shared variables — December 4, 2026
+
+Owner approved the revised three-column screenshot and implementation. This
+supersedes small D-only tags, shared-name leaders and the initially collapsed
+publication section for Plus sketch dimensions.
+
+Typed dimensional constraints get stable sketch-local IDs: L lengths, D diameters,
+R radii, A angles. Serials count dimensions, not geometric constraints, and survive
+unrelated deletion/reordering, Undo and save/reopen. Leaders read `L3 = 15 mm`.
+Formulas such as `0.10 * L1` use this sketch's own dimension; saved bindings remain
+native canonical references. Deletion must not silently retarget consumers.
+
+The sketch list has three columns: automatic read-only Dimension ID (this sketch),
+optional Shared name (all sketches), Value / expression. A shared name retains the
+local ID and can expose a local formula across sketches. Blank shared names stay
+local. One letter followed by digits is reserved, case-insensitively; WingChord
+and Width2 are valid. Legacy reserved names retain canonical bindings and remain
+qualified where they could conflict. The datum editor shows its ID and optional
+shared name; measured dimensions remain controlled by geometry.
+
+Carbon Copy offers Independent — local dimensions and Linked to source.
+Independent copies remap internal formulas to destination IDs, including nonempty
+sketches, and do not duplicate shared publication names. Explicit external links
+remain explicit. Existing linked copies retain their behavior.
+
+Preferences > General > Language and Number Format includes Dimension text
+orientation: Horizontal / Aligned with measurement. Rotate the complete label
+while preserving measurement geometry, bounds and picking. Apply persists the
+choice; Cancel does not. Preserve existing orientation until explicitly changed.
+
 ## Workflow selection lifetime — December 4, 2026 owner direction
 
 Owner requests a full Plus workflow audit and consistent selection handling.

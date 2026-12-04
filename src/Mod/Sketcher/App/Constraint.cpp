@@ -107,6 +107,20 @@ PyObject* Constraint::getPyObject()
     return new ConstraintPy(new Constraint(*this));
 }
 
+std::string Constraint::localDimensionName() const
+{
+    if (!DimensionSerial) return {};
+    const char* prefix = nullptr;
+    switch (Type) {
+        case Distance: case DistanceX: case DistanceY: prefix = "L"; break;
+        case Diameter: prefix = "D"; break;
+        case Radius: prefix = "R"; break;
+        case Angle: prefix = "A"; break;
+        default: return {};
+    }
+    return prefix + std::to_string(DimensionSerial);
+}
+
 Quantity Constraint::getPresentationValue() const
 {
     Quantity quantity;
@@ -156,6 +170,7 @@ void Constraint::Save(Writer& writer) const
                         << "InternalAlignmentIndex=\"" << InternalAlignmentIndex << "\" ";
     }
     writer.Stream() << "Value=\"" << Value << "\" "
+                    << "DimensionSerial=\"" << DimensionSerial << "\" "
                     << "PresentationUnit=\"" << encodeAttribute(PresentationUnit) << "\" "
                     << "PatternGroup=\"" << encodeAttribute(PatternGroup) << "\" "
                     << "PatternLabel=\"" << encodeAttribute(PatternLabel) << "\" "
@@ -198,6 +213,7 @@ void Constraint::Restore(XMLReader& reader)
 {
     reader.readElement("Constrain");
     Name = reader.getAttribute<const char*>("Name");
+    DimensionSerial = reader.hasAttribute("DimensionSerial") ? reader.getAttribute<unsigned long>("DimensionSerial") : 0;
     PatternGroup = reader.hasAttribute("PatternGroup") ? reader.getAttribute<const char*>("PatternGroup") : "";
     PatternLabel = reader.hasAttribute("PatternLabel") ? reader.getAttribute<const char*>("PatternLabel") : "";
     PatternDriver = reader.hasAttribute("PatternDriver") ? reader.getAttribute<const char*>("PatternDriver") : "";

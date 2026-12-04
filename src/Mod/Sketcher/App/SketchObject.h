@@ -229,7 +229,7 @@ public:
     );
 
     /// Carbon copy another sketch geometry and constraints
-    int carbonCopy(App::DocumentObject* pObj, bool construction = true);
+    int carbonCopy(App::DocumentObject* pObj, bool construction = true, bool independent = false);
     /// add an external geometry reference
     int addExternal(
         App::DocumentObject* Obj,

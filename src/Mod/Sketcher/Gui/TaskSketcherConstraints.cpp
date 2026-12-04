@@ -1017,6 +1017,16 @@ TaskSketcherConstraints::TaskSketcherConstraints(ViewProviderSketch* sketchView)
 
     this->groupLayout()->addWidget(proxy);
 
+    QTimer::singleShot(0, this, [this]() {
+        Base::PyGILStateLocker lock;
+        try {
+            Py::Module module(PyImport_ImportModule("freecad_plus.local_dimensions"), true);
+            module.callMemberFunction("attach", Py::TupleN(
+                Py::Object(this->sketchView->getSketchObject()->getPyObject(), true)));
+        }
+        catch (Py::Exception&) { PyErr_Clear(); }
+    });
+
     // Initialize special filters
     for (int i = filterList->normalFilterCount; i < filterList->count(); i++) {
         if (filterList->item(i)->checkState() == Qt::Checked) {

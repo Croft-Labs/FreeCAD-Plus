@@ -7209,7 +7209,7 @@ bool SketchObject::insertBSplineKnot(int GeoId, double param, int multiplicity)
 }
 // clang-format off
 
-int SketchObject::carbonCopy(App::DocumentObject* pObj, bool construction)
+int SketchObject::carbonCopy(App::DocumentObject* pObj, bool construction, bool independent)
 {
     using std::numbers::pi;
 
@@ -7428,6 +7428,7 @@ int SketchObject::carbonCopy(App::DocumentObject* pObj, bool construction)
     for (std::vector<Sketcher::Constraint*>::const_iterator it = scvals.begin(); it != scvals.end();
          ++it) {
         Sketcher::Constraint* newConstr = (*it)->copy();
+        if (independent && newConstr->isDimensional()) newConstr->Name.clear();
         if ((*it)->First >= 0)
             newConstr->First += nextgeoid;
         if ((*it)->Second >= 0)
@@ -7537,6 +7538,14 @@ int SketchObject::carbonCopy(App::DocumentObject* pObj, bool construction)
                     spath = psObj->Constraints.createPath(sourceid);
                     sref = spath.getDocumentObjectName().getString()
                            + std::string(1, '.') + spath.toString();
+                }
+                if (independent) {
+                    Base::PyGILStateLocker lock;
+                    Py::Module module(PyImport_ImportModule("freecad_plus.local_dimensions"), true);
+                    sref = Py::String(module.callMemberFunction("copy_expression", Py::TupleN(
+                        Py::Object(psObj->getPyObject(), true), Py::Long(sourceid),
+                        Py::Long(nextcid - sourceid), Py::Boolean(xinv), Py::Boolean(yinv)))).as_std_string();
+                    if (sref.empty()) continue; // copied native value is already flip-corrected
                 }
                 if (xinv || yinv) {
                     // corrections for flipped expressions
@@ -10328,6 +10337,7 @@ std::string SketchObject::validateExpression(const App::ObjectIdentifier& path,
         }
         catch (Py::Exception&) { Base::PyException error; return error.what(); }
     }
+    bool usesLocalMeasurement = false;
     auto deps = expr->getDeps();
     auto it = deps.find(this);
     if (it != deps.end()) {
@@ -10337,8 +10347,10 @@ std::string SketchObject::validateExpression(const App::ObjectIdentifier& path,
                 const Constraint* constraint = Constraints.getConstraint(oid);
 
                 if (!constraint->isDriving) {
+                    usesLocalMeasurement = !constraint->localDimensionName().empty();
                     auto* published = dynamic_cast<App::PropertyMap*>(getPropertyByName("PlusReferenceVariables"));
-                    if ((prop != &Constraints && !patternInput) || !published || !published->getValues().contains(constraint->Name))
+                    if ((prop != &Constraints && !patternInput) || (!usesLocalMeasurement &&
+                        (!published || !published->getValues().contains(constraint->Name))))
                         return "Publish this reference dimension as a variable before using it in this sketch.";
                 }
             }
@@ -10359,7 +10371,7 @@ std::string SketchObject::validateExpression(const App::ObjectIdentifier& path,
         }
         updateGeoHistory();
     }
-    if ((prop == &Constraints || patternInput) && getPropertyByName("PlusReferenceVariables")) {
+    if ((prop == &Constraints || patternInput) && (getPropertyByName("PlusReferenceVariables") || usesLocalMeasurement)) {
         Base::PyGILStateLocker gil;
         try {
             Py::Module module(PyImport_ImportModule("freecad_plus.reference_dimensions"), true);

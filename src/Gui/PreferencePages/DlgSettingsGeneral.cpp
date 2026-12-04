@@ -205,6 +205,8 @@ void DlgSettingsGeneral::saveUnitSystemSettings()
     );
     hGrpu->SetInt("UserSchema", ui->comboBox_UnitSystem->currentIndex());
     hGrpu->SetInt("Decimals", ui->spinBoxDecimals->value());
+    if (ui->DimensionTextOrientation->property("orientationEdited").toBool())
+        hGrpu->SetInt("DimensionTextOrientation", ui->DimensionTextOrientation->currentIndex());
     hGrpu->SetInt("SecondarySchema", ui->SecondaryUnits->currentIndex());
     hGrpu->SetInt("SecondaryDecimals", ui->SecondaryDecimals->value());
     hGrpu->SetBool("IgnoreProjectSchema", ui->checkBox_projectUnitSystemIgnore->isChecked());
@@ -253,6 +255,7 @@ void DlgSettingsGeneral::saveSettings()
     ui->ToolbarUIMode->onSave();
     ui->TaskPanelUIMode->onSave();
     Base::Interpreter().runString("from freecad_plus import ui_modes; ui_modes.apply_modes()");
+    Base::Interpreter().runString("from freecad_plus import local_dimensions; local_dimensions.refresh_views()");
     ui->RecentFiles->onSave();
     ui->EnableCursorBlinking->onSave();
     ui->SplashScreen->onSave();
@@ -297,6 +300,11 @@ void DlgSettingsGeneral::loadSettings()
     );
     ui->comboBox_UnitSystem->setCurrentIndex(hGrpu->GetInt("UserSchema", 0));
     ui->spinBoxDecimals->setValue(hGrpu->GetInt("Decimals", UnitsApi::getDecimals()));
+    ui->DimensionTextOrientation->setCurrentIndex(hGrpu->GetInt("DimensionTextOrientation", 1));
+    ui->DimensionTextOrientation->setProperty("orientationEdited", false);
+    connect(ui->DimensionTextOrientation, &QComboBox::activated, this, [this](int) {
+        ui->DimensionTextOrientation->setProperty("orientationEdited", true);
+    });
     ui->SecondaryUnits->setCurrentIndex(hGrpu->GetInt("SecondarySchema", 3));
     ui->SecondaryDecimals->setValue(hGrpu->GetInt("SecondaryDecimals", 3));
     ui->checkBox_projectUnitSystemIgnore->setChecked(hGrpu->GetBool("IgnoreProjectSchema", false));
@@ -381,6 +389,7 @@ void DlgSettingsGeneral::resetSettingsToDefaults()
     hGrp->RemoveInt("UserSchema");
     // reset "Decimals" parameter
     hGrp->RemoveInt("Decimals");
+    hGrp->RemoveInt("DimensionTextOrientation");
     hGrp->RemoveInt("SecondarySchema");
     hGrp->RemoveInt("SecondaryDecimals");
     // reset "IgnoreProjectSchema" parameter

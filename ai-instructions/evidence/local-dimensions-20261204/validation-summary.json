@@ -1,0 +1,13 @@
+{
+  "installed_unique_checks": 62,
+  "grouped_passed": 61,
+  "isolated_viewer_passed": 1,
+  "baseline_grouped_viewer_failure": true,
+  "installed_payloads": 13,
+  "protected_files_unchanged": true,
+  "persisted_orientation": 0,
+  "preferences_apply_cancel": true,
+  "reopened_native_part": "wing.cadprt",
+  "native_build": "build-20261204-182704.log",
+  "reopen_and_copy_dialogs": true
+}

@@ -1,0 +1,23 @@
+RuntimeError: Internal C++ object (PySide6.QtWidgets.QDialog) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_linked.py", line 90, in plan
+    raise ValueError('Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.')
+<class 'ValueError'>: Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_linked.py", line 90, in plan
+    raise ValueError('Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.')
+<class 'ValueError'>: Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.
+RuntimeError: Internal C++ object (PySide6.QtWidgets.QDialog) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_linked.py", line 90, in plan
+    raise ValueError('Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.')
+<class 'ValueError'>: Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_linked.py", line 90, in plan
+    raise ValueError('Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.')
+<class 'ValueError'>: Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.

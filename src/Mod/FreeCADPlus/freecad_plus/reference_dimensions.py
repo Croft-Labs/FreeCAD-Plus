@@ -6,7 +6,10 @@ import FreeCAD as App
 PROPERTY='PlusReferenceVariables'
 
 def registry(sketch):
-    return {name:json.loads(raw) for name,raw in getattr(sketch,PROPERTY,{}).items()}
+    records={name:json.loads(raw) for name,raw in getattr(sketch,PROPERTY,{}).items()}
+    # Native whole-sketch duplication copies properties verbatim. Publications
+    # belong to the original sketch; its duplicate keeps local dimensions only.
+    return {name:info for name,info in records.items() if info.get('publisher',sketch.Name)==sketch.Name}
 
 def write(sketch,records):
     if PROPERTY not in sketch.PropertiesList:
@@ -19,24 +22,25 @@ def rows(sketch):
     result=[];records=registry(sketch)
     for i,c in enumerate(sketch.Constraints):
         info=records.get(c.Name)
-        if not info or c.Driving:continue
+        if not info or c.Driving and not info.get('dimension'):continue
         result.append(dict(id=info['id'],object=sketch.Name,property='Constraints.'+c.Name,
                            name=info['name'],value=variables.literal(sketch.getDatum(i),info.get('unit')),
-                           notes=info['notes'],unit=info.get('unit',''),reference=True))
+                           notes=info['notes'],unit=info.get('unit',''),reference=True,dimension=bool(info.get('dimension'))))
     return result
 
-def publish(sketch,index,name,notes='',unit=''):
+def publish(sketch,index,name,notes='',unit='',allow_driving=False):
     from . import variables
     variables.check_name(name)
     c=sketch.Constraints[index]
-    if c.Driving:raise ValueError('Only a reference dimension can publish a measured variable.')
+    if c.Driving and not allow_driving:raise ValueError('Only a reference dimension can publish a measured variable.')
     records=registry(sketch);info=records.get(c.Name)
     if any(r['name']==name and (not info or r['id']!=info['id']) for r in variables.rows(sketch.Document)):
         raise ValueError('Variable names must be unique: '+name)
     key=c.Name
     if not re.fullmatch(r'[A-Za-z_]\w*',key):
         key='Measured_'+uuid.uuid4().hex;sketch.renameConstraint(index,key)
-    records[key]=dict(id=info['id'] if info else str(uuid.uuid4()),name=name,notes=notes,unit=unit)
+    records[key]=dict(id=info['id'] if info else str(uuid.uuid4()),name=name,notes=notes,unit=unit,dimension=allow_driving or bool(info and info.get('dimension')))
+    if allow_driving:records[key]['publisher']=sketch.Name
     write(sketch,records)
     return next(r for r in rows(sketch) if r['property']=='Constraints.'+key)
 
@@ -135,7 +139,7 @@ def pattern_dependencies(sketch,override=None):
             if i is None:raise ValueError('A pattern expression references a missing dimension.')
             if i in trail:raise ValueError('Circular dimension expression dependency.')
             if not sketch.Constraints[i].Driving:
-                if sketch.Constraints[i].Name not in registry(sketch):raise ValueError('Publish this reference dimension as a variable before using it in this sketch.')
+                if sketch.Constraints[i].Name not in registry(sketch) and not getattr(sketch.Constraints[i],'LocalDimensionId',''):raise ValueError('Publish this reference dimension as a variable before using it in this sketch.')
                 found.add(i)
             else:found.update(refs(exprs.get(i,''),(*trail,i)))
         return found

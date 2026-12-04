@@ -178,12 +178,24 @@ public:
             if (obj->is<Sketcher::SketchObject>() || sketchArchType == obj->getTypeId().getName()) {
 
                 try {
+                    int copyMode = 0;
+                    {
+                        Base::PyGILStateLocker lock;
+                        Py::Module module(PyImport_ImportModule("freecad_plus.local_dimensions"), true);
+                        copyMode = Py::Long(module.callMemberFunction("choose_copy", Py::TupleN(
+                            Py::Object(obj->getPyObject(), true))));
+                    }
+                    if (copyMode < 0) {
+                        Gui::Selection().clearSelection();
+                        return true;
+                    }
                     Gui::Command::openCommand(QT_TRANSLATE_NOOP("Command", "Create a carbon copy"));
                     Gui::cmdAppObjectArgs(
                         sketchgui->getObject(),
-                        "carbonCopy(\"%s\",%s)",
+                        "carbonCopy(\"%s\",%s,%s)",
                         msg.pObjectName,
-                        constructionModeAsBooleanText()
+                        constructionModeAsBooleanText(),
+                        copyMode == 1 ? "True" : "False"
                     );
 
                     Gui::Command::commitCommand();

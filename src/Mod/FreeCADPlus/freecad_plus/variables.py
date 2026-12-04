@@ -82,6 +82,7 @@ def renamed(before,after):
 
 def check_name(name):
     if not NAME.fullmatch(name):raise ValueError('Use a variable name starting with a letter or underscore, followed by letters, numbers or underscores.')
+    if re.fullmatch(r'[A-Za-z][0-9]+',name):raise ValueError('Names consisting of one letter followed by digits are reserved for local dimension IDs. Use a descriptive shared variable name, such as WingChord.')
     # Use the expression parser: the legacy quantity parser is not safe for
     # arbitrary identifiers that happen to begin with a unit abbreviation.
     try:unit=as_quantity(App.DocumentObject.evalExpression('1 '+name)).Unit
@@ -150,7 +151,12 @@ def dimension_expression(draft,text,unit,dimension,context=None):
     dimensioned expression remain scalars. Store that unit in the expression so
     changing preferences cannot reinterpret a saved bare value.
     """
-    value=draft.evaluate(text,context);entered=draft.canonical(text);expression=entered
+    from . import local_dimensions
+    text=local_dimensions.canonical(context,text) if context else text
+    value=draft.evaluate(text,context);entered=draft.canonical(text)
+    if context and context.isDerivedFrom('Sketcher::SketchObject'):
+        entered=entered.replace(context.Name+'.Constraints','Constraints')
+    expression=entered
     if value.Unit==App.Units.Unit() and dimension!=App.Units.Unit():
         value=value*App.Units.Quantity('1 '+unit)
         expression='('+entered+') * 1 '+unit
@@ -209,9 +215,11 @@ class Draft:
         except Exception as error:raise ValueError(str(error)) from error
 
     def rename(self,key,name):
+        row=next(r for r in self.rows if r['id']==key)
+        if row['name']==name:return
         check_name(name)
         if any(r['id']!=key and r['name']==name for r in self.rows):raise ValueError('Variable names must be unique: '+name)
-        row=next(r for r in self.rows if r['id']==key);old=row['name'];row['name']=name
+        old=row['name'];row['name']=name
         for other in self.rows:other['value']=translate(other['value'],{old:name})
 
     def refresh_names(self):
@@ -245,7 +253,9 @@ class Draft:
         current=rows(self.doc)
         if current!=self.original:raise ValueError('Variables changed elsewhere. Reopen this editor to avoid overwriting them.')
         for row in self.rows:
-            check_name(row['name'])
+            # Legacy bindings remain canonical and usable until explicitly renamed.
+            old=next((r for r in self.original if r['id']==row['id']),None)
+            if not old or old['name']!=row['name']:check_name(row['name'])
         values={r['id']:self.evaluate(r['value'],consumer) for r in self.rows}
         remaining={r['id'] for r in self.rows}
         for old in self.original:

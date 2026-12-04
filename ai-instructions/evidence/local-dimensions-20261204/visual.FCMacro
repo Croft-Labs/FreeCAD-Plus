@@ -1,0 +1,66 @@
+import os,sys,json,traceback,math
+sys.dont_write_bytecode=True
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui,Part,Sketcher
+from PySide6 import QtCore,QtWidgets,QtTest
+out=Path(os.environ['PLUS_TEST_DIR'])
+def run():
+    result={'ok':False}
+    try:
+        Gui.getMainWindow().showNormal();Gui.getMainWindow().resize(1500,1050)
+        Gui.activateWorkbench('PartDesignWorkbench')
+        for key in ('BSplineDegreeVisible','BSplineControlPolygonVisible','BSplineCombVisible','BSplineKnotMultiplicityVisible','BSplinePoleWeightVisible'):
+            App.ParamGet('User parameter:BaseApp/Preferences/Mod/Sketcher/General').SetBool(key,False)
+        from freecad_plus import document,editing,local_dimensions as local
+        doc=document.new_document('WingDimensions');root=document.validate(doc);owner=root.Definitions[0];editing.edit((root.Group[0],))
+        sketch=owner.newObject('Sketcher::SketchObject','WingRoot')
+        # Simple schematic profile, dimensioned by real native constraints.
+        for pts in [[(0,0),(20,10),(56,12),(120,8),(200,0)],[(200,0),(120,-5),(56,-8),(20,-5),(0,0)]]:
+            curve=Part.BSplineCurve();curve.interpolate([App.Vector(x,y,0) for x,y in pts]);sketch.addGeometry(curve)
+        for start,end,length in [((0,0),(200,0),200),((56,-8),(56,12),20),((0,-8),(56,-8),56)]:
+            i=sketch.addGeometry(Part.LineSegment(App.Vector(*start,0),App.Vector(*end,0)),True)
+            sketch.addConstraint(Sketcher.Constraint('Distance',i,float(length)))
+        local.edit_dimension(sketch,0,name='WingChord');local.edit_dimension(sketch,1,text='0.10 * L1');local.edit_dimension(sketch,2,text='0.28 * L1')
+        for i in range(3):sketch.setLabelDistance(i,[-40.,-35.,-20.][i]);sketch.setLabelPosition(i,.5)
+        doc.recompute();Gui.activeDocument().setEdit(sketch.Name)
+        view=Gui.activeDocument().activeView();view.setAnimationEnabled(False);view.viewTop();view.fitAll();QtTest.QTest.qWait(700)
+        for mode,label in [(0,'horizontal'),(1,'aligned')]:
+            App.ParamGet('User parameter:BaseApp/Preferences/Units').SetInt('DimensionTextOrientation',mode)
+            local.refresh_views();QtTest.QTest.qWait(150)
+            view.saveImage(str(out/(label+'.png')),1100,720,'Current')
+        panel=Gui.getMainWindow().findChild(QtWidgets.QWidget,'PlusLocalDimensions');panel.grab().save(str(out/'table.png'))
+        Gui.getMainWindow().grab().save(str(out/'window.png'))
+        Gui.Selection.clearSelection();Gui.Selection.addSelection(doc.Name,sketch.Name,'Constraint1')
+        errors=[]
+        def capture():
+            try:
+                from freecad_plus import sketch_dimension
+                editor=next(iter(sketch_dimension._editors.values()));editor.dialog.grab().save(str(out/'editor.png'));editor.dialog.reject()
+            except Exception:errors.append(traceback.format_exc())
+        QtCore.QTimer.singleShot(150,capture);Gui.runCommand('Sketcher_ChangeDimensionConstraint',0)
+        if errors:raise RuntimeError(errors[0])
+        Gui.activeDocument().resetEdit();path=out/'wing.FCStd';doc.saveAs(str(path))
+        errors=[]
+        def preferences():
+            try:
+                combo=Gui.getMainWindow().findChild(QtWidgets.QComboBox,'DimensionTextOrientation')
+                assert combo is not None,'Orientation preference is missing'
+                dialog=combo.window();combo.setCurrentIndex(0);combo.activated.emit(0)
+                apply=next(b for b in dialog.findChildren(QtWidgets.QPushButton) if b.text().replace('&','')=='Apply');apply.click()
+                assert App.ParamGet('User parameter:BaseApp/Preferences/Units').GetInt('DimensionTextOrientation',-1)==0
+                combo.parentWidget().grab().save(str(out/'units-setting.png'))
+                combo.setCurrentIndex(1);combo.activated.emit(1)
+                dialog.reject()
+                assert App.ParamGet('User parameter:BaseApp/Preferences/Units').GetInt('DimensionTextOrientation',-1)==0
+            except Exception:
+                errors.append(traceback.format_exc())
+                for dlg in QtWidgets.QApplication.topLevelWidgets():
+                    if isinstance(dlg,QtWidgets.QDialog):dlg.reject()
+        QtCore.QTimer.singleShot(600,preferences);Gui.runCommand('Std_DlgPreferences',0)
+        if errors:raise RuntimeError(errors[0])
+        result.update(ok=True,file=doc.FileName,preferences_apply_cancel=True)
+    except BaseException:result['error']=traceback.format_exc()
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    for name in list(App.listDocuments()):App.closeDocument(name)
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1700,run)

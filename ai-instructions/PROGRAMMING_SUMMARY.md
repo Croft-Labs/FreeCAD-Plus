@@ -1,5 +1,17 @@
 # FreeCAD Plus: Programming Summary
 
+## Sketch-local dimensions — December 4, 2026
+
+Approved, implemented and installed: stable L/D/R/A dimension IDs, complete
+`L3 = 15 mm` leaders, local formulas and independent Carbon Copy. The sketch's
+three-column table separates automatic IDs, optional shared names and values /
+expressions. Single-letter-plus-digits names are reserved for local dimensions;
+legacy bindings are preserved. Units settings offer horizontal or aligned text.
+All 62 installed acceptance checks pass across grouped and isolated runs; the
+existing grouped measurement-viewer failure is documented. Saved-part reopening,
+copy choices and Preferences Apply/Cancel also pass. Restart FreeCAD Plus to load
+the installed native modules. See [checks, screenshots and compatibility notes](evidence/local-dimensions-20261204/README.md).
+
 ## Workflow selection lifetime — December 4, 2026
 
 Approved, implemented and installed: eligible preselection populates task inputs

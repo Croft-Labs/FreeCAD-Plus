@@ -15,6 +15,11 @@ from .task_status import TaskStatus,DimensionError
 _editors={}
 
 
+def local_labels_enabled():
+    from .ui_modes import modes
+    return modes()[2]=='Plus'
+
+
 def leader_names(sketch):
     """Display aliases only; never rename solver constraints or expression paths."""
     from . import reference_dimensions
@@ -22,7 +27,7 @@ def leader_names(sketch):
     names=['']*len(constraints)
     records=reference_dimensions.registry(sketch)
     for i,c in enumerate(constraints):
-        if not c.Driving and c.Name in records:names[i]=records[c.Name]['name']
+        if c.Name in records and (not c.Driving or records[c.Name].get('dimension')):names[i]=records[c.Name]['name']
     bindings={}
     for obj in sketch.Document.Objects:
         if obj.TypeId=='App::VarSet':
@@ -31,7 +36,7 @@ def leader_names(sketch):
     for path,expression in sketch.ExpressionEngine:
         index=reference_dimensions.constraint_index(sketch,path)
         if index is not None and index<len(names) and constraints[index].Driving:
-            names[index]=bindings.get(str(expression),'')
+            names[index]=bindings.get(str(expression),'') or names[index]
     return names
 
 
@@ -40,7 +45,7 @@ def rename_variable(sketch,index,name):
     from . import reference_dimensions
     constraints=sketch.Constraints
     constraint=constraints[index]
-    if constraint.Driving:
+    if constraint.Driving and constraint.Name not in reference_dimensions.registry(sketch):
         expression=reference_dimensions.expressions(sketch).get(index,'')
         row=next((r for r in variables.rows(sketch.Document)
                   if r['object']+'.'+r['property']==expression),None)
@@ -90,6 +95,11 @@ class Editor(QtCore.QObject):
         self.form=QtWidgets.QGroupBox();self.form.setObjectName('PlusSketchDimensionForm')
         self.form.setStyleSheet('QGroupBox#PlusSketchDimensionForm { border:0; margin:0; }')
         root_layout=QtWidgets.QVBoxLayout(self.form);root_layout.setAlignment(QtCore.Qt.AlignTop);grid=QtWidgets.QGridLayout()
+        from . import local_dimensions
+        local_id=local_dimensions.names(sketch)[index]
+        identity_row=QtWidgets.QFormLayout();self.local_id=QtWidgets.QLineEdit(local_id);self.local_id.setReadOnly(True)
+        self.local_id.setToolTip('Automatically assigned. Available only in this sketch.')
+        identity_row.addRow('Dimension ID — this sketch only',self.local_id);root_layout.addLayout(identity_row)
         left=QtWidgets.QVBoxLayout();title=QtWidgets.QHBoxLayout();self.icon=QtWidgets.QLabel();self.icon.setPixmap(Gui.getIcon('bound-expression').pixmap(20,20));self.caption=QtWidgets.QLabel(label)
         title.addWidget(self.icon);title.addWidget(self.caption);title.addStretch();left.addLayout(title)
         self.result=QtWidgets.QLabel();left.addWidget(self.result);left.addStretch();grid.addLayout(left,0,0)
@@ -104,11 +114,11 @@ class Editor(QtCore.QObject):
             factor=App.Units.Quantity('1 '+unit).Value if unit else 1
             number=Decimal(str(self.dimension.Value/factor)).quantize(Decimal(1).scaleb(-places(unit)),rounding=ROUND_DOWN)
             self.number.setValue(float(number)*factor)
-        self.formula=Formula(lambda:[r['name'] for r in self.draft.rows]);self.formula.setObjectName('PlusSketchFormula')
+        self.formula=Formula(lambda:[n for n in local_dimensions.names(self.sketch) if n]+[r['name'] for r in self.draft.rows if not local_dimensions.RESERVED.fullmatch(r['name'])]);self.formula.setObjectName('PlusSketchFormula')
         saved=getattr(sketch,'QuantityPresentationUnits',{}).get('@reference:Constraints['+str(index)+']')
         saved=json.loads(saved) if saved else {}
         entered=saved.get('entered') if saved.get('saved_expression')==self.expression else None
-        self.formula.setPlainText(variables.display_expression(self.doc,entered or self.expression) if self.expression else self.number.text())
+        self.formula.setPlainText(local_dimensions.display(sketch,entered or self.expression) if self.expression else self.number.text())
         from .reference_dimensions import display_expression
         if self.expression:self.formula.setPlainText(display_expression(self.sketch,self.formula.toPlainText()))
         self.stack=QtWidgets.QStackedWidget();self.stack.setSizePolicy(QtWidgets.QSizePolicy.Expanding,QtWidgets.QSizePolicy.Ignored);self.stack.addWidget(self.number);self.stack.addWidget(self.formula);grid.addWidget(self.stack,0,1);grid.setColumnStretch(1,1);root_layout.addLayout(grid)
@@ -127,10 +137,12 @@ class Editor(QtCore.QObject):
         publish_layout.addWidget(self.publish_fields);self.publish_fields.hide()
         self.publish_toggle.toggled.connect(self.toggle_publish)
         self.name=QtWidgets.QLineEdit();self.name.setPlaceholderText('Optional — e.g. OverallLength');self.notes=QtWidgets.QPlainTextEdit();self.notes.setFixedHeight(72);self.notes.setPlaceholderText('Optional description')
-        fields.addRow('Variable name',self.name);fields.addRow('Notes',self.notes);root_layout.addWidget(self.publish)
+        fields.addRow('Shared variable — optional',self.name);fields.addRow('Notes',self.notes);root_layout.addWidget(self.publish)
+        fields.addRow(QtWidgets.QLabel('Available in all sketches. The local ID stays '+local_id+'.'))
+        self.name.setToolTip('Use a descriptive name. Single-letter-plus-digits names are reserved for local dimensions.')
         if self.variable_id:
             existing=next(r for r in self.draft.rows if r['id']==self.variable_id);self.name.setText(existing['name']);self.notes.setPlainText(existing['notes'])
-            self.formula.setPlainText(existing['value'])
+            if not existing.get('dimension'):self.formula.setPlainText(existing['value'])
         self.status=TaskStatus('Enter a value, measure geometry or use a variable.');root_layout.addWidget(self.status)
         self.errors=DimensionError(self.formula,self.status,self.dialog.adjustSize)
         buttons=QtWidgets.QHBoxLayout();self.ok=QtWidgets.QPushButton('OK');self.ok.setObjectName('PlusSketchAccept');self.ok.setDefault(True);cancel=QtWidgets.QPushButton('Cancel');buttons.addWidget(self.ok);buttons.addWidget(cancel);root_layout.addLayout(buttons)
@@ -142,7 +154,7 @@ class Editor(QtCore.QObject):
         self.number.lineEdit().textEdited.connect(lambda *_:dimension_actions.clear_reference(self.number))
         self.formula.installEventFilter(self)
         self.initializing=False;self.mode(self.fx.isChecked());self.ref_mode(self.reference.isChecked())
-        self.publish_toggle.setChecked(bool(self.variable_id))
+        self.publish_toggle.setChecked(True)
         self.formula.selectAll();self.formula.setFocus()
         watch_variables(self)
     def toggle_publish(self,expanded):
@@ -228,7 +240,10 @@ class Editor(QtCore.QObject):
             text=self.formula.toPlainText()
             value,expression,entered=variables.dimension_expression(self.draft,text,self.number._unit,self.dimension.Unit,self.sketch)
             name=self.name.text().strip();reference=self.reference.isChecked();working=variables.Draft(self.doc,self.owner,copy.deepcopy(self.draft.payload()))
-            if not reference and name:
+            existing=next((r for r in working.rows if r['id']==self.variable_id),None)
+            local_publication=bool(existing and existing.get('dimension')) or (not self.variable_id and bool(name))
+            if name and (not existing or existing['name']!=name):variables.check_name(name)
+            if not reference and name and not local_publication:
                 if self.variable_id:
                     working.rename(self.variable_id,name);row=next(r for r in working.rows if r['id']==self.variable_id)
                     row.update(value=variables.translate(expression,{r['object']+'.'+r['property']:r['name'] for r in working.rows}),notes=self.notes.toPlainText())
@@ -237,7 +252,7 @@ class Editor(QtCore.QObject):
             if not reference:working.validate(self.sketch)
             from . import reference_dimensions
             if not reference:reference_dimensions.validate_expression(self.sketch,'Constraints['+str(self.index)+']',expression)
-            if self.variable_id and not reference and any(r['id']==self.variable_id and r.get('reference') for r in working.rows):
+            if self.variable_id and not reference and any(r['id']==self.variable_id and r.get('reference') and not r.get('dimension') for r in working.rows):
                 raise ValueError('This dimension publishes a measured variable. Keep it as a reference dimension.')
             metadata=quantity_fields.units({'Constraints['+str(self.index)+']':self.number})
             if reference and self.variable_id and not name:
@@ -248,9 +263,14 @@ class Editor(QtCore.QObject):
                 self.driving.setChecked(True)
                 reference_dimensions.publish(self.sketch,self.index,name,self.notes.toPlainText(),self.number._unit)
                 self.dialog.findChild(QtWidgets.QLineEdit,'name').setText(self.sketch.Constraints[self.index].Name)
+            if not reference and local_publication:
+                if not name:raise ValueError('Remove the shared name through the dimension list after releasing its consumers.')
             if not reference:
                 # Materialize only now, within the native datum operation's transaction.
                 if working.rows!=working.original:working.apply(self.sketch)
+                if local_publication:
+                    reference_dimensions.publish(self.sketch,self.index,name,self.notes.toPlainText(),self.number._unit,allow_driving=True)
+                    self.dialog.findChild(QtWidgets.QLineEdit,'name').setText(self.sketch.Constraints[self.index].Name)
                 metadata={k:v for k,v in metadata.items() if not k.startswith(variables.PENDING)}
                 quantity_links.materialize(self.sketch,metadata)
                 raw=metadata.get(quantity_links.PREFIX+'Constraints['+str(self.index)+']')

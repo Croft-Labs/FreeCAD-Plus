@@ -129,10 +129,12 @@ void EditModeConstraintCoinManager::processConstraints(const GeoListFacade& geol
     // Resolve once per redraw, including metadata-only renames. The aliases are
     // presentation data; native constraint identities and expressions stay intact.
     variableNames.clear();
-    if (constraintParameters.bShowDimensionalName) {
+    localDimensionLabels = false;
+    {
         Base::PyGILStateLocker lock;
         try {
             Py::Module module(PyImport_ImportModule("freecad_plus.sketch_dimension"), true);
+            localDimensionLabels = Py::Boolean(module.callMemberFunction("local_labels_enabled")).isTrue();
             Py::List names(module.callMemberFunction("leader_names", Py::TupleN(
                 Py::Object(viewProvider.getObject()->getPyObject(), true))));
             for (Py_ssize_t i = 0; i < names.size() && i < static_cast<Py_ssize_t>(constrlist.size()); ++i) {
@@ -2152,6 +2154,11 @@ QString EditModeConstraintCoinManager::getPresentationString(
     auto valueStr = Gui::QuantityPresentation::format(constraint->getPresentationValue(),
         QString::fromStdString(constraint->PresentationUnit), false, factor, presentationUnit);
     unitStr = presentationUnit.toStdString();
+
+    if (localDimensionLabels && !constraint->localDimensionName().empty()) {
+        auto text = QString::fromStdString(constraint->localDimensionName()) + QStringLiteral(" = ") + valueStr;
+        return constraint->isDriving ? text : QStringLiteral("(") + text + QStringLiteral(")");
+    }
 
     auto fixedValueStr = constraint->PresentationUnit.empty() ? fixValueStr(valueStr, unitStr).value_or(valueStr) : valueStr;
     if (!prefix.empty()) {

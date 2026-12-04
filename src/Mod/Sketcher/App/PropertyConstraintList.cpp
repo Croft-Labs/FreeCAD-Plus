@@ -24,6 +24,8 @@
 #include <limits>
 
 #include <App/ExpressionParser.h>
+#include <App/DocumentObject.h>
+#include <Base/Interpreter.h>
 #include <App/ObjectIdentifier.h>
 #include <Base/QuantityPy.h>
 #include <Base/Reader.h>
@@ -118,6 +120,10 @@ void PropertyConstraintList::set1Value(const int idx, const Constraint* lValue)
         Constraint* oldVal = _lValueList[idx];
         Constraint* newVal = lValue->clone();
 
+        if (newVal->tag == oldVal->tag && !newVal->DimensionSerial)
+            newVal->DimensionSerial = oldVal->DimensionSerial;
+        assignDimensionIds({newVal});
+
         if (oldVal->Name != newVal->Name) {
             std::map<App::ObjectIdentifier, App::ObjectIdentifier> renamed;
 
@@ -174,6 +180,7 @@ void PropertyConstraintList::setValue(const Constraint* lValue)
         /* Set new data */
         _lValueList.resize(1);
         _lValueList[0] = newVal;
+        assignDimensionIds(_lValueList);
         valueMap[_lValueList[0]->tag] = 0;
         hasSetValue();
     }
@@ -198,6 +205,23 @@ void PropertyConstraintList::setValues(std::vector<Constraint*>&& lValue)
 
 void PropertyConstraintList::applyValues(std::vector<Constraint*>&& lValue)
 {
+    auto* object = dynamic_cast<App::DocumentObject*>(getContainer());
+    if (!restoreFromTransaction && object && !_lValueList.empty()) {
+        Base::PyGILStateLocker lock;
+        std::set<boost::uuids::uuid> remaining;
+        for (auto* c : lValue) remaining.insert(c->tag);
+        Py::List removedIds;
+        for (size_t i = 0; i < _lValueList.size(); ++i)
+            if (_lValueList[i]->DimensionSerial && !remaining.contains(_lValueList[i]->tag))
+                removedIds.append(Py::Long(i));
+        if (removedIds.size()) {
+            Py::Module module(PyImport_ImportModule("freecad_plus.local_dimensions"), true);
+            const auto error = Py::String(module.callMemberFunction("removal_error", Py::TupleN(
+                Py::Object(object->getPyObject(), true), removedIds))).as_std_string();
+            if (!error.empty()) throw Base::ValueError(error.c_str());
+        }
+    }
+    assignDimensionIds(lValue);
     std::set<Constraint*> oldVals(_lValueList.begin(), _lValueList.end());
     std::map<App::ObjectIdentifier, App::ObjectIdentifier> renamed;
     std::set<App::ObjectIdentifier> removed;
@@ -323,7 +347,8 @@ void PropertyConstraintList::setPyObject(PyObject* value)
 
 void PropertyConstraintList::Save(Writer& writer) const
 {
-    writer.Stream() << writer.ind() << "<ConstraintList count=\"" << getSize() << "\">" << endl;
+    writer.Stream() << writer.ind() << "<ConstraintList count=\"" << getSize()
+                    << "\" nextDimensionSerial=\"" << nextDimensionSerial << "\">" << endl;
     writer.incInd();
     for (int i = 0; i < getSize(); i++) {
         _lValueList[i]->Save(writer);
@@ -338,6 +363,8 @@ void PropertyConstraintList::Restore(Base::XMLReader& reader)
     reader.readElement("ConstraintList");
     // get the value of my attribute
     int count = reader.getAttribute<long>("count");
+    nextDimensionSerial = reader.hasAttribute("nextDimensionSerial")
+        ? reader.getAttribute<unsigned long>("nextDimensionSerial") : 1;
 
     std::vector<Constraint*> values;
     values.reserve(count);
@@ -364,6 +391,7 @@ Property* PropertyConstraintList::Copy() const
 {
     PropertyConstraintList* p = new PropertyConstraintList();
     p->applyValidGeometryKeys(validGeometryKeys);
+    p->nextDimensionSerial = nextDimensionSerial;
     p->setValues(_lValueList);
     return p;
 }
@@ -372,7 +400,25 @@ void PropertyConstraintList::Paste(const Property& from)
 {
     Base::StateLocker lock(restoreFromTransaction, true);
     const PropertyConstraintList& FromList = dynamic_cast<const PropertyConstraintList&>(from);
+    nextDimensionSerial = FromList.nextDimensionSerial;
     setValues(FromList._lValueList);
+}
+
+void PropertyConstraintList::assignDimensionIds(const std::vector<Constraint*>& values)
+{
+    // Reserve existing IDs first, then allocate missing/copy-colliding identities.
+    for (const auto* c : values)
+        nextDimensionSerial = std::max(nextDimensionSerial, c->DimensionSerial + 1);
+    std::set<unsigned long> used;
+    for (auto* c : values) {
+        const bool typed = c->Type == Distance || c->Type == DistanceX || c->Type == DistanceY
+            || c->Type == Radius || c->Type == Diameter || c->Type == Angle;
+        if (!typed) continue;
+        if (!c->DimensionSerial || !used.insert(c->DimensionSerial).second) {
+            c->DimensionSerial = nextDimensionSerial++;
+            used.insert(c->DimensionSerial);
+        }
+    }
 }
 
 unsigned int PropertyConstraintList::getMemSize() const

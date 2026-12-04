@@ -273,6 +273,7 @@ private:
 private:
     ViewProviderSketch& viewProvider;
     std::map<const Sketcher::Constraint*, QString> variableNames;
+    bool localDimensionLabels {false};
 
     DrawingParameters& drawingParameters;
     GeometryLayerParameters& geometryLayerParameters;

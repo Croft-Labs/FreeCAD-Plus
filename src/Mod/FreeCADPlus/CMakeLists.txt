@@ -17,6 +17,8 @@ set(FreeCADPlus_SRCS
     freecad_plus/variable_ui.py
     freecad_plus/variable_task.py
     freecad_plus/sketch_dimension.py
+    freecad_plus/local_dimensions.py
+    TestLocalDimensions.py
     TestVariables.py
     TestDimensionFormula.py
     freecad_plus/result_names.py

@@ -1,0 +1,6 @@
+RuntimeError: Internal C++ object (PySide6.QtWidgets.QDialog) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.

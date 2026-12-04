@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "tests": 61,
+  "failures": 0,
+  "errors": 0,
+  "excluded": [
+    "TestVariables.TestVariables.test_sketch_formula_popup_and_measurement_viewer"
+  ],
+  "traces": []
+}

@@ -92,7 +92,8 @@ class TestVariables(unittest.TestCase):
         sketch=self.sketch();before=sketch.getDatum(0).Value
         for new in (True,False):
             e=self.editor(sketch,new=new);QtTest.QTest.qWait(80)
-            self.assertFalse(e.publish_toggle.isChecked());self.assertFalse(e.name.isVisible())
+            self.assertTrue(e.publish_toggle.isChecked());self.assertTrue(e.name.isVisible())
+            e.publish_toggle.click();QtTest.QTest.qWait(80)
             compact=e.dialog.height()
             QtTest.QTest.mouseClick(e.publish_toggle,QtCore.Qt.LeftButton);QtTest.QTest.qWait(80)
             self.assertTrue(e.name.isVisible());self.assertTrue(e.notes.isVisible())
@@ -114,9 +115,9 @@ class TestVariables(unittest.TestCase):
         def interact():
             try:
                 e=next(iter(sketch_dimension._editors.values()))
-                self.assertFalse(e.publish_toggle.isChecked());self.assertFalse(e.name.isVisible())
+                self.assertTrue(e.publish_toggle.isChecked());self.assertTrue(e.name.isVisible())
                 e.dialog.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'dimension-collapsed.png'))
-                e.publish_toggle.click();QtTest.QTest.qWait(60)
+                QtTest.QTest.qWait(60)
                 e.formula.setPlainText('12.3456789 mm');e.name.setText('OverallLength');e.notes.setPlainText('Precise length')
                 e.dialog.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'dimension-expanded.png'))
                 e.publish_toggle.click();QtTest.QTest.qWait(60);e.accept()
@@ -130,7 +131,7 @@ class TestVariables(unittest.TestCase):
             self.assertNotIn('error',observed,observed);self.assertEqual(sketch.ConstraintCount,1)
             self.assertAlmostEqual(sketch.getDatum(0).Value,12.3456789)
             row=variables.rows(self.doc)[0];self.assertEqual(row['name'],'OverallLength');self.assertEqual(row['notes'],'Precise length')
-            self.assertIn('V_',dict(sketch.ExpressionEngine)['Constraints[0]'])
+            self.assertTrue(row['dimension']);self.assertTrue(row['property'].startswith('Constraints.'))
         finally:Gui.activeDocument().resetEdit()
         e=self.editor(sketch);self.assertTrue(e.publish_toggle.isChecked())
         self.assertTrue(e.name.isVisible());self.assertEqual(e.name.text(),'OverallLength');self.assertEqual(e.notes.toPlainText(),'Precise length');e.dialog.reject()
@@ -172,7 +173,7 @@ class TestVariables(unittest.TestCase):
         finally:Gui.activeDocument().resetEdit()
     def test_dimension_variable_creation_prepares_native_accept(self):
         sketch=self.sketch();self.doc.openTransaction('Dimension');e=self.editor(sketch);e.name.setText('OverallLength');e.notes.setPlainText('Length of the body');e.formula.setPlainText('1.25 in');e.accept()
-        self.assertTrue(e.native.property('PlusInlineDatum'));expression=e.native.property('PlusExpression');self.assertIn('V_',expression)
+        self.assertTrue(e.native.property('PlusInlineDatum'));expression=e.native.property('PlusExpression');self.assertTrue(variables.rows(self.doc)[0]['dimension'])
         sketch.setExpression('Constraints[0]',expression);self.doc.recompute();self.assertAlmostEqual(sketch.getDatum(0).Value,31.75)
         self.doc.abortTransaction();self.assertFalse(variables.rows(self.doc))
 
@@ -237,7 +238,7 @@ class TestVariables(unittest.TestCase):
         QtCore.QTimer.singleShot(100,interact);Gui.runCommand('Sketcher_ChangeDimensionConstraint',0)
         self.assertTrue(observed.get('editor'),observed);self.assertNotIn('exception',observed);self.assertIsNone(observed.get('error'),observed)
         self.assertAlmostEqual(sketch.getDatum(0).Value,28.575);self.assertEqual(variables.rows(self.doc)[0]['name'],'BodyLength')
-        self.assertIn('V_',dict(sketch.ExpressionEngine)['Constraints[0]']);Gui.activeDocument().resetEdit()
+        self.assertTrue(variables.rows(self.doc)[0]['dimension']);Gui.activeDocument().resetEdit()
 
     def test_home_command_active_owner_without_selection(self):
         Gui.Selection.clearSelection();Gui.runCommand('Std_VarSet',0);task=variable_task._active;self.assertIsNotNone(task)
