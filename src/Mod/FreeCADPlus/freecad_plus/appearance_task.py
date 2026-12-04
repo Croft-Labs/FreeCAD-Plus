@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Appearance task: deferred edits, source-owned Undo, checked face picks."""
+from . import task_selection
 import FreeCAD as App
 import FreeCADGui as Gui
 import Part
@@ -146,6 +147,7 @@ class AppearanceTask(QtCore.QObject):
             self.pick_timer.start(0)
         except (ValueError, RuntimeError, ReferenceError, AttributeError):pass
 
+    @task_selection.consumed
     def deliver(self):
         pending,self.pending = self.pending,[]
         for ref, sub, remove in pending:
@@ -166,6 +168,7 @@ class AppearanceTask(QtCore.QObject):
         try:Gui.Selection.removeSelection(obj,sub)
         finally:self.busy = False
 
+    @task_selection.applied
     def apply(self):
         try:
             owner = self.check()
@@ -199,6 +202,7 @@ class AppearanceTask(QtCore.QObject):
     def reject(self):self.finish();return True
 
     def finish(self):
+        task_selection.end(self)
         global _active
         if self.closed:return
         self.closed = True;self.pick_timer.stop();self.pending.clear()
@@ -232,6 +236,6 @@ def open_task(owner, initial=None):
         raise ValueError('Finish the current task before opening Appearance')
     if not appearance.results(owner, include_history=True):raise ValueError('This component has no bodies or meshes to color')
     task = AppearanceTask(owner,initial);_active = task
-    try:Gui.Control.showDialog(task)
+    try:Gui.Control.showDialog(task);task_selection.begin(task)
     except Exception:task.finish();raise
     return task

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Intersection collector embedded in the existing sketch edit task."""
+from . import task_selection
 import FreeCAD as App, FreeCADGui as Gui
 from PySide6 import QtCore,QtWidgets
 from . import intersections,derived_geometry,editing,panel
@@ -60,6 +61,7 @@ class IntersectionTask(QtCore.QObject):
         self.fields()
     def clear_rows(self):self.refs=[];self.fields()
 
+    @task_selection.picked
     def addSelection(self,doc,name,sub,*args):
         if self.busy or self.closed:return
         self.busy=True
@@ -83,6 +85,7 @@ class IntersectionTask(QtCore.QObject):
                 self.preview.show(shapes,editing.world_placement(self.doc,path))
             self.status.setText(str(len(self.refs))+' linked sources selected.')
         except Exception as exc:self.status.setError(str(exc))
+    @task_selection.applied
     def apply(self):
         try:
             intersections.apply(self.owner,self.sketch,self.refs)
@@ -109,7 +112,7 @@ def show():
     dock=Gui.getMainWindow().findChild(QtWidgets.QDockWidget,'Tasks')
     host=next((w for w in dock.findChildren(QtWidgets.QWidget) if w.inherits('Gui::TaskView::TaskPanel')),None)
     if host is None:raise ValueError('The sketch task panel is unavailable')
-    initial=[(e.DocumentName,e.ObjectName,s) for e in Gui.Selection.getSelectionEx('*',0) for s in e.SubElementNames or ('',)]
+    initial=task_selection.take_sketch_inputs(edit.Object)
     task=IntersectionTask(edit.Object,host);_active=task;panel.begin_feature_task(task)
     for doc,name,sub in initial:task.addSelection(doc,name,sub)
     return task

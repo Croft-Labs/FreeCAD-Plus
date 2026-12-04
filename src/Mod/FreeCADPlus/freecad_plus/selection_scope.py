@@ -6,6 +6,12 @@ from PySide6 import QtWidgets
 
 
 def current():
+    from . import task_selection
+    domain, token = _current()
+    return domain, (*token, task_selection.generation())
+
+
+def _current():
     for module in ('appearance_task', 'clone_task', 'extrude_task'):
         loaded = sys.modules.get('freecad_plus.' + module)
         task = getattr(loaded, '_active', None)

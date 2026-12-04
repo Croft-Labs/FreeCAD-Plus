@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Shared Boolean creation/edit task, with draft-only inputs and native previews."""
+from . import task_selection
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtCore, QtWidgets
@@ -155,6 +156,7 @@ class BooleanTask(extrude_task.ExtrudeTask):
         if pick != self.pick:
             self.pick = pick
             if self.ready and self.automatic.isChecked(): self.render()
+    @task_selection.picked
     def addSelection(self, doc, obj, sub, point=None):
         if self.closed or self.pick not in ('target','profile'): return
         try:

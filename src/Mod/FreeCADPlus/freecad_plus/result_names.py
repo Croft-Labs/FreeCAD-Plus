@@ -166,10 +166,14 @@ def native_create(contents):
     names=Names(contents[-1].layout(),owner,section=True)
     names.setProperty('PlusNativeNames',True)
     names.feature=None
+    names.native_contents=contents
     names.doc=App.ActiveDocument
     from . import feature_visibility
     feature_visibility.begin(names)
     names.destroyed.connect(lambda:feature_visibility.end(names))
+    from . import task_selection
+    task_selection.begin(names, highlight=False)
+    names.destroyed.connect(lambda:task_selection.end(names))
     if primitives:
         bases=('Plane','Box','Cylinder','Cone','Sphere','Ellipsoid','Torus','Prism','Wedge','Helix','Spiral','Circle','Ellipse','Vertex','Line','Polygon')
         names.seed=lambda:bases[primitives.currentIndex()]
@@ -197,4 +201,18 @@ def native_created(obj):
             if names.property('PlusNativeNames') and names.feature is None and names.owner.Document==obj.Document:
                 from . import feature_visibility
                 feature_visibility.native_created(names, obj)
-                assign(obj,names.value());names.drafts.clear();native_refresh(names);return
+                assign(obj,names.value());names.drafts.clear();native_refresh(names)
+                from . import task_selection
+                task_selection.completed(names)
+                # The native Boolean browser is a catalog: release checked
+                # inputs while retaining the available geometry rows.
+                for root in names.native_contents:
+                    for tree in root.findChildren(QtWidgets.QTreeWidget):
+                        if tree.objectName() not in ('firstShape','secondShape'):continue
+                        iterator=QtWidgets.QTreeWidgetItemIterator(tree)
+                        while iterator.value():
+                            item=iterator.value()
+                            if item.checkState(0)==QtCore.Qt.Checked:item.setCheckState(0,QtCore.Qt.Unchecked)
+                            iterator+=1
+                        tree.clearSelection()
+                return

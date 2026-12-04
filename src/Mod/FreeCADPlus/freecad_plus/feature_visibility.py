@@ -145,9 +145,11 @@ class Session:
         self.apply()
 
     def slotChangedObject(self, obj, prop):
+        if self.closed or self.busy or prop != 'Visibility':return
         provider = obj
-        obj = getattr(provider, 'Object', provider)
-        if self.closed or self.busy or prop != 'Visibility' or obj not in self.desired:
+        try:obj = getattr(provider, 'Object', provider)
+        except (RuntimeError, ReferenceError):return  # Native view provider teardown.
+        if obj not in self.desired:
             return
         # Native teardown has already cleared editDocument; ignore TempoVis's
         # restoration. Explicit eyes/Space still update the edit scene live.
@@ -184,6 +186,8 @@ class Session:
         if self.closed:
             return
         self.closed = True
+        from . import task_selection
+        task_selection.end(self)
         App.removeDocumentObserver(self)
         Gui.removeDocumentObserver(self)
         self.restore()
@@ -266,6 +270,9 @@ def native_enter(feature):
     if _active is not None and _active.native and _active.feature == feature:
         _active.entered = True
         _active.apply()
+        if not feature.isDerivedFrom('Sketcher::SketchObject'):
+            from . import task_selection
+            task_selection.begin(_active, highlight=False)
 
 
 def native_create_prepare(task):
@@ -328,6 +335,9 @@ def committing(method):
             if result is False:
                 diagnostics.report('Operation was not accepted; see its preceding validation error.',
                                    event='plus_apply_rejected', operation=operation, level='warning')
+            else:
+                from . import task_selection
+                task_selection.completed(task)
             return result
         except Exception as error:
             diagnostics.report(error, event='plus_apply_exception', operation=operation)

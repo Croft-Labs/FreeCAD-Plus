@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Measurement task and modeless dimension utility; preview never edits a document."""
 from .feature_visibility import committing
+from . import task_selection
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtCore, QtWidgets
@@ -119,6 +120,7 @@ class MeasurementTask(QtCore.QObject):
                 self.addSelection(*selection,(info.get('x',0),info.get('y',0),info.get('z',0)))
         except Exception as error:self.form.status.setError(str(error))
 
+    @task_selection.picked
     def addSelection(self,doc,name,sub,point=None):
         if self.closed or self.busy:return
         try:

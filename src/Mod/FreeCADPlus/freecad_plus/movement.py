@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Occurrence-aware Move Components. Preview never writes document geometry."""
+from . import task_selection
 import math
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -128,8 +129,10 @@ class MoveTask(QtCore.QObject):
         self.kind.currentTextChanged.connect(self.change_type); self.method.currentTextChanged.connect(self.change_method)
         self.change_type('Move'); self.busy = False
         try:
-            if rows: self.add_rows(rows)
-            else: self.refresh_list()
+            for row in rows:
+                try:self.add_rows([row])
+                except (ValueError, RuntimeError, ReferenceError) as error:self.message.setError(str(error))
+            self.refresh_list()
         except Exception:
             self.form.deleteLater(); self.deleteLater(); raise
         self.timer = QtCore.QTimer(self); self.timer.setSingleShot(True); self.timer.timeout.connect(self.check_lifecycle)
@@ -283,14 +286,17 @@ class MoveTask(QtCore.QObject):
             for sub in entry.SubElementNames or ('',):
                 key = (entry.DocumentName, entry.ObjectName, sub)
                 candidates = [r for r in available if r.selection[:2] == key[:2] and sub.startswith(r.selection[2])]
-                if not candidates: raise ValueError('Pick component instances inside the active assembly')
+                if not candidates: continue
                 rows.append(max(candidates, key=lambda r: len(r.selection[2])))
         if not rows: return
         from .selection_list import removing
         if removing():
             keys = {r.path if r.anchor else r.path[len(self.assembly_path):] for r in rows}
             self.paths = [p for p in self.paths if p not in keys]; self.selection_changed()
-        else: self.add_rows(rows)
+        else:
+            for row in rows:
+                try:self.add_rows([row])
+                except (ValueError, RuntimeError, ReferenceError) as error:self.message.setError(str(error))
 
     def addSelection(self, *args):
         if not self.closed and not self.selecting and not self.busy:
@@ -299,6 +305,7 @@ class MoveTask(QtCore.QObject):
 
     def setSelection(self, *args): self.addSelection()
 
+    @task_selection.consumed
     def consume_selection(self):
         if self.closed: return
         from .selection_list import pick_intent
@@ -585,6 +592,7 @@ class MoveTask(QtCore.QObject):
             self.message.setText(str(error)); self.enable_commit(False, ok=self.after_apply)
         except (ValueError, RuntimeError, ReferenceError) as error: self.show_error(error)
 
+    @task_selection.applied
     def apply(self):
         owner, links = self.check()
         if not links: raise ValueError('Select sibling child component instances to move')
@@ -657,6 +665,7 @@ class MoveTask(QtCore.QObject):
         except (ValueError, RuntimeError, ReferenceError): self.finish()
 
     def finish(self, *args):
+        task_selection.end(self)
         global _active
         if self.closed: return
         self.closed = True; self.close_handles(); self.clear_preview(); self.timer.stop(); self.pick_timer.stop()
@@ -676,7 +685,7 @@ def open_task(panel, rows=()):
     if Gui.Control.activeDialog(): raise ValueError('Finish the current task first')
     task = MoveTask(panel, rows); _active = task
     try:
-        Gui.Control.showDialog(task); QtCore.QTimer.singleShot(0, task.update_preview)
+        Gui.Control.showDialog(task); task_selection.begin(task); QtCore.QTimer.singleShot(0, task.update_preview)
     except Exception:
         task.finish(); raise
     return task

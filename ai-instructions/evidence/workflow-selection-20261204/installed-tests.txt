@@ -1,0 +1,45 @@
+test_real_viewport_click_and_shift (TestSketchSymmetry.TestSketchSymmetry.test_real_viewport_click_and_shift) ... ok
+test_actual_open_and_apply_screenshots (TestTaskSelection.TestTaskSelection.test_actual_open_and_apply_screenshots) ... ok
+test_cancel_removes_overlay_and_leaves_geometry_unchanged (TestTaskSelection.TestTaskSelection.test_cancel_removes_overlay_and_leaves_geometry_unchanged) ... ok
+test_linked_sketch_pattern_apply_keeps_failure_then_clears_success (TestTaskSelection.TestTaskSelection.test_linked_sketch_pattern_apply_keeps_failure_then_clears_success) ... ok
+test_loft_invalid_first_does_not_drop_later_profile (TestTaskSelection.TestTaskSelection.test_loft_invalid_first_does_not_drop_later_profile) ... ok
+test_mesh_appearance_selection_is_transient (TestTaskSelection.TestTaskSelection.test_mesh_appearance_selection_is_transient) ... ok
+test_mixed_mesh_preselection_apply_and_repeat (TestTaskSelection.TestTaskSelection.test_mixed_mesh_preselection_apply_and_repeat) ... ok
+test_named_native_operation_filters_and_finishes_unselected (TestTaskSelection.TestTaskSelection.test_named_native_operation_filters_and_finishes_unselected) ... ok
+test_native_projection_and_intersection_preserve_preselection (TestTaskSelection.TestTaskSelection.test_native_projection_and_intersection_preserve_preselection) ... ok
+test_pending_callbacks_cannot_repopulate_after_apply (TestTaskSelection.TestTaskSelection.test_pending_callbacks_cannot_repopulate_after_apply) ... ok
+test_plane_mixed_intake_and_reference_fields_survive_consumption (TestTaskSelection.TestTaskSelection.test_plane_mixed_intake_and_reference_fields_survive_consumption) ... ok
+test_preferences_hidden_inputs_and_exact_subelements (TestTaskSelection.TestTaskSelection.test_preferences_hidden_inputs_and_exact_subelements) ... ok
+test_rejected_foreign_input_and_saved_feature_intake (TestTaskSelection.TestTaskSelection.test_rejected_foreign_input_and_saved_feature_intake) ... ok
+test_transform_failure_retains_inputs_success_clears (TestTaskSelection.TestTaskSelection.test_transform_failure_retains_inputs_success_clears) ... ok
+test_native_command_and_live_selection_create_real_joint (TestAssemblyConstraints.TestAssemblyConstraints.test_native_command_and_live_selection_create_real_joint) ... ok
+test_selected_parent_and_child_are_initial_references (TestAssemblyConstraints.TestAssemblyConstraints.test_selected_parent_and_child_are_initial_references) ... ok
+test_fixed_root_toolbar_and_click_collectors (TestMoveWorkflow.TestMoveWorkflow.test_fixed_root_toolbar_and_click_collectors) ... ok
+test_invalid_values_readonly_expression_constraint_and_scale (TestMoveWorkflow.TestMoveWorkflow.test_invalid_values_readonly_expression_constraint_and_scale) ... ok
+test_native_primitive_name_create_and_reset (TestResultNames.TestResultNames.test_native_primitive_name_create_and_reset) ... ok
+test_datum_native_name_cancel (TestResultNames.TestResultNames.test_datum_native_name_cancel) ... ok
+test_parts_context_menu_retains_selected_faces (TestAppearance.TestAppearance.test_parts_context_menu_retains_selected_faces) ... ok
+test_task_apply_reset_done_and_cancel (TestMeasurements.TestMeasurements.test_task_apply_reset_done_and_cancel) ... ok
+test_actual_viewer_measurement_click_preserves_parent_selection (TestMeasurements.TestMeasurements.test_actual_viewer_measurement_click_preserves_parent_selection) ... FAIL
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestMeasurements.py", line 248, in test_actual_viewer_measurement_click_preserves_parent_selection
+    self.assertTrue(hits,'The saved native annotation must be pickable in the viewer')
+AssertionError: [] is not true : The saved native annotation must be pickable in the viewer
+test_search_task_real_worker_verified_selection_and_remember (TestPartsFiles.TestPartsFiles.test_search_task_real_worker_verified_selection_and_remember) ... ok
+test_task_apply_reset_cancel (TestVariables.TestVariables.test_task_apply_reset_cancel) ... ok
+test_ui_reference_pick_and_context_menu_edit (TestInstanceQuantity.TestInstanceQuantity.test_ui_reference_pick_and_context_menu_edit) ... ok
+test_sheet_face_collector_and_error_recovery (TestThickenWorkflow.TestThickenWorkflow.test_sheet_face_collector_and_error_recovery) ... ok
+test_apply_resets_and_edit_reuses_identity (TestReferenceImage.TestReferenceImage.test_apply_resets_and_edit_reuses_identity) ... ok
+
+======================================================================
+FAIL: test_actual_viewer_measurement_click_preserves_parent_selection (TestMeasurements.TestMeasurements.test_actual_viewer_measurement_click_preserves_parent_selection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestMeasurements.py", line 248, in test_actual_viewer_measurement_click_preserves_parent_selection
+    self.assertTrue(hits,'The saved native annotation must be pickable in the viewer')
+AssertionError: [] is not true : The saved native annotation must be pickable in the viewer
+
+----------------------------------------------------------------------
+Ran 28 tests in 44.087s
+
+FAILED (failures=1)

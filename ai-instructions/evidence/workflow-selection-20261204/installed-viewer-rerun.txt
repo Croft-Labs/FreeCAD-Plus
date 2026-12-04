@@ -1,0 +1,6 @@
+test_actual_viewer_measurement_click_preserves_parent_selection (TestMeasurements.TestMeasurements.test_actual_viewer_measurement_click_preserves_parent_selection) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.422s
+
+OK

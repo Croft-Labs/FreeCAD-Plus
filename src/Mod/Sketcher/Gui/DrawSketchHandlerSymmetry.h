@@ -448,6 +448,8 @@ private:
             widget->setAxisPicking(false);
             syncing = true;
             Gui::Selection().clearSelection();
+            Gui::Command::doCommand(Gui::Command::Gui,
+                "from freecad_plus import task_selection; task_selection.completed(None)");
             syncing = false;
             refresh();
             widget->message(tr("Mirrored geometry created. Select geometry for another set."));

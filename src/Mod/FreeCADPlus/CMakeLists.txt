@@ -2,6 +2,7 @@
 set(FreeCADPlus_SRCS
     Init.py
     freecad_plus/diagnostics.py
+    TestTaskSelection.py
     TestDiagnostics.py
     freecad_plus/assembly_activation_ui.py
     TestAssemblyActivation.py
@@ -150,6 +151,7 @@ set(FreeCADPlus_SRCS
     freecad_plus/selection_toolbar.py
     freecad_plus/curve_selection.py
     freecad_plus/surface_selection.py
+    freecad_plus/task_selection.py
     freecad_plus/selection_scope.py
     freecad_plus/category_selection.py
     freecad_plus/display.py
@@ -387,4 +389,5 @@ install(FILES freecad_plus/assembly_activation_ui.py DESTINATION Mod/FreeCADPlus
 install(FILES TestAssemblyActivation.py DESTINATION Mod/FreeCADPlus)
 
 install(FILES freecad_plus/diagnostics.py DESTINATION Mod/FreeCADPlus/freecad_plus)
+install(FILES TestTaskSelection.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestDiagnostics.py DESTINATION Mod/FreeCADPlus)

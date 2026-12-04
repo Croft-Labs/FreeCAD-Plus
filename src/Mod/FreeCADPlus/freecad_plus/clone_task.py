@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Occurrence-aware native Clone/Extract task; previews never mutate documents."""
+from . import task_selection
 from . import result_names
 from .feature_visibility import committing
 import FreeCAD as App, FreeCADGui as Gui, Part
@@ -128,6 +129,7 @@ class GeometryTask(QtCore.QObject):
             self.pick_timer.start(0)
         except (ValueError,RuntimeError,ReferenceError):pass
 
+    @task_selection.consumed
     def deliver_picks(self):
         pending,self.pending=self.pending,[]
         for identity,sub,remove in pending:

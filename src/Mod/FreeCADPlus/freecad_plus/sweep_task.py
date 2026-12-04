@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Combined Sweep task with independent section and path collectors."""
+from . import task_selection
 import FreeCAD as App
 import FreeCADGui as Gui
 import Part
@@ -138,6 +139,7 @@ class SweepTask(extrude_task.ExtrudeTask):
             super().highlight_profile()
         finally:self.refs = refs
 
+    @task_selection.picked
     def addSelection(self, doc, name, sub, *args):
         if self.closed:return
         if self.pick == 'target':return super().addSelection(doc, name, sub, *args)

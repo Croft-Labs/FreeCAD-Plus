@@ -2,6 +2,7 @@
 """Approved shared Extrude creation/editing task; no model writes before OK."""
 from . import result_names
 from .feature_visibility import committing
+from . import task_selection
 import FreeCAD as App
 import FreeCADGui as Gui
 import Part
@@ -150,22 +151,27 @@ class ExtrudeTask(QtCore.QObject):
 
     def initial_selection(self, which):
         raw = [(entry.Object, sub) for entry in Gui.Selection.getSelectionEx('*',0) for sub in entry.SubElementNames or ('',)]
-        for obj,sub in planes.canonical(self.owner,raw):
-            obj,sub = self.engine.profile_reference((obj,sub))
-            if (obj.isDerivedFrom('Sketcher::SketchObject') or Part.splitSubname(sub)[2].startswith('Face')
-                    or (self.outputs and (Part.splitSubname(sub)[2].startswith('Edge')
-                        or (obj.isDerivedFrom('Part::Feature') and obj.Shape.Edges and not obj.Shape.Faces)))):
-                if self.outputs and not obj.isDerivedFrom('Sketcher::SketchObject') and not Part.splitSubname(sub)[2].startswith('Face'):
-                    self.engine.validate_profiles(self.owner, [(obj, sub)], 'Sheet')
-                else:
-                    self.engine.validate_profiles(self.owner, [(obj, sub)])
-                self.refs.append((obj,sub))
-            elif obj.TypeId == 'PartDesign::Body' or obj.isDerivedFrom('PartDesign::Feature'):
-                target = obj.Tip if obj.TypeId == 'PartDesign::Body' else obj
-                modeling._target_body(self.owner,target)
-                if 'target' in self.links and self.links['target'][0] != target:
-                    raise ValueError('Select one target solid.')
-                self.links['target'] = (target,'')
+        self.entry_error = ''
+        for candidate in raw:
+            try:
+                obj,sub = planes.canonical(self.owner,[candidate])[0]
+                obj,sub = self.engine.profile_reference((obj,sub))
+                if (obj.isDerivedFrom('Sketcher::SketchObject') or Part.splitSubname(sub)[2].startswith('Face')
+                        or (self.outputs and (Part.splitSubname(sub)[2].startswith('Edge')
+                            or (obj.isDerivedFrom('Part::Feature') and obj.Shape.Edges and not obj.Shape.Faces)))):
+                    if self.outputs and not obj.isDerivedFrom('Sketcher::SketchObject') and not Part.splitSubname(sub)[2].startswith('Face'):
+                        self.engine.validate_profiles(self.owner, [(obj, sub)], 'Sheet')
+                    else:
+                        self.engine.validate_profiles(self.owner, [(obj, sub)])
+                    self.refs.append((obj,sub))
+                elif obj.TypeId == 'PartDesign::Body' or obj.isDerivedFrom('PartDesign::Feature'):
+                    target = obj.Tip if obj.TypeId == 'PartDesign::Body' else obj
+                    modeling._target_body(self.owner,target)
+                    if 'target' in self.links and self.links['target'][0] != target:
+                        raise ValueError('Select one target solid.')
+                    self.links['target'] = (target,'')
+            except (ValueError, RuntimeError, ReferenceError) as exc:
+                self.entry_error = str(exc)
         self.modes['Subtract' if which in ('Pocket','Groove') else 'Add' if 'target' in self.links else 'New Solid'].setChecked(True)
 
     def configure_form(self):
@@ -473,6 +479,7 @@ class ExtrudeTask(QtCore.QObject):
             self.refs=[(self.refs[0][0],'')]
         self.refresh_fields();self.changed()
 
+    @task_selection.picked
     def addSelection(self,doc,name,sub,*args):
         if self.closed:return
         try:

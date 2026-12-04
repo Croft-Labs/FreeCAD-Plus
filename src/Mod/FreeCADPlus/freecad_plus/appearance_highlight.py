@@ -38,7 +38,7 @@ def routes(task, owner, obj, face):
         hidden = display.hidden_paths(task.host, active, path, protected_path=protected_path)
     for path in paths:
         if any(not link.Visibility for link in path):continue
-        sub = hierarchy.subname((*path, *owned)) + 'Face' + str(face)
+        sub = hierarchy.subname((*path, *owned)) + ('Face' + str(face) if face is not None else '')
         if any(sub.startswith(prefix) for prefix in hidden):continue
         yield root, sub
 

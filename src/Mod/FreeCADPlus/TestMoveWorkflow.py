@@ -90,7 +90,8 @@ class TestMoveWorkflow(unittest.TestCase):
             'placement': list(self.first.LinkPlacement.toMatrix().A), 'topPlacement': list(top.toMatrix().A)}))
 
     def test_fixed_root_toolbar_and_click_collectors(self):
-        with self.assertRaisesRegex(ValueError, 'fixed'): self.dock.move_rows([self.row()])
+        task=self.dock.move_rows([self.row()]);self.assertFalse(task.paths)
+        self.assertFalse(Gui.Selection.getSelectionEx('*',0));task.reject();settle()
         QtTest.QTest.mouseClick(self.dock.move_button, QtCore.Qt.LeftButton); settle()
         task = movement._active; self.assertIsNotNone(task); self.assertEqual(task.paths, [])
         Gui.Selection.addSelection(*self.row(self.first).selection); settle()
@@ -179,20 +180,25 @@ class TestMoveWorkflow(unittest.TestCase):
         task.apply(); self.close_enough(self.first.LinkPlacement.Rotation.multVec(App.Vector(1, 0, 0)), App.Vector(0, 1, 0))
 
     def test_invalid_values_readonly_expression_constraint_and_scale(self):
+        def rejected_input():
+            task=self.task(self.first)
+            self.assertFalse(task.paths)
+            self.assertFalse(Gui.Selection.getSelectionEx('*',0))
+            task.reject();settle()
         self.first.setPropertyStatus('LinkPlacement', 'ReadOnly')
-        with self.assertRaisesRegex(ValueError, 'read-only'): self.task(self.first)
+        rejected_input()
         self.first.setPropertyStatus('LinkPlacement', '-ReadOnly')
         self.first.setExpression('LinkPlacement.Base.x', '3')
-        with self.assertRaisesRegex(ValueError, 'expression'): self.task(self.first)
+        rejected_input()
         self.first.setExpression('LinkPlacement.Base.x', None); self.first.LinkPlacement = App.Placement()
         task = self.task(self.first); task.direction.setCurrentIndex(5)
         for field in task.vector_fields: field.setValue(0)
         with self.assertRaisesRegex(ValueError, 'nonzero'): task.apply()
         task.direction.setCurrentIndex(0); task.distance.setText('2 deg')
-        with self.assertRaisesRegex(ValueError, 'valid'): task.apply()
+        with self.assertRaisesRegex(ValueError, 'valid|compatible units'): task.apply()
         task.reject(); settle()
         joint = constraints.create(self.parent, 'Fixed', [(self.parent.Origin, ['', '']), (self.first, ['', ''])]); settle()
-        with self.assertRaisesRegex(ValueError, 'constrained'): self.task(self.first)
+        rejected_input()
         constraints.remove(joint); settle(); task = self.task(self.first)
         self.first.Scale = 2
         with self.assertRaisesRegex(ValueError, 'Scaled'): task.apply()

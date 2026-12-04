@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Native create/edit task; preview never mutates a document."""
+from . import task_selection
 import json
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -136,6 +137,7 @@ class InstanceTask(QtCore.QObject):
     def addSelection(self, *args):
         if self.collecting and not self.closed: self.pick_timer.start(0)
 
+    @task_selection.consumed
     def pick(self):
         if self.closed or not self.collecting: return
         try:
@@ -231,6 +233,7 @@ class InstanceTask(QtCore.QObject):
     def slotDeletedDocument(self, doc):
         if doc in (self.doc, self.owner_doc): self.finish()
 
+    @task_selection.applied
     def accept(self):
         try:
             pattern = self.check(); config, refs = self.configuration(); self.busy = True
@@ -255,6 +258,7 @@ class InstanceTask(QtCore.QObject):
                                selected=self.parts, label=self.label, opened=opened, initial=initial))
 
     def finish(self):
+        task_selection.end(self)
         global _active
         if self.closed: return
         self.closed = True; self.clear_preview(); self.timer.stop(); self.pick_timer.stop()
@@ -286,7 +290,7 @@ def open_task(definitions=(), label=None, opened=(), pattern=None, row=None, ini
     global _active
     task = InstanceTask(definitions, label, opened, pattern, row, initial); _active = task
     try:
-        Gui.Control.showDialog(task); task.refresh()
+        Gui.Control.showDialog(task); task_selection.begin(task); task.refresh()
     except Exception: task.finish(); raise
     return task
 

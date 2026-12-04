@@ -1,13 +1,15 @@
 # FreeCAD Plus: Programming Summary
 
-## Workflow selection audit — December 4, 2026
+## Workflow selection lifetime — December 4, 2026
 
-Reviewed Plus task entry/Apply/exit handling and reproduced stale highlighting,
-mixed-input intake interruption and lost Sketcher projection preselection in the
-installed application. Owner clarified eligible inputs stay highlighted until
-Apply; successful Apply clears all task selections regardless of persistence.
-Native presentation screenshots are ready; approval and functional fixes remain
-pending. See [audit and preview](evidence/workflow-selection-20261204/README.md).
+Approved, implemented and installed: eligible preselection populates task inputs
+and stays highlighted; rejected picks deselect. Successful Apply clears geometry
+inputs, native selection/preselection and queued picks. Failed Apply retains the
+draft. Projection/Intersection capture preselection before native activation;
+ordinary Sketcher quick-operation persistence is unchanged. Final acceptance:
+28/28 staged and all 28 installed checks (one viewer test on isolated rerun).
+Owner settings/launcher are preserved; restart
+to load the updated modules. See [implementation, checks and baseline limitations](evidence/workflow-selection-20261204/README.md).
 
 ## Persistent error reporting — December 4, 2026
 

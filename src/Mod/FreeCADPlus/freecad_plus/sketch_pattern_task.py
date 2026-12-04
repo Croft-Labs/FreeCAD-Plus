@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
+from . import task_selection
 from PySide6 import QtCore, QtWidgets
 from . import sketch_pattern as pattern
 from freecad_plus.task_status import TaskStatus
@@ -249,6 +250,7 @@ class PatternControls(InstalledPatternControls):
 class PatternTask(PatternControls):
     """Controls owned by the native sketch tool; picks arrive through that tool."""
     def __init__(self, host, sketch, ids, group=''):
+        task_selection.invalidate()
         self.host = host
         self.sketch = sketch
         self.closed = False
@@ -513,6 +515,7 @@ class PatternTask(PatternControls):
             self._helper_root.removeChild(self._helper_node)
         self._helper_root=None;self._helper_node=None
 
+    @task_selection.applied
     def apply_pattern(self):
         if not self.apply.isEnabled() or self.closed: return False
         try:

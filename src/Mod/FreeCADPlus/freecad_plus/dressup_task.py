@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """List-driven shared Fillet/Chamfer task with no document writes before OK."""
+from . import task_selection
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtCore,QtWidgets
@@ -129,6 +130,7 @@ class DressUpTask(extrude_task.ExtrudeTask):
     def all_changed(self):
         self.pick=None if self.all_edges.isChecked() else 'profile';self.changed()
 
+    @task_selection.picked
     def addSelection(self,doc,obj,sub,point=None):
         if self.closed or self.pick!='profile' or self.all_edges.isChecked():return
         try:

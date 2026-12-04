@@ -3,7 +3,7 @@
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtWidgets
-from . import document,editing,geometry,result_names,feature_visibility,panel
+from . import document,editing,geometry,result_names,feature_visibility,panel,task_selection
 from .task_status import TaskStatus
 
 BASES={'Part_Cut':'Cut','Part_Fuse':'Fusion','Part_Common':'Common','Part_Section':'Section',
@@ -26,6 +26,7 @@ def dispatch(command):
     try:
         task=OperationTask(command)
     except (ValueError,RuntimeError,ReferenceError) as error:
+        task_selection.clear_native()
         QtWidgets.QMessageBox.warning(Gui.getMainWindow(),'Ineligible geometry',str(error))
         return True
     _active=task;Gui.Control.showDialog(_active)
@@ -66,8 +67,13 @@ class OperationTask:
     def __init__(self,command):
         self.feature = None
         self.command=command;self.doc=App.ActiveDocument;self.owner,self.path=editing.context_path(self.doc)
-        self.selection=[(entry.Object,tuple(entry.SubElementNames)) for entry in Gui.Selection.getSelectionEx('',0)]
-        geometry.require_part_boolean_inputs(self.doc,[(o,s) for o,subs in self.selection for s in subs or ('',)])
+        self.selection=[]
+        for entry in Gui.Selection.getSelectionEx('',0):
+            for sub in entry.SubElementNames or ('',):
+                try:geometry.require_part_boolean_inputs(self.doc,[(entry.Object,sub)])
+                except (ValueError,RuntimeError,ReferenceError):continue
+                self.selection.append((entry.Object,(sub,)))
+        if not self.selection:raise ValueError('Select eligible geometry in the edited component.')
         self.objects=list(dict.fromkeys(o.getSubObject(sub,1) if sub else o
                                        for o,subs in self.selection for sub in subs or ('',)))
         self.before={o.ID for o in self.owner.Document.Objects}

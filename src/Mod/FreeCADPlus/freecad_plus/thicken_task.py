@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Thicken's sheet collector on the common feature task lifecycle."""
 from .selection_list import removing, reference_key
+from . import task_selection
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtWidgets
@@ -45,13 +46,14 @@ class ThickenTask(extrude_task.ExtrudeTask):
         self.entry_error = ''
         raw = [(entry.Object, sub) for entry in Gui.Selection.getSelectionEx('*', 0)
                for sub in entry.SubElementNames or ('',)]
-        try:
-            for ref in planes.canonical(self.owner, raw):
+        for candidate in raw:
+            try:
+                ref = planes.canonical(self.owner, [candidate])[0]
                 ref = thicken.profile_reference(ref)
                 thicken.validate_profiles(self.owner, self.refs + [ref])
                 self.refs.append(ref)
-        except Exception as exc:
-            self.entry_error = str(exc)
+            except Exception as exc:
+                self.entry_error = str(exc)
 
     def settings(self):
         return dict(operation=self.mode(), thickness=self.values[self.amount],
@@ -90,6 +92,7 @@ class ThickenTask(extrude_task.ExtrudeTask):
         # Native face and History picks are the sheet collector's only inputs.
         pass
 
+    @task_selection.picked
     def addSelection(self, doc, name, sub, *args):
         if self.closed:return
         if self.pick != 'profile':return super().addSelection(doc, name, sub, *args)

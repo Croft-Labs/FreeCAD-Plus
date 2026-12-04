@@ -1,0 +1,107 @@
+{
+  "final_staged": {
+    "ok": true,
+    "tests": 28,
+    "failures": 0,
+    "errors": 0,
+    "runtime": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\validation\\taskselection04\\runtime\\\\"
+  },
+  "final_installed": {
+    "ok": true,
+    "unique_checks": 28,
+    "main_run": "i4",
+    "focused_rerun": "i5",
+    "note": "One viewport annotation hit test passed on isolated rerun; main-run result retained below."
+  },
+  "runs": {
+    "s2": {
+      "ok": false,
+      "tests": 120,
+      "failures": 2,
+      "errors": 1,
+      "runtime": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\validation\\taskselection04\\runtime\\\\"
+    },
+    "s7": {
+      "ok": false,
+      "tests": 70,
+      "failures": 1,
+      "errors": 1,
+      "runtime": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\validation\\taskselection04\\runtime\\\\"
+    },
+    "s9": {
+      "ok": false,
+      "tests": 60,
+      "failures": 1,
+      "errors": 0,
+      "runtime": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\validation\\taskselection04\\runtime\\\\"
+    },
+    "s10": {
+      "ok": false,
+      "tests": 67,
+      "failures": 7,
+      "errors": 1,
+      "runtime": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\validation\\taskselection04\\runtime\\\\"
+    },
+    "s11": {
+      "ok": true,
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "runtime": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\validation\\taskselection04\\runtime\\\\"
+    },
+    "i1": {
+      "ok": false,
+      "tests": 3,
+      "failures": 2,
+      "errors": 1,
+      "runtime": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\\\"
+    },
+    "i2": {
+      "ok": false,
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "runtime": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\\\"
+    },
+    "i3": {
+      "ok": false,
+      "tests": 9,
+      "failures": 7,
+      "errors": 1,
+      "runtime": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\\\"
+    },
+    "i4": {
+      "ok": false,
+      "tests": 28,
+      "failures": 1,
+      "errors": 0,
+      "runtime": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\\\"
+    },
+    "i5": {
+      "ok": true,
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "runtime": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\\\"
+    }
+  },
+  "baseline_failures": [
+    "TestComponentPlanes.TestComponentPlanes.test_cancel_and_deferred_numeric_task",
+    "TestComponentPlanes.TestComponentPlanes.test_external_source_and_occurrence_guards",
+    "TestComponentPlanes.TestComponentPlanes.test_origin_axis_toggle_and_delete_restore_defaults",
+    "TestComponentPlanes.TestComponentPlanes.test_preselection_toggle_delete_and_highlight_cleanup",
+    "TestComponentPlanes.TestComponentPlanes.test_real_picking_and_accept",
+    "TestComponentPlanes.TestMoveNumericCommit.test_typing_does_not_rebuild_move_preview",
+    "TestMeshSettings.TestMeshSettings.test_defaults_cancel_apply_and_new_task",
+    "TestPatternCorrections.TestPatternCompletion.test_apply_reset_done_commit_empty_close_and_cancel",
+    "TestShellWorkflow.TestShellWorkflow.test_list_delete_remove_clear_and_parameter_focus",
+    "TestShellWorkflow.TestShellWorkflow.test_native_dressup_list_focus_and_duplicate_add",
+    "TestShellWorkflow.TestShellWorkflow.test_preview_controls_and_blur_commit",
+    "TestThickenWorkflow.TestThickenWorkflow.test_task_create_edit_cancel_numeric_and_hidden_target"
+  ],
+  "notes": [
+    "Broad suites include obsolete native-Fillet/Boolean expectations and confirmed unchanged-baseline failures. These were not represented as passing suites.",
+    "Native-axis hover passed in isolation and both final acceptance runs. The installed saved-annotation hit test passed on an isolated rerun after failing in the full installed run.",
+    "Final acceptance uses the actual linked sketch pattern; the legacy constraint-generated pattern failure also reproduces before installation."
+  ]
+}

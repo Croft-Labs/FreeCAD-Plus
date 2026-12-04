@@ -21,8 +21,9 @@ it does not override task-panel cleanup. Task-based sketch Pattern, Symmetry,
 External Projection and Intersection follow the workflow rule. Nested dimension
 measurement/variable utilities preserve parent-task stored inputs.
 
-Audit and native presentation proposal are complete; functional implementation
-and direct screenshot approval are pending. See the
+Owner approved the direct proposal with “Implement the fix.” The selection
+lifetime is implemented and installed, with staged and installed native acceptance
+checks recorded separately from baseline test limitations. See the
 [workflow inventory, reproduced defects and screenshots](../evidence/workflow-selection-20261204/README.md).
 
 ## Tapered reference ends — December 2, 2026 correction

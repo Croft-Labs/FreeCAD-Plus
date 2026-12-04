@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """The native joint editor, scoped to the selected component assembly."""
+from . import task_selection
 import FreeCAD as App
 import FreeCADGui as Gui
 import JointObject
@@ -16,6 +17,7 @@ def refresh_panel():
 class ConstraintTask(JointObject.TaskAssemblyCreateJoint):
     def __init__(self, owner, binding, solver, index, joint=None):
         self.owner, self.binding = owner, binding
+        self.internal_selection = False
         self.owner_ref = panel.identity(owner)
         self.status = TaskStatus('Select two references within this assembly.')
         self.error = None
@@ -27,12 +29,39 @@ class ConstraintTask(JointObject.TaskAssemblyCreateJoint):
         self.refs = []
         for selected in Gui.Selection.getSelectionEx('*', 0):
             for sub in selected.SubElementNames or ('',):
-                obj, relative = constraints.component_reference(self.assembly, selected.Object, sub)
-                if obj is not None and all(ref[0] != obj for ref in self.refs):
+                try:obj, relative = constraints.component_reference(self.assembly, selected.Object, sub)
+                except (ValueError, RuntimeError, ReferenceError):continue
+                if len(self.refs) < 2 and obj is not None and all(ref[0] != obj for ref in self.refs):
                     self.refs.append((obj, [relative, relative]))
-        if len(self.refs) > 2:
-            self.refs = []
         self.updateJoint()
+
+    @task_selection.picked
+    def addSelection(self, doc, name, sub, *args):
+        if not self.internal_selection:
+            from .selection_list import removing
+            if removing():
+                obj, _ = constraints.component_reference(self.assembly, App.getDocument(doc).getObject(name), sub)
+                self.refs = [ref for ref in self.refs if ref[0] != obj]
+                self.updateJoint()
+                task_selection.clear_native(self)
+                return
+            with task_selection.guarded(self):
+                result=super().addSelection(doc, name, sub, *args)
+            self.addition_rejected=False
+            task_selection.clear_native(self)
+            return result
+
+    def removeSelection(self, *args):
+        pass  # Native notifications can arrive after the input collector returns.
+
+    def clearSelection(self, *args):
+        pass  # Accepted references belong to the list, not ambient selection.
+
+    def _removeSelectedItems(self, indexes):
+        for row in sorted({index.row() for index in indexes}, reverse=True):
+            if 0 <= row < len(self.refs):self.refs.pop(row)
+        self.updateJoint()
+        task_selection.changed(self)
 
     def updateJointList(self):
         self.jForm.featureList.clear()
@@ -64,6 +93,7 @@ class ConstraintTask(JointObject.TaskAssemblyCreateJoint):
             self.status.setError(self.error)
         refresh_panel()
 
+    @task_selection.applied
     def accept(self):
         try:
             if panel.lookup(self.owner_ref) != self.owner or panel._panel._current() != self.binding:
@@ -77,6 +107,7 @@ class ConstraintTask(JointObject.TaskAssemblyCreateJoint):
             if self.assembly.solve() != 0:
                 raise ValueError('These assembly constraints could not be solved.')
             self.joint.Visibility = self.visibilityBackup
+            task_selection.end(self)
             self.deactivate()
             App.closeActiveTransaction()
             refresh_panel()
@@ -87,6 +118,7 @@ class ConstraintTask(JointObject.TaskAssemblyCreateJoint):
 
     def reject(self):
         # The first constraint may have created the solver; abort deletes it too.
+        task_selection.end(self)
         self.deactivate()
         App.closeActiveTransaction(True)
         if self.doc.Name in App.listDocuments():
@@ -118,6 +150,7 @@ def open_task(index=0, joint=None):
         solver = constraints.ensure_solver(owner)
         task = ConstraintTask(owner, binding, solver, index, joint)
         dialog = Gui.Control.showDialog(task)
+        task_selection.begin(task)
         if dialog is not None:
             dialog.setAutoCloseOnTransactionChange(True)
             dialog.setAutoCloseOnDeletedDocument(True)

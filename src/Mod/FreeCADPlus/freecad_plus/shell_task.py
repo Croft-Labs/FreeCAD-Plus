@@ -3,6 +3,7 @@
 from . import result_names
 from .selection_list import removing, reference_key
 from .feature_visibility import committing
+from . import task_selection
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtCore, QtWidgets
@@ -153,6 +154,7 @@ class ShellTask(extrude_task.ExtrudeTask):
         for obj, sub in self.refs:self.faces.addItem(obj.Label + ' - ' + sub)
         self.links = {'target': (self.refs[0][0], '')} if self.refs else {}
 
+    @task_selection.picked
     def addSelection(self, doc, obj, sub, point=None):
         if self.closed or self.pick != 'profile':return
         try:

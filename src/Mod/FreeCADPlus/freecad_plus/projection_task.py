@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """External projection collector in the existing sketch task panel."""
+from . import task_selection
 import FreeCAD as App
 import FreeCADGui as Gui
 import Part
@@ -53,6 +54,7 @@ class ProjectionTask(QtCore.QObject):
 
     def clear_rows(self):self.refs=[];self.fields()
 
+    @task_selection.picked
     def addSelection(self,doc,name,sub,*args):
         if self.closed or self.busy:return
         self.busy=True
@@ -64,6 +66,7 @@ class ProjectionTask(QtCore.QObject):
         except Exception as exc:self.status.setError(str(exc))
         finally:self.busy=False
 
+    @task_selection.applied
     def apply(self):
         try:
             projections.save(self.sketch,self.refs,self.group,self.defining)
@@ -111,7 +114,10 @@ def show(group=None,defining=True):
     dock=Gui.getMainWindow().findChild(QtWidgets.QDockWidget,'Tasks')
     host=next((w for w in dock.findChildren(QtWidgets.QWidget) if w.inherits('Gui::TaskView::TaskPanel')),None) if dock else None
     if host is None:raise ValueError('The sketch task panel is unavailable.')
+    initial=task_selection.take_sketch_inputs(edit.Object)
     task=ProjectionTask(edit.Object,host,group,defining);_active=task;panel.begin_feature_task(task)
+    if group is None:
+        for doc,name,sub in initial:task.addSelection(doc,name,sub)
     return task
 
 

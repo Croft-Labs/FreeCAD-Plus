@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Cancellable read-only file search; explicit verified selection performs recovery."""
+from . import task_selection
 from pathlib import Path
 import FreeCADGui as Gui
 from PySide6 import QtCore
@@ -80,6 +81,8 @@ class SearchTask(QtCore.QObject):
                 self.finish();self.use_callback(filename,folders)
             else:
                 self.use_callback(filename);self.form.status.setText('File reference updated. Save the file to keep this change.')
+                self.form.results.clearSelection();self.form.results.setCurrentItem(None)
+                task_selection.completed(self)
         except (ValueError,OSError,RuntimeError,ReferenceError) as error:
             self.form.status.setError(str(error))
 
@@ -93,6 +96,7 @@ class SearchTask(QtCore.QObject):
     def reject(self):self.finish();return True
 
     def finish(self):
+        task_selection.end(self)
         global _active
         if self.closed:return
         self.closed=True
@@ -112,7 +116,7 @@ class SearchTask(QtCore.QObject):
 def open_task(missing,use,**kwargs):
     global _active
     if Gui.Control.activeDialog():raise ValueError('Finish the current task first')
-    _active=SearchTask(missing,use,**kwargs);Gui.Control.showDialog(_active)
+    _active=SearchTask(missing,use,**kwargs);Gui.Control.showDialog(_active);task_selection.begin(_active, highlight=False)
     return _active
 
 

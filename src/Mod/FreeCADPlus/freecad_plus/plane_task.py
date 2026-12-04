@@ -5,6 +5,7 @@ from .quantity_fields import units
 from .feature_visibility import committing
 import math
 from .selection_list import removing, reference_key
+from . import task_selection
 import FreeCAD as App
 import FreeCADGui as Gui
 import Part
@@ -183,11 +184,12 @@ class PlaneTask(QtCore.QObject):
         else:
             raw = [(entry.Object, sub) for entry in Gui.Selection.getSelectionEx('*',0)
                    for sub in entry.SubElementNames or ('',)]
-            try:
-                for ref in planes.canonical(self.definition, raw):
+            for candidate in raw:
+                try:
+                    ref = planes.canonical(self.definition, [candidate])[0]
                     self.refs = planes.collect(self.definition, self.refs, ref)
-                preselection = raw
-            except ValueError: pass
+                except (ValueError, RuntimeError, ReferenceError):pass
+            preselection = raw
         # Keep original occurrence paths for admission and selection removal.
         Gui.Selection.addObserver(self, 0)
         App.addDocumentObserver(self)
@@ -269,6 +271,7 @@ class PlaneTask(QtCore.QObject):
         self.committed_offset = value
         if self.automatic.isChecked(): self.update()
 
+    @task_selection.picked
     def addSelection(self, doc_name, obj_name, sub, *args):
         if self.internal_selection or self.closed: return
         try:

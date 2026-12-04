@@ -1824,6 +1824,7 @@ void CmdSketcherProjection::activated(int iMsg)
                          ->GetGroup("Mod/Sketcher/General")
                          ->GetBool("AlwaysExtGeoReference", false);
     if (Gui::isComponentModelingDocument(getDocument())) {
+        doCommand(Gui, "from freecad_plus import task_selection; task_selection.capture_sketch_inputs()");
         ActivateHandler(getActiveGuiDocument(),
                         std::make_unique<DrawSketchHandlerExternal>(extGeoRef, false, true));
         doCommand(Gui, "from freecad_plus import projection_task; projection_task.show(defining=%s)",
@@ -1865,6 +1866,7 @@ void CmdSketcherIntersection::activated(int iMsg)
 {
     Q_UNUSED(iMsg);
     if (Gui::isComponentModelingDocument(getDocument())) {
+        doCommand(Gui, "from freecad_plus import task_selection; task_selection.capture_sketch_inputs()");
         ActivateHandler(getActiveGuiDocument(),
                         std::make_unique<DrawSketchHandlerExternal>(false, true, true));
         doCommand(Gui, "from freecad_plus import intersection_task; intersection_task.show()");

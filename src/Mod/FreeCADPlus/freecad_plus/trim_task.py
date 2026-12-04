@@ -3,6 +3,7 @@ from . import result_names
 from .quantity_fields import units
 from .feature_visibility import committing
 import json
+from . import task_selection
 import FreeCAD as App,FreeCADGui as Gui
 from PySide6 import QtCore,QtWidgets
 from . import document,modeling,editing,planes,transforms,trim_body,panel
@@ -82,6 +83,7 @@ class TrimTask(QtCore.QObject):
         if self.closed or not Gui.activeDocument() or Gui.activeDocument().activeView()!=self.view:raise ValueError('The active file changed; reopen this task')
         owner,path=modeling._context(self.doc)
         if owner!=self.owner or tuple(path)!=tuple(self.path):raise ValueError('The active component changed; reopen this task')
+    @task_selection.picked
     def addSelection(self,doc,name,sub,*args):
         if self.busy or self.closed:return
         self.busy=True

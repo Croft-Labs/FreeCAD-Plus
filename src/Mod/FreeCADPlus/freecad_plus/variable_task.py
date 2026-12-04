@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Active-component variable editor and deferred dimension popup."""
+from . import task_selection
 import copy
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -32,6 +33,7 @@ class Task:
         self.doc,self.owner=context();self.draft=model.Draft(self.doc,self.owner);self.form=Form(self.draft)
         self.form.done.clicked.connect(self.accept);self.form.apply.clicked.connect(self.apply);self.form.cancel.clicked.connect(self.reject)
         self.closed=False
+    @task_selection.applied
     def apply(self):
         try:
             if context()!=(self.doc,self.owner):raise ValueError('The active component changed. Reopen Variables.')
@@ -49,6 +51,7 @@ class Task:
         if self.apply():return self.reject()
         return False
     def reject(self):
+        task_selection.end(self)
         global _active
         if self.closed:return True
         self.closed=True
@@ -63,7 +66,7 @@ class Task:
 def show():
     global _active
     if Gui.Control.activeDialog():raise ValueError('Finish the current task first.')
-    _active=Task();Gui.Control.showDialog(_active);return _active
+    _active=Task();Gui.Control.showDialog(_active);task_selection.begin(_active, highlight=False);return _active
 
 
 class Popup(QtWidgets.QDialog):

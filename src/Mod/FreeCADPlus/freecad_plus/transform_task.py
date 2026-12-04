@@ -2,6 +2,7 @@
 """Whole-shape transformation collector; no active native Body is required."""
 from . import result_names
 from .feature_visibility import committing
+from . import task_selection
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtCore, QtWidgets
@@ -117,6 +118,7 @@ class TransformTask(QtCore.QObject):
 
     def clear(self):self.refs=[];self.fields();self.schedule()
 
+    @task_selection.picked
     def addSelection(self,doc,name,sub,*args):
         if self.closed or self.busy:return
         self.busy=True

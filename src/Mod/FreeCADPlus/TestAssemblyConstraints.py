@@ -234,6 +234,7 @@ class TestAssemblyConstraints(unittest.TestCase):
         Gui.Selection.addSelection(self.doc.Name,self.root.Name,prefix+self.link.Name+'.')
         QtTest.QTest.qWait(80)
         self.assertEqual([r[0] for r in task.refs],[self.owner.Origin,self.link])
+        self.assertFalse(Gui.Selection.getSelectionEx('*',0))
         self.assertIsNone(task.error)
         task.form.grab().save(str(self.output/'native-constraint-task.png'))
         self.assertTrue(task.accept(),task.error)
@@ -245,6 +246,7 @@ class TestAssemblyConstraints(unittest.TestCase):
         Gui.Selection.addSelection(self.link)
         task = constraints.open_task()
         self.assertEqual([r[0] for r in task.refs],[self.owner.Origin,self.link])
+        self.assertFalse(Gui.Selection.getSelectionEx('*',0))
         self.assertTrue(task.accept(),task.error)
 
     def test_revolute_joint_retains_rotation_freedom(self):

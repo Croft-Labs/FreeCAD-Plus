@@ -1862,6 +1862,8 @@ def show_created_component(doc, definition, path=()):
 
 
 def begin_feature_task(task):
+    from . import task_selection
+    task_selection.begin(task)
     from . import diagnostics
     diagnostics.breadcrumb('Open ' + type(task).__name__, task)
     from . import feature_visibility
@@ -1877,6 +1879,8 @@ def begin_feature_task(task):
 
 
 def end_feature_task(task):
+    from . import task_selection
+    task_selection.end(task)
     from . import feature_visibility
     feature_visibility.end(task)
     owner = getattr(task, '_history_panel', None)

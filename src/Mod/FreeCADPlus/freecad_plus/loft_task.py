@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Unified Loft task, sharing target presentation and the feature lifecycle."""
 from .selection_list import removing, reference_key
+from . import task_selection
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtCore, QtWidgets
@@ -42,8 +43,9 @@ class LoftTask(extrude_task.ExtrudeTask):
         self.entry_error = ''
         raw = [(entry.Object, sub) for entry in Gui.Selection.getSelectionEx('*', 0)
                for sub in entry.SubElementNames or ('',)]
-        try:
-            for ref in planes.canonical(self.owner, raw):
+        for candidate in raw:
+            try:
+                ref = planes.canonical(self.owner, [candidate])[0]
                 obj, sub = ref
                 if not sub and hasattr(obj, 'Shape') and obj.Shape.Solids and not obj.isDerivedFrom('Sketcher::SketchObject'):
                     target = obj.Tip if obj.TypeId == 'PartDesign::Body' else obj
@@ -55,7 +57,7 @@ class LoftTask(extrude_task.ExtrudeTask):
                     # Preserve open sections on entry so Sheet can be selected.
                     loft.validate_profiles(self.owner, [ref], 'Sheet')
                     if ref not in self.refs:self.refs.append(ref)
-        except Exception as exc:self.entry_error = str(exc)
+            except Exception as exc:self.entry_error = str(exc)
         self.modes['Subtract' if which == 'SubtractiveLoft' else 'Add' if which == 'AdditiveLoft' else 'New Solid'].setChecked(True)
 
     def settings(self):
@@ -118,6 +120,7 @@ class LoftTask(extrude_task.ExtrudeTask):
             coords = coin.SoCoordinate3();coords.point.setValues(0, len(points), points);self.profile_highlight.addChild(coords)
             node = coin.SoPointSet();node.numPoints = len(points);self.profile_highlight.addChild(node)
 
+    @task_selection.picked
     def addSelection(self, doc, name, sub, *args):
         if self.closed:return
         if self.pick != 'profile':return super().addSelection(doc, name, sub, *args)
