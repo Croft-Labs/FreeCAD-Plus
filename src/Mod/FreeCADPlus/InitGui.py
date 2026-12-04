@@ -1,5 +1,10 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Connect the three presentation choices to the normal application startup."""
+from freecad_plus import diagnostics
+if diagnostics.install() is None:
+    import FreeCAD as App
+    App.Console.PrintWarning('FreeCAD Plus could not start persistent diagnostics: '
+                             + diagnostics.last_failure + '\n')
 from freecad_plus import ui_modes
 from freecad_plus import numeric_fields
 from freecad_plus import idle_tasks

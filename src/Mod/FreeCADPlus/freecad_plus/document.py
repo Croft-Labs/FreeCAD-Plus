@@ -42,7 +42,9 @@ def transaction(doc, label, *, check_names=True):
             from . import naming
             naming.validate_for_save(doc)
         feature_visibility.save_transaction(visibility)
-    except Exception:
+    except Exception as error:
+        from . import diagnostics
+        diagnostics.report(error, event='plus_transaction_error', doc=doc, operation=label)
         doc.abortTransaction()
         doc.recompute()
         raise

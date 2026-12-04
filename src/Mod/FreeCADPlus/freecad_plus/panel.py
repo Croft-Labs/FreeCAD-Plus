@@ -1203,6 +1203,10 @@ class ComponentPanel(QtWidgets.QDockWidget):
         return message
 
     def _message(self, text):
+        import sys
+        if sys.exc_info()[0] is not None:
+            from . import diagnostics
+            diagnostics.report(text, event='plus_panel_error')
         self.message.setText(text)
         self.message.setVisible(bool(text))
 
@@ -1858,6 +1862,8 @@ def show_created_component(doc, definition, path=()):
 
 
 def begin_feature_task(task):
+    from . import diagnostics
+    diagnostics.breadcrumb('Open ' + type(task).__name__, task)
     from . import feature_visibility
     saved = None
     origins = getattr(task, 'origin_visibility', None)

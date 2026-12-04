@@ -1,0 +1,88 @@
+# FreeCAD Plus error logs
+
+Owner request, December 4, 2026: persist enough context that reporting a problem
+can be as simple as “look at the error log.” Detailed reporting belongs in Plus
+workflows; untouched native workbenches receive basic reporting only.
+
+## Finding the current session
+
+The installed **FreeCAD Plus 2.0.0** shortcut uses this directory:
+
+`C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/logs/diagnostics/`
+
+Read `latest.json` for the most recently started session's JSONL path. Each line
+in `errors-<UTC time>-<process>-<session>.jsonl` is one structured event. Inspect
+that session and its `.1`/`.2` rotated files; for a problem before the last restart,
+inspect the previous session files too. Multiple running instances have separate
+files. The existing `../owner-launch.log` remains available as raw native output,
+but the launcher replaces that raw log on restart.
+
+For other launchers, diagnostics use a `diagnostics` subdirectory beside the
+configured `--log-file`. Without a native log, they use
+`App.getUserAppDataDir()/FreeCADPlus/logs`. The GUI Python console can read the exact
+current path without changing the model:
+
+```python
+from freecad_plus import diagnostics
+print(diagnostics._service.path if diagnostics._service else diagnostics.last_failure)
+```
+
+After an application update, restart FreeCAD Plus once to load the recorder.
+Do not reload edited modules into an owner session with an open feature task.
+
+## What is recorded
+
+- UTC timestamp, process/session identity, application version at startup.
+- Affected document's full filename, internal name and label; unsaved documents
+  explicitly have no filename. The active document is recorded separately.
+- Identified feature's name, label, type, state, owner and up to 20 direct inputs.
+- Plus task error, transaction/Apply operation, originating source location,
+  Python exception/traceback when available, and the last 15 operation breadcrumbs.
+- Known Plus error properties for Extrude, Revolve, Loft, Sweep, Helix, Boolean,
+  Dress-up, Thicken, Plane, Measurement and derived/mesh/trim/transform geometry.
+- Requested source filename for failed opens, imports and conversions, including
+  failures before there is a document to identify.
+- Native warnings/errors from the existing raw log and native invalid recompute
+  states. Without a raw log, the Report View supplies new visible report output;
+  its Python interface does not expose severity, so entries say `report` explicitly.
+- Warning/critical message boxes and uncaught Python/main-thread/worker exceptions;
+  preexisting exception hooks still run.
+
+For `attribution: feature` or `document`, the identity is known. For
+`active-context-only`, the current document is capture context, **not a claim that
+it caused the error**. Native console messages cannot always identify an object.
+Worker exceptions use the last GUI-thread snapshot instead of reading CAD objects
+from a background thread. Recent operations are context, not proof of causation.
+
+## Bounds and behavior
+
+Logs are local; nothing is uploaded. No CAD geometry, document copies, frame-local
+dumps or environment variables are collected. Error text and full file paths may
+contain project information, so review logs before sharing them publicly.
+
+Each session uses a 5 MiB rotating file with two backups. Startup prunes the
+diagnostic directory to the 20 most recent matching files; a running session can
+add two rotations. Concurrent active files may remain while Windows holds them
+open. Records, tracebacks, pending console text and in-memory history are bounded.
+Identical event/context pairs within 30 seconds are suppressed; a later occurrence
+includes the suppression count. Each written record flushes immediately.
+
+Reporting failures are contained and exposed in `diagnostics.last_failure`; they
+do not replace the modeling exception, change rollback or recompute geometry.
+Startup failure emits one native warning. The recorder only inspects native object
+error states after recompute; it does not run expensive shape validation, add
+dependencies or modify documents. Existing Plus validation still controls acceptance.
+
+This records reported errors, not every silently swallowed failure. It is not a
+native crash dump or hang detector; a hard crash can omit the final messages, and
+a blocked GUI cannot poll its native log. Absence of `session_end` indicates an
+unclean or incomplete session, not a diagnosis of its cause.
+
+## Maintenance
+
+Keep Plus tasks on `TaskStatus.setError` and shared transactions/Apply handling.
+Add any new saved error-property name to `diagnostics.ERROR_PROPERTIES`. Use
+`diagnostics.report(..., obj=feature, doc=document, operation=..., context=...)`
+when the caller has better causal context than the shared hooks. Avoid logging
+ordinary status hints as errors. Test with an isolated GUI profile and
+`TestDiagnostics`; preserve owner files, settings and existing native error behavior.

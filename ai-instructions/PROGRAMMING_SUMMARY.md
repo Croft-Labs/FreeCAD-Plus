@@ -1,5 +1,14 @@
 # FreeCAD Plus: Programming Summary
 
+## Persistent error reporting — December 4, 2026
+
+Implemented and installed local rotating JSONL diagnostics with affected-file and
+feature identity, Plus transaction/task failures and available tracebacks. Native
+features use existing console output, warning dialogs and basic recompute status.
+Logging preserves previous sessions and never changes modeling or Undo behavior.
+See [log locations and usage](DIAGNOSTICS.md) and
+[50-check native verification](evidence/diagnostics-20261204/README.md).
+
 ## Assembly-aware Parts activation — December 4, 2026
 
 Approved and installed: double-click and context-menu activation retain the active

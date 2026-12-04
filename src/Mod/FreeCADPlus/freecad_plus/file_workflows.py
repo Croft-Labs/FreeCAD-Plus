@@ -163,6 +163,9 @@ class ConversionDialog(QtWidgets.QDialog):
             self.result_path = str(path)
             self.choice = 'plus'
         except (ValueError, OSError, RuntimeError) as error:
+            from . import diagnostics
+            diagnostics.report(error, event='plus_file_error', operation='Convert file',
+                               context={'source_file': str(self.source), 'destination_file': self.destination.text()})
             self.status.setError(str(error)); self.status.show()
             return
         finally:
@@ -206,11 +209,24 @@ def choose_source(parent, title, purpose):
     try:
         return prepare_source(filename, parent, purpose) if filename else None
     except (ValueError, OSError, RuntimeError) as error:
+        from . import diagnostics
+        diagnostics.report(error, event='plus_file_error', operation='Choose file for ' + purpose,
+                           context={'source_file': str(filename)})
         prefix = 'Cannot import component file: ' if purpose == 'import' else 'Cannot open component file: '
         raise ValueError(prefix + str(error)) from error
 
 
 def open_file(filename):
+    try:
+        return _open_file(filename)
+    except Exception as error:
+        from . import diagnostics
+        diagnostics.report(error, event='plus_file_error', operation='Open file',
+                           context={'source_file': str(filename)})
+        raise
+
+
+def _open_file(filename):
     path = prepare_source(filename, purpose='open')
     if not path:
         return None

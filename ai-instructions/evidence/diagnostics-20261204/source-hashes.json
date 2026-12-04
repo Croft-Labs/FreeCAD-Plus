@@ -1,0 +1,10 @@
+{
+  "Mod/FreeCADPlus/freecad_plus/diagnostics.py": "bd2798fc3cf0efc848ba47070b1f1a2556658db9529f76810d6e2a3cb5dc6d0b",
+  "Mod/FreeCADPlus/freecad_plus/file_workflows.py": "4aef13eae342820c0dfd2aa2ada6b3d3a68aa331156e31943c5c3fd9aa650db9",
+  "Mod/FreeCADPlus/freecad_plus/panel.py": "987b7e1dbaae14555fce36b054cad1d7864e10c3a4692156a09e798f2bd83eb8",
+  "Mod/FreeCADPlus/freecad_plus/task_status.py": "619b0e9a5c725f273e10af5fafabad0dfa1779b9cb00080c9cd3e9e3c2b9c85b",
+  "Mod/FreeCADPlus/freecad_plus/document.py": "2569fb50f827dcf5963650cdeb5e3fc7dbbec168dcde1afec2192e3ab51b809a",
+  "Mod/FreeCADPlus/freecad_plus/feature_visibility.py": "d0fca9394054af2fd9edd0e4001afefe3cf2386e7de4e0371865d643f1863981",
+  "Mod/FreeCADPlus/InitGui.py": "411573ec9f8109a6aae52b61721be617b98802496edc86c4a95be0cc3814e82a",
+  "Mod/FreeCADPlus/TestDiagnostics.py": "cc55efcb6507bf5bb16db3ad9aeb0ca4953d76bc0d467dc20577c61c65d55380"
+}

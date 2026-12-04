@@ -51,6 +51,8 @@ class TaskStatus(QtWidgets.QLabel):
         super().setText(text)
 
     def setError(self, text):
+        from . import diagnostics
+        diagnostics.report(text, event='plus_task_error')
         reveal=not self.error or self.text()!=text
         self.error=True
         self.setStyleSheet('QLabel { border: 2px solid #bd780b; border-radius: 3px; '

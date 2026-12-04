@@ -11,6 +11,9 @@
    relevant owner UI specifications/evidence and scoped instructions before edits.
 5. Use [the roadmap](ai-instructions/DEVELOPMENT_ROADMAP.md) and
    [WORK_STATE](ai-instructions/WORK_STATE.md) for current status.
+6. When the owner says “look at the error log,” follow
+   [DIAGNOSTICS.md](ai-instructions/DIAGNOSTICS.md) for the installed session log,
+   affected-file attribution and retained previous sessions.
 
 ## Clean baseline and authority
 

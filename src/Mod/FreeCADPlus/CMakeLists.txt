@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 set(FreeCADPlus_SRCS
     Init.py
+    freecad_plus/diagnostics.py
+    TestDiagnostics.py
     freecad_plus/assembly_activation_ui.py
     TestAssemblyActivation.py
     freecad_plus/feature_visibility.py
@@ -383,3 +385,6 @@ install(FILES freecad_plus/icons/trim-slice.svg DESTINATION Mod/FreeCADPlus/free
 
 install(FILES freecad_plus/assembly_activation_ui.py DESTINATION Mod/FreeCADPlus/freecad_plus)
 install(FILES TestAssemblyActivation.py DESTINATION Mod/FreeCADPlus)
+
+install(FILES freecad_plus/diagnostics.py DESTINATION Mod/FreeCADPlus/freecad_plus)
+install(FILES TestDiagnostics.py DESTINATION Mod/FreeCADPlus)

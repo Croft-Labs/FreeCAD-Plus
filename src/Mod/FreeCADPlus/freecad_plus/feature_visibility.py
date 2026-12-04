@@ -320,8 +320,18 @@ def committing(method):
         session = _active if _active is not None and _active.token is task else None
         if session is not None:
             session.committing += 1
+        from . import diagnostics
+        operation = type(task).__name__ + '.' + method.__name__
+        diagnostics.breadcrumb(operation, task)
         try:
-            return method(task, *args, **kwargs)
+            result = method(task, *args, **kwargs)
+            if result is False:
+                diagnostics.report('Operation was not accepted; see its preceding validation error.',
+                                   event='plus_apply_rejected', operation=operation, level='warning')
+            return result
+        except Exception as error:
+            diagnostics.report(error, event='plus_apply_exception', operation=operation)
+            raise
         finally:
             if session is not None:
                 session.committing -= 1
