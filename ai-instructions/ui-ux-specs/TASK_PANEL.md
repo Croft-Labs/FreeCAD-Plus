@@ -1,5 +1,30 @@
 # Task panel
 
+## Workflow selection lifetime — December 4, 2026 owner direction
+
+Owner requests a full Plus workflow audit and consistent selection handling.
+Clarification: **eligible preselected inputs populate the task and remain
+highlighted until Apply**. Rejected/ineligible selections immediately deselect.
+Validate items individually so one invalid pick does not drop later eligible picks.
+Respect the operation's existing component/history/type/cardinality restrictions.
+
+Successful Apply clears geometry input lists, selected rows, reference picks,
+native selection/preselection and task-owned input highlights, including when the
+task stays open. Pending pick callbacks must not restore cleared selections.
+Done/OK also finishes unselected. Failed Apply retains valid draft inputs for
+correction. Existing saved feature inputs, geometry, defaults, Undo, visibility
+and coordinate graphics stay unchanged. Persistent variable/catalog/search rows
+are data, not geometry selections to remove.
+
+Persistent Selection applies to the existing quick Sketcher utility operations;
+it does not override task-panel cleanup. Task-based sketch Pattern, Symmetry,
+External Projection and Intersection follow the workflow rule. Nested dimension
+measurement/variable utilities preserve parent-task stored inputs.
+
+Audit and native presentation proposal are complete; functional implementation
+and direct screenshot approval are pending. See the
+[workflow inventory, reproduced defects and screenshots](../evidence/workflow-selection-20261204/README.md).
+
 ## Tapered reference ends — December 2, 2026 correction
 
 Owner identified the exact error: an Extrude to the XY plane previews correctly

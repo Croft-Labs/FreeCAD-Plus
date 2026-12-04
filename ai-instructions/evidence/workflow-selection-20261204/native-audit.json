@@ -1,0 +1,78 @@
+{
+  "ok": true,
+  "read_only_product_audit": true,
+  "cases": {
+    "mesh_invalid_first": {
+      "before": [
+        [
+          "File",
+          [
+            "Part001Instance.SourceSketch.",
+            "Part001Instance.Solid."
+          ]
+        ]
+      ],
+      "open_selected": [
+        [
+          "File",
+          [
+            "Part001Instance.SourceSketch."
+          ]
+        ]
+      ],
+      "inputs": [
+        "Solid"
+      ],
+      "applied": true,
+      "after_selected": [
+        [
+          "File",
+          [
+            "Part001Instance.SourceSketch."
+          ]
+        ]
+      ],
+      "list_count": 0
+    },
+    "loft_mixed": {
+      "before": [
+        [
+          "File",
+          [
+            "Part001Instance.Solid.",
+            "Part001Instance.SourceSketch."
+          ]
+        ]
+      ],
+      "inputs": [],
+      "entry_error": "Select the current solid result, not an earlier feature or a Boolean tool",
+      "selected": []
+    },
+    "Sketcher_Projection": {
+      "before": [
+        [
+          "File",
+          [
+            "Part001Instance.SourceSketch.;g1;SKT.Edge1"
+          ]
+        ]
+      ],
+      "opened": true,
+      "inputs": [],
+      "selected": []
+    },
+    "Sketcher_Intersection": {
+      "before": [
+        [
+          "File",
+          [
+            "Part001Instance.Solid."
+          ]
+        ]
+      ],
+      "opened": true,
+      "inputs": [],
+      "selected": []
+    }
+  }
+}

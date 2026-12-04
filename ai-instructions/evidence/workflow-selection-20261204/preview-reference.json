@@ -1,0 +1,43 @@
+{
+  "id": "10275f8c5d1b",
+  "repo": "C:\\Users\\dgium\\Documents\\__Apps\\FreeCAD\\workflow-selection-preview\\review-source",
+  "base": "469ba535beee94759f4ad3ba8749a7eb7917d10c",
+  "allowed": [
+    "selection_preview.py"
+  ],
+  "spec": "Selection lifecycle audit and UI-only native FreeCAD proposal based on installed source 9287ddfa31. Eligible preselected inputs populate applicable task lists/reference fields and remain highlighted until successful Apply; invalid, foreign or irrelevant inputs immediately lose selection highlighting. Successful Apply clears geometry input lists/reference picks, native selection/preselection and task-owned source highlights/queued picks even while task stays open; Done/OK likewise finishes unselected. Failed Apply preserves draft inputs and highlights. Saved edit inputs, geometry, previews, Undo, current dialog layouts and ordinary Sketcher constraint/dimension selection persistence remain unchanged. Sketcher workflow panels (projection, intersection, pattern, symmetry) use the task rule; persistent quick Sketcher commands remain separate. Example renders installed Linear pattern with eligible solid plus rejected sketch and persistent selection ON, opening and after existing Apply in synthetic document. Candidate only changes presentation in isolated fixture; this is not production functional implementation and not proof that all workflows are fixed. Original project preserved including unrelated project.previewfirst.json; no owner files/settings used. Request direct screenshot approval before functional implementation across audited workflows.",
+  "profile": {
+    "kind": "command-image",
+    "command": [
+      "C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/app/bin/python.exe",
+      "C:/Users/dgium/Documents/__Apps/FreeCAD/workflow-selection-preview/render.py",
+      "{worktree}",
+      "{output}"
+    ],
+    "width": 2200,
+    "height": 800,
+    "waitMs": 500,
+    "route": "/"
+  },
+  "preview": {
+    "fingerprint": "0ff7546e1a2f4ede4048c9889fc7f6e1a2a03415df662dbd62f52d9e3ad84634",
+    "captured": 1796414006.0360763,
+    "baseline": {
+      "file": "baseline-650f2721.png",
+      "sha256": "5248fc8b76a1188dd18c16dade8d6296d021224cfa7c6ee81dd6f6872da39d6a",
+      "renderer": "command-image",
+      "side": "baseline",
+      "worktree": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\app-render-companion\\sessions\\10275f8c5d1b\\baseline",
+      "note": "Custom runtime adapter. Operator is responsible for source provenance and faithful rendering."
+    },
+    "candidate": {
+      "file": "candidate-76c33bad.png",
+      "sha256": "eff8514260424ffb86bbe2064d88285c3ddada79a6958c9d596e31d0aa80851f",
+      "renderer": "command-image",
+      "side": "candidate",
+      "worktree": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\app-render-companion\\sessions\\10275f8c5d1b\\candidate",
+      "note": "Custom runtime adapter. Operator is responsible for source provenance and faithful rendering."
+    }
+  },
+  "approval": null
+}

@@ -1,3 +1,12 @@
+## Workflow selection audit — December 4, 2026
+
+Reviewed Plus task entry/Apply/exit handling and reproduced stale highlighting,
+mixed-input intake interruption and lost Sketcher projection preselection in the
+installed application. Owner clarified eligible inputs stay highlighted until
+Apply; successful Apply clears all task selections regardless of persistence.
+Native presentation screenshots are ready; approval and functional fixes remain
+pending. See [audit and preview](evidence/workflow-selection-20261204/README.md).
+
 ## Persistent error reporting — December 4, 2026
 
 Implemented and installed local rotating JSONL diagnostics with affected-file and

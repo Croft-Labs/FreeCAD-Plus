@@ -1,0 +1,1398 @@
+[
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\appearance_task.py",
+    "classes": [
+      {
+        "name": "AppearanceTask",
+        "bases": [
+          "QtCore.QObject"
+        ],
+        "methods": [
+          "__init__",
+          "collector_changed",
+          "check_preferences",
+          "refresh_highlights",
+          "setPreselection",
+          "removePreselection",
+          "eventFilter",
+          "check",
+          "targets",
+          "error",
+          "alpha_edited",
+          "load_values",
+          "addSelection",
+          "deliver",
+          "pick",
+          "apply",
+          "accept",
+          "reset_inputs",
+          "reject",
+          "finish",
+          "slotDeletedDocument",
+          "schedule_highlights",
+          "getStandardButtons",
+          "isAllowedAlterDocument",
+          "isAllowedAlterSelection",
+          "isAllowedAlterView"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 166,
+        "call": "Gui.Selection.removeSelection(obj, sub)"
+      },
+      {
+        "line": 188,
+        "call": "Gui.Selection.clearSelection()"
+      },
+      {
+        "line": 15,
+        "call": "Gui.Selection.getSelectionEx('*', 0)"
+      }
+    ]
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\boolean_task.py",
+    "classes": [
+      {
+        "name": "BooleanTask",
+        "bases": [
+          "extrude_task.ExtrudeTask"
+        ],
+        "methods": [
+          "configure_form",
+          "mode",
+          "output",
+          "update_target",
+          "refresh_target",
+          "quantity_fields",
+          "settings",
+          "update_output",
+          "update_buttons",
+          "require_target",
+          "valid_target",
+          "target_candidates",
+          "load_feature",
+          "initial_selection",
+          "intake",
+          "refresh_fields",
+          "clear_reference",
+          "clear_profile",
+          "remove_profile",
+          "swap_tool",
+          "eventFilter",
+          "focus_changed",
+          "addSelection",
+          "changed",
+          "render",
+          "accept"
+        ]
+      },
+      {
+        "name": "Command",
+        "bases": [],
+        "methods": [
+          "GetResources",
+          "IsActive",
+          "Activated"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 225,
+        "call": "Gui.Selection.getSelectionEx('*', 0)"
+      },
+      {
+        "line": 164,
+        "call": "Gui.Selection.removeSelection(doc, obj, sub)"
+      },
+      {
+        "line": 100,
+        "call": "Gui.Selection.getSelectionEx('*', 0)"
+      }
+    ]
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\clone_task.py",
+    "classes": [
+      {
+        "name": "GeometryTask",
+        "bases": [
+          "QtCore.QObject"
+        ],
+        "methods": [
+          "__init__",
+          "check",
+          "title",
+          "fields",
+          "name_changed",
+          "summary",
+          "change_join",
+          "activate",
+          "remove_inputs",
+          "clear_inputs",
+          "addSelection",
+          "deliver_picks",
+          "pick",
+          "browse",
+          "clear_preview",
+          "extraction_ready",
+          "refresh",
+          "schedule",
+          "slotDeletedDocument",
+          "accept",
+          "reject",
+          "getStandardButtons",
+          "isAllowedAlterDocument",
+          "isAllowedAlterSelection",
+          "isAllowedAlterView"
+        ]
+      },
+      {
+        "name": "Command",
+        "bases": [],
+        "methods": [
+          "__init__",
+          "GetResources",
+          "IsActive",
+          "Activated"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 146,
+        "call": "Gui.Selection.removeSelection(obj, sub)"
+      },
+      {
+        "line": 45,
+        "call": "Gui.Selection.getSelectionEx('*', 0)"
+      }
+    ]
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\constraint_task.py",
+    "classes": [
+      {
+        "name": "ConstraintTask",
+        "bases": [
+          "JointObject.TaskAssemblyCreateJoint"
+        ],
+        "methods": [
+          "__init__",
+          "handleInitialSelection",
+          "updateJointList",
+          "updateJoint",
+          "accept",
+          "reject"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 28,
+        "call": "Gui.Selection.getSelectionEx('*', 0)"
+      }
+    ]
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\dressup_task.py",
+    "classes": [
+      {
+        "name": "DressUpTask",
+        "bases": [
+          "extrude_task.ExtrudeTask"
+        ],
+        "methods": [
+          "configure_form",
+          "mode",
+          "output",
+          "update_target",
+          "require_target",
+          "quantity_fields",
+          "settings",
+          "update_output",
+          "load_feature",
+          "initial_selection",
+          "intake",
+          "refresh_fields",
+          "eventFilter",
+          "activate_list",
+          "focus_changed",
+          "all_changed",
+          "addSelection",
+          "remove_profile",
+          "clear_profile",
+          "changed",
+          "render",
+          "accept"
+        ]
+      },
+      {
+        "name": "Command",
+        "bases": [],
+        "methods": [
+          "GetResources",
+          "IsActive",
+          "Activated"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 137,
+        "call": "Gui.Selection.removeSelection(doc, obj, sub)"
+      },
+      {
+        "line": 85,
+        "call": "Gui.Selection.getSelectionEx('*', 0)"
+      }
+    ]
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\extrude_task.py",
+    "classes": [
+      {
+        "name": "ExtrudeTask",
+        "bases": [
+          "QtCore.QObject"
+        ],
+        "methods": [
+          "__init__",
+          "initial_selection",
+          "configure_form",
+          "usable_geometry",
+          "check",
+          "context_changed",
+          "slotDeletedDocument",
+          "slotStartSaveDocument",
+          "slotFinishSaveDocument",
+          "slotDeletedObject",
+          "pick_region",
+          "pick_region_at",
+          "load_feature",
+          "quantity_fields",
+          "settings",
+          "section",
+          "combo",
+          "numeric",
+          "reverse_taper",
+          "reference",
+          "end_controls",
+          "mode",
+          "output",
+          "update_output",
+          "eventFilter",
+          "focus_changed",
+          "refresh_fields",
+          "clear_reference",
+          "valid_target",
+          "target_candidates",
+          "focus_target",
+          "target_ready",
+          "require_target",
+          "update_target",
+          "clear_profile",
+          "remove_profile",
+          "whole_profile",
+          "addSelection",
+          "commit_numbers",
+          "changed",
+          "clear_overlay",
+          "hide_results",
+          "clear_target",
+          "refresh_target",
+          "show_tool",
+          "add_shape",
+          "set_ok",
+          "highlight_profile",
+          "refresh_visibility",
+          "render",
+          "getStandardButtons",
+          "accept",
+          "reject"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 141,
+        "call": "Gui.Selection.clearSelection()"
+      },
+      {
+        "line": 526,
+        "call": "Gui.Selection.removeSelection(obj, sub)"
+      },
+      {
+        "line": 152,
+        "call": "Gui.Selection.getSelectionEx('*', 0)"
+      },
+      {
+        "line": 481,
+        "call": "Gui.Selection.removeSelection(doc, name, sub)"
+      },
+      {
+        "line": 499,
+        "call": "Gui.Selection.removeSelection(obj, sub)"
+      },
+      {
+        "line": 508,
+        "call": "Gui.Selection.removeSelection(obj, sub)"
+      }
+    ]
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\file_search_task.py",
+    "classes": [
+      {
+        "name": "SearchWorker",
+        "bases": [
+          "QtCore.QThread"
+        ],
+        "methods": [
+          "__init__",
+          "run"
+        ]
+      },
+      {
+        "name": "SearchTask",
+        "bases": [
+          "QtCore.QObject"
+        ],
+        "methods": [
+          "__init__",
+          "getStandardButtons",
+          "isAllowedAlterDocument",
+          "isAllowedAlterSelection",
+          "isAllowedAlterView",
+          "folders",
+          "search",
+          "found",
+          "problem",
+          "finished",
+          "stop",
+          "use",
+          "accept",
+          "reject",
+          "finish"
+        ]
+      }
+    ],
+    "selection_calls": []
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\helix_task.py",
+    "classes": [
+      {
+        "name": "HelixTask",
+        "bases": [
+          "extrude_task.ExtrudeTask"
+        ],
+        "methods": [
+          "configure_form",
+          "initial_selection",
+          "quantity_fields",
+          "settings",
+          "load_feature",
+          "update_output"
+        ]
+      },
+      {
+        "name": "Command",
+        "bases": [],
+        "methods": [
+          "GetResources",
+          "IsActive",
+          "Activated"
+        ]
+      }
+    ],
+    "selection_calls": []
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\instance_task.py",
+    "classes": [
+      {
+        "name": "InstanceTask",
+        "bases": [
+          "QtCore.QObject"
+        ],
+        "methods": [
+          "__init__",
+          "check",
+          "load",
+          "configuration",
+          "collect",
+          "clear_reference",
+          "show_reference",
+          "addSelection",
+          "pick",
+          "frame",
+          "clear_preview",
+          "refresh",
+          "schedule",
+          "slotDeletedDocument",
+          "accept",
+          "change_parts",
+          "finish",
+          "reject",
+          "getStandardButtons",
+          "isAllowedAlterDocument",
+          "isAllowedAlterSelection",
+          "isAllowedAlterView"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 125,
+        "call": "Gui.Selection.clearSelection()"
+      },
+      {
+        "line": 145,
+        "call": "Gui.Selection.getSelectionEx('', 0)"
+      }
+    ]
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\intersection_task.py",
+    "classes": [
+      {
+        "name": "IntersectionTask",
+        "bases": [
+          "QtCore.QObject"
+        ],
+        "methods": [
+          "__init__",
+          "check_edit",
+          "fields",
+          "eventFilter",
+          "remove_rows",
+          "clear_rows",
+          "addSelection",
+          "refresh",
+          "apply",
+          "accept",
+          "reject",
+          "slotDeletedDocument"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 114,
+        "call": "task.addSelection(doc, name, sub)"
+      },
+      {
+        "line": 70,
+        "call": "Gui.Selection.removeSelection(doc, name, sub)"
+      },
+      {
+        "line": 112,
+        "call": "Gui.Selection.getSelectionEx('*', 0)"
+      }
+    ]
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\loft_task.py",
+    "classes": [
+      {
+        "name": "LoftTask",
+        "bases": [
+          "extrude_task.ExtrudeTask"
+        ],
+        "methods": [
+          "configure_form",
+          "usable_geometry",
+          "initial_selection",
+          "settings",
+          "load_feature",
+          "refresh_fields",
+          "move_section",
+          "sections_moved",
+          "update_output",
+          "changed",
+          "pick_region",
+          "highlight_profile",
+          "addSelection"
+        ]
+      },
+      {
+        "name": "Command",
+        "bases": [],
+        "methods": [
+          "GetResources",
+          "IsActive",
+          "Activated"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 123,
+        "call": "super().addSelection(doc, name, sub, *args)"
+      },
+      {
+        "line": 139,
+        "call": "Gui.Selection.removeSelection(doc, name, sub)"
+      },
+      {
+        "line": 43,
+        "call": "Gui.Selection.getSelectionEx('*', 0)"
+      },
+      {
+        "line": 127,
+        "call": "Gui.Selection.removeSelection(doc, name, sub)"
+      },
+      {
+        "line": 131,
+        "call": "Gui.Selection.removeSelection(doc, name, sub)"
+      },
+      {
+        "line": 134,
+        "call": "Gui.Selection.removeSelection(doc, name, sub)"
+      }
+    ]
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\measurement_task.py",
+    "classes": [
+      {
+        "name": "MeasureForm",
+        "bases": [
+          "QtWidgets.QGroupBox"
+        ],
+        "methods": [
+          "__init__"
+        ]
+      },
+      {
+        "name": "MeasurementTask",
+        "bases": [
+          "QtCore.QObject"
+        ],
+        "methods": [
+          "__init__",
+          "check",
+          "eventFilter",
+          "viewer_click",
+          "pick_at",
+          "addSelection",
+          "refresh",
+          "display",
+          "draw_preview",
+          "remove",
+          "clear",
+          "reset",
+          "apply",
+          "accept",
+          "reject",
+          "slotDeletedDocument",
+          "slotChangedObject",
+          "getStandardButtons",
+          "isAllowedAlterSelection",
+          "isAllowedAlterView",
+          "isAllowedAlterDocument"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 18,
+        "call": "_popup.addSelection(doc, name, sub, point)"
+      },
+      {
+        "line": 239,
+        "call": "Gui.Selection.clearSelection()"
+      },
+      {
+        "line": 311,
+        "call": "Gui.Selection.getSelectionEx('*', 0)"
+      },
+      {
+        "line": 316,
+        "call": "task.addSelection(doc, name, sub)"
+      },
+      {
+        "line": 119,
+        "call": "self.addSelection(*selection, (info.get('x', 0), info.get('y', 0), info.get('z', 0)))"
+      }
+    ]
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\mesh_task.py",
+    "classes": [
+      {
+        "name": "MeshTask",
+        "bases": [
+          "QtCore.QObject"
+        ],
+        "methods": [
+          "__init__",
+          "widget",
+          "number",
+          "checked",
+          "settings",
+          "restore_settings",
+          "domain",
+          "fields",
+          "remove",
+          "clear",
+          "eventFilter",
+          "check",
+          "addSelection",
+          "cancel_mesh",
+          "apply",
+          "accept",
+          "reject",
+          "slotDeletedDocument",
+          "getStandardButtons",
+          "isAllowedAlterSelection",
+          "isAllowedAlterView",
+          "isAllowedAlterDocument"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 88,
+        "call": "Gui.Selection.removeSelection(doc, name, sub)"
+      },
+      {
+        "line": 138,
+        "call": "Gui.Selection.getSelectionEx('*', 0)"
+      },
+      {
+        "line": 141,
+        "call": "task.addSelection(doc, name, sub)"
+      }
+    ]
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\movement.py",
+    "classes": [
+      {
+        "name": "IncompleteInput",
+        "bases": [
+          "ValueError"
+        ],
+        "methods": []
+      },
+      {
+        "name": "Collector",
+        "bases": [
+          "QtWidgets.QListWidget"
+        ],
+        "methods": [
+          "__init__",
+          "mousePressEvent",
+          "keyPressEvent",
+          "event",
+          "paintEvent"
+        ]
+      },
+      {
+        "name": "MoveTask",
+        "bases": [
+          "QtCore.QObject"
+        ],
+        "methods": [
+          "__init__",
+          "quantity",
+          "value",
+          "combo",
+          "reference",
+          "collect",
+          "clear_reference",
+          "change_type",
+          "change_method",
+          "run",
+          "show_error",
+          "enable_commit",
+          "check",
+          "available_rows",
+          "add_rows",
+          "refresh_list",
+          "add_selected",
+          "addSelection",
+          "setSelection",
+          "consume_selection",
+          "remove_selected",
+          "clear",
+          "selection_changed",
+          "parent_frame",
+          "selected_reference",
+          "selected_line",
+          "selected_point",
+          "selected_frame",
+          "pick_reference",
+          "reference_value",
+          "rotation_axis",
+          "frame_value",
+          "motion",
+          "dynamic_pivot",
+          "selection_size",
+          "snapped",
+          "numeric_drag",
+          "reset_numeric_drag",
+          "reset_pivot",
+          "close_handles",
+          "rebuild_handles",
+          "clear_preview",
+          "reference_guides",
+          "input_changed",
+          "eventFilter",
+          "update_preview",
+          "apply",
+          "reset_inputs",
+          "getStandardButtons",
+          "clicked",
+          "accept",
+          "reject",
+          "isAllowedAlterSelection",
+          "isAllowedAlterView",
+          "isAllowedAlterDocument",
+          "schedule",
+          "slotDeletedDocument",
+          "check_lifecycle",
+          "finish"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 282,
+        "call": "Gui.Selection.getSelectionEx('', 0)"
+      },
+      {
+        "line": 300,
+        "call": "self.addSelection()"
+      },
+      {
+        "line": 173,
+        "call": "Gui.Selection.clearSelection()"
+      },
+      {
+        "line": 333,
+        "call": "Gui.Selection.getSelectionEx('', 0)"
+      }
+    ]
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\operation_task.py",
+    "classes": [
+      {
+        "name": "OperationTask",
+        "bases": [],
+        "methods": [
+          "__init__",
+          "defaults",
+          "accept",
+          "reject",
+          "getStandardButtons",
+          "isAllowedAlterDocument"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 103,
+        "call": "Gui.Selection.clearSelection()"
+      },
+      {
+        "line": 69,
+        "call": "Gui.Selection.getSelectionEx('', 0)"
+      },
+      {
+        "line": 105,
+        "call": "Gui.Selection.addSelection(obj, sub)"
+      }
+    ]
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\plane_task.py",
+    "classes": [
+      {
+        "name": "Section",
+        "bases": [
+          "QtWidgets.QWidget"
+        ],
+        "methods": [
+          "__init__",
+          "expand"
+        ]
+      },
+      {
+        "name": "DeferredNumber",
+        "bases": [
+          "QuantityNumber"
+        ],
+        "methods": []
+      },
+      {
+        "name": "PlaneTask",
+        "bases": [
+          "QtCore.QObject"
+        ],
+        "methods": [
+          "__init__",
+          "load_feature",
+          "check",
+          "eventFilter",
+          "context_changed",
+          "slotDeletedDocument",
+          "title",
+          "refresh_fields",
+          "clear_origin",
+          "clear_axis",
+          "reverse_offset",
+          "numeric_left",
+          "addSelection",
+          "release_selection",
+          "removeSelection",
+          "clearSelection",
+          "choose",
+          "remove_reference",
+          "clear",
+          "placement",
+          "remove_highlights",
+          "highlight_references",
+          "remove_overlay",
+          "update",
+          "getStandardButtons",
+          "accept",
+          "reject"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 310,
+        "call": "Gui.Selection.removeSelection(obj, sub)"
+      },
+      {
+        "line": 184,
+        "call": "Gui.Selection.getSelectionEx('*', 0)"
+      }
+    ]
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\projection_task.py",
+    "classes": [
+      {
+        "name": "ProjectionTask",
+        "bases": [
+          "QtCore.QObject"
+        ],
+        "methods": [
+          "__init__",
+          "fields",
+          "eventFilter",
+          "remove_rows",
+          "clear_rows",
+          "addSelection",
+          "apply",
+          "accept",
+          "check_edit",
+          "reject",
+          "slotDeletedDocument",
+          "slotDeletedObject",
+          "slotUndoDocument"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 63,
+        "call": "Gui.Selection.removeSelection(doc, name, sub)"
+      }
+    ]
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\reference_image_task.py",
+    "classes": [
+      {
+        "name": "ImageTask",
+        "bases": [
+          "QtCore.QObject"
+        ],
+        "methods": [
+          "__init__",
+          "feature_revision",
+          "populate_planes",
+          "support",
+          "length_fields",
+          "state",
+          "load",
+          "check",
+          "set_file",
+          "browse",
+          "anchor_label",
+          "set_anchor",
+          "change_anchor_preset",
+          "change_anchor_mode",
+          "change_support",
+          "stop_pick",
+          "start_pick",
+          "pick_world",
+          "click",
+          "calibrate",
+          "world_placement",
+          "clear_preview",
+          "refresh",
+          "schedule",
+          "slotDeletedDocument",
+          "restore_mask",
+          "commit",
+          "apply",
+          "accept",
+          "reject",
+          "getStandardButtons",
+          "isAllowedAlterDocument",
+          "isAllowedAlterSelection",
+          "isAllowedAlterView"
+        ]
+      },
+      {
+        "name": "Command",
+        "bases": [],
+        "methods": [
+          "GetResources",
+          "IsActive",
+          "Activated"
+        ]
+      }
+    ],
+    "selection_calls": []
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\revolve_task.py",
+    "classes": [
+      {
+        "name": "RevolveTask",
+        "bases": [
+          "extrude_task.ExtrudeTask"
+        ],
+        "methods": [
+          "end_controls",
+          "configure_form",
+          "settings",
+          "quantity_fields",
+          "load_feature",
+          "changed",
+          "highlight_profile"
+        ]
+      }
+    ],
+    "selection_calls": []
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\shell_task.py",
+    "classes": [
+      {
+        "name": "ShellTask",
+        "bases": [
+          "extrude_task.ExtrudeTask"
+        ],
+        "methods": [
+          "__init__",
+          "mode",
+          "output",
+          "usable_geometry",
+          "isAllowedAlterSelection",
+          "isAllowedAlterDocument",
+          "isAllowedAlterView",
+          "settings",
+          "commit_value",
+          "eventFilter",
+          "activate_list",
+          "update_hint",
+          "sync_list",
+          "addSelection",
+          "remove",
+          "clear_faces",
+          "render",
+          "refresh_visibility",
+          "accept",
+          "reject"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 97,
+        "call": "Gui.Selection.clearSelection()"
+      },
+      {
+        "line": 170,
+        "call": "Gui.Selection.removeSelection(doc, obj, sub)"
+      },
+      {
+        "line": 89,
+        "call": "Gui.Selection.getSelectionEx('', 0)"
+      }
+    ]
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\sketch_pattern_task.py",
+    "classes": [
+      {
+        "name": "Extent",
+        "bases": [
+          "QtWidgets.QGroupBox"
+        ],
+        "methods": [
+          "__init__",
+          "change_method",
+          "total",
+          "valid",
+          "sync"
+        ]
+      },
+      {
+        "name": "PatternControls",
+        "bases": [
+          "QtWidgets.QWidget"
+        ],
+        "methods": [
+          "__init__",
+          "change_mode",
+          "active_extents",
+          "eventFilter",
+          "add_geometry",
+          "remove_rows",
+          "clear_geometry",
+          "sync"
+        ]
+      },
+      {
+        "name": "PatternControls",
+        "bases": [
+          "InstalledPatternControls"
+        ],
+        "methods": [
+          "__init__",
+          "set_editing",
+          "refresh_behavior",
+          "open_options",
+          "accept_options",
+          "cancel_options",
+          "confirm_independent"
+        ]
+      },
+      {
+        "name": "PatternTask",
+        "bases": [
+          "PatternControls"
+        ],
+        "methods": [
+          "__init__",
+          "load_inputs",
+          "get_hidden_geometry",
+          "get_edit_group",
+          "notify",
+          "toggle_spacing",
+          "activate_pick",
+          "eventFilter",
+          "geometry_ids",
+          "pick",
+          "pick_constraint",
+          "extent_options",
+          "options",
+          "preview_options",
+          "sync",
+          "get_preview",
+          "update_helpers",
+          "clear_helpers",
+          "apply_pattern",
+          "detach_pattern",
+          "finish_pattern",
+          "reset_inputs",
+          "detach"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 529,
+        "call": "Gui.Selection.clearSelection()"
+      }
+    ]
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\sketch_task.py",
+    "classes": [
+      {
+        "name": "SketchPlacementTask",
+        "bases": [
+          "plane_task.PlaneTask"
+        ],
+        "methods": [
+          "__init__",
+          "title",
+          "load_feature",
+          "selected_plane_object",
+          "placement",
+          "update",
+          "accept",
+          "enter_drawing",
+          "reject"
+        ]
+      }
+    ],
+    "selection_calls": []
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\sweep_task.py",
+    "classes": [
+      {
+        "name": "SweepTask",
+        "bases": [
+          "extrude_task.ExtrudeTask"
+        ],
+        "methods": [
+          "configure_form",
+          "collector",
+          "usable_geometry",
+          "initial_selection",
+          "quantity_fields",
+          "settings",
+          "load_feature",
+          "refresh_fields",
+          "update_output",
+          "eventFilter",
+          "focus_changed",
+          "remove_path",
+          "highlight_profile",
+          "addSelection"
+        ]
+      },
+      {
+        "name": "Command",
+        "bases": [],
+        "methods": [
+          "GetResources",
+          "IsActive",
+          "Activated"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 143,
+        "call": "super().addSelection(doc, name, sub, *args)"
+      },
+      {
+        "line": 165,
+        "call": "Gui.Selection.removeSelection(doc, name, sub)"
+      },
+      {
+        "line": 147,
+        "call": "Gui.Selection.removeSelection(doc, name, sub)"
+      }
+    ]
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\thicken_task.py",
+    "classes": [
+      {
+        "name": "ThickenTask",
+        "bases": [
+          "extrude_task.ExtrudeTask"
+        ],
+        "methods": [
+          "usable_geometry",
+          "configure_form",
+          "initial_selection",
+          "settings",
+          "quantity_fields",
+          "load_feature",
+          "refresh_fields",
+          "changed",
+          "pick_region",
+          "addSelection"
+        ]
+      },
+      {
+        "name": "Command",
+        "bases": [],
+        "methods": [
+          "GetResources",
+          "IsActive",
+          "Activated"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 95,
+        "call": "super().addSelection(doc, name, sub, *args)"
+      },
+      {
+        "line": 114,
+        "call": "Gui.Selection.removeSelection(doc, name, sub)"
+      },
+      {
+        "line": 46,
+        "call": "Gui.Selection.getSelectionEx('*', 0)"
+      },
+      {
+        "line": 99,
+        "call": "Gui.Selection.removeSelection(doc, name, sub)"
+      },
+      {
+        "line": 103,
+        "call": "Gui.Selection.removeSelection(doc, name, sub)"
+      },
+      {
+        "line": 106,
+        "call": "Gui.Selection.removeSelection(doc, name, sub)"
+      }
+    ]
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\transform_task.py",
+    "classes": [
+      {
+        "name": "TransformTask",
+        "bases": [
+          "QtCore.QObject"
+        ],
+        "methods": [
+          "__init__",
+          "choose_sources",
+          "connect_steps",
+          "load_step",
+          "settings",
+          "eventFilter",
+          "check",
+          "fields",
+          "remove",
+          "clear",
+          "addSelection",
+          "schedule",
+          "update_names",
+          "refresh",
+          "apply",
+          "accept",
+          "reject",
+          "slotDeletedDocument",
+          "getStandardButtons",
+          "isAllowedAlterSelection",
+          "isAllowedAlterView",
+          "isAllowedAlterDocument"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 136,
+        "call": "Gui.Selection.removeSelection(doc, name, sub)"
+      },
+      {
+        "line": 206,
+        "call": "Gui.Selection.getSelectionEx('*', 0)"
+      },
+      {
+        "line": 211,
+        "call": "task.addSelection(doc, name, sub)"
+      }
+    ]
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\trim_task.py",
+    "classes": [
+      {
+        "name": "TrimTask",
+        "bases": [
+          "QtCore.QObject"
+        ],
+        "methods": [
+          "__init__",
+          "sync_names",
+          "retention_changed",
+          "fields",
+          "clear_target",
+          "clear",
+          "remove",
+          "eventFilter",
+          "check",
+          "addSelection",
+          "settings",
+          "tools",
+          "schedule",
+          "refresh",
+          "apply",
+          "accept",
+          "reject",
+          "slotDeletedDocument",
+          "getStandardButtons",
+          "isAllowedAlterSelection",
+          "isAllowedAlterView",
+          "isAllowedAlterDocument"
+        ]
+      },
+      {
+        "name": "Command",
+        "bases": [],
+        "methods": [
+          "GetResources",
+          "IsActive",
+          "Activated"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 104,
+        "call": "Gui.Selection.removeSelection(doc, name, sub)"
+      },
+      {
+        "line": 173,
+        "call": "Gui.Selection.getSelectionEx('*', 0)"
+      },
+      {
+        "line": 176,
+        "call": "task.addSelection(doc, name, sub)"
+      }
+    ]
+  },
+  {
+    "file": "src\\Mod\\FreeCADPlus\\freecad_plus\\variable_task.py",
+    "classes": [
+      {
+        "name": "Task",
+        "bases": [],
+        "methods": [
+          "__init__",
+          "apply",
+          "accept",
+          "reject",
+          "getStandardButtons",
+          "isAllowedAlterSelection",
+          "isAllowedAlterView",
+          "isAllowedAlterDocument"
+        ]
+      },
+      {
+        "name": "Popup",
+        "bases": [
+          "QtWidgets.QDialog"
+        ],
+        "methods": [
+          "__init__",
+          "filter",
+          "use"
+        ]
+      }
+    ],
+    "selection_calls": [
+      {
+        "line": 42,
+        "call": "self.form.grid.clearSelection()"
+      }
+    ]
+  }
+]

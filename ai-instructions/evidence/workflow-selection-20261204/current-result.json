@@ -1,0 +1,54 @@
+{
+  "ok": true,
+  "proposed": false,
+  "presentation_only": true,
+  "preselected": [
+    [
+      "File",
+      [
+        "Part001Instance.Solid.",
+        "Part001Instance.Guide."
+      ]
+    ]
+  ],
+  "baseline_open": {
+    "selected": [
+      [
+        "File",
+        [
+          "Part001Instance.Guide."
+        ]
+      ]
+    ],
+    "inputs": [
+      [
+        "Solid",
+        ""
+      ]
+    ]
+  },
+  "baseline_apply": {
+    "selected": [
+      [
+        "File",
+        [
+          "Part001Instance.Guide."
+        ]
+      ]
+    ],
+    "list_count": 0,
+    "refs": 0
+  },
+  "shown_apply": {
+    "selected": [
+      [
+        "File",
+        [
+          "Part001Instance.Guide."
+        ]
+      ]
+    ],
+    "list_count": 0,
+    "refs": 0
+  }
+}
