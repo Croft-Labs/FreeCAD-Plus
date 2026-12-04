@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "original_unchanged": true,
+  "checks": {
+    "faces_before": 12,
+    "faces_after": 6,
+    "difference": 0.0,
+    "cut_faces_before": 17,
+    "cut_faces_after": 10,
+    "cut_valid": true,
+    "projection_repaired_to_profile": true,
+    "reopened_projection_missing": false,
+    "reopened_constraints": 14,
+    "original_defining": false,
+    "original_construction": true
+  },
+  "volume_unchanged": true,
+  "cut_volume_unchanged": true
+}

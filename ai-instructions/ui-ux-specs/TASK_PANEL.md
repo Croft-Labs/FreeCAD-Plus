@@ -2322,3 +2322,10 @@ Draft signs remain relative to each side's extrusion direction: equal nonzero
 signs create a real change in slope at the sketch plane; opposite equal-magnitude
 signs produce a continuous slope and should have no coplanar seam there. No
 controls or sign conventions change. See [verification](../evidence/extrude-faces-20261203/README.md).
+
+December 3 follow-up: continuous portions of the same conical surface also merge;
+true plane/cone boundaries remain. Saved references to boundaries that survive
+refinement retain their identity. An edge that is itself a removed seam has no
+replacement boundary; never silently attach it to another edge. The specific
+owner-file repair uses the identical original sketch edge in a separate copy.
+See [follow-up verification](../evidence/extrude-continuity-20261203/README.md).

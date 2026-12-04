@@ -951,10 +951,13 @@ class TopoShape(ComplexGeoData):
         ...
 
     @constmethod
-    def removeSplitter(self) -> TopoShape:
+    def removeSplitter(self, unify: bool = False) -> TopoShape:
         """
         Removes redundant edges from the B-REP model
-        removeSplitter() -> Shape
+        removeSplitter(unify=False) -> Shape
+
+        If unify is true, use same-domain unification, including conical faces,
+        with native topology history. Otherwise use the legacy refinement.
         """
         ...
 

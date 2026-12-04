@@ -5,6 +5,7 @@ import unittest
 
 import FreeCAD as App
 import Part
+import Sketcher
 
 from freecad_plus import document, extrusion, modeling
 from TestFeatureCenteredModeling import TestFeatureCenteredModeling
@@ -144,3 +145,85 @@ class TestExtrudeFaces(unittest.TestCase):
         self.assertEqual(feature.ID, identity)
         self.assertEqual(len(feature.Shape.Faces), 6)
         self.assert_no_coplanar_seams(feature.Shape)
+
+    def test_offset_rounded_profile_merges_flat_and_conical_sides(self):
+        sketch = modeling.new_sketch(self.doc)
+        # Rounded triangle: tangent straight flanks, two arcs on the same circle,
+        # and a segmented rear edge. Unequal extents put the seam near one cap.
+        r, x, y = 5., 10., 30.
+        q = x*x + y*y
+        tx = (r*r*x + r*math.sqrt(q-r*r)*y)/q
+        ty = (r*r*y - r*math.sqrt(q-r*r)*x)/q
+        points = [(-x,y),(-8.,y),(0.,y),(8.,y),(x,y),(tx,ty)]
+        for a,b in zip(points,points[1:]):
+            sketch.addGeometry(Part.LineSegment(App.Vector(*a,0),App.Vector(*b,0)),False)
+        angle = math.atan2(ty,tx)
+        for start,end in ((-math.pi-angle,-math.pi/2),(-math.pi/2,angle)):
+            sketch.addGeometry(Part.ArcOfCircle(Part.Circle(App.Vector(),App.Vector(0,0,1),r),start,end),False)
+        sketch.addGeometry(Part.LineSegment(App.Vector(-tx,ty,0),App.Vector(-x,y,0)),False)
+        sketch.Placement.Base = App.Vector(0,0,80)
+        self.doc.recompute()
+        for output,count in (('Solid',6),('Sheet',4)):
+            options = dict(output=output,reverse=True,sides='Two sides',length=80,length2=1.9,taper=7.5,taper2=-7.5)
+            raw = self.evaluate(sketch,refine=False,**options)
+            result = self.evaluate(sketch,**options)
+            self.assertTrue(result.isValid())
+            self.assertEqual(len(result.Faces),count)
+            self.assertEqual(sum(isinstance(f.Surface,Part.Cone) for f in result.Faces),1)
+            self.assertAlmostEqual(result.Area,raw.Area,places=5)
+            if output=='Solid':
+                self.assertAlmostEqual(result.Volume,raw.Volume,places=5)
+                self.assertLess(raw.cut(result).Volume+result.cut(raw).Volume,1e-6)
+            self.assert_no_coplanar_seams(result)
+
+    def test_bilinear_planarity_does_not_flatten_twisted_faces(self):
+        origin = App.Vector(12.3,47.8,137.2)
+        u, v = App.Vector(3.7,0,0), App.Vector(0,18.6,-137.2)
+        normal = u.cross(v); normal.normalize()
+        with extrusion.kernel_document() as scratch:
+            a = scratch.addObject('Part::Feature','SectionA')
+            b = scratch.addObject('Part::Feature','SectionB')
+            a.Shape = Part.Wire([Part.makeLine(origin,origin+u)])
+            loft = scratch.addObject('Part::Loft','PlanarityProbe')
+            loft.Sections = [a,b]; loft.Solid = False; loft.Ruled = True
+            for twist in (0.,.01):
+                b.Shape = Part.Wire([Part.makeLine(origin+v,origin+v+u*7+normal*twist)])
+                loft.Linearize = False; scratch.recompute()
+                raw = loft.Shape.copy()
+                loft.Linearize = True; scratch.recompute()
+                result = loft.Shape
+                self.assertTrue(result.isValid())
+                self.assertEqual(isinstance(result.Faces[0].Surface,Part.Plane),twist==0)
+                self.assertAlmostEqual(result.Area,raw.Area,places=6)
+                self.assertEqual(len(result.Vertexes),len(raw.Vertexes))
+                for vertex in result.Vertexes:
+                    self.assertTrue(any(vertex.Point.isEqual(old.Point,1e-7) for old in raw.Vertexes))
+
+    def test_refinement_preserves_projection_names_through_edit_and_reopen(self):
+        profile = self.profile()
+        settings = dict(extrusion.DEFAULTS, length=5, refine=False)
+        feature = extrusion.save(self.doc,[(profile,'')],{},settings)
+        edge = next(i for i,e in enumerate(feature.Shape.Edges,1)
+                    if abs(e.Length-20)<1e-7 and e.CenterOfMass.y>14 and e.CenterOfMass.z>4)
+        projection = modeling.new_sketch(self.doc)
+        projection.addExternal(feature.Name,'Edge'+str(edge),True,False)
+        self.doc.recompute()
+        def check():
+            self.assertEqual(len(projection.ExternalGeo),3)
+            facade = Sketcher.ExternalGeometryFacade(projection.ExternalGeo[2])
+            self.assertFalse(facade.testFlag('Missing'))
+            self.assertAlmostEqual(projection.ExternalGeo[2].length(),20,places=6)
+        check()
+        extrusion.save(self.doc,[(profile,'')],{},dict(settings,refine=True),feature)
+        self.assertEqual(len(feature.Shape.Faces),6)
+        check()
+        for length in (8,4):
+            extrusion.save(self.doc,[(profile,'')],{},dict(settings,refine=True,length=length),feature)
+            check()
+        names = (feature.Name, projection.Name, profile.Name)
+        path = self.output/'RefinedProjection.cadprt'
+        document.save_document(self.doc,path)
+        App.closeDocument(self.doc.Name)
+        self.doc = App.openDocument(str(path))
+        feature,projection,profile = [self.doc.getObject(n) for n in names]
+        feature.touch(); self.doc.recompute(); check()

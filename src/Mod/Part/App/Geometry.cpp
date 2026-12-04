@@ -4954,6 +4954,25 @@ bool GeomSurface::isPlanar(const Handle(Geom_Surface) & s, gp_Pln* pln, double t
 {
     GeomLib_IsPlanarSurface check(s, tol);
     if (!check.IsPlanar()) {
+        // OCCT's fitted-plane test can reject exactly planar bilinear patches
+        // from ruled draft lofts. For a 2x2 pole net, checking every pole against
+        // its plane proves planarity without sampling or flattening a twist.
+        auto spline = Handle(Geom_BSplineSurface)::DownCast(s);
+        if (!spline.IsNull() && spline->NbUPoles() == 2 && spline->NbVPoles() == 2) {
+            const gp_Pnt origin = spline->Pole(1, 1);
+            const gp_Vec u(origin, spline->Pole(2, 1));
+            const gp_Vec v(origin, spline->Pole(1, 2));
+            const gp_Vec normal = u.Crossed(v);
+            if (normal.Magnitude() > gp::Resolution()) {
+                const gp_Pln plane(gp_Ax3(origin, gp_Dir(normal), gp_Dir(u)));
+                if (plane.Distance(spline->Pole(2, 2)) <= tol) {
+                    if (pln) {
+                        *pln = plane;
+                    }
+                    return true;
+                }
+            }
+        }
         return false;
     }
     if (pln) {

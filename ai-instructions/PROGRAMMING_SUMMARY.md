@@ -1,5 +1,15 @@
 # FreeCAD Plus: Programming Summary
 
+## Remaining drafted Extrude face seams — December 3, 2026
+
+The rounded owner model exposed planar bilinear patches missed by the first fix,
+and conical patches unsupported by the legacy face refiner. Exact planar control-net
+checking plus opt-in same-domain unification now reduces the saved Extrude from
+12 to 6 faces without changing its volume. Stored boundary aliases and nonzero
+placements are retained. Installed validation passes; a separate private repaired
+copy retargets one removed-seam projection to its identical source sketch edge.
+The original file is untouched. See [checks and delivery](evidence/extrude-continuity-20261203/README.md).
+
 ## Mesh recompute independent of active component — December 3, 2026
 
 Saved Mesh from Shape features now validate their stored owner and source links

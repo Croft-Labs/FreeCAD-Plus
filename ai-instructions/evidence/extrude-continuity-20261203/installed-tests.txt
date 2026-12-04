@@ -1,0 +1,19 @@
+test_bilinear_planarity_does_not_flatten_twisted_faces (TestExtrudeFaces.TestExtrudeFaces.test_bilinear_planarity_does_not_flatten_twisted_faces) ... ok
+test_disconnected_open_sheets_and_rotated_profiles (TestExtrudeFaces.TestExtrudeFaces.test_disconnected_open_sheets_and_rotated_profiles) ... ok
+test_holes_and_curved_sides_are_preserved (TestExtrudeFaces.TestExtrudeFaces.test_holes_and_curved_sides_are_preserved) ... ok
+test_offset_rounded_profile_merges_flat_and_conical_sides (TestExtrudeFaces.TestExtrudeFaces.test_offset_rounded_profile_merges_flat_and_conical_sides) ... ok
+test_real_draft_creases_and_profile_corners_remain (TestExtrudeFaces.TestExtrudeFaces.test_real_draft_creases_and_profile_corners_remain) ... ok
+test_refine_off_retains_segments_without_changing_geometry (TestExtrudeFaces.TestExtrudeFaces.test_refine_off_retains_segments_without_changing_geometry) ... ok
+test_refinement_preserves_projection_names_through_edit_and_reopen (TestExtrudeFaces.TestExtrudeFaces.test_refinement_preserves_projection_names_through_edit_and_reopen) ... ok
+test_saved_feature_recompute_undo_reopen_and_downstream_face (TestExtrudeFaces.TestExtrudeFaces.test_saved_feature_recompute_undo_reopen_and_downstream_face) ... ok
+test_segmented_sides_and_continuous_two_direction_draft (TestExtrudeFaces.TestExtrudeFaces.test_segmented_sides_and_continuous_two_direction_draft) ... ok
+testExtrudeTaperInverted (TestPartApp.PartExtrusionTests.testExtrudeTaperInverted)
+With Inverted taper (Part::Extrusion default), the outer grows ... ok
+testExtrudeTaperSameAsOuter (TestPartApp.PartExtrusionTests.testExtrudeTaperSameAsOuter)
+Regression test for issue #28709: with SameAsOuter taper (the ... ok
+test_reference_start_end_and_saved_limit_follow (TestExtrudeWorkflow.TestExtrudeWorkflow.test_reference_start_end_and_saved_limit_follow) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 7.325s
+
+OK

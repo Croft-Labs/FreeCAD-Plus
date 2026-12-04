@@ -337,6 +337,60 @@ class InvalidResult(ValueError):
         self.tool = tool
 
 
+def preserve_refinement_names(previous, result):
+    """Keep saved references to surviving geometry when refinement changes faces.
+
+    Carry aliases through shared native names on later dimensional edits. Only
+    infer an initial correspondence when the complete geometry is unchanged;
+    removed vertices/partial edges deliberately receive no replacement.
+    """
+    if previous.isNull() or not previous.ElementMap:
+        return
+    names = dict(result.ElementMap)
+    groups = {}
+    for name, index in previous.ElementMap.items():
+        groups.setdefault(index, []).append(name)
+    missing = []
+    for index, aliases in groups.items():
+        targets = {names[name] for name in aliases if name in names}
+        if len(targets) == 1:
+            target = targets.pop()
+            for name in aliases:
+                names.setdefault(name, target)
+        elif not targets:
+            missing.append((index, aliases))
+    if missing and len(previous.Faces) != len(result.Faces):
+        tol = max(1e-7, previous.Area * 1e-10)
+        same = abs(previous.Area-result.Area) <= tol
+        if same and previous.Solids and result.Solids:
+            same = (previous.cut(result).Volume + result.cut(previous).Volume
+                    <= max(1e-7, previous.Volume * 1e-10))
+        elif same:
+            same = abs(previous.common(result).Area-previous.Area) <= tol
+        if same:
+            for index, aliases in missing:
+                old = previous.getElement(index)
+                kind = old.ShapeType
+                if kind not in ('Face', 'Edge', 'Vertex'):
+                    continue
+                matches = []
+                elements = getattr(result, {'Face':'Faces', 'Edge':'Edges', 'Vertex':'Vertexes'}[kind])
+                for i, candidate in enumerate(elements, 1):
+                    if kind == 'Vertex':
+                        equal = old.Point.isEqual(candidate.Point, 1e-7)
+                    elif kind == 'Edge':
+                        equal = (abs(old.Length-candidate.Length) <= 1e-7 and
+                                 abs(old.common(candidate).Length-old.Length) <= 1e-7)
+                    else:
+                        equal = abs(old.common(candidate).Area-old.Area) <= tol
+                    if equal:
+                        matches.append(kind+str(i))
+                if len(matches) == 1:
+                    for name in aliases:
+                        names.setdefault(name, matches[0])
+    result.ElementMap = names
+
+
 def evaluate(definition, refs, links, values, feature=None, *, stored=False):
     refs, links, v = validate(definition, refs, links, values, feature, stored=stored)
     if v['output'] == 'Sheet':
@@ -446,7 +500,7 @@ def evaluate(definition, refs, links, values, feature=None, *, stored=False):
     try:
         result = tool if target is None else (target.fuse(tool) if v['operation'] == 'Add' else target.cut(tool))
         if v['refine']:
-            result = result.removeSplitter()
+            result = result.removeSplitter(True)
         if result.isNull() or not result.isValid() or len(result.Solids) != 1:
             raise ValueError('The operation must produce one solid; check profile and target contact.')
         if target is not None and abs(result.Volume - target.Volume) < max(1e-7, target.Volume * 1e-10):
@@ -589,7 +643,7 @@ def evaluate_sheet(definition, refs, links, v, feature):
             # sewShape mutates topology without updating cached element maps.
             # These are still scratch names; publish final names below.
             result = kernel_snapshot(result)
-        result = result.removeSplitter()
+        result = result.removeSplitter(True)
     if result.isNull() or not result.isValid() or not result.Faces or result.Solids:
         raise ValueError('The extrusion must produce valid uncapped sheets.')
     result = name_tool(result, refs, feature, namespace='PlusExtrudeSheet1')
@@ -636,10 +690,16 @@ class Extrude:
             # cannot discard the Body transform. AddSubShape is feature-local.
             placement = obj.BaseFeature.Placement if obj.BaseFeature else App.Placement()
             local = placement.inverse().multiply(transform).toMatrix()
-            result.transformShape(local, True)
+            result_matrix = local * result.Placement.toMatrix()
+            result.Placement = App.Placement()
+            result.transformShape(result_matrix, True)
             result.Placement = placement
+            if hasattr(engine, 'preserve_refinement_names'):
+                engine.preserve_refinement_names(obj.Shape, result)
             obj.Shape = result
-            tool.transformShape(local, True)
+            tool_matrix = local * tool.Placement.toMatrix()
+            tool.Placement = App.Placement()
+            tool.transformShape(tool_matrix, True)
             obj.AddSubShape = tool
             setattr(obj, engine.ERROR, '')
         except Exception as exc:

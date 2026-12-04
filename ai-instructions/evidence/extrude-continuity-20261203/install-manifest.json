@@ -1,0 +1,30 @@
+{
+  "protected": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "0f4bc4b9d15351dc4341a5903c83fb77172d6f8e469aa8255ba6385e9eaacbaa",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  },
+  "files": [
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/extrusion.py",
+      "before": "9cafbd825aacc5cba33977b275f1e3ba9253d0d6410e7622ec3f7663ac969a0a",
+      "source": "63287fdcbcb303bc5de60968edb02f266b76edc69cd235bf2e307b646ab7bb5a",
+      "staged": "63287fdcbcb303bc5de60968edb02f266b76edc69cd235bf2e307b646ab7bb5a",
+      "installed": "63287fdcbcb303bc5de60968edb02f266b76edc69cd235bf2e307b646ab7bb5a"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestExtrudeFaces.py",
+      "before": "d9b6475ecf605d345651a44d2e6c0e4528cd8ed4149c440e810ece30027157b6",
+      "source": "4cbff92e8ab0d26c5cea52d2ac27b67adaff19434195da718a9860776e49b701",
+      "staged": "4cbff92e8ab0d26c5cea52d2ac27b67adaff19434195da718a9860776e49b701",
+      "installed": "4cbff92e8ab0d26c5cea52d2ac27b67adaff19434195da718a9860776e49b701"
+    },
+    {
+      "path": "lib/Part.pyd",
+      "before": "3c5d3d77e8fa971891ccb242981a3f1688f3b438399edb08bcf412bc8a155712",
+      "source": "8cd326b485f4fd994111fb4e8e0904e50a4f3e9196fa1da00ff65be48a3ac828",
+      "staged": "8cd326b485f4fd994111fb4e8e0904e50a4f3e9196fa1da00ff65be48a3ac828",
+      "installed": "8cd326b485f4fd994111fb4e8e0904e50a4f3e9196fa1da00ff65be48a3ac828"
+    }
+  ]
+}

@@ -56,6 +56,7 @@
 #include <Poly_Triangulation.hxx>
 #include <ShapeAnalysis_ShapeTolerance.hxx>
 #include <ShapeFix_ShapeTolerance.hxx>
+#include <ShapeUpgrade_UnifySameDomain.hxx>
 #include <Standard_Version.hxx>
 #include <TopExp.hxx>
 #include <TopExp_Explorer.hxx>
@@ -2053,11 +2054,26 @@ PyObject* TopoShapePy::isInside(PyObject* args) const
 
 PyObject* TopoShapePy::removeSplitter(PyObject* args) const
 {
-    if (!PyArg_ParseTuple(args, "")) {
+    int unify = 0;
+    if (!PyArg_ParseTuple(args, "|p", &unify)) {
         return nullptr;
     }
 
     try {
+        if (unify) {
+            const auto& source = *getTopoShapePtr();
+            ShapeUpgrade_UnifySameDomain builder(source.getShape(), true, true, false);
+            builder.Build();
+            TopoShape result(source.Tag, source.Hasher);
+            result.makeShapeWithElementMap(
+                builder.Shape(), MapperHistory(builder.History()), {source}, Part::OpCodes::Refine
+            );
+            result.fixSolidOrientation();
+            if (!result.isValid() || result.isClosed() != source.isClosed()) {
+                Standard_Failure::Raise("Same-domain refinement produced an invalid shape");
+            }
+            return Py::new_reference_to(shape2pyshape(result));
+        }
         return Py::new_reference_to(shape2pyshape(getTopoShapePtr()->makeElementRefine()));
     }
     catch (Standard_Failure& e) {
