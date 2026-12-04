@@ -1,0 +1,13 @@
+{
+  "review": "fd14f95b5bd5",
+  "approval_source": "Owner chat: approved. implement",
+  "preview_fingerprint": "cb982f2ac69631113fa27bf84a7d7161b8731710a3f164b392677d80fe457d73",
+  "approved_files": {
+    "toolbar_layout.py": "7275200618d5ebe88f78744098060b813ad197ce9afc2e26bdcb2fb4af870e25",
+    "toolbars.py": "7a8b8dc0c5db761704045d77632c5664bd76e2da0a4bb1eb2be56cc1a5ed4e74",
+    "trim_body.py": "889c155e800738f0b75db522168cd2554108d86ad6cfec7027cefeeb9e395d2f",
+    "trim_task.py": "d6a468dafee2947622c9fbbb38ceaff3cd0b10e7a43412541e033005aa4ee532",
+    "icons/trim-slice.svg": "e833ff854fb9b5b408514a76e5cdeb390a40e58fe99deba44156074cbc8da72c"
+  },
+  "companion_approval_state_modified": false
+}

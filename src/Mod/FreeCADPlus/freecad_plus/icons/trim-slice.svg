@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: LGPL-2.1-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <g stroke-linejoin="round" stroke-linecap="round" stroke-width="2">
+    <path d="M29 12 38 6 38 51 29 58Z" fill="#f6b6a6" stroke="#b72828"/>
+    <path d="M5 23 18 16 27 21 14 28Z" fill="#a9d9f2" stroke="#263747"/>
+    <path d="M5 23 14 28 14 51 5 46Z" fill="#3684b5" stroke="#263747"/>
+    <path d="M14 28 27 21 27 44 14 51Z" fill="#65b5df" stroke="#263747"/>
+    <path d="M41 21 50 16 60 22 51 27Z" fill="#a9d9f2" stroke="#263747"/>
+    <path d="M41 21 51 27 51 50 41 44Z" fill="#65b5df" stroke="#263747"/>
+    <path d="M51 27 60 22 60 45 51 50Z" fill="#3684b5" stroke="#263747"/>
+    <path d="M33.5 17V48" fill="none" stroke="#c92f2f" stroke-dasharray="3 4"/>
+  </g>
+</svg>

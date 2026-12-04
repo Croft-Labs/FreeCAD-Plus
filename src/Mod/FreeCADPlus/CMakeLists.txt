@@ -48,6 +48,7 @@ set(FreeCADPlus_SRCS
     freecad_plus/trim_body.py
     freecad_plus/trim_ui.py
     freecad_plus/trim_task.py
+    freecad_plus/icons/trim-slice.svg
     TestPlusToolbars.py
     TestFilletWorkflow.py
     TestSketchSymmetry.py
@@ -375,3 +376,5 @@ install(FILES TestTrimSlice.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestUnitPersistence.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestDimensionFormula.py DESTINATION Mod/FreeCADPlus)
 install(FILES freecad_plus/dimension_formula.py DESTINATION Mod/FreeCADPlus/freecad_plus)
+
+install(FILES freecad_plus/icons/trim-slice.svg DESTINATION Mod/FreeCADPlus/freecad_plus/icons)

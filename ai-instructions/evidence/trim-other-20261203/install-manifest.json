@@ -1,0 +1,51 @@
+{
+  "protected": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\system.cfg": "59a1f036a7e1f340dae49cdbb823638f826254a63c7c1d456aa512b834f156cc",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\profiles\\owner-test\\user.cfg": "758712286194d0d6e23b98735beff28632b431ebdbe49ce1cf9827e08c7056be",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  },
+  "files": [
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/toolbars.py",
+      "before": "de2153cfb509862431e83a3ff6af7d1bc634014afe2df9dc2750347b783079f7",
+      "source": "7a8b8dc0c5db761704045d77632c5664bd76e2da0a4bb1eb2be56cc1a5ed4e74",
+      "staged": "7a8b8dc0c5db761704045d77632c5664bd76e2da0a4bb1eb2be56cc1a5ed4e74",
+      "installed": "7a8b8dc0c5db761704045d77632c5664bd76e2da0a4bb1eb2be56cc1a5ed4e74"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/toolbar_layout.py",
+      "before": "f89a6bc5189f2f83f32765d386660f0a0de522d49a48a921976382662428fcc5",
+      "source": "7275200618d5ebe88f78744098060b813ad197ce9afc2e26bdcb2fb4af870e25",
+      "staged": "7275200618d5ebe88f78744098060b813ad197ce9afc2e26bdcb2fb4af870e25",
+      "installed": "7275200618d5ebe88f78744098060b813ad197ce9afc2e26bdcb2fb4af870e25"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/trim_task.py",
+      "before": "75174b0e3601b24fb0d3dc32867887b2ab9c1748272e213ac2661456995ff182",
+      "source": "d6a468dafee2947622c9fbbb38ceaff3cd0b10e7a43412541e033005aa4ee532",
+      "staged": "d6a468dafee2947622c9fbbb38ceaff3cd0b10e7a43412541e033005aa4ee532",
+      "installed": "d6a468dafee2947622c9fbbb38ceaff3cd0b10e7a43412541e033005aa4ee532"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/trim_body.py",
+      "before": "51b1314489df8a341ba3185957b9ff97a8b3ece15a31af0378cfca91d8a0661c",
+      "source": "889c155e800738f0b75db522168cd2554108d86ad6cfec7027cefeeb9e395d2f",
+      "staged": "889c155e800738f0b75db522168cd2554108d86ad6cfec7027cefeeb9e395d2f",
+      "installed": "889c155e800738f0b75db522168cd2554108d86ad6cfec7027cefeeb9e395d2f"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/icons/trim-slice.svg",
+      "before": null,
+      "source": "e833ff854fb9b5b408514a76e5cdeb390a40e58fe99deba44156074cbc8da72c",
+      "staged": "e833ff854fb9b5b408514a76e5cdeb390a40e58fe99deba44156074cbc8da72c",
+      "installed": "e833ff854fb9b5b408514a76e5cdeb390a40e58fe99deba44156074cbc8da72c"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestPlusToolbars.py",
+      "before": "15c47028e3c2828578cf5aff8de041b679c5aa0f3cae1eeeafcea5ab966268fd",
+      "source": "722107daee0a0db2b144f897f6254c3dbba8567185dff5b4437a45939500303b",
+      "staged": "722107daee0a0db2b144f897f6254c3dbba8567185dff5b4437a45939500303b",
+      "installed": "722107daee0a0db2b144f897f6254c3dbba8567185dff5b4437a45939500303b"
+    }
+  ]
+}

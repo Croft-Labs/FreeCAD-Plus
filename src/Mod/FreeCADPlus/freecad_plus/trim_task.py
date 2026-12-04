@@ -178,7 +178,7 @@ def show(feature=None):
 
 
 class Command:
-    def GetResources(self):return dict(MenuText='Trim && Slice',ToolTip='Split a body with surfaces or a plane and keep one or both sides',Pixmap='Part_Cut')
+    def GetResources(self):return dict(MenuText='Trim && Slice',ToolTip='Split a body with surfaces or a plane and keep one or both sides',Pixmap=trim_body.ICON)
     def IsActive(self):
         if not Gui.activeDocument() or Gui.Control.activeDialog():return False
         try:modeling._context(Gui.activeDocument().Document);return True

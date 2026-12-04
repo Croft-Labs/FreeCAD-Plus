@@ -1,0 +1,20 @@
+test_trim_slice_survives_native_part_inventory_and_opens_task (TestPlusToolbars.TestPlusToolbars.test_trim_slice_survives_native_part_inventory_and_opens_task) ... ok
+test_datum_plane_and_placed_component (TestTrimSlice.TestTrimSlice.test_datum_plane_and_placed_component) ... ok
+test_invalid_cut_and_duplicate_names_leave_no_results (TestTrimSlice.TestTrimSlice.test_invalid_cut_and_duplicate_names_leave_no_results) ... ok
+test_invalid_second_name_rolls_back_first_body_and_settings (TestTrimSlice.TestTrimSlice.test_invalid_second_name_rolls_back_first_body_and_settings) ... ok
+test_legacy_one_side_reverse_and_upgrade (TestTrimSlice.TestTrimSlice.test_legacy_one_side_reverse_and_upgrade) ... ok
+test_materials_preserved_and_local_edits_retained (TestTrimSlice.TestTrimSlice.test_materials_preserved_and_local_edits_retained) ... ok
+test_recompute_error_clears_both_and_recovers (TestTrimSlice.TestTrimSlice.test_recompute_error_clears_both_and_recovers) ... ok
+test_saved_pair_and_runtime_panel (TestTrimSlice.TestTrimSlice.test_saved_pair_and_runtime_panel) ... ok
+test_secondary_edit_cancel_then_apply_updates_pair_in_place (TestTrimSlice.TestTrimSlice.test_secondary_edit_cancel_then_apply_updates_pair_in_place) ... ok
+test_shared_expression_recomputes_both (TestTrimSlice.TestTrimSlice.test_shared_expression_recomputes_both) ... ok
+test_source_changes_recompute_both_and_downstream (TestTrimSlice.TestTrimSlice.test_source_changes_recompute_both_and_downstream) ... ok
+test_surfaces_curved_and_joined_keep_both (TestTrimSlice.TestTrimSlice.test_surfaces_curved_and_joined_keep_both) ... ok
+test_switch_modes_removes_only_unreferenced_second_body (TestTrimSlice.TestTrimSlice.test_switch_modes_removes_only_unreferenced_second_body) ... ok
+test_switch_protects_body_references_and_later_features (TestTrimSlice.TestTrimSlice.test_switch_protects_body_references_and_later_features) ... ok
+test_two_bodies_plane_ownership_history_and_undo (TestTrimSlice.TestTrimSlice.test_two_bodies_plane_ownership_history_and_undo) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 14.728s
+
+OK

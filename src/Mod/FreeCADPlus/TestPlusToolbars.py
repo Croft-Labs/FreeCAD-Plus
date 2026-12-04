@@ -61,7 +61,7 @@ class TestPlusToolbars(unittest.TestCase):
         settle()
 
     def test_trim_slice_survives_native_part_inventory_and_opens_task(self):
-        from freecad_plus import document, trim_task
+        from freecad_plus import document, trim_task, trim_body
         document.new_document('TrimButtonFixture')
         for activate_part in (False, True):
             if activate_part:
@@ -71,6 +71,16 @@ class TestPlusToolbars(unittest.TestCase):
                        if b.property('PlusCommands') == ['Plus_TrimBody']]
             self.assertEqual(len(buttons), 1)
             button = buttons[0]
+            page = self.ribbon.scroll.widget()
+            other = page.findChild(QtWidgets.QWidget, 'PlusGroup_Other')
+            boolean = page.findChild(QtWidgets.QWidget, 'PlusGroup_Boolean Tools')
+            self.assertTrue(other.isAncestorOf(button))
+            self.assertFalse(boolean.isAncestorOf(button))
+            icon = trim_task.Command().GetResources()['Pixmap']
+            self.assertEqual(icon, trim_body.ICON)
+            self.assertTrue(Path(icon).is_file())
+            self.assertFalse(Gui.getIcon(icon).isNull())
+            self.assertEqual(trim_body.ViewTrim.getIcon(None), icon)
             self.ribbon.scroll.ensureWidgetVisible(button)
             settle()
             self.assertTrue(button.isVisible()); self.assertTrue(button.isEnabled())

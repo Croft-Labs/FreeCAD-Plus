@@ -3,10 +3,14 @@
 from . import result_names
 import json
 import math
+from pathlib import Path
 import FreeCAD as App
 import Part
 from BOPTools import SplitAPI
 from . import document,planes,modeling,derived_geometry
+
+
+ICON = str(Path(__file__).parent / 'icons' / 'trim-slice.svg')
 
 
 def evaluate(owner,target,refs,settings,consumer=None):
@@ -150,7 +154,7 @@ def removable_body(feature):
 
 class ViewTrim:
     def __init__(self,view):view.Proxy=self
-    def getIcon(self):return ':/icons/Part_Cut.svg'
+    def getIcon(self):return ICON
     def doubleClicked(self,view):
         from .trim_task import show
         show(view.Object);return True

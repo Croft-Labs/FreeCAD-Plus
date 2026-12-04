@@ -1,13 +1,19 @@
 # Toolbars and buttons
 
 
-## Trim & Slice access — December 3, 2026
+## Trim & Slice access — December 3, 2026 approved revision
 
-Keep a dedicated Trim & Slice button in Modeling > Boolean Tools. Loading the
-Classic Part inventory must not remove this Plus command or duplicate its button.
+Place the dedicated Plus Trim & Slice button in **Modeling tab > Other**, with
+medium sizing matching adjacent Other tools. Use the approved blue separated
+solid pieces and red cutting-plane SVG in both the toolbar and result History.
+It is distinct from Classic Boolean/split commands. Do not inject it into the
+native Boolean inventory or duplicate it after workbench changes.
+
 The button opens the existing plane/surface task with Keep one side and Keep both
-sides. The latter creates two separate bodies. This restores the developed feature's
-access; its task, geometry behavior and icon are unchanged.
+sides; the latter creates two separate bodies. Geometry behavior is unchanged.
+The owner approved the revised native screenshot in chat (review fd14f95b5bd5),
+superseding both the former Boolean Tools placement and the unapproved intermediate
+Modeling-group preview. See [installed evidence](../evidence/trim-other-20261203/README.md).
 
 ## Combined Boolean — approved November 28, 2026
 

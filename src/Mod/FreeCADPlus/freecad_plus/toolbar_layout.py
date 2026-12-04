@@ -64,9 +64,9 @@ MODELING = (
         ('Split Features', 'small', ('Part_CompSplitFeatures',)),
         ('Check Geometry', 'small', ('Part_CheckGeometry',)),
         ('Defeaturing', 'small', ('Part_Defeaturing',)),
-        ('Trim & Slice', 'small', ('Plus_TrimBody',)),
     )),
     ('Other', (
+        ('Trim & Slice', 'medium', ('Plus_TrimBody',)),
         ('Delete Face / Defeaturing', 'medium', ('PartDesign_Defeaturing',)),
         ('Clone', 'medium', ('Plus_Clone',)),
         ('Extract geometry', 'medium', ('Plus_ExtractGeometry',)),

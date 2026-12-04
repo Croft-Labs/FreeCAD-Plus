@@ -1,5 +1,12 @@
 # FreeCAD Plus: Programming Summary
 
+## Trim & Slice moved to Other — December 3, 2026
+
+The approved Plus Trim & Slice button is installed in Modeling > Other with its
+own split-solid/cutting-plane SVG, also used in History. The old Boolean inventory
+injection is removed; Classic tools remain intact. Source, staged, built and
+installed resources match. See [approval and checks](evidence/trim-other-20261203/README.md).
+
 ## Remaining drafted Extrude face seams — December 3, 2026
 
 The rounded owner model exposed planar bilinear patches missed by the first fix,
