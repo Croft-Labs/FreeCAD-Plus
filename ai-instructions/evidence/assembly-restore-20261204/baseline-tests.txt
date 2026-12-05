@@ -1,0 +1,24 @@
+test_hidden_active_document_has_no_panel_binding (TestSinglePartOpen.TestSinglePartOpen.test_hidden_active_document_has_no_panel_binding) ... FAIL
+test_restore_defers_validation_until_external_links_resolve (TestSinglePartOpen.TestSinglePartOpen.test_restore_defers_validation_until_external_links_resolve) ... FAIL
+test_ready_document_still_reports_real_import_identity_errors (TestSinglePartOpen.TestSinglePartOpen.test_ready_document_still_reports_real_import_identity_errors) ... ok
+
+======================================================================
+FAIL: test_hidden_active_document_has_no_panel_binding (TestSinglePartOpen.TestSinglePartOpen.test_hidden_active_document_has_no_panel_binding)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestSinglePartOpen.py", line 123, in test_hidden_active_document_has_no_panel_binding
+    self.assertIsNone(self.widget._current())
+AssertionError: (<Document 'part' (part) >, None) is not None
+
+======================================================================
+FAIL: test_restore_defers_validation_until_external_links_resolve (TestSinglePartOpen.TestSinglePartOpen.test_restore_defers_validation_until_external_links_resolve)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\TestSinglePartOpen.py", line 155, in test_restore_defers_validation_until_external_links_resolve
+    self.assertFalse(observer.changed_panel)
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 3 tests in 2.197s
+
+FAILED (failures=2)

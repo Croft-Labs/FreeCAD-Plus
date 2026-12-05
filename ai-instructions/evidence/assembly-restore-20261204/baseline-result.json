@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "tests": 3,
+  "failures": 2,
+  "errors": 0,
+  "traces": [
+    "Traceback (most recent call last):\n  File \"C:\\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\\TestSinglePartOpen.py\", line 123, in test_hidden_active_document_has_no_panel_binding\n    self.assertIsNone(self.widget._current())\nAssertionError: (<Document 'part' (part) >, None) is not None\n",
+    "Traceback (most recent call last):\n  File \"C:\\Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus\\TestSinglePartOpen.py\", line 155, in test_restore_defers_validation_until_external_links_resolve\n    self.assertFalse(observer.changed_panel)\nAssertionError: True is not false\n"
+  ]
+}

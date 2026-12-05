@@ -1,0 +1,16 @@
+{
+  "staged_checks": 12,
+  "installed_checks": 12,
+  "baseline_regressions_failed": 2,
+  "referenced_files": 4,
+  "total_files": 5,
+  "baseline_identity_errors": 4,
+  "baseline_missing_view_exceptions": 4,
+  "installed_identity_errors": 0,
+  "installed_missing_view_exceptions": 0,
+  "invalid_features_or_non_null_shapes_before_recompute": 0,
+  "invalid_features_or_non_null_shapes_after_recompute": 0,
+  "all_owner_files_hash_unchanged": true,
+  "installed_payloads": 2,
+  "owner_profile_launcher_shortcut_unchanged": true
+}

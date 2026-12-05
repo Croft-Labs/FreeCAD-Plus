@@ -1,3 +1,13 @@
+## Assembly opening readiness — December 4, 2026
+
+Troubleshooting reproduced false import-identity errors during native restoration
+and a missing-view exception for hidden dependencies. The Components panel now
+waits until loading completes and requires a usable view. Saved-file validation
+is unchanged. Installed verification: 12/12 opening/context checks; the private
+five-file assembly opens without either error and passes recompute/shape checks.
+All project files and owner settings remain unchanged. Restart to load the fix.
+See [cause, regression checks and delivery](evidence/assembly-restore-20261204/README.md).
+
 ## Sketch-local dimensions — December 4, 2026
 
 Approved, implemented and installed: stable L/D/R/A dimension IDs, complete

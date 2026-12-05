@@ -115,6 +115,65 @@ class TestSinglePartOpen(unittest.TestCase):
         self.assertEqual(editing.context_path(host), context)
         self.assertEqual(len(Gui.getDocument(doc.Name).mdiViewsOfType('Gui::View3DInventor')), 0)
 
+    def test_hidden_active_document_has_no_panel_binding(self):
+        path = self.save_close()
+        hidden = document.open_document(path, hidden=True)
+        App.setActiveDocument(hidden.Name)
+        self.assertIsNone(Gui.getDocument(hidden.Name).activeView())
+        self.assertIsNone(self.widget._current())
+        self.widget.refresh()
+        self.assertIsNone(self.widget._binding)
+
+    def test_restore_defers_validation_until_external_links_resolve(self):
+        from unittest.mock import patch
+        from freecad_plus import external
+        source = document.new_document('ImportedSource')
+        document.validate(source).Definitions[0].Label = 'Imported part'
+        document.save_document(source, self.output / 'source.cadprt')
+        document.save_document(self.doc, self.output / 'host.cadprt')
+        external.import_file(self.doc, source)
+        hierarchy.add_instance(self.part, document.validate(source).Definitions[0])
+        document.save_document(self.doc)
+        path = self.doc.FileName
+        App.closeDocument(self.doc.Name);App.closeDocument(source.Name)
+        widget = self.widget
+        class DuringRestore:
+            calls = 0
+            changed_panel = False
+            def slotChangedObject(observer, obj, prop):
+                if obj.Document.Restoring and prop == 'ImportIdentities':
+                    observer.calls += 1
+                    before = widget.refresh_count
+                    widget.refresh()  # Reproduce a queued UI callback during native restore.
+                    observer.changed_panel |= widget.refresh_count != before
+        observer = DuringRestore();App.addDocumentObserver(observer)
+        try:
+            with patch.object(widget, '_message', wraps=widget._message) as messages:
+                reopened = document.open_document(path)
+                QtTest.QTest.qWait(150)
+                self.assertGreater(observer.calls, 0)
+                self.assertFalse(observer.changed_panel)
+                self.assertFalse(any('identity' in str(call) or 'schema' in str(call)
+                                     for call in messages.call_args_list))
+                self.assertEqual(widget._current()[0], reopened)
+                self.assertTrue(widget._maps[0])
+                self.assertEqual(len(document.validate(reopened).Imports), 1)
+        finally:
+            App.removeDocumentObserver(observer)
+
+    def test_ready_document_still_reports_real_import_identity_errors(self):
+        from unittest.mock import patch
+        original = self.root.ImportIdentities
+        try:
+            self.root.ImportIdentities = '["missing-import"]'
+            with self.assertRaisesRegex(ValueError, 'imported file identity'):
+                document.validate(self.doc)
+            with patch.object(self.widget, '_message', wraps=self.widget._message) as messages:
+                self.widget.refresh()
+                self.assertTrue(any('imported file identity' in str(call) for call in messages.call_args_list))
+        finally:
+            self.root.ImportIdentities = original
+
     def test_refresh_and_reopening_loaded_file_preserve_explicit_file_edit(self):
         path = self.save_close()
         doc = self.reopened(path)

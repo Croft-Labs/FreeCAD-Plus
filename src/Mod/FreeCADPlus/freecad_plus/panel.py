@@ -784,9 +784,13 @@ class ComponentPanel(QtWidgets.QDockWidget):
 
     def _current(self):
         doc = App.ActiveDocument
-        if doc is None or not any('PlusFormat' in obj.PropertiesList for obj in doc.Objects):
+        if (doc is None or App.isRestoring() or doc.Restoring
+                or not any('PlusFormat' in obj.PropertiesList for obj in doc.Objects)):
             return None
-        return doc, Gui.getDocument(doc.Name).activeView()
+        gui = Gui.getDocument(doc.Name)
+        view = gui.activeView() if gui is not None else None
+        # Imported documents can be active briefly without owning a 3D view.
+        return (doc, view) if view is not None and hasattr(view, 'getActiveObject') else None
 
     def _forget_view(self, binding):
         if self._sketch_exit_fit is not None and self._sketch_exit_fit[0] == binding:
@@ -841,6 +845,11 @@ class ComponentPanel(QtWidgets.QDockWidget):
 
     def refresh(self):
         if self._closed:
+            return
+        if App.isRestoring() or any(doc.Restoring for doc in App.listDocuments().values()):
+            # Native restore pumps GUI events before external links are resolved.
+            # Keep the current panel intact and validate only after the graph is ready.
+            self._timer.start(50)
             return
         current = self._current()
         self._sync_feature_scope(current)

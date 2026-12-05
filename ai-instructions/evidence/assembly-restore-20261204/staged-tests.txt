@@ -1,0 +1,17 @@
+test_hidden_active_document_has_no_panel_binding (TestSinglePartOpen.TestSinglePartOpen.test_hidden_active_document_has_no_panel_binding) ... ok
+test_hidden_open_keeps_host_context_and_does_not_create_view (TestSinglePartOpen.TestSinglePartOpen.test_hidden_open_keeps_host_context_and_does_not_create_view) ... ok
+test_imported_file_new_window_activates_part_without_changing_old_view (TestSinglePartOpen.TestSinglePartOpen.test_imported_file_new_window_activates_part_without_changing_old_view) ... ok
+test_multiple_definitions_remain_at_file_level (TestSinglePartOpen.TestSinglePartOpen.test_multiple_definitions_remain_at_file_level) ... ok
+test_ready_document_still_reports_real_import_identity_errors (TestSinglePartOpen.TestSinglePartOpen.test_ready_document_still_reports_real_import_identity_errors) ... ok
+test_recovered_file_activates_sole_local_part_with_external_child (TestSinglePartOpen.TestSinglePartOpen.test_recovered_file_activates_sole_local_part_with_external_child) ... ok
+test_refresh_and_reopening_loaded_file_preserve_explicit_file_edit (TestSinglePartOpen.TestSinglePartOpen.test_refresh_and_reopening_loaded_file_preserve_explicit_file_edit) ... ok
+test_reopen_activates_single_part_and_populates_history_without_tab_switch (TestSinglePartOpen.TestSinglePartOpen.test_reopen_activates_single_part_and_populates_history_without_tab_switch) ... ok
+test_reopen_preserves_geometry_visibility_and_metadata (TestSinglePartOpen.TestSinglePartOpen.test_reopen_preserves_geometry_visibility_and_metadata) ... ok
+test_repeated_single_definition_does_not_choose_arbitrary_instance (TestSinglePartOpen.TestSinglePartOpen.test_repeated_single_definition_does_not_choose_arbitrary_instance) ... ok
+test_restore_defers_validation_until_external_links_resolve (TestSinglePartOpen.TestSinglePartOpen.test_restore_defers_validation_until_external_links_resolve) ... ok
+test_unused_single_definition_opens_without_creating_occurrence (TestSinglePartOpen.TestSinglePartOpen.test_unused_single_definition_opens_without_creating_occurrence) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 9.574s
+
+OK
