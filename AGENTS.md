@@ -17,6 +17,12 @@
 
 ## Clean baseline and authority
 
+- Owner clarification December 6, 2026: make only the specifically requested
+  workflow/UI changes. Preserve Classic FreeCAD rendering, document appearance
+  and other behavior unless the owner explicitly requests changing them. A task
+  panel change does not authorize different viewport rendering. This applies to
+  every future FreeCAD Plus change; see [the governing scope rule](ai-instructions/UI_UX_SPEC.md#limited-change-scope--december-6-2026).
+
 The owner requested a clean official stable baseline on October 10, 2026.
 This checkout starts at FreeCAD 1.1.4, commit
 `4fd3bf320d9566a27e60069fc8387448aaa3a094`, on `codex/freecad-1.1.4-baseline`.

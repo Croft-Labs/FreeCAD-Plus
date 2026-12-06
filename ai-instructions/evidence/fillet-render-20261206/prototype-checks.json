@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "native_type": "SoPreviewShape",
+  "native_children": [
+    "MatrixTransform",
+    "PickStyle",
+    "DrawStyle",
+    "Material",
+    "Coordinate3",
+    "Normal",
+    "Separator",
+    "PolygonOffset",
+    "SoBrepFaceSet",
+    "So3DAnnotation"
+  ],
+  "native_fields": 8,
+  "gl_widgets": [
+    "QOpenGLWidget",
+    "QOpenGLWidget"
+  ],
+  "selected": {
+    "valid": true,
+    "highlight": true,
+    "source_visible": true,
+    "source_mode": "Flat Lines",
+    "source_transparency": 0,
+    "source_shape": 60000.0
+  },
+  "focus-left": {
+    "valid": true,
+    "highlight": true,
+    "source_visible": true,
+    "source_mode": "Flat Lines",
+    "source_transparency": 0,
+    "source_shape": 60000.0
+  },
+  "failure": {
+    "valid": false,
+    "highlight": true,
+    "source_visible": true,
+    "source_mode": "Flat Lines",
+    "source_transparency": 0,
+    "source_shape": 60000.0
+  }
+}

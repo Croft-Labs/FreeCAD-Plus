@@ -1,5 +1,27 @@
 # Task panel
 
+## Fillet preview and completion controls — December 6, 2026 correction
+
+The owner tested the installed collinear fillet and confirmed its geometry is
+good. Preserve that solver behavior. Correct the Plus Fillet/Chamfer task's
+display: keep the original document appearance and edge lines while picking and
+after focus leaves Edges / faces. Keep accepted inputs highlighted through errors
+and show the resulting fillet faces and boundary lines using Classic's preview
+rendering. Do not fade all solids or replace the source with a face-only mesh.
+The owner supplied Classic FreeCAD 1.1.4 as the visual reference.
+
+Place Done, Apply and Cancel at the bottom. Proposed lifecycle follows the existing
+selection rule: Done commits and closes; Apply commits, clears inputs/highlights
+and stays open; Cancel discards the pending operation, retaining earlier Apply
+results. Failed commit retains inputs for correction. Preserve all other controls,
+formulas, saved geometry, document settings, picking gestures and coordinate axes.
+
+Native candidate preview `627718c4c99f` is ready for direct screenshot
+approval: [baseline, proposed and failure captures](../evidence/fillet-render-20261206/README.md).
+The candidate uses a sample block and stubbed completion buttons; it is
+not an installed change or tested commit lifecycle. Production code and installed
+modules remain at the previously verified collinear-fillet version.
+
 ## Sketch-local dimensions and shared variables — December 4, 2026
 
 Owner approved the revised three-column screenshot and implementation. This

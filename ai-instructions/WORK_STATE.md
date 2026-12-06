@@ -1,3 +1,11 @@
+## Fillet display correction — preview pending December 6, 2026
+
+Owner confirms the installed collinear geometry works, and requests Classic
+preview rendering plus bottom Done/Apply/Cancel. Reproduced inherited 65% source
+transparency and focus-dependent face-only result overlay. Isolated candidate
+`627718c4c99f` is pending direct screenshot approval; no production or installed
+code changed. [Scope and requested behavior](ui-ux-specs/TASK_PANEL.md#fillet-preview-and-completion-controls--december-6-2026-correction).
+
 ## Collinear fillets — installed December 6, 2026
 
 Implementation and installed verification are complete. The running owner

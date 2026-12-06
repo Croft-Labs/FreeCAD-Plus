@@ -1,5 +1,19 @@
 # FreeCAD Plus UI and UX specification index
 
+## Limited change scope — December 6, 2026
+
+The owner clarified that Plus changes must be limited to the explicitly requested
+workflow and controls. Preserve Classic FreeCAD's rendering, document display and
+all other behavior unless the owner specifically requests a change. Moving a
+workflow into a Plus task panel does not authorize changing transparency, edge
+visibility, materials or preview presentation. Use existing native services and
+appearance; retain previously approved behavior outside the requested scope.
+This rule applies to all future FreeCAD Plus work, not only Fillet/Chamfer.
+
+The owner confirmed the selection-driven collinear fillet geometry works, but
+rejected the Plus task's display behavior. The requested correction is recorded
+in [Task panel](ui-ux-specs/TASK_PANEL.md#fillet-preview-and-completion-controls--december-6-2026-correction).
+
 The owner replaced the former DOCX and detailed UI_UX_SPEC with this collection on **October 10, 2026**. These files define intended behavior. Newer explicit owner instructions take precedence; current code/UI, old Markdown and assistant completion reports do not establish approval. **Needs owner confirmation** material is retained for review, not authorized for implementation.
 
 | Specification | Owns |
