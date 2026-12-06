@@ -1,5 +1,30 @@
 # Task panel
 
+## Overlay and Show result previews — December 6, 2026 owner clarification
+
+These shared requirements come from the owner's review of the actual-app
+comparison. They govern overlay previews separately from **Show result**:
+
+- The chosen profile remains visible and highlighted until successful Apply or
+  Done. Changing task-field focus or a failed preview must not remove that emphasis.
+  Retain the existing failed-commit and Cancel cleanup rules.
+- Overlay colors remain **blue** for new solids/sheets, **red** for subtractive
+  volumes and **green** for additive volumes. **Purple** may be used for patterning
+  and transformations of solids, sheets and features, including fillets.
+- Every overlay preview shows the resulting edges in the same color family as
+  its faces, with a notably darker or lighter shade so the edges are clearly visible.
+- An Add operation's target solid is **yellow with dark yellow edges**, not blue.
+- Show the **red dimension handle** for direct click-and-drag dimension adjustment.
+- **Show result always displays the resulting solid**, while still highlighting
+  the selected features used by the operation. Overlay/tool-volume presentation
+  must not substitute for the resulting solid in this mode.
+
+This later direction takes precedence over conflicting older preview color and
+Result-fallback descriptions below. It does not relax geometry validation or
+authorize committing an invalid result. Preserve all other appearance and behavior
+under the limited-change rule. These are recorded requirements; implementation,
+native verification and installation of the shared correction remain outstanding.
+
 ## Fillet preview and completion controls — December 6, 2026 correction
 
 The owner tested the installed collinear fillet and confirmed its geometry is

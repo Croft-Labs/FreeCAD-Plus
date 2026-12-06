@@ -1,5 +1,15 @@
 # Model view window
 
+## Operation preview appearance — December 6, 2026
+
+The owner's [overlay and Show result requirements](TASK_PANEL.md#overlay-and-show-result-previews--december-6-2026-owner-clarification)
+govern persistent input highlights, blue/red/green operation overlays, optional
+purple transformation/feature overlays, contrasting result edges, yellow Add
+targets with dark yellow edges, and red draggable dimension handles. Show result
+displays the resulting solid with selected input features highlighted. This later
+direction supersedes conflicting older preview wording; it is not evidence that
+the shared correction has been implemented or installed.
+
 ## Start tab workflow — approved November 29, 2026
 
 The document tab bar ignores wheel input. A compact `+` remains to the right of

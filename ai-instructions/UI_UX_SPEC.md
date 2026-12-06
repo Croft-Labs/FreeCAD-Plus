@@ -10,6 +10,10 @@ visibility, materials or preview presentation. Use existing native services and
 appearance; retain previously approved behavior outside the requested scope.
 This rule applies to all future FreeCAD Plus work, not only Fillet/Chamfer.
 
+The subsequent [overlay versus Show result clarification](ui-ux-specs/TASK_PANEL.md#overlay-and-show-result-previews--december-6-2026-owner-clarification)
+specifies the permitted shared preview colors, persistent input highlights,
+visible contrasting edges, yellow Add targets and red dimension handles.
+
 The owner confirmed the selection-driven collinear fillet geometry works, but
 rejected the Plus task's display behavior. The requested correction is recorded
 in [Task panel](ui-ux-specs/TASK_PANEL.md#fillet-preview-and-completion-controls--december-6-2026-correction).
