@@ -1,5 +1,40 @@
 # Task panel
 
+## Shared task-panel library — December 6, 2026
+
+Owner authorized library creation first. Existing operations (Extrude, Revolve,
+Fillet, etc.) will be migrated individually. Every future conversion to a Plus
+workflow must adopt **all applicable shared controls and behavior at initial
+implementation**, not a partial subset deferred to later work. Preserve everything
+outside explicitly requested changes. [Technical contract and plan](../SHARED_TASK_PANEL.md).
+
+The shared standard includes:
+
+- Overlay/final-result rendering, color coding, visible result boundaries,
+  persistent selected-input highlighting and red draggable dimension handles,
+  as specified below. Final-result mode always shows the actual result.
+- Bottom Done/Apply/Cancel controls and their full lifecycle: Apply commits and
+  stays open; Done commits and closes; Cancel discards pending work, retaining
+  earlier successful Applies. Failed operations retain drafts and highlights.
+- Result feature names for History, including edit and multiple-result cases;
+  preserve typed names through recompute and reference changes.
+- Multi-reference listboxes and single-reference pickers for geometry, axes and
+  planes; click adds once/replaces a single reference, Shift-click only removes
+  a match; Remove, Clear and Delete use the same accepted-reference state.
+- Formula-based dimension fields with expand/collapse formula, measurement and
+  variable actions; retain unit precision, expressions and dependencies.
+- Expandable/collapsible sections. Errors appear at the bottom of the section
+  responsible, in the existing yellow box with a dark yellow outline. Reveal
+  the affected collapsed section; cross-section errors have task-level feedback.
+- Validation and consistent action availability; automatic/manual preview
+  updates with no unnecessary geometry recomputation for presentation changes.
+- Temporary display restoration, deliberate user visibility choices, context
+  checks, lifecycle cleanup, keyboard/focus behavior and accessible controls.
+
+Native geometry, feature identities, history relationships, coordinate graphics,
+camera/navigation and all other unrequested behavior remain unchanged. The new
+library alone is not proof of migrated or installed operations.
+
 ## Overlay and Show result previews — December 6, 2026 owner clarification
 
 These shared requirements come from the owner's review of the actual-app

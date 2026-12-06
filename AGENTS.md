@@ -17,6 +17,15 @@
 
 ## Clean baseline and authority
 
+**Critical — shared task panels (owner clarification, December 6, 2026):**
+For every future feature edit, consult [the shared-library contract and migration
+plan](ai-instructions/SHARED_TASK_PANEL.md). Existing operations are migrated one
+at a time at the owner's direction (Extrude, Revolve, Fillet, etc.). Every new
+conversion to the Plus workflow must adopt **all applicable shared task-panel
+components and behaviors during implementation**, not defer partial adoption.
+Preserve everything outside explicitly requested changes. Library creation is
+not authorization to bulk-migrate operations or alter their geometry/rendering.
+
 - Owner clarification December 6, 2026: make only the specifically requested
   workflow/UI changes. Preserve Classic FreeCAD rendering, document appearance
   and other behavior unless the owner explicitly requests changing them. A task

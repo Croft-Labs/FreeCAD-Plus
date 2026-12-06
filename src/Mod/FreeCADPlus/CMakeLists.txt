@@ -1,5 +1,16 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
+set(FreeCADPlusTaskPanel_SRCS
+    freecad_plus/task_panel/__init__.py
+    freecad_plus/task_panel/lifecycle.py
+    freecad_plus/task_panel/references.py
+    freecad_plus/task_panel/resources.py
+    freecad_plus/task_panel/preview.py
+    freecad_plus/task_panel/handles.py
+    freecad_plus/task_panel/controls.py
+)
 set(FreeCADPlus_SRCS
+    ${FreeCADPlusTaskPanel_SRCS}
+    TestTaskPanelLibrary.py
     Init.py
     freecad_plus/diagnostics.py
     TestTaskSelection.py
@@ -244,6 +255,8 @@ set(FreeCADPlus_SRCS
     freecad_plus/document_import.py
 )
 add_custom_target(FreeCADPlusScripts ALL SOURCES ${FreeCADPlus_SRCS})
+install(FILES ${FreeCADPlusTaskPanel_SRCS} DESTINATION Mod/FreeCADPlus/freecad_plus/task_panel)
+install(FILES TestTaskPanelLibrary.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestReferenceImage.py DESTINATION Mod/FreeCADPlus)
 install(FILES freecad_plus/reference_image.py freecad_plus/reference_image_ui.py
     freecad_plus/reference_image_task.py DESTINATION Mod/FreeCADPlus/freecad_plus)

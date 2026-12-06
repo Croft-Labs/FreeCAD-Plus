@@ -7,6 +7,15 @@ evidence: [fillet continuation](evidence/fillet-continuation-20261206/README.md)
 
 # FreeCAD Plus: Programming Summary
 
+## Shared task-panel library — December 6, 2026
+
+`freecad_plus/task_panel` supplies opt-in lifecycle, reference collectors, preview
+policy/cache, temporary-state ownership, dimension-handle contracts and Qt
+composition of existing controls. No existing operation is migrated or changed
+by importing it. [Architecture, adapters and migration plan](SHARED_TASK_PANEL.md).
+New Plus conversions must adopt all applicable shared components immediately;
+existing operations migrate one at a time. Status: [roadmap](DEVELOPMENT_ROADMAP.md#shared-task-panel-library--december-6-2026).
+
 ## Assembly opening readiness — December 4, 2026
 
 Troubleshooting reproduced false import-identity errors during native restoration

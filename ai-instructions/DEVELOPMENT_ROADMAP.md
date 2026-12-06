@@ -1,3 +1,18 @@
+## Shared task-panel library — December 6, 2026
+
+- [ X ] Create the opt-in shared library and preserve existing operation code.
+- [ X ] Record the complete standard for future Plus conversions and the
+  operation-by-operation migration plan.
+- [ X ] Validate controllers and native Qt control reuse; verify package contents.
+- [   ] Owner selects the first existing operation to migrate. Apply the complete
+  applicable standard to that operation, preserving all unrequested behavior.
+- [   ] Complete its native preview, model/Undo/persistence checks and authorized
+  installation before proceeding to the next operation.
+
+[Architecture and migration procedure](SHARED_TASK_PANEL.md) ·
+[Foundation evidence](evidence/task-panel-library-20261206/README.md).
+No existing operation or installed runtime is changed by this foundation delivery.
+
 ## Collinear fillets and error highlights — completed December 6, 2026
 
 Owner-approved selection-driven continuation and persistent input highlighting

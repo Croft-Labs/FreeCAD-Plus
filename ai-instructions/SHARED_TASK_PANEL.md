@@ -1,0 +1,145 @@
+# Shared task-panel library and migration plan
+
+## Authority and scope
+
+Owner direction, December 6, 2026: create the library now; update existing
+operations (Extrude, Revolve, Fillet, etc.) **one operation at a time** afterward.
+Every **new conversion to a Plus workflow must adopt the complete applicable
+shared standard at implementation**, not defer parts to a later migration.
+The [owner UI contract](ui-ux-specs/TASK_PANEL.md#shared-task-panel-library--december-6-2026)
+owns behavior; this document owns library boundaries and migration procedure.
+
+This delivery adds an unconnected library. It does not change operation forms,
+commands, solvers, installed modules or owner documents. Importing its core
+registers no callbacks, constructs no widgets and imports neither Qt nor FreeCAD.
+No operation is migrated merely because this library exists.
+
+## Library organization
+
+Package: `src/Mod/FreeCADPlus/freecad_plus/task_panel/`.
+
+| Module | Shared responsibility | Operation adapter responsibility |
+| --- | --- | --- |
+| `lifecycle.py` | Validation issues; Apply/Done/Cancel; busy guard; failure retention; prevent duplicate commit after reset failure | Flush drafts; validate geometry; perform one atomic native transaction; reset draft; discard only pending work; close task |
+| `references.py` | Ordered multi/single collectors; duplicate suppression; Shift removal; atomic replacement | Canonical occurrence/subelement references; eligibility and history checks; stable keys |
+| `preview.py` | Overlay/result separation; palette and contrasting edges; yellow Add target; persistent input-layer contract; explicit-key geometry cache | Native rendering and BRep boundaries; selected-input presentation; world placement; source visibility; geometry evaluation |
+| `resources.py` | Context guard; explicit state snapshot/restore; retain deliberate changes; callback/timer cleanup | Stable document/component/occurrence/view identity; properties the task owns; restore/rebase after commit |
+| `handles.py` | Red dimension-handle binding; finite values; expression-lock guard; cleanup | Native gizmo and geometry-specific placement; internal-unit conversion; write the existing field draft |
+| `controls.py` | Completion row; reference pickers; section errors; collapsible sections; formula/naming composition; debounced updates | Approved layout; error-to-field mapping; action-state synchronization; native pick routing |
+
+Reuse, do not fork: `SelectionList`, `TaskStatus`, `result_names.Names`,
+`QuantityNumber`, `dimension_formula.Editor` and `plane_task.Section`.
+Existing paths remain intact. Do not mechanically move saved feature proxy
+classes or rename document identities. Reference resolution continues through
+`planes`, `document`, `hierarchy` and `editing`.
+
+The package supplies functional controllers and Qt composition, not a second
+geometry engine or universal renderer. `PreviewBackend` and `OperationAdapter`
+are explicit contracts. Native scene/gizmo connections are implemented and
+verified with each operation migration. Test adapters are not evidence of native
+rendering fidelity, Undo, saved-feature compatibility or solver correctness.
+
+## Integration rules
+
+- Construct one lifecycle controller per task. Wire the bottom completion row
+  once and suppress the old duplicate task-button row.
+- Supply all accepted references explicitly. Highlights do not depend on focus,
+  list-row selection, solver success or preview visibility. Preserve occurrence
+  semantics and use existing canonicalization; never infer an active Body.
+- Preview keys include all geometry inputs, source revisions and placements.
+  Focus, color and display mode do not change the geometry key. Presentation
+  changes redraw cached geometry. Source changes invalidate it.
+- Debounce geometry changes with `PreviewScheduler`. Avoid duplicate evaluations
+  in task and save code, but always revalidate document state before commit.
+  Cached previews are not commit authority. Manual mode does not label stale
+  geometry current. Return a valid tool without a final result using
+  `GeometryPreview(overlay=tool)`; operation validation controls commit availability.
+- Reuse native rendering facilities. Overlay methods must draw true boundary
+  edges with the shared contrasting style. Preserve camera, navigation, lighting
+  and unrequested appearance. Final-result mode never falls back to a tool volume.
+- Pin formula context to the correct document/component. Restore/export existing
+  expression, measurement, variable and unit metadata. FreeCAD keeps mm/degree
+  storage. Route dimension errors to their owning section while retaining draft
+  and blur-validation behavior; do not implement another expression parser.
+  `DimensionFields` owns that registry, context pinning and error routing. Its
+  `FormulaEditor` adapter retains the canonical editor while reporting validity
+  instead of globally enabling buttons; the task controller owns action state.
+- `SectionErrors` routes section errors and task-wide failures. Register fields
+  for focus on explicit failed confirmation, not every keystroke. Combine all
+  field/operation errors when setting button availability; do not let the last
+  field event override another field's invalid state.
+- Apply resets accepted inputs, queued picks and names only after success.
+  Failures retain drafts/highlights. Cancel never undoes successful Applies.
+  An empty task after Apply can close with Done. Enter editing a field must not
+  accidentally commit the operation.
+- Own every observer, callback, timer, highlight and handle. Release them through
+  `ResourceScope`; attempt all cleanup even when an object has been deleted.
+  Preserve existing `feature_visibility` persistence and deliberate eye choices.
+  Rebase temporary state after Apply; never restore a pre-commit model snapshot.
+  Retire superseded highlight/visibility paths for the migrated task so two
+  systems do not compete for the same display.
+
+## Migration plan
+
+### 1. Library foundation — current scope
+
+Create opt-in contracts/controllers and reuse existing controls. Register build
+packaging. Test failure retention, selection lifetime, mode separation, caching,
+formulas, names and cleanup. Record the critical future-conversion rule. Existing
+operation code and installed application remain unchanged.
+
+### 2. Select one existing operation with the owner
+
+The owner chooses the next operation. This plan does not authorize a bulk rollout.
+The inventory includes Extrude, Revolve, Fillet/Chamfer, Loft, Sweep, Helix, Shell,
+Thicken, Boolean, Transform, Trim, Clone/Extract, Plane/Sketch placement,
+projection/intersection, instances/assembly movement, Mesh, Measurement,
+Reference Image and Appearance. For each chosen operation adopt the complete
+applicable contract. A workflow without dimensions or a geometry preview marks
+that capability not applicable instead of inventing meaningless controls.
+
+### 3. Freeze that operation's preservation contract
+
+Record entry/preselection; create/edit forms; parameters/defaults; formulas;
+reference semantics; result naming; geometry/history/dependencies; Undo/Redo;
+save/reopen; errors; keyboard/focus behavior; document appearance and cleanup.
+Capture the current installed operation and unchanged stock FreeCAD where useful.
+The existing 53-pair audit is reference evidence, not approval of every difference.
+List only authorized changes; preserve everything else, including axes, planes,
+camera, visibility choices and navigation.
+
+### 4. Migrate the complete applicable standard for that operation
+
+Prepare an isolated native preview covering the shared palette, selected inputs,
+result edges, Add target, handles, sections, naming, formula tools and completion
+and error behavior. Deliver direct screenshots for visual review. Retain the
+solver and saved-feature schema. Replace operation-specific plumbing with shared
+components and narrow native adapters. Remove only that operation's superseded
+code. Do not activate changes in sibling tasks through a broad Extrude base-class
+or global-renderer edit.
+
+For a **new Plus conversion**, this complete applicable integration is mandatory
+in its first implementation; it is not an optional later migration.
+
+### 5. Verify and deliver before the next operation
+
+Test preselection/Shift/remove/clear, hidden/stale inputs, create/edit, formulas,
+measurement/variable links, overlay/result/off, edges/highlights during failure
+and focus changes, handles, manual preview, names, repeated Apply/Done/Cancel,
+context changes, document close, Undo/Redo, save/reopen and downstream references.
+Compare against the approved narrow visual change and verify sibling operations
+remain unchanged. Install only the completed authorized operation. Record source,
+native verification, packaging, installation and owner acceptance separately.
+
+## Validation
+
+`TestTaskPanelLibrary.py` runs core contract tests with standard Python and
+`src/Mod/FreeCADPlus` on `PYTHONPATH`. GUI cases require a disposable FreeCAD GUI
+host and `FREECADPLUS_TASK_PANEL_GUI_TESTS=1`; they use real Qt and existing
+formula/naming services. No test requires an owner project file. CMake lists the
+package for future builds/installations; registering it is not installing it.
+
+Operation migration, native renderer/gizmo integration and installed acceptance
+are subsequent work. A library test pass does not establish those outcomes.
+
+Foundation verification: [test and packaging evidence](evidence/task-panel-library-20261206/README.md).

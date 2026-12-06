@@ -1,5 +1,13 @@
 # Development guidelines
 
+## Mandatory shared task-panel adoption
+
+For every future feature edit, follow the owner's [shared-library adoption rule
+and operation-by-operation plan](SHARED_TASK_PANEL.md). New Plus conversions must
+implement the complete applicable shared standard at first delivery. Existing
+operations migrate individually at the owner's direction. Preserve every
+unrequested behavior and visual detail; do not activate library changes globally.
+
 These guidelines apply to the clean FreeCAD 1.1.4 baseline selected October 10, 2026.
 The earlier adopted guidelines are preserved in [the historical archive](archive/pre-restart-docs/DEVELOPMENT_GUIDELINES.md);
 their implementation priorities and proposed feature lists are not an active queue.

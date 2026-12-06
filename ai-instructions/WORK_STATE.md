@@ -1,3 +1,17 @@
+## Shared task-panel library — ready for individual migrations
+
+Owner requested the library first, with existing operations migrated one at a
+time afterward. Every new Plus conversion must adopt all applicable shared
+components immediately. The opt-in `freecad_plus/task_panel` package is created;
+33 controller/native Qt tests pass. Existing operation code and installed modules
+remain unchanged. [Plan and adapters](SHARED_TASK_PANEL.md) ·
+[Evidence and limits](evidence/task-panel-library-20261206/README.md).
+
+Next: let the owner select an operation, establish its narrow preservation
+contract, and integrate the whole applicable shared standard. The earlier fillet
+candidate below is historical proposal evidence, not approval of a shared-library
+migration or a reason to start it without the owner's next operation choice.
+
 ## Fillet display correction — preview pending December 6, 2026
 
 Owner confirms the installed collinear geometry works, and requests Classic
