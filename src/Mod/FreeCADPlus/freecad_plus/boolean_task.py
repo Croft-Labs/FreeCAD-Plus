@@ -215,7 +215,8 @@ def show(feature=None, which='Union'):
     if Gui.Control.activeDialog(): raise ValueError('Finish the current task first.')
     feature = boolean.primary(feature)
     if feature is not None and not boolean.is_boolean(feature): raise ValueError('This Boolean uses its native editor.')
-    task = BooleanTask(feature,which); extrude_task._active = task
+    from .secondary_panels import BooleanPanel
+    task = BooleanPanel(feature,which); extrude_task._active = task
     Gui.Control.showDialog(task); task.changed()
     if getattr(task,'entry_error',''): task.status.setError(task.entry_error)
     from . import panel

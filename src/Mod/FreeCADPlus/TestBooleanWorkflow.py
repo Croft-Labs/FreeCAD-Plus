@@ -31,7 +31,7 @@ class TestBooleanWorkflow(unittest.TestCase):
     def show(self,feature=None,selection=()):
         Gui.Selection.clearSelection()
         for obj,sub in selection: Gui.Selection.addSelection(obj,sub)
-        self.task = boolean_task.show(feature); return self.task
+        self.task = boolean_task.show(feature); self.task.render(); return self.task
     def test_all_native_operations_and_no_input_mutation(self):
         before = self.snapshot()
         for kind,volume in [('Union',1500),('Intersection',500),('Subtract',500)]:
@@ -117,6 +117,7 @@ class TestBooleanWorkflow(unittest.TestCase):
         self.assertEqual(task.links,{'target':(self.base,'')});self.assertEqual(task.refs,[(self.tool,'')]);self.assertTrue(task.valid)
         task.reject(); task=self.show();self.assertFalse(task.links);self.assertFalse(task.refs)
         task.addSelection(self.doc.Name,self.base.Name,'Face1');task.addSelection(self.doc.Name,self.tool.Name,'Edge2')
+        task.render()  # Shared collectors debounce geometry evaluation.
         self.assertTrue(task.valid);self.assertEqual(task.links['target'][0],self.base)
     def test_collector_shift_clear_and_swap_selected_only(self):
         from freecad_plus.selection_list import pick_intent
@@ -132,14 +133,20 @@ class TestBooleanWorkflow(unittest.TestCase):
         task.automatic.setChecked(False);task.kinds['Subtract'].click();task.refs=[];task.refresh_fields();task.changed()
         self.assertFalse(task.accept());self.assertFalse(task.closed);task.reject();self.assertEqual(before,self.snapshot())
 
-    def test_input_target_uses_selection_color_preference(self):
+    def test_add_target_uses_shared_yellow_independent_of_selection_preference(self):
         prefs=App.ParamGet('User parameter:BaseApp/Preferences/View');old=prefs.GetUnsigned('SelectionColor',0x1CAD1CFF)
         try:
             prefs.SetUnsigned('SelectionColor',0x1122CCFF)
-            task=self.show(selection=[(self.base,''),(self.tool,'')]);task.display.setCurrentText('Inputs');task.render()
-            material=task.overlay.getChild(1).getChild(2)
+            task=self.show(selection=[(self.base,''),(self.tool,'')]);task.display.setCurrentText('Overlay');task.render()
+            material=task.backend.geometry.getChild(0).getChild(1).getChild(0)
             actual=tuple(material.diffuseColor[0].getValue())
-            for a,b in zip(actual,(17/255,34/255,204/255)):self.assertAlmostEqual(a,b,places=6)
+            for a,b in zip(actual,(1.,.82,.08)):self.assertAlmostEqual(a,b,places=6)
+            # Persistent selection must not obscure the prescribed dark boundary colors.
+            for index,expected in ((0,(.06,.3,.12)),(1,(.4,.328,.032))):
+                material=task.backend.inputs.getChild(index).getChild(1).getChild(2)
+                for a,b in zip(material.diffuseColor[0].getValue(),expected):self.assertAlmostEqual(a,b,places=6)
+            task.display.setCurrentIndex(1)
+            self.assertEqual(task.input_color(task.links['target']),(1,.6,.08))
         finally:prefs.SetUnsigned('SelectionColor',old)
     def test_foreign_sheet_and_later_history_inputs_rejected(self):
         sheet=self.owner.newObject('Part::Feature','Sheet');sheet.Shape=Part.makePlane(10,10);self.doc.recompute()

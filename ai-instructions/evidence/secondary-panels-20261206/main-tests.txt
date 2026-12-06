@@ -1,0 +1,33 @@
+test_actual_helix_viewport_handle (TestModelingPanels.ModelingPanelTests.test_actual_helix_viewport_handle) ... ok
+test_actual_revolve_viewport_handle (TestModelingPanels.ModelingPanelTests.test_actual_revolve_viewport_handle) ... ok
+test_apply_repeat_cancel_undo_redo_and_names (TestModelingPanels.ModelingPanelTests.test_apply_repeat_cancel_undo_redo_and_names) ... ok
+test_document_close_cleanup_and_source_appearance (TestModelingPanels.ModelingPanelTests.test_document_close_cleanup_and_source_appearance) ... ok
+test_done_after_apply_does_not_duplicate (TestModelingPanels.ModelingPanelTests.test_done_after_apply_does_not_duplicate) ... ok
+test_failure_retains_inputs_and_has_no_final_fallback (TestModelingPanels.ModelingPanelTests.test_failure_retains_inputs_and_has_no_final_fallback) ... ok
+test_focus_preview_modes_cache_and_manual (TestModelingPanels.ModelingPanelTests.test_focus_preview_modes_cache_and_manual) ... ok
+test_formula_errors_units_and_locked_handles (TestModelingPanels.ModelingPanelTests.test_formula_errors_units_and_locked_handles) ... ok
+test_four_panels_preserve_evaluator_and_fields (TestModelingPanels.ModelingPanelTests.test_four_panels_preserve_evaluator_and_fields) ... ok
+test_handles_write_drafts_and_scale (TestModelingPanels.ModelingPanelTests.test_handles_write_drafts_and_scale) ... ok
+test_hidden_add_target_and_invalid_tool_overlay (TestModelingPanels.ModelingPanelTests.test_hidden_add_target_and_invalid_tool_overlay) ... ok
+test_in_place_edit_cancel_and_reopen (TestModelingPanels.ModelingPanelTests.test_in_place_edit_cancel_and_reopen) ... ok
+test_ordered_sections_and_sweep_path_collectors (TestModelingPanels.ModelingPanelTests.test_ordered_sections_and_sweep_path_collectors) ... ok
+test_actual_viewport_handle_drag (TestExtrudePanel.ExtrudePanelTests.test_actual_viewport_handle_drag) ... ok
+test_apply_done_cancel_repeated_and_names (TestExtrudePanel.ExtrudePanelTests.test_apply_done_cancel_repeated_and_names) ... ok
+test_document_close_releases_task (TestExtrudePanel.ExtrudePanelTests.test_document_close_releases_task) ... ok
+test_done_after_apply_does_not_create_another_feature (TestExtrudePanel.ExtrudePanelTests.test_done_after_apply_does_not_create_another_feature) ... ok
+test_edit_identity_cancel_and_apply (TestExtrudePanel.ExtrudePanelTests.test_edit_identity_cancel_and_apply) ... ok
+test_failure_retains_input_and_has_no_final_fallback (TestExtrudePanel.ExtrudePanelTests.test_failure_retains_input_and_has_no_final_fallback) ... ok
+test_formula_error_blocks_all_completion_and_restores (TestExtrudePanel.ExtrudePanelTests.test_formula_error_blocks_all_completion_and_restores) ... ok
+test_native_handle_changes_dimension_without_document_write (TestExtrudePanel.ExtrudePanelTests.test_native_handle_changes_dimension_without_document_write) ... ok
+test_new_add_subtract_preserve_evaluator (TestExtrudePanel.ExtrudePanelTests.test_new_add_subtract_preserve_evaluator) ... ok
+test_other_workflow_classes_keep_legacy_base (TestExtrudePanel.ExtrudePanelTests.test_other_workflow_classes_keep_legacy_base) ... ok
+test_preview_cache_focus_modes_manual_and_off (TestExtrudePanel.ExtrudePanelTests.test_preview_cache_focus_modes_manual_and_off) ... ok
+test_save_reopen_geometry_properties_and_units (TestExtrudePanel.ExtrudePanelTests.test_save_reopen_geometry_properties_and_units) ... ok
+test_selection_preselection_shift_remove_clear (TestExtrudePanel.ExtrudePanelTests.test_selection_preselection_shift_remove_clear) ... ok
+test_sheet_symmetric_taper (TestExtrudePanel.ExtrudePanelTests.test_sheet_symmetric_taper) ... ok
+test_source_appearance_and_cleanup (TestExtrudePanel.ExtrudePanelTests.test_source_appearance_and_cleanup) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 111.411s
+
+OK

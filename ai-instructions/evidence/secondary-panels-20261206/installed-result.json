@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "tests": 143,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "test_root": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus",
+  "runtime_sources": {
+    "freecad_plus.dressup_task": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\dressup_task.py",
+    "freecad_plus.thicken_task": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\thicken_task.py",
+    "freecad_plus.boolean_task": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\boolean_task.py",
+    "freecad_plus.trim_task": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\trim_task.py",
+    "freecad_plus.transform_task": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\transform_task.py",
+    "freecad_plus.task_panel.modeling": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\task_panel\\modeling.py",
+    "freecad_plus.task_panel.preview": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\task_panel\\preview.py"
+  }
+}

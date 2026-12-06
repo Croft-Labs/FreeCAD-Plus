@@ -122,7 +122,8 @@ def show(feature=None):
     if Gui.Control.activeDialog():raise ValueError('Finish the current task first.')
     if feature is not None and not thicken.is_thicken(feature):
         raise ValueError('This feature uses the native editor.')
-    task = ThickenTask(feature);extrude_task._active = task
+    from .secondary_panels import ThickenPanel
+    task = ThickenPanel(feature);extrude_task._active = task
     Gui.Control.showDialog(task);task.changed()
     if getattr(task, 'entry_error', ''):task.status.setError(task.entry_error)
     from . import panel

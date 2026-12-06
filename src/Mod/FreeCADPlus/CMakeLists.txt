@@ -9,12 +9,16 @@ set(FreeCADPlusTaskPanel_SRCS
     freecad_plus/task_panel/controls.py
     freecad_plus/task_panel/native_preview.py
     freecad_plus/task_panel/modeling.py
+    freecad_plus/task_panel/standalone.py
 )
 set(FreeCADPlus_SRCS
     ${FreeCADPlusTaskPanel_SRCS}
     TestTaskPanelLibrary.py
     TestExtrudePanel.py
     TestModelingPanels.py
+    TestSecondaryPanels.py
+    freecad_plus/secondary_panels.py
+    freecad_plus/secondary_shape_panels.py
     Init.py
     freecad_plus/diagnostics.py
     TestTaskSelection.py
@@ -398,7 +402,8 @@ install(FILES
     freecad_plus/trim_ui.py
     freecad_plus/trim_task.py
     DESTINATION Mod/FreeCADPlus/freecad_plus)
-install(FILES TestShapeTransforms.py TestPatternAppearance.py DESTINATION Mod/FreeCADPlus)
+install(FILES TestShapeTransforms.py TestPatternAppearance.py TestSecondaryPanels.py DESTINATION Mod/FreeCADPlus)
+install(FILES freecad_plus/secondary_panels.py freecad_plus/secondary_shape_panels.py DESTINATION Mod/FreeCADPlus/freecad_plus)
 install(FILES TestApprovedNative.py TestApprovedWorkflows.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestMeshSettings.py TestActivePartBookmark.py DESTINATION Mod/FreeCADPlus)
 install(FILES freecad_plus/sketch_pattern_linked.py DESTINATION Mod/FreeCADPlus/freecad_plus)

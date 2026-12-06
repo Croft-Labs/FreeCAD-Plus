@@ -14,6 +14,14 @@ from .controls import (Section, SectionErrors, CompletionButtons, GeometryField,
                        FormulaEditor, DimensionFields, PreviewScheduler)
 from .native_preview import branch
 
+
+def visible_sources(owner, objects):
+    """Opt-in mask inputs: hidden containers have no drawable descendant path."""
+    return [obj for obj in objects if obj is not None
+            and (route:=document.owned_path(owner,obj)) is not None
+            and all(getattr(node,'Visibility',True) for node in route)]
+
+
 class SourceDisplay(task_visibility.ExtrudeDisplay):
     """Keep existing History visibility ownership; never recolor/fade source objects."""
     def update_style(self):pass
@@ -43,7 +51,7 @@ class NativePreview:
     def show_overlay(self, shape, style):
         self.geometry.addChild(branch(shape, self.task.world, style.face, style.edge,
                                       transparency=.3, overlay=True))
-        self.task.hide_results([self.task.feature] if self.task.feature else [])
+        self.task.hide_results(self.task.overlay_hidden_sources())
 
     def show_result(self, shape):
         task = self.task
@@ -52,7 +60,9 @@ class NativePreview:
         edge = tuple(source.ViewObject.LineColor[:3]) if source else (.15,.15,.15)
         self.geometry.addChild(branch(shape, task.world, color, edge))
         task.showing_result = True
-        task.hide_results([task.feature, task.links.get('target', (None,''))[0]])
+        task.hide_results(task.result_hidden_sources())
+        for extra in task.extra_result_shapes():
+            self.geometry.addChild(branch(extra, task.world, color, edge))
 
     def show_inputs(self, references):
         task = self.task
@@ -63,7 +73,8 @@ class NativePreview:
             try:
                 shape = planes.shape(task.owner, ref)
                 if not shape.isNull() and shape.BoundBox.DiagonalLength<1e6:
-                    self.inputs.addChild(branch(shape, task.world, (1,.6,.08), (1,.6,.08), edges_only=True))
+                    color = task.input_color(ref)
+                    self.inputs.addChild(branch(shape, task.world, color, color, edges_only=True))
                     self.input_count += 1
             except (ValueError, RuntimeError, ReferenceError):pass
         task.draw_guides(self.inputs)
@@ -74,7 +85,7 @@ class NativePreview:
         for handle in self.handles:handle.close()
         self.handles = []
         task = self.task
-        if not task.valid or not task.visible.isChecked() or not task.refs:return
+        if not task.valid or not task.visible.isChecked() or not task.has_inputs():return
         try:self.handles = list(task.create_handles())
         except (ValueError, RuntimeError, AttributeError):
             for handle in self.handles:handle.close()
@@ -137,6 +148,7 @@ class ModelingPanel:
 
     def configure_form(self):
         super().configure_form()
+        self.configure_adapter()
         self.install_profile_collector()
         self.errors=SectionErrors(self.status)
         for title,section in self.sections.items():self.errors.register(title,section)
@@ -161,7 +173,7 @@ class ModelingPanel:
             elif row and row.count() and all(isinstance(row.itemAt(i).widget(),QtWidgets.QPushButton) for i in range(row.count())):
                 self.profile.layout.takeAt(index)
                 while row.count():row.takeAt(0).widget().deleteLater()
-        picker=GeometryField('Selected sections' if self.ordered_profiles else 'Selected profiles',
+        picker=GeometryField(self.profile_caption or ('Selected sections' if self.ordered_profiles else 'Selected profiles'),
                              ReferenceCollector(key=reference_key),describe=self.describe)
         self.pickers['profile']=picker;self.profiles=picker.field;self.profile.layout.addWidget(picker)
         picker.activated.connect(lambda:self.activate_picker('profile'))
@@ -173,7 +185,7 @@ class ModelingPanel:
             for title,delta in (('Up',-1),('Down',1)):
                 button=QtWidgets.QPushButton(title);row.addWidget(button)
                 button.clicked.connect(lambda checked=False,delta=delta:self.move_section(delta))
-        else:
+        elif self.whole_profile_allowed:
             whole=QtWidgets.QPushButton('Whole sketch');whole.clicked.connect(self.whole_profile);self.profile.layout.addWidget(whole)
 
     def field_section(self,field):
@@ -185,9 +197,22 @@ class ModelingPanel:
         return 'Preview'
 
     ordered_profiles=False
+    whole_profile_allowed=True
+    profile_caption=None
+    def configure_adapter(self):pass
     def update_layout(self):pass
     def create_handles(self):return ()
     def draw_guides(self,node):pass
+    def has_inputs(self):return bool(self.refs)
+    def input_references(self):return self.refs+[ref for key,ref in self.links.items() if key!='target']
+    def input_color(self,reference):return (1,.6,.08)
+    def preview_operation(self):return {'New Solid':Operation.NEW,'Add':Operation.ADD,'Subtract':Operation.SUBTRACT}[self.mode()]
+    def preview_target(self):return self.links.get('target')
+    def overlay_hidden_sources(self):return [self.feature] if self.feature else []
+    def result_hidden_sources(self):return [self.feature,self.links.get('target',(None,''))[0]]
+    def extra_result_shapes(self):return ()
+    def idle_message(self):return 'Select a profile.'
+    def success_message(self):return 'Sheet preview · no thickness.' if self.output()=='Sheet' else 'Result preview · one solid.'
 
     def load_feature(self,feature):
         super().load_feature(feature)
@@ -284,19 +309,19 @@ class ModelingPanel:
         try:
             self.check();self.world=editing.world_placement(self.doc,self.path)
             mode=PreviewMode.OFF if not self.visible.isChecked() else PreviewMode.RESULT if self.display.currentIndex()==1 else PreviewMode.OVERLAY
-            inputs=self.refs+[ref for key,ref in self.links.items() if key!='target']
+            inputs=self.input_references()
             self.preview_controller.update(key=self.geometry_key(),evaluate=self.evaluate_preview,inputs=inputs,mode=mode,
-                operation={'New Solid':Operation.NEW,'Add':Operation.ADD,'Subtract':Operation.SUBTRACT}[self.mode()],
-                target=self.links.get('target'),automatic=self.automatic.isChecked() if automatic is None else automatic,refresh=refresh)
+                operation=self.preview_operation(),
+                target=self.preview_target(),automatic=self.automatic.isChecked() if automatic is None else automatic,refresh=refresh)
             geometry=self.preview_controller.geometry
             self.result_shape=geometry.result if geometry else None;self.tool_shape=geometry.overlay if geometry else None
             self.valid=self.result_shape is not None
             issues=list(self.dimension_fields.issues())
-            if self.preview_controller.error and self.refs:issues.append(self.geometry_issue(self.preview_controller.error))
+            if self.preview_controller.error and self.has_inputs():issues.append(self.geometry_issue(self.preview_controller.error))
             self.errors.present(issues)
             if not issues:
-                self.status.setText('Select a profile.' if not self.refs else 'Preview needs update.' if self.preview_controller.pending
-                                    else 'Sheet preview · no thickness.' if self.output()=='Sheet' else 'Result preview · one solid.')
+                self.status.setText(self.idle_message() if not self.has_inputs() else 'Preview needs update.' if self.preview_controller.pending
+                                    else self.success_message())
                 self.status.show()
             self.backend.update_handles();self.action_state()
         except Exception as error:
@@ -341,7 +366,7 @@ class ModelingPanel:
         if not hasattr(self,'completion') or self.closed:return
         pending=self.has_pending()
         name_ok=bool(self.names.field.text().strip()) and not any(ord(c)<32 for c in self.names.field.text())
-        valid=bool(self.refs) and self.target_ready() and not self.dimension_fields.issues() and name_ok
+        valid=self.has_inputs() and self.target_ready() and not self.dimension_fields.issues() and name_ok
         if self.visible.isChecked() and self.automatic.isChecked():valid=valid and self.valid
         self.completion.set_state(valid=valid,pending=pending,busy=self.controller.busy,closed=self.closed)
 

@@ -28,6 +28,8 @@ Package: `src/Mod/FreeCADPlus/freecad_plus/task_panel/`.
 | `handles.py` | Red dimension-handle binding; finite values; expression-lock guard; cleanup | Native gizmo and geometry-specific placement; internal-unit conversion; write the existing field draft |
 | `controls.py` | Completion row; reference pickers; section errors; collapsible sections; formula/naming composition; debounced updates | Approved layout; error-to-field mapping; action-state synchronization; native pick routing |
 | `native_preview.py` | Opt-in Part Inventor export with true boundary curves; native one-axis red dragger bound to `DimensionHandle` | Result/target/input layers, placement, end-plane position and dimension scale; never change document appearance |
+| `modeling.py` | Shared lifecycle, quantity registry, selection layers and cached native previews for existing Extrude-derived forms | Retain operation fields, eligibility, evaluator/save calls, localized overlays and meaningful handle placement |
+| `standalone.py` | Compose independent existing forms with the same sections, controls, lifecycle and native preview backend | Retain recipes/options; supply operation-specific evaluation, atomic save, and a separate idempotent draft reset |
 
 Reuse, do not fork: `SelectionList`, `TaskStatus`, `result_names.Names`,
 `QuantityNumber`, `dimension_formula.Editor` and `plane_task.Section`.
@@ -108,6 +110,23 @@ change was necessary, or that no simpler native solution could have existed.
   Rebase temporary state after Apply; never restore a pre-commit model snapshot.
   Retire superseded highlight/visibility paths for the migrated task so two
   systems do not compete for the same display.
+- Keep save and reset separate: a reset failure after a successful transaction
+  must never cause a second save on retry. Preserve each legacy task's busy guard
+  while saving so document notifications cannot render an intermediate model.
+- Owner color correction December 6: modification previews use fuchsia with dark
+  fuchsia edges (`Operation.MODIFY`); Mirror/Pattern copies remain purple
+  (`Operation.TRANSFORM`). New/Add/Subtract remain blue/green/red, with a yellow
+  Add target. Apply this classification to future conversions as well.
+
+## Secondary modeling migration — December 6, 2026
+
+Owner selected Fillet/Chamfer, Thicken, Boolean, Trim & Slice, Mirror and Pattern
+for migration, testing and installation. `secondary_panels` adapts the three
+Extrude-derived tasks; `secondary_shape_panels` adapts Trim and all four transform
+variants through `standalone`. Existing calculation and persistence modules stay
+in place. Shell and other unselected workflows remain on their current paths.
+Counts remain discrete controls; physical lengths/angles use the shared formula
+editor. Boolean tolerance has no artificial geometry handle.
 
 ## Migration plan
 

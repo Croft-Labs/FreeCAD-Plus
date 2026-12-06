@@ -1,3 +1,20 @@
+## Secondary modeling shared-panel migration — December 6, 2026
+
+Latest owner correction: **finish secondary modeling tools only**. Construction
+and sketch migration was withdrawn before any edits; do not start Plane, Sketch
+placement, Projection, Intersection or Sketch Patterns without a new direction.
+
+Fillet/Chamfer, Thicken, Boolean, Trim & Slice, Mirror and Pattern (linear, polar,
+multi-transform) now use the applicable shared task-panel library. Existing
+calculation/save modules and unselected workflow implementations are unchanged.
+Modification overlays are fuchsia; Mirror/Pattern copies remain purple.
+Installed: all 143 secondary/library/operation checks pass; 17 installed files,
+33 preserved calculation/support/workflow files and the launcher are verified.
+The owner's running session and documents are untouched. Save work and restart
+Plus to load the update. Main-tool preservation checks, native captures and the
+pre-existing main-tool visibility-observer warning are recorded in the
+[delivery evidence](evidence/secondary-panels-20261206/README.md).
+
 ## Main modeling shared-panel migration — December 6, 2026
 
 Owner selected Revolve, Loft, Sweep/Pipe and Helix and explicitly waived approvals

@@ -1,0 +1,96 @@
+{
+  "ok": true,
+  "cases": {
+    "Fillet": {
+      "class": "DressUpPanel",
+      "source": "freecad_plus.secondary_panels",
+      "file": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\secondary_panels.py",
+      "status": "Fillet preview \u00b7 one solid.",
+      "valid": true,
+      "focus_preserves_view": true,
+      "final_valid": true,
+      "inputs_in_final": 1,
+      "failed_inputs": 1
+    },
+    "Chamfer": {
+      "class": "DressUpPanel",
+      "source": "freecad_plus.secondary_panels",
+      "file": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\secondary_panels.py",
+      "status": "Chamfer preview \u00b7 one solid.",
+      "valid": true,
+      "focus_preserves_view": true,
+      "final_valid": true,
+      "inputs_in_final": 1
+    },
+    "Thicken": {
+      "class": "ThickenPanel",
+      "source": "freecad_plus.secondary_panels",
+      "file": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\secondary_panels.py",
+      "status": "Result preview \u00b7 one solid.",
+      "valid": true,
+      "focus_preserves_view": true,
+      "final_valid": true,
+      "inputs_in_final": 1
+    },
+    "Boolean": {
+      "class": "BooleanPanel",
+      "source": "freecad_plus.secondary_panels",
+      "file": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\secondary_panels.py",
+      "status": "Union preview \u00b7 1 body.",
+      "valid": true,
+      "focus_preserves_view": true,
+      "final_valid": true,
+      "inputs_in_final": 2
+    },
+    "Trim & Slice": {
+      "class": "TrimPanel",
+      "source": "freecad_plus.secondary_shape_panels",
+      "file": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\secondary_shape_panels.py",
+      "status": "Result preview ready.",
+      "valid": true,
+      "focus_preserves_view": true,
+      "final_valid": true,
+      "inputs_in_final": 1
+    },
+    "Mirror": {
+      "class": "TransformPanel",
+      "source": "freecad_plus.secondary_shape_panels",
+      "file": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\secondary_shape_panels.py",
+      "status": "Result preview ready.",
+      "valid": true,
+      "focus_preserves_view": true,
+      "final_valid": true,
+      "inputs_in_final": 1
+    },
+    "Linear pattern": {
+      "class": "TransformPanel",
+      "source": "freecad_plus.secondary_shape_panels",
+      "file": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\secondary_shape_panels.py",
+      "status": "Result preview ready.",
+      "valid": true,
+      "focus_preserves_view": true,
+      "final_valid": true,
+      "inputs_in_final": 1
+    },
+    "Polar pattern": {
+      "class": "TransformPanel",
+      "source": "freecad_plus.secondary_shape_panels",
+      "file": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\secondary_shape_panels.py",
+      "status": "Result preview ready.",
+      "valid": true,
+      "focus_preserves_view": true,
+      "final_valid": true,
+      "inputs_in_final": 1
+    },
+    "Multi-transform": {
+      "class": "TransformPanel",
+      "source": "freecad_plus.secondary_shape_panels",
+      "file": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\secondary_shape_panels.py",
+      "status": "Result preview ready.",
+      "valid": true,
+      "focus_preserves_view": true,
+      "final_valid": true,
+      "inputs_in_final": 1
+    }
+  }
+}

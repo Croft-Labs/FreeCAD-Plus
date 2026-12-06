@@ -1,0 +1,24 @@
+{
+  "source": {
+    "tests": 35,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0
+  },
+  "installed": {
+    "tests": 143,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0
+  },
+  "main": {
+    "tests": 28,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0
+  },
+  "installed_total": 171,
+  "installed_files": 17,
+  "capture_variants": 9,
+  "note": "Native visibility warnings also reproduce in unchanged baseline main tools; see baseline-main-fault.txt."
+}

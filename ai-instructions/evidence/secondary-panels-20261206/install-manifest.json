@@ -1,0 +1,107 @@
+{
+  "target": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus",
+  "files": [
+    {
+      "file": "freecad_plus/dressup_task.py",
+      "source_sha256": "71dceb6047a8abeef89342307284873b386d06d521a3ca7fbfc71f3954975c1b",
+      "previous_sha256": "64edf49496e4afca9141a6a69db952d00bc6680e8b710a8494779b6f5b0a0c33",
+      "installed_sha256": "71dceb6047a8abeef89342307284873b386d06d521a3ca7fbfc71f3954975c1b"
+    },
+    {
+      "file": "freecad_plus/thicken_task.py",
+      "source_sha256": "0091d8bdea3bbe8430febb49428615b1b64cc6c2ab5e9b5d1122d8db89be89d6",
+      "previous_sha256": "dc74c7f66748911f92b057ec090e53ff6a05f3a09863c5acc6d363cf08349640",
+      "installed_sha256": "0091d8bdea3bbe8430febb49428615b1b64cc6c2ab5e9b5d1122d8db89be89d6"
+    },
+    {
+      "file": "freecad_plus/boolean_task.py",
+      "source_sha256": "d2891a7818627b5e475b13d0a6bd7cdffecddf5559b65fbb6c2c71dc6c7dce47",
+      "previous_sha256": "82b32413a6d315440a917dbff5a0995c5870f4148d70a6f4014a107b2fcc428c",
+      "installed_sha256": "d2891a7818627b5e475b13d0a6bd7cdffecddf5559b65fbb6c2c71dc6c7dce47"
+    },
+    {
+      "file": "freecad_plus/trim_task.py",
+      "source_sha256": "c9844d43db38c3a665fdc2d4ca5f372636efcc473825be05ed461e75953d066f",
+      "previous_sha256": "33ce3c064a5093ebc475e26e3688e9ee75b1b046c43aaa3bc0635bb213b76569",
+      "installed_sha256": "c9844d43db38c3a665fdc2d4ca5f372636efcc473825be05ed461e75953d066f"
+    },
+    {
+      "file": "freecad_plus/transform_task.py",
+      "source_sha256": "b9ad2a402d0db9e2e2e6d441c40fdbd25794886f469d80f4f937668d9760f75d",
+      "previous_sha256": "1bb381469dea5b68302bcf3e5c1349a0533b266fe07a3da72d33400a9fc6759f",
+      "installed_sha256": "b9ad2a402d0db9e2e2e6d441c40fdbd25794886f469d80f4f937668d9760f75d"
+    },
+    {
+      "file": "freecad_plus/secondary_panels.py",
+      "source_sha256": "a21b02ccac44a64deff7114c5acab69a338cc6e0b83f637242d4f5485ce3315d",
+      "previous_sha256": null,
+      "installed_sha256": "a21b02ccac44a64deff7114c5acab69a338cc6e0b83f637242d4f5485ce3315d"
+    },
+    {
+      "file": "freecad_plus/secondary_shape_panels.py",
+      "source_sha256": "2e142c76881463c8759d19ef3d118d75b529160c806cfe6e3ec7c1a33d5d92b4",
+      "previous_sha256": null,
+      "installed_sha256": "2e142c76881463c8759d19ef3d118d75b529160c806cfe6e3ec7c1a33d5d92b4"
+    },
+    {
+      "file": "freecad_plus/task_panel/modeling.py",
+      "source_sha256": "7bacb4e18cb4a30ee90c6246328c54b508c6cc82b95a24068ea32d3d46e209a9",
+      "previous_sha256": "6240ec2cd021322d089d646ffe9c4eb0f076453b6c9d05b4b66d7ff035b11715",
+      "installed_sha256": "7bacb4e18cb4a30ee90c6246328c54b508c6cc82b95a24068ea32d3d46e209a9"
+    },
+    {
+      "file": "freecad_plus/task_panel/standalone.py",
+      "source_sha256": "2a48b7893528ec17fce126455fa5f8d04624e54cdc94815a249f4f293401d6dc",
+      "previous_sha256": null,
+      "installed_sha256": "2a48b7893528ec17fce126455fa5f8d04624e54cdc94815a249f4f293401d6dc"
+    },
+    {
+      "file": "freecad_plus/task_panel/preview.py",
+      "source_sha256": "ab1074b942d8f47394f0498deba2e0ba4f36ba274c787f2feb6908fece535c8e",
+      "previous_sha256": "8f7c73629413741366177e292ac66e73bad5b0ed27f80bc24d559ff9ce4e2906",
+      "installed_sha256": "ab1074b942d8f47394f0498deba2e0ba4f36ba274c787f2feb6908fece535c8e"
+    },
+    {
+      "file": "TestSecondaryPanels.py",
+      "source_sha256": "12ca8a84ba26ad40fc6c550aa6ea08f59778f5e5564eb4994cddc97b8ec79aca",
+      "previous_sha256": null,
+      "installed_sha256": "12ca8a84ba26ad40fc6c550aa6ea08f59778f5e5564eb4994cddc97b8ec79aca"
+    },
+    {
+      "file": "TestTaskPanelLibrary.py",
+      "source_sha256": "4b353f20a69582817d101003429aae0f2b5b94078ec229a13c44cb1faa3e0742",
+      "previous_sha256": "6ac118867865a65a7faf4321569905c115d628af287c6839db4ce9890ed6dfc1",
+      "installed_sha256": "4b353f20a69582817d101003429aae0f2b5b94078ec229a13c44cb1faa3e0742"
+    },
+    {
+      "file": "TestCombinedDressUp.py",
+      "source_sha256": "ea6bea09c374a21f9de27f7d85de0179348632fe3cc6bcb9edbe9a3fb12e7c01",
+      "previous_sha256": "0d1638912606dcb35f71fa869b72ebaec3171ec4081abe25592502bff9a305e7",
+      "installed_sha256": "ea6bea09c374a21f9de27f7d85de0179348632fe3cc6bcb9edbe9a3fb12e7c01"
+    },
+    {
+      "file": "TestFilletContinuation.py",
+      "source_sha256": "0fc497d882f5623950b594f671a1c834ea56352c22413bc60e76c6124182f2bc",
+      "previous_sha256": "e48e99304eb7dd8cfd53e22fa8afebdfc7369449a078d1c9ba856cf1dc24e9c2",
+      "installed_sha256": "0fc497d882f5623950b594f671a1c834ea56352c22413bc60e76c6124182f2bc"
+    },
+    {
+      "file": "TestThickenWorkflow.py",
+      "source_sha256": "298ea53a99569ad54fcae590165cf912ff1d34b410f7642e170d7ffb2e8599cb",
+      "previous_sha256": "c241c4f5af3fcdeeeeff3930ba2fc34a7ea485eb1751fae0f469b2e7cbc5a639",
+      "installed_sha256": "298ea53a99569ad54fcae590165cf912ff1d34b410f7642e170d7ffb2e8599cb"
+    },
+    {
+      "file": "TestBooleanWorkflow.py",
+      "source_sha256": "d09a3208d011f18e563eef397fc740eeba1f19007b5ecff76f10eb3b0a4e9147",
+      "previous_sha256": "92fce6f1fba68c3403a205b2006b0873bf41cc6a1d86f1a014313c3ffd9a4a57",
+      "installed_sha256": "d09a3208d011f18e563eef397fc740eeba1f19007b5ecff76f10eb3b0a4e9147"
+    },
+    {
+      "file": "TestTrimSlice.py",
+      "source_sha256": "5fe99f22a5d22dd39db199f47f71a739326ca0a45ac192ac96a19d62f64a1bdf",
+      "previous_sha256": "6f6ad172f530225c89d3409261160536cb274f62e2e0bdbb71532a5d9109d5a8",
+      "installed_sha256": "5fe99f22a5d22dd39db199f47f71a739326ca0a45ac192ac96a19d62f64a1bdf"
+    }
+  ]
+}

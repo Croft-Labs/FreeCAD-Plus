@@ -22,7 +22,7 @@ class TestCombinedDressUp(unittest.TestCase):
     def show(self,sub='Edge1',which='Fillet',obj=None):
         Gui.Selection.clearSelection()
         if sub is not None:Gui.Selection.addSelection(obj or self.base,sub)
-        self.task=dressup_task.show(which=which);return self.task
+        self.task=dressup_task.show(which=which);self.task.render();return self.task
     def save(self,**values):return dressup.save(self.doc,[(self.base,'Edge1')],{'target':(self.base,'')},dict(dressup.DEFAULTS,**values))
     def test_native_modes_faces_all_edges_and_flip(self):
         before=self.snap()
@@ -46,9 +46,9 @@ class TestCombinedDressUp(unittest.TestCase):
         for sub in (None,''):
             task=self.show(sub);self.assertEqual(task.links['target'][0],self.base);self.assertFalse(task.refs);self.assertFalse(task.all_edges.isChecked());self.assertFalse(task.valid);task.reject()
         other=self.block(40);Gui.activeDocument().activeView().setActiveObject('pdbody',other.getParentGeoFeatureGroup())
-        task=self.show(None);self.assertFalse(task.links);task.addSelection(self.doc.Name,self.base.Name,'Edge1');self.assertTrue(task.valid)
+        task=self.show(None);self.assertFalse(task.links);task.addSelection(self.doc.Name,self.base.Name,'Edge1');task.render();self.assertTrue(task.valid)
         self.assertEqual(task.links['target'][0],self.base);task.addSelection(self.doc.Name,other.Name,'Edge1');self.assertEqual(task.refs,[(self.base,'Edge1')])
-        task.clear_profile();self.assertFalse(task.links);task.addSelection(self.doc.Name,other.Name,'Face1');self.assertEqual(task.refs,[(other,'Face1')]);self.assertTrue(task.valid)
+        task.clear_profile();self.assertFalse(task.links);task.addSelection(self.doc.Name,other.Name,'Face1');task.render();self.assertEqual(task.refs,[(other,'Face1')]);self.assertTrue(task.valid)
     def test_list_remove_all_edges_and_drafts(self):
         task=self.show();task.automatic.setChecked(False)
         task.addSelection(self.doc.Name,self.base.Name,'Edge2');manual=list(task.refs)

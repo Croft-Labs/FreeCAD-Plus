@@ -230,7 +230,10 @@ class TestPreviews(unittest.TestCase):
         for operation in Operation:
             style = overlay_style(operation)
             self.assertTrue(style.show_edges)
-            self.assertTrue(all(edge < face for face, edge in zip(style.face, style.edge)))
+            self.assertTrue(all(edge <= face for face, edge in zip(style.face, style.edge)))
+            self.assertLess(sum(style.edge),sum(style.face)*.5)
+        self.assertEqual(overlay_style(Operation.MODIFY).face,(1.,0.,1.))
+        self.assertEqual(overlay_style(Operation.TRANSFORM).face,(.65,.4,.85))
         self.assertGreater(ADD_TARGET_STYLE.face[0], ADD_TARGET_STYLE.face[2])
         self.update(target=None)
         self.assertIn(('target', None, None), self.backend.calls)

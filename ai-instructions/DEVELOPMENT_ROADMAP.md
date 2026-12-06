@@ -1,9 +1,19 @@
+## Secondary modeling shared panels — December 6, 2026
+
+- [ X ] Owner selected Fillet/Chamfer, Thicken, Boolean, Trim & Slice, Mirror and Pattern.
+- [ X ] Integrate shared controls, previews, selection lifetime and completion lifecycle.
+- [ X ] Preserve existing calculation/save modules and unselected workflows.
+- [ X ] Complete scoped installation: 143 secondary/library/regression checks and 28 main-panel preservation checks pass.
+- [ X ] Apply the fuchsia modification palette; preserve construction/sketch workflows per the owner's final scope correction.
+
+[Evidence](evidence/secondary-panels-20261206/README.md).
+
 ## Main modeling shared panels — December 6, 2026
 
 - [ X ] Owner selected Revolve, Loft, Sweep/Pipe and Helix; approvals waived for this batch.
 - [ X ] Extract common Extrude plumbing and integrate all four panels.
 - [ X ] Complete source/installed regression checks and scoped installation: 133 installed checks pass.
-- [ ] Secondary tools await the owner's next migration request.
+- [ X ] Owner selected the secondary batch above.
 
 [Evidence](evidence/main-modeling-panels-20261206/README.md).
 

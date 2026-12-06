@@ -173,7 +173,8 @@ def show(feature=None):
     global _active
     if Gui.Control.activeDialog():raise ValueError('Finish the current task first')
     initial=[(e.DocumentName,e.ObjectName,s) for e in Gui.Selection.getSelectionEx('*',0) for s in e.SubElementNames or ('',)]
-    task=TrimTask(feature);_active=task;Gui.Control.showDialog(task);panel.begin_feature_task(task)
+    from .secondary_shape_panels import TrimPanel
+    task=TrimPanel(feature);_active=task;Gui.Control.showDialog(task);panel.begin_feature_task(task)
     if feature is None:
         for doc,name,sub in initial:task.addSelection(doc,name,sub)
     return task

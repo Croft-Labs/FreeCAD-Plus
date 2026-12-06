@@ -20,7 +20,8 @@ class Operation(Enum):
     NEW = 'new'
     ADD = 'add'
     SUBTRACT = 'subtract'
-    TRANSFORM = 'transform'  # Includes pattern and dress-up/fillet previews.
+    TRANSFORM = 'transform'  # Mirror and pattern copies.
+    MODIFY = 'modify'  # Dress-ups and retained split geometry.
 
 
 @dataclass(frozen=True)
@@ -36,6 +37,7 @@ def overlay_style(operation):
         Operation.ADD: (.15, .75, .3),
         Operation.SUBTRACT: (.95, .22, .22),
         Operation.TRANSFORM: (.65, .4, .85),
+        Operation.MODIFY: (1., 0., 1.),
     }[operation]
     return OverlayStyle(face, tuple(value * .4 for value in face))
 

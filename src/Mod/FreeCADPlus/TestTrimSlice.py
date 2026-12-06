@@ -110,7 +110,7 @@ class TestTrimSlice(unittest.TestCase):
         self.assertEqual(first.TrimSettings,saved);self.assertEqual(count,len(self.doc.Objects));self.assertEqual(undo,self.doc.UndoCount)
         self.assertEqual(consumer.Source,second)
         task=trim_task.show(first);task.form.keep_one.setChecked(True);task.refresh()
-        self.assertFalse(task.form.apply.isEnabled());self.assertFalse(task.form.done.isEnabled());task.reject()
+        self.assertFalse(task.completion.apply.isEnabled());self.assertFalse(task.completion.done.isEnabled());task.reject()
 
     def test_switch_protects_body_references_and_later_features(self):
         first,second=self.create();body=second.getParentGeoFeatureGroup()
@@ -126,7 +126,9 @@ class TestTrimSlice(unittest.TestCase):
         self.assertIsNone(trim_body.second(first));self.assertAlmostEqual(first.Shape.Volume,5760,5)
         task=trim_task.show(first);self.assertTrue(task.form.keep_one.isChecked());self.assertTrue(task.form.reverse.isEnabled())
         task.form.keep_both.setChecked(True);task.refresh()
-        self.assertEqual(task.waste.transparency,0);self.assertNotEqual(task.waste.color,(.9,.15,.12))
+        from freecad_plus.task_panel import Operation
+        self.assertEqual(task.preview_operation(),Operation.MODIFY)
+        self.assertEqual(len(task.result_shape.Solids),2)
         self.assertTrue(task.apply(),task.form.status.text());task.reject();self.pair(first,trim_body.second(first))
         self.assertAlmostEqual(first.Shape.Volume,8640,5)
 

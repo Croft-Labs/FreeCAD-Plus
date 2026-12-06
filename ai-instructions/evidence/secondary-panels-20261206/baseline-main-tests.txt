@@ -1,0 +1,6 @@
+test_migrated_profile_commands_ignore_active_body_for_owned_sketches (TestThickenWorkflow.TestThickenWorkflow.test_migrated_profile_commands_ignore_active_body_for_owned_sketches) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 6.060s
+
+OK

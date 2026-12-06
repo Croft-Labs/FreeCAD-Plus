@@ -66,7 +66,9 @@ comparison. They govern overlay previews separately from **Show result**:
   Retain the existing failed-commit and Cancel cleanup rules.
 - Overlay colors remain **blue** for new solids/sheets, **red** for subtractive
   volumes and **green** for additive volumes. **Purple** is used for patterning
-  and transformations of solids, sheets and features, including fillets.
+  and transformations of solids and sheets. Owner correction December 6, 2026:
+  **fuchsia** is used for modification previews such as Fillet/Chamfer and retained
+  Trim & Slice splits. Subtractive trim volume remains red.
 - Every overlay preview shows the resulting edges in the same color family as
   its faces, with a notably darker or lighter shade so the edges are clearly visible.
 - An Add operation's target solid is **yellow with dark yellow edges**, not blue.

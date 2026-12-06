@@ -1,3 +1,17 @@
+## Secondary modeling shared-panel migration — December 6, 2026
+
+The owner selected Fillet/Chamfer, Thicken, Boolean, Trim & Slice, Mirror and
+Pattern (linear, polar and multi-transform). Narrow adapters reuse the shared
+library; existing evaluators, saved recipes and geometry code remain unchanged.
+Trim and transform forms use `task_panel/standalone.py`, with save and reset
+separated under the shared lifecycle. Modification previews now use **fuchsia**
+per the owner's correction; Mirror/Pattern copies remain purple.
+Installed and checked: 171 checks pass, 17 installed file hashes match, and 33
+calculation/support/unselected-workflow files remain unchanged. Construction and
+sketch migration was withdrawn before edits. Save work and restart Plus to load
+the installed modules. The pre-existing main-tool visibility warning is documented.
+[Scope, validation and delivery record](evidence/secondary-panels-20261206/README.md).
+
 ## Main modeling shared-panel migration — December 6, 2026
 
 Owner selected Revolve, Loft, Sweep/Pipe and Helix and explicitly waived approvals

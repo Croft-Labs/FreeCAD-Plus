@@ -198,7 +198,8 @@ class DressUpTask(extrude_task.ExtrudeTask):
 def show(feature=None,which='Fillet'):
     if Gui.Control.activeDialog():raise ValueError('Finish the current task first.')
     if feature and not dressup.is_dressup(feature):raise ValueError('This feature uses its native editor.')
-    task=DressUpTask(feature,which);extrude_task._active=task;Gui.Control.showDialog(task);task.changed()
+    from .secondary_panels import DressUpPanel
+    task=DressUpPanel(feature,which);extrude_task._active=task;Gui.Control.showDialog(task);task.changed()
     if getattr(task,'entry_error',''):task.status.setError(task.entry_error)
     from . import panel
     panel.begin_feature_task(task);return task

@@ -45,7 +45,7 @@ class TestFilletContinuation(unittest.TestCase):
         Gui.Selection.clearSelection();self.task=dressup_task.show();task=self.task
         task.ready=False;task.refs=self.refs(names);task.links={'target':(self.base,'')}
         task.dimensions['radius'].setValue(.5);task.values[task.dimensions['radius']]=.5
-        task.ready=True;task.refresh_fields();task.changed();return task
+        task.ready=True;task.refresh_fields();task.changed();task.render();return task
 
     def test_selection_order_and_single_lower_have_identical_profile(self):
         shapes=[self.evaluate(names) for names in ([self.low],[self.low,self.high],[self.high,self.low])]
@@ -84,11 +84,13 @@ class TestFilletContinuation(unittest.TestCase):
 
     def test_highlights_survive_failure_manual_focus_and_recovery(self):
         task=self.show([self.low,self.high]);self.assertTrue(task.valid)
-        task.dimensions['radius'].setValue(1000);task.commit_numbers();self.assertFalse(task.valid)
-        self.assertIsNotNone(task.profile_highlight);self.assertGreaterEqual(task.scene.findChild(task.overlay),0)
+        task.dimensions['radius'].setValue(1000);task.commit_numbers();task.render();self.assertFalse(task.valid)
+        self.assertIsNotNone(task.profile_highlight);self.assertGreaterEqual(task.scene.findChild(task.backend.inputs),0)
         task.automatic.setChecked(False);task.activate_list();self.assertIsNotNone(task.profile_highlight)
         task.visible.setChecked(False);self.assertIsNotNone(task.profile_highlight)
-        task.dimensions['radius'].setValue(.5);task.commit_numbers();task.render();self.assertTrue(task.valid)
+        task.dimensions['radius'].setValue(.5);task.commit_numbers();task.render()
+        self.assertIsNotNone(task.profile_highlight)  # Preview Off retains inputs, without evaluating geometry.
+        task.visible.setChecked(True);task.render();self.assertTrue(task.valid)
         task.profiles.item(0).setSelected(True);task.remove_profile();self.assertEqual(len(task.refs),1)
         task.clear_profile();self.assertIsNone(task.profile_highlight);self.assertIsNone(task.overlay)
         task.reject();self.assertTrue(task.closed)
@@ -118,7 +120,7 @@ class TestFilletContinuation(unittest.TestCase):
         task=self.show([self.low]);field=task.dimensions['radius'];dimension_actions.attach(field)
         controller=field._formula_controller;controller.formula.setPlainText('1 mm / 2');self.assertTrue(controller.commit())
         task.commit_numbers();self.assertTrue(task.accept());feature=task.result;self.assertEqual(feature.DressUp_radius,.5)
-        self.task=dressup_task.show(feature);self.assertEqual(self.task.dimensions['radius'].value(),.5)
+        self.task=dressup_task.show(feature);self.task.render();self.assertEqual(self.task.dimensions['radius'].value(),.5)
         self.assertEqual(self.task.settings()['continuation'],'CollinearProfile1');self.assertTrue(self.task.valid)
 
     def test_faces_all_edges_and_chamfer_keep_native_route(self):
