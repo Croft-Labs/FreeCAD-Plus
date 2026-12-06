@@ -1,0 +1,3 @@
+MSBuild version 17.14.60+43b635718 for .NET Framework
+
+  Copying C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus/freecad_plus/task_panel/modeling.py to C:/Users/dgium/Documents/__Apps/FreeCAD/task-panel-library-validation/build/Mod/FreeCADPlus/freecad_plus/task_panel/modeling.py

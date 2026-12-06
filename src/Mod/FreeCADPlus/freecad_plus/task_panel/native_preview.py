@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Opt-in native Coin/BRep presentation. Never writes document appearance."""
+import math
 import FreeCAD as App
 from pivy import coin
 from .handles import DimensionHandle
@@ -8,7 +9,9 @@ from .resources import ResourceScope
 
 def geometry(shape, mode):
     source = coin.SoInput()
-    source.setBuffer(shape.writeInventor(Mode=mode))
+    # SoInput borrows the buffer; keep the Python string alive until readAll completes.
+    buffer = shape.writeInventor(Mode=mode)
+    source.setBuffer(buffer)
     return coin.SoDB.readAll(source)
 
 
@@ -35,6 +38,10 @@ def branch(shape, world, face, edge, *, transparency=0., overlay=False, edges_on
     style = coin.SoDrawStyle(); style.lineWidth = 3 if edges_only else 2; curves.addChild(style)
     # Keep face adjacency: native edge export uses its supporting face triangulation.
     if shape.Edges:curves.addChild(geometry(shape, 1))
+    elif shape.ShapeType=='Vertex':
+        style.pointSize=5
+        coords=coin.SoCoordinate3();coords.point.setValues(0,1,[tuple(shape.Point)]);curves.addChild(coords)
+        point=coin.SoPointSet();point.numPoints=1;curves.addChild(point)
     node.addChild(curves)
     return node
 
@@ -56,6 +63,10 @@ class LinearHandle:
             tip = coin.SoTranslation(); tip.translation = (0,3.5,0); visual.addChild(tip)
             cone = coin.SoCone(); cone.bottomRadius = 1.; cone.height = 2.; visual.addChild(cone)
             self.dragger.setPart(name, visual)
+        self.connect(read,write,editable,position)
+
+    def connect(self,read,write,editable,position):
+        task=self.task
         self.binding = DimensionHandle(read=read, write_draft=write, editable=editable,
                                        position=position, draw=self.draw, release=self.release)
         for event, callback in (('Start', self.start), ('Motion', self.move), ('Finish', self.finish)):
@@ -96,3 +107,46 @@ class LinearHandle:
         self.closed = True; self.resources.close()
 
     def close(self):self.binding.close()
+
+
+class AngularHandle(LinearHandle):
+    """Native rotation dragger; angular changes write the existing degree field draft."""
+    def __init__(self,task,*,read,write,editable,position,radius,scale=1.):
+        self.task=task;self.position=position;self.scale=scale;self.radius=radius
+        self.closed=False;self.dragging=False;self.ignore=False;self.resources=ResourceScope()
+        self.node=coin.SoAnnotation();self.transform=coin.SoTransform();self.node.addChild(self.transform)
+        self.dragger=coin.SoRotateDiscDragger();self.node.addChild(self.dragger)
+        for name in ('rotator','rotatorActive'):
+            visual=coin.SoSeparator();light=coin.SoLightModel();light.model=coin.SoLightModel.BASE_COLOR;visual.addChild(light)
+            color=coin.SoBaseColor();color.rgb=(1.,0.,0.);visual.addChild(color)
+            material=coin.SoMaterial();material.diffuseColor=(1.,0.,0.);material.setOverride(True);visual.addChild(material)
+            style=coin.SoDrawStyle();style.lineWidth=4;visual.addChild(style)
+            coords=coin.SoCoordinate3()
+            points=[(radius*math.cos(a),radius*math.sin(a),0) for a in [(-.6+i*.025) for i in range(25)]]
+            coords.point.setValues(0,len(points),points);visual.addChild(coords)
+            line=coin.SoLineSet();line.numVertices=len(points);visual.addChild(line)
+            tip=coin.SoTranslation();tip.translation=(radius,0,0);visual.addChild(tip)
+            cone=coin.SoCone();cone.bottomRadius=.7;cone.height=2;visual.addChild(cone)
+            self.dragger.setPart(name,visual)
+        self.connect(read,write,editable,position)
+
+    def draw(self,position,value,color,enabled):
+        if self.dragging:return
+        center,axis,radial=position
+        self.ignore=True
+        try:
+            self.transform.translation=tuple(center)
+            self.transform.rotation=tuple(App.Rotation(radial,axis.cross(radial),axis,'ZXY').Q)
+            self.dragger.rotation=coin.SbRotation(coin.SbVec3f(0,0,1),0.)
+        finally:self.ignore=False
+
+    def start(self,*args):
+        super().start(*args);self.last_angle=0.;self.accumulated_angle=0.
+
+    def move(self,*args):
+        if self.closed or self.ignore or not self.dragging:return
+        self.task.check()
+        rotation=self.dragger.rotation.getValue();vector,angle=rotation.getAxisAngle()
+        current=math.degrees(angle)*(1 if vector[2]>=0 else -1)
+        self.accumulated_angle+=(current-self.last_angle+180.)%360.-180.;self.last_angle=current
+        self.binding.drag(self.start_value+self.accumulated_angle/self.scale)

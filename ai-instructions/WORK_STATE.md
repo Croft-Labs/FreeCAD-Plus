@@ -1,3 +1,16 @@
+## Main modeling shared-panel migration — December 6, 2026
+
+Owner selected Revolve, Loft, Sweep/Pipe and Helix and explicitly waived approvals
+for this migration batch. These four panels use the applicable shared library.
+Pipe commands continue to enter Sweep. Secondary tools remain unchanged.
+Calculations, persistence and reference semantics retain their original backends.
+`task_panel/modeling.py` owns the common plumbing previously in Extrude's adapter;
+narrow operation adapters retain their fields and selection rules.
+Installed: all 133 checks pass (zero failures/errors/skips); 16 installed file
+hashes and 35 unchanged backend/secondary files are verified. Save work and restart
+Plus to load the update. Owner documents, settings and launcher remain untouched.
+[Implementation and delivery evidence](evidence/main-modeling-panels-20261206/README.md).
+
 ## Extrude shared-panel migration — installed December 6, 2026
 
 Owner explicitly authorized finishing/testing/installing Extrude and suspended

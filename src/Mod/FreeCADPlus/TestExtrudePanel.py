@@ -172,7 +172,7 @@ class ExtrudePanelTests(unittest.TestCase):
     def test_actual_viewport_handle_drag(self):
         from PySide6 import QtGui
         win=Gui.getMainWindow();win.showNormal();win.resize(1400,1000);win.show()
-        task=self.open();view=task.view;view.viewAxonometric();QtTest.QTest.qWait(600)
+        task=self.open();view=task.view;view.setAnimationEnabled(False);view.viewAxonometric();QtTest.QTest.qWait(600)
         view.fitAll();QtTest.QTest.qWait(600)
         widget=view.graphicsView().viewport();handle=task.backend.handles[0]
         point,axis=handle.position();before=task.values[task.end1['length']];count=len(self.doc.Objects)
@@ -210,7 +210,7 @@ class ExtrudePanelTests(unittest.TestCase):
         for module,name in (('revolve_task','RevolveTask'),('dressup_task','DressUpTask'),('loft_task','LoftTask'),
                             ('sweep_task','SweepTask'),('helix_task','HelixTask'),('shell_task','ShellTask'),
                             ('thicken_task','ThickenTask'),('boolean_task','BooleanTask')):
-            cls=getattr(importlib.reload(importlib.import_module('freecad_plus.'+module)),name)
+            cls=getattr(importlib.import_module('freecad_plus.'+module),name)
             self.assertFalse(issubclass(cls,ExtrudePanel))
             self.assertIs(cls.presentation_type,task_visibility.ExtrudeDisplay)
 

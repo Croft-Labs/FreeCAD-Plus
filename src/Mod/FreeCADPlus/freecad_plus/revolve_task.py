@@ -120,8 +120,9 @@ def show(feature=None, which='Revolution'):
     if Gui.Control.activeDialog():raise ValueError('Finish the current task first.')
     if feature is not None and not revolution.is_revolution(feature):
         raise ValueError('This feature uses the native editor.')
-    task = RevolveTask(feature, which);extrude_task._active = task
-    Gui.Control.showDialog(task);task.changed()
+    from .modeling_panels import RevolvePanel
+    task = RevolvePanel(feature, which);extrude_task._active = task
+    Gui.Control.showDialog(task);task.render()
     from . import panel
     panel.begin_feature_task(task)
     return task

@@ -67,7 +67,7 @@ class TestLoftWorkflow(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'either end'):
             loft.evaluate(self.owner,[refs[0],(point,'Vertex1'),refs[1]],{},loft.DEFAULTS)
         feature=loft.save(self.doc,[refs[0],(point,'Vertex1')],{},loft.DEFAULTS)
-        task=loft_task.show(feature);self.assertTrue(task.valid)
+        task=loft_task.show(feature);task.render();self.assertTrue(task.valid)
         from pivy import coin
         search=coin.SoSearchAction();search.setType(coin.SoPointSet.getClassTypeId());search.apply(task.profile_highlight)
         self.assertIsNotNone(search.getPath());task.reject()
@@ -126,13 +126,13 @@ class TestLoftWorkflow(unittest.TestCase):
     def test_task_output_order_edit_cancel_and_manual_preview(self):
         refs=self.sections();Gui.Selection.clearSelection()
         for obj,_ in refs:Gui.Selection.addSelection(obj)
-        before=self.snapshot();task=loft_task.show();self.assertTrue(task.valid)
+        before=self.snapshot();task=loft_task.show();task.render();self.assertTrue(task.valid)
         self.assertEqual(task.refs,refs);task.profiles.setCurrentRow(1);task.move_section(-1)
         self.assertEqual(task.refs[0],refs[1]);task.move_section(1);self.assertEqual(task.refs,refs)
-        task.outputs['Sheet'].click();self.assertTrue(task.valid);self.assertFalse(task.result_shape.Solids)
+        task.outputs['Sheet'].click();task.render();self.assertTrue(task.valid);self.assertFalse(task.result_shape.Solids)
         self.assertTrue(task.modes['New Solid'].isChecked());self.assertTrue(all(not b.isEnabled() for b in task.modes.values()))
-        task.outputs['Solid'].click();self.assertTrue(task.valid)
-        task.automatic.setChecked(False);task.ruled.setChecked(True);self.assertIsNone(task.tool_preview)
+        task.outputs['Solid'].click();task.render();self.assertTrue(task.valid)
+        task.automatic.setChecked(False);task.ruled.setChecked(True);self.assertIsNone(task.tool_shape)
         task.reject();self.assertEqual(self.snapshot(),before)
         Gui.Selection.clearSelection()
         for obj,_ in refs:Gui.Selection.addSelection(obj)
@@ -148,12 +148,12 @@ class TestLoftWorkflow(unittest.TestCase):
         task.addSelection(self.doc.Name,first.Name,'');self.assertEqual(task.links['target'][0],first)
         task.pick='profile'
         for obj,_ in refs:task.addSelection(self.doc.Name,obj.Name,'')
-        self.assertTrue(task.valid);self.assertIsNotNone(task.target_overlay)
-        self.assertFalse(first.Visibility);self.assertEqual(first.ViewObject.Transparency,65)
+        task.render();self.assertTrue(task.valid);self.assertGreater(task.backend.geometry.getNumChildren(),0)
+        self.assertFalse(first.Visibility);self.assertEqual(first.ViewObject.Transparency,0)
         task.pick='target';task.presentation.update_style();self.assertEqual(first.ViewObject.Transparency,0)
-        task.addSelection(self.doc.Name,second.Name,'');self.assertFalse(task.valid);self.assertIsNotNone(task.tool_preview)
-        task.modes['Subtract'].click();self.assertFalse(task.valid);self.assertIsNotNone(task.tool_preview)
-        task.outputs['Sheet'].click();self.assertTrue(task.valid);self.assertNotIn('target',task.links)
+        task.addSelection(self.doc.Name,second.Name,'');task.render();self.assertFalse(task.valid);self.assertIsNotNone(task.tool_shape)
+        task.modes['Subtract'].click();task.render();self.assertFalse(task.valid);self.assertIsNotNone(task.tool_shape)
+        task.outputs['Sheet'].click();task.render();self.assertTrue(task.valid);self.assertNotIn('target',task.links)
         task.reject();self.assertEqual(self.snapshot(),before)
 
     def test_section_picking_error_recovery_and_sole_target(self):
@@ -163,7 +163,7 @@ class TestLoftWorkflow(unittest.TestCase):
         self.assertEqual(task.refs,[])
         task.outputs['Sheet'].click()
         for obj,_ in refs:task.addSelection(self.doc.Name,obj.Name,'')
-        self.assertTrue(task.valid);self.assertEqual(task.refs,refs)
+        task.render();self.assertTrue(task.valid);self.assertEqual(task.refs,refs)
         task.profiles.setCurrentRow(1);task.remove_profile();self.assertEqual(task.refs,[refs[0],refs[2]])
         task.reject()
 
@@ -219,7 +219,7 @@ class TestLoftWorkflow(unittest.TestCase):
         App.setActiveDocument(self.doc.Name);editing.edit_unused(self.doc,owner);self.owner=owner
         refs=self.sections();source.recompute();feature=loft.save(self.doc,refs,{},loft.DEFAULTS)
         self.assertEqual(feature.Document,source);identity=feature.ID
-        task=loft_task.show(feature);self.assertTrue(task.valid);task.reject()
+        task=loft_task.show(feature);task.render();self.assertTrue(task.valid);task.reject()
         editing.edit_file(self.doc)
         refs[-1][0].Placement.Base.z=30;source.recompute()
         self.assertEqual(feature.ID,identity);self.assertTrue(feature.Shape.isValid())

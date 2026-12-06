@@ -235,6 +235,17 @@ class TestPreviews(unittest.TestCase):
         self.update(target=None)
         self.assertIn(('target', None, None), self.backend.calls)
 
+    def test_invalid_result_keeps_tool_only_in_overlay(self):
+        error=ValueError('Tool does not contact target')
+        geometry=GeometryPreview(overlay='tool',error=error)
+        self.update(evaluate=lambda:geometry)
+        self.assertIs(self.preview.error,error)
+        self.assertIn(('overlay','tool',overlay_style(Operation.ADD)),self.backend.calls)
+        self.backend.calls.clear()
+        self.update(mode=PreviewMode.RESULT)
+        self.assertFalse(any(call[0] in ('result','overlay') for call in self.backend.calls))
+        self.assertEqual(self.backend.calls[-1],('inputs',('Edge1',)))
+
     def test_closed_preview_cannot_redraw(self):
         self.preview.close(); self.preview.close(); self.update()
         self.assertEqual(self.backend.calls, [('close',)])

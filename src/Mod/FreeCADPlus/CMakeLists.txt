@@ -8,11 +8,13 @@ set(FreeCADPlusTaskPanel_SRCS
     freecad_plus/task_panel/handles.py
     freecad_plus/task_panel/controls.py
     freecad_plus/task_panel/native_preview.py
+    freecad_plus/task_panel/modeling.py
 )
 set(FreeCADPlus_SRCS
     ${FreeCADPlusTaskPanel_SRCS}
     TestTaskPanelLibrary.py
     TestExtrudePanel.py
+    TestModelingPanels.py
     Init.py
     freecad_plus/diagnostics.py
     TestTaskSelection.py
@@ -218,6 +220,7 @@ set(FreeCADPlus_SRCS
     freecad_plus/extrusion.py
     freecad_plus/extrude_task.py
     freecad_plus/extrude_panel.py
+    freecad_plus/modeling_panels.py
     freecad_plus/selection_list.py
     freecad_plus/revolution.py
     freecad_plus/revolve_task.py
@@ -261,6 +264,7 @@ add_custom_target(FreeCADPlusScripts ALL SOURCES ${FreeCADPlus_SRCS})
 install(FILES ${FreeCADPlusTaskPanel_SRCS} DESTINATION Mod/FreeCADPlus/freecad_plus/task_panel)
 install(FILES TestTaskPanelLibrary.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestExtrudePanel.py DESTINATION Mod/FreeCADPlus)
+install(FILES TestModelingPanels.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestReferenceImage.py DESTINATION Mod/FreeCADPlus)
 install(FILES freecad_plus/reference_image.py freecad_plus/reference_image_ui.py
     freecad_plus/reference_image_task.py DESTINATION Mod/FreeCADPlus/freecad_plus)
@@ -338,6 +342,7 @@ install(FILES
     freecad_plus/extrusion.py
     freecad_plus/extrude_task.py
     freecad_plus/extrude_panel.py
+    freecad_plus/modeling_panels.py
     freecad_plus/selection_list.py
     freecad_plus/revolution.py
     freecad_plus/revolve_task.py

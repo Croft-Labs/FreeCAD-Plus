@@ -48,6 +48,7 @@ HANDLE_COLOR = (1., 0., 0.)
 class GeometryPreview:
     result: object = None
     overlay: object = None
+    error: object = None  # A valid tool can accompany an invalid final operation.
 
 
 class PreviewBackend(Protocol):
@@ -102,6 +103,7 @@ class PreviewController:
                 if not isinstance(geometry, GeometryPreview):
                     raise TypeError('Preview evaluator must return GeometryPreview.')
                 self.geometry = geometry
+                self.error = geometry.error
             except Exception as error:
                 self.error = error
             self._evaluated = True

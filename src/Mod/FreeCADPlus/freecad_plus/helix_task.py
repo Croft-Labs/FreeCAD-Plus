@@ -84,7 +84,8 @@ class HelixTask(extrude_task.ExtrudeTask):
 def show(feature=None,which='Helix'):
     if Gui.Control.activeDialog():raise ValueError('Finish the current task first.')
     if feature is not None and not helix.is_helix(feature):raise ValueError('This feature uses the native editor.')
-    task=HelixTask(feature,which);extrude_task._active=task;Gui.Control.showDialog(task);task.changed()
+    from .modeling_panels import HelixPanel
+    task=HelixPanel(feature,which);extrude_task._active=task;Gui.Control.showDialog(task);task.render()
     if getattr(task,'entry_error',''):task.status.setError(task.entry_error)
     from . import panel
     panel.begin_feature_task(task)

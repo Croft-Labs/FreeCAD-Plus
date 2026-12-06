@@ -1,3 +1,12 @@
+## Main modeling shared panels — December 6, 2026
+
+- [ X ] Owner selected Revolve, Loft, Sweep/Pipe and Helix; approvals waived for this batch.
+- [ X ] Extract common Extrude plumbing and integrate all four panels.
+- [ X ] Complete source/installed regression checks and scoped installation: 133 installed checks pass.
+- [ ] Secondary tools await the owner's next migration request.
+
+[Evidence](evidence/main-modeling-panels-20261206/README.md).
+
 ## Shared task-panel library — December 6, 2026
 
 - [ X ] Create the opt-in shared library and preserve existing operation code.

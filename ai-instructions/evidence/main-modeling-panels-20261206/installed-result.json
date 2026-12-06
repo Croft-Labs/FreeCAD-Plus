@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "tests": 133,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "source": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\modeling_panels.py",
+  "captures": {
+    "Revolve": {
+      "valid": true,
+      "volume": 92.11630774350097,
+      "source": "freecad_plus.modeling_panels"
+    },
+    "Loft": {
+      "valid": true,
+      "volume": 1506.8526328144344,
+      "source": "freecad_plus.modeling_panels"
+    },
+    "Sweep": {
+      "valid": true,
+      "volume": 565.4866776461619,
+      "source": "freecad_plus.modeling_panels"
+    },
+    "Helix": {
+      "valid": true,
+      "volume": 473.7411233218449,
+      "source": "freecad_plus.modeling_panels"
+    }
+  }
+}

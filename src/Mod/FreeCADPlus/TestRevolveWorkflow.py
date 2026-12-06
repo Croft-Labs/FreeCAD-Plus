@@ -111,14 +111,14 @@ class TestSheetRevolve(unittest.TestCase):
         Gui.Selection.addSelection(sketch);Gui.runCommand('PartDesign_Revolution')
         task=extrude_task._active;self.assertEqual(task.output(),'Solid')
         QtTest.QTest.mouseClick(task.outputs['Sheet'],QtCore.Qt.LeftButton)
-        self.assertTrue(task.valid,task.status.text());self.assertEqual(task.mode(),'New Solid')
+        task.render();self.assertTrue(task.valid,task.status.text());self.assertEqual(task.mode(),'New Solid')
         self.assertTrue(all(not b.isEnabled() for b in task.modes.values()))
         self.assertEqual(task.display.itemText(0),'Revolution preview')
         task.outputs['Solid'].click();self.assertTrue(all(b.isEnabled() for b in task.modes.values()))
         task.reject();self.assertEqual(before,self.snapshot())
         Gui.Selection.addSelection(sketch);task=revolve_task.show();task.outputs['Sheet'].click()
         self.assertTrue(task.accept());feature=task.result
-        task=revolve_task.show(feature);self.assertTrue(task.valid,task.status.text());self.assertEqual(task.output(),'Sheet')
+        task=revolve_task.show(feature);task.render();self.assertTrue(task.valid,task.status.text());self.assertEqual(task.output(),'Sheet')
         self.assertTrue(all(not b.isEnabled() for b in task.modes.values()));task.reject()
 
     def test_sheet_clears_target_and_preserves_hidden_curve_visibility(self):
@@ -252,26 +252,30 @@ class TestRevolveWorkflow(unittest.TestCase):
         Gui.Selection.clearSelection();Gui.Selection.addSelection(sketch);Gui.runCommand('PartDesign_Revolution')
         task=extrude_task._active;self.assertIsInstance(task,revolve_task.RevolveTask)
         self.assertEqual(dock.tabs.currentIndex(),2);task.axis.setCurrentText('Component Z axis')
-        self.assertTrue(task.valid,task.status.text());self.assertTrue(task.accept());feature=task.result
+        task.render();self.assertTrue(task.valid,task.status.text());self.assertTrue(task.accept());feature=task.result
         self.assertEqual(dock.tabs.currentIndex(),0)
         editing.edit_feature(self.doc,feature);task=extrude_task._active
-        self.assertEqual(task.axis.currentText(),'Component Z axis');self.assertTrue(task.valid)
+        self.assertEqual(task.axis.currentText(),'Component Z axis');task.render();self.assertTrue(task.valid)
         task.reject();self.assertEqual(dock.tabs.currentIndex(),0)
         Gui.Selection.clearSelection();Gui.Selection.addSelection(sketch);Gui.runCommand('PartDesign_Groove')
         task=extrude_task._active;self.assertEqual(task.mode(),'Subtract');task.reject()
 
     def test_task_target_colors_invalid_accept_and_numeric_commit(self):
         target=self.target();sketch=self.profile();target.Visibility=False
-        task=self.task(sketch,'Add',target);self.assertTrue(task.valid,task.status.text())
-        self.assertIsNotNone(task.target_overlay);self.assertFalse(target.Visibility)
-        field=task.end1['length'];field.setFocus();QtTest.QTest.qWait(50);revision=task.revisions
-        field.selectAll();QtTest.QTest.keyClicks(field,'90');self.assertEqual(task.revisions,revision)
-        task.reverse.setFocus();QtTest.QTest.qWait(50);self.assertEqual(task.values[field],90)
+        task=self.task(sketch,'Add',target);task.render();self.assertTrue(task.valid,task.status.text())
+        self.assertGreater(task.backend.geometry.getNumChildren(),0);self.assertFalse(target.Visibility)
+        field=task.end1['length'];editor=task.editors[field].formula;editor.setFocus();QtTest.QTest.qWait(100);revision=task.revisions
+        editor.selectAll();QtTest.QTest.keyClicks(editor,'90 deg');QtTest.QTest.qWait(100);self.assertEqual(task.revisions,revision)
+        task.profiles.setFocus()
+        # A background validation window may have no OS focus; exercise Qt's blur event explicitly.
+        from PySide6 import QtGui
+        QtWidgets.QApplication.sendEvent(editor,QtGui.QFocusEvent(QtCore.QEvent.FocusOut))
+        QtTest.QTest.qWait(100);self.assertEqual(task.values[field],90)
         task.reject();self.assertFalse(target.Visibility)
         far=self.profile(x=8,z=5)
         for mode in ('Add','Subtract'):
-            task=self.task(far,mode,target);self.assertFalse(task.valid)
-            self.assertIsNotNone(task.tool_preview);self.assertIsNotNone(task.target_overlay)
+            task=self.task(far,mode,target);task.render();self.assertFalse(task.valid)
+            self.assertIsNotNone(task.tool_shape);self.assertGreater(task.backend.geometry.getNumChildren(),0)
             before=self.snapshot();self.assertFalse(task.accept());self.assertEqual(self.snapshot(),before);task.reject()
 
     def test_selection_list_five_rows_long_names_font_and_scrolling(self):
@@ -306,7 +310,7 @@ class TestRevolveWorkflow(unittest.TestCase):
         sketch=self.profile();source.recompute()
         feature=self.save(sketch,angle=90);self.assertEqual(feature.Document,source)
         identity=feature.ID;self.assertAlmostEqual(feature.Shape.Volume,6*math.pi,places=5)
-        task=revolve_task.show(feature);self.assertTrue(task.valid,task.status.text());task.reject()
+        task=revolve_task.show(feature);task.render();self.assertTrue(task.valid,task.status.text());task.reject()
         sketch.Placement.Base.z=2;source.recompute()
         self.assertEqual(feature.ID,identity);self.assertAlmostEqual(feature.Shape.Volume,6*math.pi,places=5)
         self.assertAlmostEqual(feature.Shape.BoundBox.ZMin,3,places=5)

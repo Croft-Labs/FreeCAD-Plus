@@ -1,5 +1,15 @@
 # Task panel
 
+## Main modeling migration — December 6, 2026
+
+Owner subsequently selected Revolve, Pipe, Loft, Sweep and Helix and explicitly
+waived approvals for this migration. Adopt the full applicable standard below;
+Pipe remains the existing Sweep route. Preserve parameters/defaults, ordered
+profile/path rules, calculations, saved features and secondary tools. This waiver
+covers this batch only. Future Plus conversions still adopt all applicable shared
+components on implementation. Revolve uses a red angular handle; Helix uses a red
+height/pitch handle. Loft/Sweep have no independent extent dimension to invent.
+
 ## Shared task-panel library — December 6, 2026
 
 Extrude is the first authorized migration. Owner explicitly requested finishing,

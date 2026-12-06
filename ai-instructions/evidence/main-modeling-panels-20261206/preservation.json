@@ -1,0 +1,215 @@
+{
+  "baseline": "a703c5e292ec0099a79b53825b087ce2dea45030",
+  "files": [
+    {
+      "file": "appearance_task.py",
+      "baseline_sha256": "f38f9399aaf63449228fbb8e5a9dc68cd2af4190adceb75f0df5da33b672a893",
+      "source_sha256": "f38f9399aaf63449228fbb8e5a9dc68cd2af4190adceb75f0df5da33b672a893",
+      "installed_sha256": "f38f9399aaf63449228fbb8e5a9dc68cd2af4190adceb75f0df5da33b672a893"
+    },
+    {
+      "file": "boolean_task.py",
+      "baseline_sha256": "6c9da9ef2115875abb09297eb3aad4a730cec229b70f2c001f1e3006fc3aeeeb",
+      "source_sha256": "6c9da9ef2115875abb09297eb3aad4a730cec229b70f2c001f1e3006fc3aeeeb",
+      "installed_sha256": "6c9da9ef2115875abb09297eb3aad4a730cec229b70f2c001f1e3006fc3aeeeb"
+    },
+    {
+      "file": "clone_task.py",
+      "baseline_sha256": "36825939b83085f2df3898224b1ad817a6e99280363d330e32525a3260d4ba09",
+      "source_sha256": "36825939b83085f2df3898224b1ad817a6e99280363d330e32525a3260d4ba09",
+      "installed_sha256": "36825939b83085f2df3898224b1ad817a6e99280363d330e32525a3260d4ba09"
+    },
+    {
+      "file": "constraint_task.py",
+      "baseline_sha256": "498eab036bbbb2c011a5fdb4d69cdf3e2e8be36c2ff826f37c7c604e22562d76",
+      "source_sha256": "498eab036bbbb2c011a5fdb4d69cdf3e2e8be36c2ff826f37c7c604e22562d76",
+      "installed_sha256": "498eab036bbbb2c011a5fdb4d69cdf3e2e8be36c2ff826f37c7c604e22562d76"
+    },
+    {
+      "file": "dimension_formula.py",
+      "baseline_sha256": "d2a442a99d9815b5b27609b5ab2517e8306cd510ff7f51e5abdd9fe777178c4c",
+      "source_sha256": "d2a442a99d9815b5b27609b5ab2517e8306cd510ff7f51e5abdd9fe777178c4c",
+      "installed_sha256": "d2a442a99d9815b5b27609b5ab2517e8306cd510ff7f51e5abdd9fe777178c4c"
+    },
+    {
+      "file": "document.py",
+      "baseline_sha256": "4862daa72b870c07c8d6de4ad32bd866b3de99eb0bc2d0a313661290d8e26dc9",
+      "source_sha256": "4862daa72b870c07c8d6de4ad32bd866b3de99eb0bc2d0a313661290d8e26dc9",
+      "installed_sha256": "4862daa72b870c07c8d6de4ad32bd866b3de99eb0bc2d0a313661290d8e26dc9"
+    },
+    {
+      "file": "dressup_task.py",
+      "baseline_sha256": "3774b7ffd2e99c671e0a6344c3c366fa7a8e1b9d8bf6cd19473409609f25ea55",
+      "source_sha256": "3774b7ffd2e99c671e0a6344c3c366fa7a8e1b9d8bf6cd19473409609f25ea55",
+      "installed_sha256": "3774b7ffd2e99c671e0a6344c3c366fa7a8e1b9d8bf6cd19473409609f25ea55"
+    },
+    {
+      "file": "extrude_task.py",
+      "baseline_sha256": "8f47913e0dc233c7655980b2338495754cf625f69b980602296910292683ae42",
+      "source_sha256": "8f47913e0dc233c7655980b2338495754cf625f69b980602296910292683ae42",
+      "installed_sha256": "8f47913e0dc233c7655980b2338495754cf625f69b980602296910292683ae42"
+    },
+    {
+      "file": "extrusion.py",
+      "baseline_sha256": "63287fdcbcb303bc5de60968edb02f266b76edc69cd235bf2e307b646ab7bb5a",
+      "source_sha256": "63287fdcbcb303bc5de60968edb02f266b76edc69cd235bf2e307b646ab7bb5a",
+      "installed_sha256": "63287fdcbcb303bc5de60968edb02f266b76edc69cd235bf2e307b646ab7bb5a"
+    },
+    {
+      "file": "feature_visibility.py",
+      "baseline_sha256": "5f99df675194c6797ea2c083725034e16c7df4fe83f4515d439f76945d1d0c89",
+      "source_sha256": "5f99df675194c6797ea2c083725034e16c7df4fe83f4515d439f76945d1d0c89",
+      "installed_sha256": "5f99df675194c6797ea2c083725034e16c7df4fe83f4515d439f76945d1d0c89"
+    },
+    {
+      "file": "file_search_task.py",
+      "baseline_sha256": "f8d497a8b3572a8256a436031d02d52a17e215ba4783c26ca29f99fdab3b88c0",
+      "source_sha256": "f8d497a8b3572a8256a436031d02d52a17e215ba4783c26ca29f99fdab3b88c0",
+      "installed_sha256": "f8d497a8b3572a8256a436031d02d52a17e215ba4783c26ca29f99fdab3b88c0"
+    },
+    {
+      "file": "helix.py",
+      "baseline_sha256": "e94be1d6db7b2d8a1a05649cd036b8740ff0944048ee0346e7005d217ec48910",
+      "source_sha256": "e94be1d6db7b2d8a1a05649cd036b8740ff0944048ee0346e7005d217ec48910",
+      "installed_sha256": "e94be1d6db7b2d8a1a05649cd036b8740ff0944048ee0346e7005d217ec48910"
+    },
+    {
+      "file": "instance_task.py",
+      "baseline_sha256": "5fb10f1343ce89f3030139ec98003969860c3e187bb685679a416628572dc93d",
+      "source_sha256": "5fb10f1343ce89f3030139ec98003969860c3e187bb685679a416628572dc93d",
+      "installed_sha256": "5fb10f1343ce89f3030139ec98003969860c3e187bb685679a416628572dc93d"
+    },
+    {
+      "file": "intersection_task.py",
+      "baseline_sha256": "31ab07dc87c4e99fdb4d84ef6dba5f1d1834a15784d01cbd30d914285c0b0c8c",
+      "source_sha256": "31ab07dc87c4e99fdb4d84ef6dba5f1d1834a15784d01cbd30d914285c0b0c8c",
+      "installed_sha256": "31ab07dc87c4e99fdb4d84ef6dba5f1d1834a15784d01cbd30d914285c0b0c8c"
+    },
+    {
+      "file": "loft.py",
+      "baseline_sha256": "79a0cc430e8a524b40222b181db898079374afc1c421be95ff282a79693430a2",
+      "source_sha256": "79a0cc430e8a524b40222b181db898079374afc1c421be95ff282a79693430a2",
+      "installed_sha256": "79a0cc430e8a524b40222b181db898079374afc1c421be95ff282a79693430a2"
+    },
+    {
+      "file": "measurement_task.py",
+      "baseline_sha256": "4d40b807a3a1924f6ff985c621aa54aef00137d92ae95d4363f1d97d0a3a0baf",
+      "source_sha256": "4d40b807a3a1924f6ff985c621aa54aef00137d92ae95d4363f1d97d0a3a0baf",
+      "installed_sha256": "4d40b807a3a1924f6ff985c621aa54aef00137d92ae95d4363f1d97d0a3a0baf"
+    },
+    {
+      "file": "mesh_task.py",
+      "baseline_sha256": "d1cd9581871ad974dac4e5ced6e0b77ff43633b7fc81663a9efe3829979ededd",
+      "source_sha256": "d1cd9581871ad974dac4e5ced6e0b77ff43633b7fc81663a9efe3829979ededd",
+      "installed_sha256": "d1cd9581871ad974dac4e5ced6e0b77ff43633b7fc81663a9efe3829979ededd"
+    },
+    {
+      "file": "modeling.py",
+      "baseline_sha256": "8580b7812019dc82ab7fc67379f45345ad388ebe7994c13573c2b0e238fbc5c9",
+      "source_sha256": "8580b7812019dc82ab7fc67379f45345ad388ebe7994c13573c2b0e238fbc5c9",
+      "installed_sha256": "8580b7812019dc82ab7fc67379f45345ad388ebe7994c13573c2b0e238fbc5c9"
+    },
+    {
+      "file": "operation_task.py",
+      "baseline_sha256": "ccac5e8d52dd7493190d988b0eb570f711be294ac268df637a71f08dd160cd14",
+      "source_sha256": "ccac5e8d52dd7493190d988b0eb570f711be294ac268df637a71f08dd160cd14",
+      "installed_sha256": "ccac5e8d52dd7493190d988b0eb570f711be294ac268df637a71f08dd160cd14"
+    },
+    {
+      "file": "plane_task.py",
+      "baseline_sha256": "92fcc119e169179355e280ac556376b81b4ac7f80b49f880c453adecf211a2f7",
+      "source_sha256": "92fcc119e169179355e280ac556376b81b4ac7f80b49f880c453adecf211a2f7",
+      "installed_sha256": "92fcc119e169179355e280ac556376b81b4ac7f80b49f880c453adecf211a2f7"
+    },
+    {
+      "file": "planes.py",
+      "baseline_sha256": "d00e67e0d0fe7e8eb0c492e68ad9d221f7509120cb20a8f27d909594c4c99d23",
+      "source_sha256": "d00e67e0d0fe7e8eb0c492e68ad9d221f7509120cb20a8f27d909594c4c99d23",
+      "installed_sha256": "d00e67e0d0fe7e8eb0c492e68ad9d221f7509120cb20a8f27d909594c4c99d23"
+    },
+    {
+      "file": "projection_task.py",
+      "baseline_sha256": "a044da74f16f9e574bc88ad51e27848fce7997beefd56ca28b25a240ee8d1ed3",
+      "source_sha256": "a044da74f16f9e574bc88ad51e27848fce7997beefd56ca28b25a240ee8d1ed3",
+      "installed_sha256": "a044da74f16f9e574bc88ad51e27848fce7997beefd56ca28b25a240ee8d1ed3"
+    },
+    {
+      "file": "quantity_fields.py",
+      "baseline_sha256": "257b71c2fb3311f1fc81ab8a85a32facde28420b64d9c2d2daab08020d6d7c4f",
+      "source_sha256": "257b71c2fb3311f1fc81ab8a85a32facde28420b64d9c2d2daab08020d6d7c4f",
+      "installed_sha256": "257b71c2fb3311f1fc81ab8a85a32facde28420b64d9c2d2daab08020d6d7c4f"
+    },
+    {
+      "file": "reference_image_task.py",
+      "baseline_sha256": "71bedd2cfa50d036edc77a14a948cfa1de2ce3e48ff2c29e06cef456ef6a289b",
+      "source_sha256": "71bedd2cfa50d036edc77a14a948cfa1de2ce3e48ff2c29e06cef456ef6a289b",
+      "installed_sha256": "71bedd2cfa50d036edc77a14a948cfa1de2ce3e48ff2c29e06cef456ef6a289b"
+    },
+    {
+      "file": "result_names.py",
+      "baseline_sha256": "1688be16e83f0957645ef115ef619645d6e49f335de6c71f3ce401fe3838f667",
+      "source_sha256": "1688be16e83f0957645ef115ef619645d6e49f335de6c71f3ce401fe3838f667",
+      "installed_sha256": "1688be16e83f0957645ef115ef619645d6e49f335de6c71f3ce401fe3838f667"
+    },
+    {
+      "file": "revolution.py",
+      "baseline_sha256": "7e4e00ed4a0c60995e85b31bd0b3b28e6eb6e8ca0f01c8a037717c3ba6dcb9dc",
+      "source_sha256": "7e4e00ed4a0c60995e85b31bd0b3b28e6eb6e8ca0f01c8a037717c3ba6dcb9dc",
+      "installed_sha256": "7e4e00ed4a0c60995e85b31bd0b3b28e6eb6e8ca0f01c8a037717c3ba6dcb9dc"
+    },
+    {
+      "file": "shell_task.py",
+      "baseline_sha256": "5c396f33d01ed9da29ded1047c2528f3da72a08f7cb6e6456409e8e00f13c714",
+      "source_sha256": "5c396f33d01ed9da29ded1047c2528f3da72a08f7cb6e6456409e8e00f13c714",
+      "installed_sha256": "5c396f33d01ed9da29ded1047c2528f3da72a08f7cb6e6456409e8e00f13c714"
+    },
+    {
+      "file": "sketch_pattern_task.py",
+      "baseline_sha256": "158da9efdde866e4ad303b72d7116a177051ad37bbe6ed3344b750849c238f9a",
+      "source_sha256": "158da9efdde866e4ad303b72d7116a177051ad37bbe6ed3344b750849c238f9a",
+      "installed_sha256": "158da9efdde866e4ad303b72d7116a177051ad37bbe6ed3344b750849c238f9a"
+    },
+    {
+      "file": "sketch_task.py",
+      "baseline_sha256": "2b902843cfde8d2222925bd096dd5a17d01cd0f232d825e5c1edfe9bb2f08ade",
+      "source_sha256": "2b902843cfde8d2222925bd096dd5a17d01cd0f232d825e5c1edfe9bb2f08ade",
+      "installed_sha256": "2b902843cfde8d2222925bd096dd5a17d01cd0f232d825e5c1edfe9bb2f08ade"
+    },
+    {
+      "file": "sweep.py",
+      "baseline_sha256": "4565e745c0595e37f684f87106cee1a5ab584cdee7f1af765c5143495b35f2ac",
+      "source_sha256": "4565e745c0595e37f684f87106cee1a5ab584cdee7f1af765c5143495b35f2ac",
+      "installed_sha256": "4565e745c0595e37f684f87106cee1a5ab584cdee7f1af765c5143495b35f2ac"
+    },
+    {
+      "file": "task_visibility.py",
+      "baseline_sha256": "f728bf2e13ee9f15ab49e6ec64e221d047052f78e087f6c45ec515dccf2d129f",
+      "source_sha256": "f728bf2e13ee9f15ab49e6ec64e221d047052f78e087f6c45ec515dccf2d129f",
+      "installed_sha256": "f728bf2e13ee9f15ab49e6ec64e221d047052f78e087f6c45ec515dccf2d129f"
+    },
+    {
+      "file": "thicken_task.py",
+      "baseline_sha256": "5b3ced6849818106161091b459ea6bf6ec9e496b9969996d472fadfb90fb9b5f",
+      "source_sha256": "5b3ced6849818106161091b459ea6bf6ec9e496b9969996d472fadfb90fb9b5f",
+      "installed_sha256": "5b3ced6849818106161091b459ea6bf6ec9e496b9969996d472fadfb90fb9b5f"
+    },
+    {
+      "file": "transform_task.py",
+      "baseline_sha256": "56d7f667c724d2190eb3acd8a40025729cfa940bf6300ac3f6b8194922e1c83b",
+      "source_sha256": "56d7f667c724d2190eb3acd8a40025729cfa940bf6300ac3f6b8194922e1c83b",
+      "installed_sha256": "56d7f667c724d2190eb3acd8a40025729cfa940bf6300ac3f6b8194922e1c83b"
+    },
+    {
+      "file": "trim_task.py",
+      "baseline_sha256": "dbe63d491083a7dec85e29e4d3837dbe7891f70c5131223cebe2d9cc75d0056c",
+      "source_sha256": "dbe63d491083a7dec85e29e4d3837dbe7891f70c5131223cebe2d9cc75d0056c",
+      "installed_sha256": "dbe63d491083a7dec85e29e4d3837dbe7891f70c5131223cebe2d9cc75d0056c"
+    },
+    {
+      "file": "variable_task.py",
+      "baseline_sha256": "530d12b9a60556644226c73c52a40e00233e2eba64be659ee2ac1f2f59001958",
+      "source_sha256": "530d12b9a60556644226c73c52a40e00233e2eba64be659ee2ac1f2f59001958",
+      "installed_sha256": "530d12b9a60556644226c73c52a40e00233e2eba64be659ee2ac1f2f59001958"
+    }
+  ]
+}

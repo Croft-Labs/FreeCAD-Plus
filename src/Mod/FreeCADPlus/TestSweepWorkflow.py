@@ -151,7 +151,7 @@ class TestSweepWorkflow(unittest.TestCase):
         self.assertEqual(planes.flatten(feature.PathReferences),[(path,'')])
         path.setDatum(length,App.Units.Quantity('30 mm'));self.doc.recompute()
         self.assertAlmostEqual(feature.Shape.Volume,480*math.pi,places=4)
-        task=sweep_task.show(feature);self.assertTrue(task.valid);task.reject()
+        task=sweep_task.show(feature);task.render();self.assertTrue(task.valid);task.reject()
         self.assertFalse(path.Visibility)
 
     def test_external_component_recompute_outside_edit_context(self):
@@ -163,7 +163,7 @@ class TestSweepWorkflow(unittest.TestCase):
         App.setActiveDocument(self.doc.Name);editing.edit_unused(self.doc,owner);self.owner=owner
         refs,links=self.inputs();source.recompute();feature=sweep.save(self.doc,refs[:1],links,sweep.DEFAULTS)
         self.assertEqual(feature.Document,source);identity=feature.ID
-        task=sweep_task.show(feature);self.assertTrue(task.valid);task.reject();editing.edit_file(self.doc)
+        task=sweep_task.show(feature);task.render();self.assertTrue(task.valid);task.reject();editing.edit_file(self.doc)
         links['path:0'][0].Shape=Part.makeLine(App.Vector(),App.Vector(0,0,30));source.recompute()
         self.assertEqual(feature.ID,identity);self.assertTrue(feature.Shape.isValid())
         self.assertAlmostEqual(feature.Shape.Volume,480*math.pi,places=4)
@@ -186,11 +186,11 @@ class TestSweepWorkflow(unittest.TestCase):
         refs,links=self.inputs();path=links['path:0'][0];before=self.snapshot()
         task=sweep_task.show();task.addSelection(self.doc.Name,refs[0][0].Name,'Edge1')
         task.pick='path';task.addSelection(self.doc.Name,path.Name,'')
-        self.assertTrue(task.valid,task.status.text());self.assertEqual(task.refs,refs[:1])
-        task.outputs['Sheet'].click();self.assertTrue(task.valid);self.assertFalse(task.result_shape.Solids)
+        task.render();self.assertTrue(task.valid,task.status.text());self.assertEqual(task.refs,refs[:1])
+        task.outputs['Sheet'].click();task.render();self.assertTrue(task.valid);self.assertFalse(task.result_shape.Solids)
         self.assertTrue(all(not b.isEnabled() for b in task.modes.values()));self.assertNotIn('target',task.links)
-        task.outputs['Solid'].click();self.assertTrue(task.valid);self.assertEqual(task.mode(),'New Solid')
-        task.automatic.setChecked(False);task.refine.setChecked(False);self.assertIsNone(task.tool_preview)
+        task.outputs['Solid'].click();task.render();self.assertTrue(task.valid);self.assertEqual(task.mode(),'New Solid')
+        task.automatic.setChecked(False);task.refine.setChecked(False);self.assertIsNone(task.tool_shape)
         task.render();self.assertTrue(task.valid);task.reject();self.assertEqual(before,self.snapshot())
 
     def test_task_path_removal_recovery_and_edit_accept(self):
@@ -198,27 +198,27 @@ class TestSweepWorkflow(unittest.TestCase):
         task=sweep_task.show();task.refs=refs[:1];task.links=links.copy();task.refresh_fields();task.changed()
         task.pick='path'
         with pick_intent(True):task.addSelection(self.doc.Name,path.Name,'Edge1')
-        self.assertFalse(sweep.path_references(task.links));self.assertFalse(task.valid)
-        task.addSelection(self.doc.Name,path.Name,'Edge1');self.assertTrue(task.valid)
+        self.assertFalse(sweep.path_references(task.links));task.render();self.assertFalse(task.valid)
+        task.addSelection(self.doc.Name,path.Name,'Edge1');task.render();self.assertTrue(task.valid)
         self.assertTrue(task.accept());feature=task.result;identity=feature.ID
         task=editing.edit_feature(self.doc,feature);self.assertIsInstance(task,sweep_task.SweepTask)
-        self.assertTrue(task.valid);task.outputs['Sheet'].click();self.assertTrue(task.accept())
+        task.render();self.assertTrue(task.valid);task.outputs['Sheet'].click();self.assertTrue(task.accept())
         self.assertEqual(feature.ID,identity);self.assertFalse(feature.Shape.Solids)
 
     def test_multisection_order_auxiliary_binormal_and_invalid_direction(self):
         refs,links=self.inputs();aux=self.path([(8,0,0),(8,0,20)])
         task=sweep_task.show();task.refs=refs.copy();task.links=links;task.profile_mode.setCurrentText('Multisection')
-        task.refresh_fields();task.changed();self.assertTrue(task.valid)
+        task.refresh_fields();task.changed();task.render();self.assertTrue(task.valid)
         task.profiles.setCurrentRow(1);task.move_section(-1);self.assertEqual(task.refs[0],refs[1])
-        task.move_section(1);task.orientation.setCurrentText('Auxiliary');self.assertFalse(task.valid)
-        task.pick='auxiliary';task.addSelection(self.doc.Name,aux.Name,'');self.assertTrue(task.valid)
-        task.orientation.setCurrentText('Binormal');self.assertTrue(task.valid)
-        field=task.binormal['x'];field.setValue(0);task.commit_numbers();self.assertFalse(task.valid)
-        field.setValue(1);task.commit_numbers();self.assertTrue(task.valid)
+        task.move_section(1);task.orientation.setCurrentText('Auxiliary');task.render();self.assertFalse(task.valid)
+        task.pick='auxiliary';task.addSelection(self.doc.Name,aux.Name,'');task.render();self.assertTrue(task.valid)
+        task.orientation.setCurrentText('Binormal');task.render();self.assertTrue(task.valid)
+        field=task.binormal['x'];field.setValue(0);task.commit_numbers();task.render();self.assertFalse(task.valid)
+        field.setValue(1);task.commit_numbers();task.render();self.assertTrue(task.valid)
         self.assertTrue(task.accept());feature=task.result
         self.assertEqual(len(planes.flatten(feature.AuxiliaryReferences)),1)
         task=sweep_task.show(feature);self.assertEqual(task.orientation.currentText(),'Binormal')
-        self.assertEqual(task.binormal['x'].value(),1);self.assertTrue(task.valid);task.reject()
+        self.assertEqual(task.binormal['x'].value(),1);task.render();self.assertTrue(task.valid);task.reject()
 
     def test_explicit_ambiguous_and_sole_target(self):
         refs,links=self.inputs();first=self.solid()
@@ -226,8 +226,8 @@ class TestSweepWorkflow(unittest.TestCase):
         second=self.solid(60);before=self.snapshot()
         task=sweep_task.show();task.modes['Add'].click();QtTest.QTest.qWait(50)
         self.assertNotIn('target',task.links);task.pick='target';task.addSelection(self.doc.Name,first.Name,'')
-        task.refs=refs[:1];task.links.update(links);task.refresh_fields();task.changed();self.assertTrue(task.valid)
-        task.outputs['Sheet'].click();self.assertTrue(task.valid);self.assertNotIn('target',task.links)
+        task.refs=refs[:1];task.links.update(links);task.refresh_fields();task.changed();task.render();self.assertTrue(task.valid)
+        task.outputs['Sheet'].click();task.render();self.assertTrue(task.valid);self.assertNotIn('target',task.links)
         self.assertEqual(sweep.path_references(task.links),sweep.path_references(links))
         task.reject();self.assertEqual(before,self.snapshot())
 

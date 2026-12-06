@@ -146,8 +146,9 @@ class LoftTask(extrude_task.ExtrudeTask):
 def show(feature=None, which='Loft'):
     if Gui.Control.activeDialog():raise ValueError('Finish the current task first.')
     if feature is not None and not loft.is_loft(feature):raise ValueError('This feature uses the native editor.')
-    task = LoftTask(feature, which);extrude_task._active = task
-    Gui.Control.showDialog(task);task.changed()
+    from .modeling_panels import LoftPanel
+    task = LoftPanel(feature, which);extrude_task._active = task
+    Gui.Control.showDialog(task);task.render()
     if getattr(task, 'entry_error', ''):task.status.setError(task.entry_error)
     from . import panel
     panel.begin_feature_task(task)

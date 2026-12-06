@@ -144,7 +144,7 @@ class TestHelixWorkflow(unittest.TestCase):
         document.save_document(source,out/'HelixSource.cadprt');external.import_file(self.doc,source)
         App.setActiveDocument(self.doc.Name);editing.edit_unused(self.doc,self.owner)
         p=self.profile();source.recompute();f=helix.save(self.doc,[(p,'')],{},helix.DEFAULTS);self.assertEqual(f.Document,source)
-        self.task=helix_task.show(f);self.assertTrue(self.task.valid);self.task.reject();editing.edit_file(self.doc)
+        self.task=helix_task.show(f);self.task.render();self.assertTrue(self.task.valid);self.task.reject();editing.edit_file(self.doc)
         f.Helix_height=24;source.recompute();self.assertTrue(f.Shape.isValid());self.assertFalse(f.HelixError)
     def test_formula_parameter_recomputes(self):
         from freecad_plus import variables,dimension_actions

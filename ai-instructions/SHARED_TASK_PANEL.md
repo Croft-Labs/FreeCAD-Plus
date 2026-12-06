@@ -169,8 +169,29 @@ host and `FREECADPLUS_TASK_PANEL_GUI_TESTS=1`; they use real Qt and existing
 formula/naming services. No test requires an owner project file. CMake lists the
 package for future builds/installations; registering it is not installing it.
 
-Extrude integrates the native renderer/gizmo and shared controllers through an
-Extrude-only adapter. Other operations remain subsequent work. A library test
+Extrude, Revolve, Loft, Sweep/Pipe and Helix integrate the renderer and controllers
+through `task_panel.modeling.ModelingPanel` and narrow operation adapters.
+Legacy task classes remain isolated for secondary-tool inheritance. Other
+operations remain subsequent work. A library test
 pass alone does not establish an operation's migration or installed acceptance.
 
 Foundation verification: [test and packaging evidence](evidence/task-panel-library-20261206/README.md).
+
+
+## Main modeling adapters — December 6, 2026
+
+The owner authorized this batch and waived preview approvals. `ModelingPanel`
+provides lifecycle, collectors, formula registration, section errors, cache,
+resource/context ownership and native layers. Extrude supplies only layout and
+linear-handle positioning. `modeling_panels` supplies Revolve layout/axis guide/
+angular handles, Loft ordered sections/vertex inputs, Sweep ordered path and
+auxiliary collectors, and Helix dimension-handle positioning. No evaluator,
+feature proxy/schema or backend transaction implementation changes.
+
+A valid tool may accompany `GeometryPreview.error` for an invalid Boolean result.
+Overlay may show that tool; final-result mode never substitutes it for a solid.
+Every mode retains selected inputs. Handles retain formula/measurement locks.
+Test harnesses disable animation in disposable views for deterministic picking;
+production camera/navigation remain unchanged.
+
+[Checks and installed captures](evidence/main-modeling-panels-20261206/README.md).

@@ -1,0 +1,101 @@
+{
+  "target": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus",
+  "files": [
+    {
+      "file": "freecad_plus/extrude_panel.py",
+      "source_sha256": "8940cf6fb17a8793733747d2450749c1b2c5ececb18474c6e8d7ea2a48ae9a8a",
+      "previous_sha256": "2bc3dc6b33999095b6833f4c75ba67eeeb918e335a83f5cc4e7c33f20adca857",
+      "installed_sha256": "8940cf6fb17a8793733747d2450749c1b2c5ececb18474c6e8d7ea2a48ae9a8a"
+    },
+    {
+      "file": "freecad_plus/modeling_panels.py",
+      "source_sha256": "6522b39ff58fc3ac9d461923641d21be748cd7a9a7a6d750aa45bc5c7595165a",
+      "previous_sha256": "6522b39ff58fc3ac9d461923641d21be748cd7a9a7a6d750aa45bc5c7595165a",
+      "installed_sha256": "6522b39ff58fc3ac9d461923641d21be748cd7a9a7a6d750aa45bc5c7595165a"
+    },
+    {
+      "file": "freecad_plus/revolve_task.py",
+      "source_sha256": "8949a63b8668bf0e439fbb86f0f9a39a1f279d395d978d697c3e72fd891a8ad7",
+      "previous_sha256": "228b32f9667c95c20aa2d5f3a5698aee4f76a1cbf16326b6ad18f02fab753a84",
+      "installed_sha256": "8949a63b8668bf0e439fbb86f0f9a39a1f279d395d978d697c3e72fd891a8ad7"
+    },
+    {
+      "file": "freecad_plus/loft_task.py",
+      "source_sha256": "75645d53e0eb37dae9894653a79a79a952f30aeb8e9c730f9e3bf01c90ca4c79",
+      "previous_sha256": "3cd8ff3c595fa340606882a648c9e87f10574c5eb2120149b3c4e2ab238de585",
+      "installed_sha256": "75645d53e0eb37dae9894653a79a79a952f30aeb8e9c730f9e3bf01c90ca4c79"
+    },
+    {
+      "file": "freecad_plus/sweep_task.py",
+      "source_sha256": "749371398c599e4e71cf1338bf2b718f06c238aa58553e922184b0b4192a5480",
+      "previous_sha256": "d901e0ccaa6ff65ddc22c3204353e71e023cc8a6c706b08bc583cbff83af0988",
+      "installed_sha256": "749371398c599e4e71cf1338bf2b718f06c238aa58553e922184b0b4192a5480"
+    },
+    {
+      "file": "freecad_plus/helix_task.py",
+      "source_sha256": "bbad453c4c7e273901be1450089b1c298760315b5ee95786887878c9efd4f26f",
+      "previous_sha256": "e314964ce1ac91947799722e8ddba3248187d0355b08ff41b8245100b73bd8e3",
+      "installed_sha256": "bbad453c4c7e273901be1450089b1c298760315b5ee95786887878c9efd4f26f"
+    },
+    {
+      "file": "freecad_plus/task_panel/modeling.py",
+      "source_sha256": "6240ec2cd021322d089d646ffe9c4eb0f076453b6c9d05b4b66d7ff035b11715",
+      "previous_sha256": "9876f24928a39cac1ec95bfa37e95f11e192082469b5b8a43e07557bc138f2e1",
+      "installed_sha256": "6240ec2cd021322d089d646ffe9c4eb0f076453b6c9d05b4b66d7ff035b11715"
+    },
+    {
+      "file": "freecad_plus/task_panel/native_preview.py",
+      "source_sha256": "74eb1a686a53d4cafc42f919d11dfa06a8d670f36af87e5b7ed187dfadacbe69",
+      "previous_sha256": "0a56ae4483ebf07626ac47c417831a2b00fb779e388ad34188c0b6af45a0aea1",
+      "installed_sha256": "74eb1a686a53d4cafc42f919d11dfa06a8d670f36af87e5b7ed187dfadacbe69"
+    },
+    {
+      "file": "freecad_plus/task_panel/preview.py",
+      "source_sha256": "8f7c73629413741366177e292ac66e73bad5b0ed27f80bc24d559ff9ce4e2906",
+      "previous_sha256": "f923316bd09c2580da4468180507e8690109cd7f4e6d1f40b922abe9a728870f",
+      "installed_sha256": "8f7c73629413741366177e292ac66e73bad5b0ed27f80bc24d559ff9ce4e2906"
+    },
+    {
+      "file": "TestModelingPanels.py",
+      "source_sha256": "b51849077455cf2b80259de06e74ea4fd58af7170b3493d5c140f7bfb1c846dc",
+      "previous_sha256": "b51849077455cf2b80259de06e74ea4fd58af7170b3493d5c140f7bfb1c846dc",
+      "installed_sha256": "b51849077455cf2b80259de06e74ea4fd58af7170b3493d5c140f7bfb1c846dc"
+    },
+    {
+      "file": "TestExtrudePanel.py",
+      "source_sha256": "d437c68a079ddc8522a6857e84647796dd29f3839c30e916b2ccdfb18137f058",
+      "previous_sha256": "5adcb2d84c8cdb9ada1a7321c72f20beaece271618d49314aedf754d77d038fc",
+      "installed_sha256": "d437c68a079ddc8522a6857e84647796dd29f3839c30e916b2ccdfb18137f058"
+    },
+    {
+      "file": "TestTaskPanelLibrary.py",
+      "source_sha256": "6ac118867865a65a7faf4321569905c115d628af287c6839db4ce9890ed6dfc1",
+      "previous_sha256": "d333be2d16865a8eb9dd34c798cbce44953b3a642a7a01979f0742e7eb12f52c",
+      "installed_sha256": "6ac118867865a65a7faf4321569905c115d628af287c6839db4ce9890ed6dfc1"
+    },
+    {
+      "file": "TestRevolveWorkflow.py",
+      "source_sha256": "7f147b17b0e2e380d153d39ffdddeeaf0a85b995d68ac3fe74b50aa386dacdbf",
+      "previous_sha256": "6713953a47bb327ff405cdf13053a6018093c9a26c08b3d1e806ca372d331329",
+      "installed_sha256": "7f147b17b0e2e380d153d39ffdddeeaf0a85b995d68ac3fe74b50aa386dacdbf"
+    },
+    {
+      "file": "TestLoftWorkflow.py",
+      "source_sha256": "d475c46ba8c7ab2da7e8f2356471ce5af2b44be43ed86701f7bf59b0ae1f8201",
+      "previous_sha256": "73dc888061a17b7cdd3a1eed2a94577f04840186a6cb9558be94d3775614d35d",
+      "installed_sha256": "d475c46ba8c7ab2da7e8f2356471ce5af2b44be43ed86701f7bf59b0ae1f8201"
+    },
+    {
+      "file": "TestSweepWorkflow.py",
+      "source_sha256": "c6a61993163f1198a9daace2ba5dfd5aeca98bfe1ef7a7a5c308674eba9c73c6",
+      "previous_sha256": "899b70d4c1f6d280efc11086888c42b8b108c6288c5c58874acded3bc587a83d",
+      "installed_sha256": "c6a61993163f1198a9daace2ba5dfd5aeca98bfe1ef7a7a5c308674eba9c73c6"
+    },
+    {
+      "file": "TestHelixWorkflow.py",
+      "source_sha256": "70cab0ad873768f9211ccda76aa254c4b951108d4ca8c502e754c50d2ab45209",
+      "previous_sha256": "a0f32f394b8e94c86499c586bc7ec410547f65a93be82057c03812bf0183f678",
+      "installed_sha256": "70cab0ad873768f9211ccda76aa254c4b951108d4ca8c502e754c50d2ab45209"
+    }
+  ]
+}

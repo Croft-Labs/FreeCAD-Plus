@@ -171,8 +171,9 @@ class SweepTask(extrude_task.ExtrudeTask):
 def show(feature=None, which='Sweep'):
     if Gui.Control.activeDialog():raise ValueError('Finish the current task first.')
     if feature is not None and not sweep.is_sweep(feature):raise ValueError('This feature uses the native editor.')
-    task = SweepTask(feature, which);extrude_task._active = task
-    Gui.Control.showDialog(task);task.changed()
+    from .modeling_panels import SweepPanel
+    task = SweepPanel(feature, which);extrude_task._active = task
+    Gui.Control.showDialog(task);task.render()
     if getattr(task, 'entry_error', ''):task.status.setError(task.entry_error)
     from . import panel
     panel.begin_feature_task(task)
