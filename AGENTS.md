@@ -25,6 +25,10 @@ conversion to the Plus workflow must adopt **all applicable shared task-panel
 components and behaviors during implementation**, not defer partial adoption.
 Preserve everything outside explicitly requested changes. Library creation is
 not authorization to bulk-migrate operations or alter their geometry/rendering.
+Task-panel workflow changes must preserve existing calculations and driving code
+unless a specific requirement demonstrably needs a backend change. Verify the
+need per operation; prefer narrow adapters over rewriting established evaluators.
+See [backend preservation](ai-instructions/SHARED_TASK_PANEL.md#preserve-the-calculation-backend-by-default).
 
 - Owner clarification December 6, 2026: make only the specifically requested
   workflow/UI changes. Preserve Classic FreeCAD rendering, document appearance

@@ -7,6 +7,9 @@ and operation-by-operation plan](SHARED_TASK_PANEL.md). New Plus conversions mus
 implement the complete applicable shared standard at first delivery. Existing
 operations migrate individually at the owner's direction. Preserve every
 unrequested behavior and visual detail; do not activate library changes globally.
+Preserve calculation and driving code by default. A UI conversion alone does not
+justify a backend rewrite; demonstrate any necessary backend change against the
+requested behavior, following [the backend preservation rule](SHARED_TASK_PANEL.md#preserve-the-calculation-backend-by-default).
 
 These guidelines apply to the clean FreeCAD 1.1.4 baseline selected October 10, 2026.
 The earlier adopted guidelines are preserved in [the historical archive](archive/pre-restart-docs/DEVELOPMENT_GUIDELINES.md);

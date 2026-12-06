@@ -41,6 +41,34 @@ rendering fidelity, Undo, saved-feature compatibility or solver correctness.
 
 ## Integration rules
 
+### Preserve the calculation backend by default
+
+Owner clarification, December 6, 2026: a substantially different task-panel
+workflow does **not** imply a different calculation backend. Keep the existing
+geometry evaluators, solvers, driving properties, expression dependencies,
+transactions and persistence code unchanged unless an explicit workflow or
+behavior requirement demonstrably needs a backend change. Prefer a narrow adapter
+that supplies existing inputs and invokes the existing operation. Do not rewrite
+or relocate calculation code merely to make it resemble the shared UI library.
+
+Verify this per operation; it is a preservation default, not an assumption that
+every backend is already sufficient. Before changing backend code, identify the
+specific requested behavior, reproduce the mismatch using the existing path,
+and explain why UI/input adaptation alone cannot satisfy it. Keep any necessary
+change minimal and separately identifiable, with geometry, expression, history,
+Undo and persistence checks. If it expands the authorized behavior, obtain that
+scope decision rather than treating a UI migration as authorization.
+
+Fillet illustrates the distinction, not a blanket conclusion: ordinary fillets
+currently call the native `PartDesign::Fillet` evaluator through `dressup._native`.
+The separately requested collinear profile continuation adds an analytic geometry
+path for eligible ridges. That was a requested geometry behavior, independent of
+rearranging the task panel. Preserve its accepted behavior in the UI migration;
+do not infer from the existing implementation that every historical backend
+change was necessary, or that no simpler native solution could have existed.
+
+### Shared UI and operation adapter boundaries
+
 - Construct one lifecycle controller per task. Wire the bottom completion row
   once and suppress the old duplicate task-button row.
 - Supply all accepted references explicitly. Highlights do not depend on focus,
