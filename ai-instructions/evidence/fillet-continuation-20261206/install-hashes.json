@@ -1,0 +1,53 @@
+{
+  "files": [
+    {
+      "area": "build",
+      "path": "freecad_plus/dressup.py",
+      "before": "11d6b97250216e17fbdf1e6df113f7ae9b563efe61ed716e33ef8bf3f2e55d08",
+      "sha256": "0956410bc2e890b15d9d86d7a773dcacf19ed2d85320a47720c3bb26e257f691"
+    },
+    {
+      "area": "app",
+      "path": "freecad_plus/dressup.py",
+      "before": "11d6b97250216e17fbdf1e6df113f7ae9b563efe61ed716e33ef8bf3f2e55d08",
+      "sha256": "0956410bc2e890b15d9d86d7a773dcacf19ed2d85320a47720c3bb26e257f691"
+    },
+    {
+      "area": "build",
+      "path": "freecad_plus/dressup_task.py",
+      "before": "50ecb1d45873c67ef91116ea45a5c6830068b627fd31eec76bae16b25e0868b3",
+      "sha256": "64edf49496e4afca9141a6a69db952d00bc6680e8b710a8494779b6f5b0a0c33"
+    },
+    {
+      "area": "app",
+      "path": "freecad_plus/dressup_task.py",
+      "before": "50ecb1d45873c67ef91116ea45a5c6830068b627fd31eec76bae16b25e0868b3",
+      "sha256": "64edf49496e4afca9141a6a69db952d00bc6680e8b710a8494779b6f5b0a0c33"
+    },
+    {
+      "area": "build",
+      "path": "freecad_plus/fillet_continuation.py",
+      "before": null,
+      "sha256": "9aa62823c3b3b2aec6155add61a7b05fa52a53c40baffe4679a4e4e4e94168a9"
+    },
+    {
+      "area": "app",
+      "path": "freecad_plus/fillet_continuation.py",
+      "before": null,
+      "sha256": "9aa62823c3b3b2aec6155add61a7b05fa52a53c40baffe4679a4e4e4e94168a9"
+    },
+    {
+      "area": "build",
+      "path": "TestFilletContinuation.py",
+      "before": null,
+      "sha256": "e48e99304eb7dd8cfd53e22fa8afebdfc7369449a078d1c9ba856cf1dc24e9c2"
+    },
+    {
+      "area": "app",
+      "path": "TestFilletContinuation.py",
+      "before": null,
+      "sha256": "e48e99304eb7dd8cfd53e22fa8afebdfc7369449a078d1c9ba856cf1dc24e9c2"
+    }
+  ],
+  "protected_files_unchanged": true
+}

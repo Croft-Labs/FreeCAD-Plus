@@ -1,3 +1,10 @@
+## Collinear fillet profiles — December 6, 2026
+
+`fillet_continuation` detects planar straight stepped ridges; `dressup` persists
+the new recipe while retaining legacy native evaluation. `dressup_task` keeps
+input highlights independent of solver success. Installed checks and preservation
+evidence: [fillet continuation](evidence/fillet-continuation-20261206/README.md).
+
 # FreeCAD Plus: Programming Summary
 
 ## Assembly opening readiness — December 4, 2026

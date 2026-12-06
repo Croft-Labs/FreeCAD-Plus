@@ -1,3 +1,9 @@
+## Collinear fillets — installed December 6, 2026
+
+Implementation and installed verification are complete. The running owner
+process was preserved; restart after saving work to load the Python update.
+[Behavior, compatibility and checks](evidence/fillet-continuation-20261206/README.md).
+
 ## Assembly opening readiness — December 4, 2026
 
 Troubleshooting reproduced false import-identity errors during native restoration

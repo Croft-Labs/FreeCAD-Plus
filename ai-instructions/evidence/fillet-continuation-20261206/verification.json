@@ -1,0 +1,41 @@
+{
+  "installed_tests": {
+    "ok": true,
+    "tests": 32,
+    "failures": 0,
+    "errors": 0
+  },
+  "private_geometry_cases": 18,
+  "private_cases_all_passed": true,
+  "original_unchanged": true,
+  "installed_ui": {
+    "lower": {
+      "valid": true,
+      "highlight": true,
+      "status": "Fillet preview \u00b7 one solid."
+    },
+    "both": {
+      "valid": true,
+      "highlight": true,
+      "status": "Fillet preview \u00b7 one solid."
+    },
+    "upper": {
+      "valid": true,
+      "highlight": true,
+      "status": "Fillet preview \u00b7 one solid."
+    },
+    "failure": {
+      "valid": false,
+      "highlight": true,
+      "status": "Fillet radius exceeds the supporting faces of the collinear ridge."
+    }
+  },
+  "fresh_process": {
+    "ok": true,
+    "recipe": "CollinearProfile1",
+    "geometry_and_bop": true,
+    "editor_valid": true,
+    "cancel_preserved": true
+  },
+  "settings_launcher_shortcuts_preserved": true
+}

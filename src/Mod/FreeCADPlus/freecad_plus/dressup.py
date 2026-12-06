@@ -13,18 +13,33 @@ LINKS = {'target':'Target'}
 KINDS = ('Fillet','Chamfer')
 CHAMFERS = ('Equal distance','Two distances','Distance and angle')
 DEFAULTS = dict(kind='Fillet', chamfer=CHAMFERS[0], radius=2., distance=2., distance2=3.,
-                angle=45., flip=False, all_edges=False, refine=True)
+                angle=45., flip=False, all_edges=False, refine=True, continuation='CollinearProfile1')
 owner = extrusion.owner
 profile_reference = extrusion.profile_reference
 
 
 def is_dressup(obj):return getattr(obj,VERSION,0)==1
-def settings(obj):return {key:getattr(obj,PREFIX+key,value) for key,value in DEFAULTS.items()}
+def settings(obj):
+    values={key:getattr(obj,PREFIX+key,value) for key,value in DEFAULTS.items()}
+    values['continuation']=getattr(obj,PREFIX+'continuation','Native')
+    return values
 def references(obj):return {'target':planes.flatten(obj.Target)[0]} if obj.Target else {}
+
+
+def store_links(obj,links):
+    # Called inside save_feature's transaction, so Cancel/recompute never migrates
+    # old features. Editing a legacy feature preserves its native recipe.
+    prop=PREFIX+'continuation'
+    if prop not in obj.PropertiesList:
+        obj.addProperty('App::PropertyString',prop,NAME)
+        setattr(obj,prop,'Native');obj.setEditorMode(prop,2)
 
 
 def validate(definition, refs, links, values, feature=None, *, stored=False, incomplete=False):
     v=dict(DEFAULTS,**values)
+    if feature is not None and 'continuation' not in values:
+        v['continuation']=settings(feature)['continuation']
+    if v['continuation'] not in ('Native','CollinearProfile1'):raise ValueError('Unknown fillet continuation recipe.')
     if v['kind'] not in KINDS or v['chamfer'] not in CHAMFERS:raise ValueError('Unknown dress-up option.')
     active=('radius',) if v['kind']=='Fillet' else ('distance','distance2') if v['chamfer']==CHAMFERS[1] else ('distance','angle') if v['chamfer']==CHAMFERS[2] else ('distance',)
     for key in ('radius','distance','distance2','angle'):
@@ -70,6 +85,26 @@ def evaluate(definition, refs, links, values, feature=None, *, stored=False):
         index=next((i for i,element in enumerate(elements) if element.isSame(picked)),None)
         if index is None:raise ValueError('A selected edge or face is no longer available.')
         names.append(kind+str(index+1))
+    source=shape
+    continued=False
+    if (v['kind']=='Fillet' and not v['all_edges'] and v['continuation']=='CollinearProfile1'
+            and names and all(name.startswith('Edge') for name in names)):
+        from . import fillet_continuation
+        shape,names,continued=fillet_continuation.apply(shape,names,v['radius'],v['refine'])
+    result=_native(shape,names,v) if names or not continued else shape
+    if not result.isValid() or len(result.Solids)!=1:raise ValueError('Dress-up must produce one valid solid.')
+    if continued:
+        try:result.check(True)
+        except Exception as exc:raise ValueError('The continued fillet intersects itself. Reduce the radius or simplify the selection.') from exc
+    # Native dress-ups retain the source Placement. Bake that rigid frame into
+    # geometry before the shared Body-local conversion resets feature Placement.
+    frame=result.Placement;result.Placement=App.Placement()
+    result.transformShape(frame.toMatrix(),True)
+    result=extrusion.name_tool(result,refs or [links['target']],feature,source,'PlusDressUp1')
+    return result,result,[]
+
+
+def _native(shape,names,v):
     with extrusion.kernel_document() as scratch:
         body=scratch.addObject('PartDesign::Body','EvaluationBody')
         base=body.newObject('PartDesign::Feature','Source');base.Shape=extrusion.kernel_snapshot(shape)
@@ -82,13 +117,7 @@ def evaluate(definition, refs, links, values, feature=None, *, stored=False):
         scratch.recompute()
         if native.Shape.isNull() or 'Invalid' in native.State:raise ValueError('Cannot build '+v['kind']+': '+native.getStatusString())
         result=native.Shape.copy()
-    if not result.isValid() or len(result.Solids)!=1:raise ValueError('Dress-up must produce one valid solid.')
-    # Native dress-ups retain the source Placement. Bake that rigid frame into
-    # geometry before the shared Body-local conversion resets feature Placement.
-    frame=result.Placement;result.Placement=App.Placement()
-    result.transformShape(frame.toMatrix(),True)
-    result=extrusion.name_tool(result,refs or [links['target']],feature,shape,'PlusDressUp1')
-    return result,result,[]
+    return result
 
 
 class DressUp(extrusion.Extrude):

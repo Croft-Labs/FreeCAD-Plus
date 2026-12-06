@@ -299,6 +299,35 @@ The same saved feature may switch between Fillet and Chamfer without changing
 identity. Existing native features retain their native editors. See
 [delivery evidence](../evidence/fillet-chamfer-20261128/README.md).
 
+### Selection-driven collinear fillets — approved December 6, 2026
+
+The owner approved the direct native previews with: "Approved. Implement the
+selection-driven fillet behavior and the highlighting fix, then test and install
+both changes." Review `41a2483c5fa1`, fingerprint
+`ad0d6b35a0d73e740b25ccbc44d17a79bd1229733fa69198b2f6572d694dbbab`.
+The three selection cases and retained-highlights error render were approved in
+chat; no companion approval state was written on the owner's behalf.
+
+Selection itself chooses the profile, without another switch. For a straight
+convex ridge between planar faces that continues collinearly past a step, selecting
+the shallower ridge carries its constant-radius cross-section through the adjoining
+segment. Selecting both segments produces the same result independent of pick
+order. Selecting only the upper segment uses its local native fillet. The owner's
+example is Edge15 (Face4/Face8) continuing through Edge14; Edge14 alone blends
+Face4/Face7. Detect topology and support geometry; never hardcode those identifiers.
+
+Only supported unambiguous edge selections use continuation. Face/all-edge
+selection, Chamfer and unrelated native fillets retain their meaning. Do not
+silently round perpendicular edges. Invalid, conflicting or oversized results
+remain errors. Existing saved features keep their original geometry recipe.
+
+Accepted input edges retain their existing highlight style on solver failure,
+manual preview updates and Show preview changes. Clear/removal and task completion
+remove the corresponding highlights; failure cannot accept stale geometry.
+Preserve formulas, precision, reference identity, result names, Cancel/Undo,
+visibility rules, axes and all other controls. See
+[implementation and verification](../evidence/fillet-continuation-20261206/README.md).
+
 ## Unified Helix — approved November 28, 2026
 
 The owner requested the combined Helix workflow, then approved implementation with

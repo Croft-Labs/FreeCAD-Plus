@@ -121,6 +121,7 @@ set(FreeCADPlus_SRCS
     TestSweepWorkflow.py
     TestHelixWorkflow.py
     TestCombinedDressUp.py
+    TestFilletContinuation.py
     TestBooleanWorkflow.py
     TestThickenWorkflow.py
     TestRevolveWorkflow.py
@@ -213,6 +214,7 @@ set(FreeCADPlus_SRCS
     freecad_plus/helix.py
     freecad_plus/helix_task.py
     freecad_plus/dressup.py
+    freecad_plus/fillet_continuation.py
     freecad_plus/dressup_task.py
     freecad_plus/boolean.py
     freecad_plus/boolean_task.py
@@ -270,6 +272,7 @@ install(FILES
     TestSweepWorkflow.py
     TestHelixWorkflow.py
     TestCombinedDressUp.py
+    TestFilletContinuation.py
     TestBooleanWorkflow.py
     TestPartCopy.py
     TestAssemblyVisibility.py
@@ -327,6 +330,7 @@ install(FILES
     freecad_plus/helix.py
     freecad_plus/helix_task.py
     freecad_plus/dressup.py
+    freecad_plus/fillet_continuation.py
     freecad_plus/dressup_task.py
     freecad_plus/boolean.py
     freecad_plus/boolean_task.py

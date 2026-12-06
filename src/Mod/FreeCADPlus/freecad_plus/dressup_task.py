@@ -62,6 +62,7 @@ class DressUpTask(extrude_task.ExtrudeTask):
     def settings(self):
         return dict(kind=next(k for k,b in self.kinds.items() if b.isChecked()),chamfer=self.chamfer.currentText(),
                     all_edges=self.all_edges.isChecked(),flip=self.flip.isChecked(),refine=self.refine.isChecked(),
+                    continuation=dressup.settings(self.feature)['continuation'] if self.feature else dressup.DEFAULTS['continuation'],
                     **{key:self.values[field] for key,field in self.dimensions.items()})
     def update_output(self):
         fillet=self.kinds['Fillet'].isChecked();mode=self.chamfer.currentIndex()
@@ -117,7 +118,7 @@ class DressUpTask(extrude_task.ExtrudeTask):
 
     def activate_list(self):
         self.pick=None if self.all_edges.isChecked() else 'profile'
-        if self.ready:self.render() if self.automatic.isChecked() else self.clear_overlay()
+        if self.ready:self.render() if self.automatic.isChecked() else self.changed()
 
     def focus_changed(self,old,current):
         if self.closed or current is None or not self.form.isAncestorOf(current):return
@@ -154,7 +155,18 @@ class DressUpTask(extrude_task.ExtrudeTask):
         else:
             self.clear_overlay();self.result_shape=None;self.valid=False
             self.status.setText('Preview needs update.');self.set_ok(bool(self.links) and (bool(self.refs) or self.all_edges.isChecked()))
-            self.refresh_target()
+            self.refresh_target();self.show_input_highlight()
+
+    def show_input_highlight(self):
+        if not self.refs:return
+        try:
+            self.world=editing.world_placement(self.doc,self.path)
+            if self.overlay is None:
+                self.overlay=coin.SoSeparator();pick=coin.SoPickStyle();pick.style=coin.SoPickStyle.UNPICKABLE;self.overlay.addChild(pick)
+                self.scene.addChild(self.overlay)
+            self.highlight_profile()
+        except (ValueError,RuntimeError,ReferenceError):
+            pass  # Stale inputs must not replace the task's validation error.
 
     def render(self,*args):
         if not self.ready or self.closed:return
@@ -167,11 +179,12 @@ class DressUpTask(extrude_task.ExtrudeTask):
                 self.add_shape(result,(.65,.68,.70),.4 if self.pick else 0)
                 self.showing_result=not bool(self.pick)
                 self.hide_results(([self.feature] if self.feature else [])+([self.links['target'][0]] if not self.pick else []))
-            self.highlight_profile();self.scene.addChild(self.overlay)
+            self.scene.addChild(self.overlay)
             self.status.setText(self.settings()['kind']+' preview · one solid.')
         except Exception as exc:
             if self.refs or self.all_edges.isChecked():self.status.setError(str(exc))
             else:self.status.setText('Pick edges or faces from one solid, or explicitly choose Use all edges.')
+        self.show_input_highlight()
         self.set_ok(self.valid);self.refresh_target()
 
     def accept(self):

@@ -1,3 +1,9 @@
+## Collinear fillets and error highlights — completed December 6, 2026
+
+Owner-approved selection-driven continuation and persistent input highlighting
+are installed. All 32 installed regressions, 18 private geometry cases and fresh
+process reopening pass. [Delivery evidence](evidence/fillet-continuation-20261206/README.md).
+
 ## Assembly opening readiness — December 4, 2026
 
 Troubleshooting reproduced false import-identity errors during native restoration
