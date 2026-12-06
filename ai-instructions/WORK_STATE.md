@@ -1,14 +1,27 @@
-## Shared task-panel library — ready for individual migrations
+## Extrude shared-panel migration — installed December 6, 2026
+
+Owner explicitly authorized finishing/testing/installing Extrude and suspended
+preview-first for this migration only. Extrude alone now uses the shared library;
+the evaluator, save path and sibling workflow implementations are unchanged.
+Installed verification: 48 migration/library tests and 56 existing Extrude tests
+pass (zero failures/errors/skips in both selected suites). Packaging and all 13
+installed file hashes are verified; rollback copies are retained. The owner's
+running process, settings, projects and launcher remain untouched. Restart Plus
+to load the update. [Evidence](evidence/extrude-panel-20261206/README.md).
+
+Next: migrate another existing operation only at the owner's direction.
+Preview-first remains in force outside this one migration.
+
+## Shared task-panel library foundation — December 6, 2026
 
 Owner requested the library first, with existing operations migrated one at a
 time afterward. Every new Plus conversion must adopt all applicable shared
 components immediately. The opt-in `freecad_plus/task_panel` package is created;
-33 controller/native Qt tests pass. Existing operation code and installed modules
-remain unchanged. [Plan and adapters](SHARED_TASK_PANEL.md) ·
+33 controller/native Qt tests passed at foundation delivery; operation code and
+installed modules were unchanged at that stage. [Plan and adapters](SHARED_TASK_PANEL.md) ·
 [Evidence and limits](evidence/task-panel-library-20261206/README.md).
 
-Next: let the owner select an operation, establish its narrow preservation
-contract, and integrate the whole applicable shared standard. The earlier fillet
+Extrude was subsequently selected and migrated above. The earlier fillet
 candidate below is historical proposal evidence, not approval of a shared-library
 migration or a reason to start it without the owner's next operation choice.
 

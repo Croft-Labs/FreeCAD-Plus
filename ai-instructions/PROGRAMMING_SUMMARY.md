@@ -7,6 +7,16 @@ evidence: [fillet continuation](evidence/fillet-continuation-20261206/README.md)
 
 # FreeCAD Plus: Programming Summary
 
+## Extrude shared-panel migration — December 6, 2026
+
+Extrude now opts into the shared task-panel library through `extrude_panel`.
+Bottom Done/Apply/Cancel, section errors, geometry collectors, formula controls,
+cached native previews and real dimension draggers share the library contracts.
+The extrusion evaluator/save path and all other workflow implementations remain
+unchanged. Owner suspended preview-first for this migration only and explicitly
+requested implementation, testing and installation. See [delivery and preservation
+checks](evidence/extrude-panel-20261206/README.md). Restart Plus to load the installed Python modules.
+
 ## Shared task-panel library — December 6, 2026
 
 `freecad_plus/task_panel` supplies opt-in lifecycle, reference collectors, preview

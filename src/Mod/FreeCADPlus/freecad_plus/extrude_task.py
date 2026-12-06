@@ -18,6 +18,7 @@ _active = None
 
 
 class ExtrudeTask(QtCore.QObject):
+    presentation_type = task_visibility.ExtrudeDisplay
     engine = extrusion
     title = "Extrude"
     icon = "PartDesign_Pad"
@@ -144,7 +145,7 @@ class ExtrudeTask(QtCore.QObject):
         App.addDocumentObserver(self)
         editing.add_context_observer(self.context_changed)
         self.mouse_callback = self.view.addEventCallbackPivy(coin.SoMouseButtonEvent.getClassTypeId(), self.pick_region)
-        self.presentation = task_visibility.ExtrudeDisplay(self)
+        self.presentation = self.presentation_type(self)
         QtWidgets.QApplication.instance().focusChanged.connect(self.focus_changed)
         self.ready = True
         self.refresh_fields()
@@ -815,7 +816,8 @@ def show(feature=None, which='Pad'):
         raise ValueError('Finish the current task first.')
     if feature is not None and not extrusion.is_extrusion(feature):
         raise ValueError('This feature uses the native editor.')
-    _active=ExtrudeTask(feature,which)
+    from .extrude_panel import ExtrudePanel
+    _active=ExtrudePanel(feature,which)
     Gui.Control.showDialog(_active);_active.changed()
     from . import panel
     panel.begin_feature_task(_active)

@@ -9,10 +9,11 @@ shared standard at implementation**, not defer parts to a later migration.
 The [owner UI contract](ui-ux-specs/TASK_PANEL.md#shared-task-panel-library--december-6-2026)
 owns behavior; this document owns library boundaries and migration procedure.
 
-This delivery adds an unconnected library. It does not change operation forms,
+The foundation delivery added an unconnected library. It did not change operation forms,
 commands, solvers, installed modules or owner documents. Importing its core
 registers no callbacks, constructs no widgets and imports neither Qt nor FreeCAD.
-No operation is migrated merely because this library exists.
+No operation is migrated merely because this library exists. Extrude is the first
+explicitly authorized migration; see [implementation and installed checks](evidence/extrude-panel-20261206/README.md).
 
 ## Library organization
 
@@ -26,6 +27,7 @@ Package: `src/Mod/FreeCADPlus/freecad_plus/task_panel/`.
 | `resources.py` | Context guard; explicit state snapshot/restore; retain deliberate changes; callback/timer cleanup | Stable document/component/occurrence/view identity; properties the task owns; restore/rebase after commit |
 | `handles.py` | Red dimension-handle binding; finite values; expression-lock guard; cleanup | Native gizmo and geometry-specific placement; internal-unit conversion; write the existing field draft |
 | `controls.py` | Completion row; reference pickers; section errors; collapsible sections; formula/naming composition; debounced updates | Approved layout; error-to-field mapping; action-state synchronization; native pick routing |
+| `native_preview.py` | Opt-in Part Inventor export with true boundary curves; native one-axis red dragger bound to `DimensionHandle` | Result/target/input layers, placement, end-plane position and dimension scale; never change document appearance |
 
 Reuse, do not fork: `SelectionList`, `TaskStatus`, `result_names.Names`,
 `QuantityNumber`, `dimension_formula.Editor` and `plane_task.Section`.
@@ -167,7 +169,8 @@ host and `FREECADPLUS_TASK_PANEL_GUI_TESTS=1`; they use real Qt and existing
 formula/naming services. No test requires an owner project file. CMake lists the
 package for future builds/installations; registering it is not installing it.
 
-Operation migration, native renderer/gizmo integration and installed acceptance
-are subsequent work. A library test pass does not establish those outcomes.
+Extrude integrates the native renderer/gizmo and shared controllers through an
+Extrude-only adapter. Other operations remain subsequent work. A library test
+pass alone does not establish an operation's migration or installed acceptance.
 
 Foundation verification: [test and packaging evidence](evidence/task-panel-library-20261206/README.md).

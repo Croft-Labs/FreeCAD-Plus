@@ -1,0 +1,83 @@
+{
+  "target": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus",
+  "files": [
+    {
+      "file": "freecad_plus/extrude_task.py",
+      "source_sha256": "e734224fd9e9719bcc0a1d334e1f0d3b016cc452eb7a4e01b0f5fff75304ad53",
+      "previous_sha256": "534df17f67fc01e4a090b29b05f1988b6112b56454129bc57211ba5f4676e5e7",
+      "installed_sha256": "e734224fd9e9719bcc0a1d334e1f0d3b016cc452eb7a4e01b0f5fff75304ad53"
+    },
+    {
+      "file": "freecad_plus/extrude_panel.py",
+      "source_sha256": "2bc3dc6b33999095b6833f4c75ba67eeeb918e335a83f5cc4e7c33f20adca857",
+      "previous_sha256": "e3d807bb9c7e9faba19d9095c8210f23feabd2046eaab0b8f82c0eeea9f39520",
+      "installed_sha256": "2bc3dc6b33999095b6833f4c75ba67eeeb918e335a83f5cc4e7c33f20adca857"
+    },
+    {
+      "file": "TestExtrudePanel.py",
+      "source_sha256": "5adcb2d84c8cdb9ada1a7321c72f20beaece271618d49314aedf754d77d038fc",
+      "previous_sha256": "5cf58d6f5b4169ae8397324a459f1d817dc7993f9f085d11b135c46f1872d398",
+      "installed_sha256": "5adcb2d84c8cdb9ada1a7321c72f20beaece271618d49314aedf754d77d038fc"
+    },
+    {
+      "file": "TestTaskPanelLibrary.py",
+      "source_sha256": "d333be2d16865a8eb9dd34c798cbce44953b3a642a7a01979f0742e7eb12f52c",
+      "previous_sha256": "d333be2d16865a8eb9dd34c798cbce44953b3a642a7a01979f0742e7eb12f52c",
+      "installed_sha256": "d333be2d16865a8eb9dd34c798cbce44953b3a642a7a01979f0742e7eb12f52c"
+    },
+    {
+      "file": "TestExtrudeWorkflow.py",
+      "source_sha256": "f7d5dc65a2663f2104c4db0ede4611c8e2cb3a54e9a40b9686471b292dd56b89",
+      "previous_sha256": "6616907e3f1ab9a3b388d69b4690e4924e628bb6e5d0ecbdaf5209c29b805ebb",
+      "installed_sha256": "f7d5dc65a2663f2104c4db0ede4611c8e2cb3a54e9a40b9686471b292dd56b89"
+    },
+    {
+      "file": "freecad_plus/task_panel/__init__.py",
+      "source_sha256": "8663e54e666ab51f6031a79f99bcc7a3e48638d533e9cc8fdcabe630d80abdc9",
+      "previous_sha256": "8663e54e666ab51f6031a79f99bcc7a3e48638d533e9cc8fdcabe630d80abdc9",
+      "installed_sha256": "8663e54e666ab51f6031a79f99bcc7a3e48638d533e9cc8fdcabe630d80abdc9"
+    },
+    {
+      "file": "freecad_plus/task_panel/lifecycle.py",
+      "source_sha256": "e75d0882fb0e5f4a5fa3f0f397da3d2a608aabbdfaff5a649398e0a81dac5963",
+      "previous_sha256": "e75d0882fb0e5f4a5fa3f0f397da3d2a608aabbdfaff5a649398e0a81dac5963",
+      "installed_sha256": "e75d0882fb0e5f4a5fa3f0f397da3d2a608aabbdfaff5a649398e0a81dac5963"
+    },
+    {
+      "file": "freecad_plus/task_panel/references.py",
+      "source_sha256": "93f011fcf8ca99a164e58eb25c16a0343aa6b74caa017a32c0878e3700dea0f3",
+      "previous_sha256": "93f011fcf8ca99a164e58eb25c16a0343aa6b74caa017a32c0878e3700dea0f3",
+      "installed_sha256": "93f011fcf8ca99a164e58eb25c16a0343aa6b74caa017a32c0878e3700dea0f3"
+    },
+    {
+      "file": "freecad_plus/task_panel/resources.py",
+      "source_sha256": "ca1979bbfa7df58d29a9748003b9cbb7a6785eef4a5bd443fd50ecde153ae646",
+      "previous_sha256": "ca1979bbfa7df58d29a9748003b9cbb7a6785eef4a5bd443fd50ecde153ae646",
+      "installed_sha256": "ca1979bbfa7df58d29a9748003b9cbb7a6785eef4a5bd443fd50ecde153ae646"
+    },
+    {
+      "file": "freecad_plus/task_panel/preview.py",
+      "source_sha256": "f923316bd09c2580da4468180507e8690109cd7f4e6d1f40b922abe9a728870f",
+      "previous_sha256": "f923316bd09c2580da4468180507e8690109cd7f4e6d1f40b922abe9a728870f",
+      "installed_sha256": "f923316bd09c2580da4468180507e8690109cd7f4e6d1f40b922abe9a728870f"
+    },
+    {
+      "file": "freecad_plus/task_panel/handles.py",
+      "source_sha256": "7f6d5345ae431f296661b91d77e1d89c1b1b0b256f2a285fb781156b907c61f9",
+      "previous_sha256": "7f6d5345ae431f296661b91d77e1d89c1b1b0b256f2a285fb781156b907c61f9",
+      "installed_sha256": "7f6d5345ae431f296661b91d77e1d89c1b1b0b256f2a285fb781156b907c61f9"
+    },
+    {
+      "file": "freecad_plus/task_panel/controls.py",
+      "source_sha256": "716a3d64ffbb099b48c61c5861ced0b4905f73cfb96e5cab07f995e17a034484",
+      "previous_sha256": "716a3d64ffbb099b48c61c5861ced0b4905f73cfb96e5cab07f995e17a034484",
+      "installed_sha256": "716a3d64ffbb099b48c61c5861ced0b4905f73cfb96e5cab07f995e17a034484"
+    },
+    {
+      "file": "freecad_plus/task_panel/native_preview.py",
+      "source_sha256": "0a56ae4483ebf07626ac47c417831a2b00fb779e388ad34188c0b6af45a0aea1",
+      "previous_sha256": "89fd8299eaa1e1385bc3150c2049464971a13f285f389d1cdfb8e02eb51de0b2",
+      "installed_sha256": "0a56ae4483ebf07626ac47c417831a2b00fb779e388ad34188c0b6af45a0aea1"
+    }
+  ]
+}

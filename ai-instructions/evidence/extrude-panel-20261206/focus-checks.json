@@ -1,0 +1,50 @@
+[
+  {
+    "mode": "new",
+    "focus_change_pixel_identical": true,
+    "size": [
+      900,
+      1000
+    ]
+  },
+  {
+    "mode": "add",
+    "focus_change_pixel_identical": true,
+    "size": [
+      900,
+      1000
+    ]
+  },
+  {
+    "mode": "subtract",
+    "focus_change_pixel_identical": true,
+    "size": [
+      900,
+      1000
+    ]
+  },
+  {
+    "mode": "result",
+    "focus_change_pixel_identical": true,
+    "size": [
+      900,
+      1000
+    ]
+  },
+  {
+    "mode": "sheet",
+    "focus_change_pixel_identical": true,
+    "size": [
+      900,
+      1000
+    ]
+  },
+  {
+    "mode": "failure",
+    "focus_change_pixel_identical": true,
+    "size": [
+      900,
+      1000
+    ]
+  }
+]

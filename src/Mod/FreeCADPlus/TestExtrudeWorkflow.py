@@ -150,7 +150,8 @@ class TestSheetExtrude(unittest.TestCase):
         task.outputs['Sheet'].click();task.reject();self.assertEqual(self.snapshot(),before)
         Gui.Selection.addSelection(sketch);task=extrude_task.show();task.outputs['Sheet'].click()
         self.assertTrue(task.accept());feature=task.result
-        task=extrude_task.show(feature);self.assertEqual(task.output(),'Sheet');self.assertTrue(task.valid,task.status.text())
+        task=extrude_task.show(feature);QtTest.QTest.qWait(100)
+        self.assertEqual(task.output(),'Sheet');self.assertTrue(task.valid,task.status.text())
         task.reject()
 
     def test_curve_visibility_and_revolve_scope(self):
@@ -280,16 +281,20 @@ class TestExtrudeWorkflow(TestFeatureCenteredModeling):
 
     def test_reverse_taper_changes_geometry_without_reversing_extrusion(self):
         task,e=self.taper_task();e.formula.setPlainText('5 deg');self.assertTrue(e.commit())
+        QtTest.QTest.qWait(100)  # Shared preview scheduler coalesces committed input changes.
         button=task.form.findChild(QtWidgets.QPushButton,'ReverseTaper')
         wide=task.result_shape.Volume;bounds=task.result_shape.BoundBox
         button.click();self.assertEqual(task.values[task.taper],-5)
+        QtTest.QTest.qWait(100)
         self.assertTrue(task.valid,task.status.text());self.assertLess(task.result_shape.Volume,wide)
         self.assertFalse(task.reverse.isChecked())
         self.assertAlmostEqual(task.result_shape.BoundBox.ZMin,bounds.ZMin)
         self.assertAlmostEqual(task.result_shape.BoundBox.ZMax,bounds.ZMax)
         button.click();self.assertEqual(task.values[task.taper],5)
+        QtTest.QTest.qWait(100)
         self.assertAlmostEqual(task.result_shape.Volume,wide)
         e.formula.setPlainText('0 deg');button.click()
+        QtTest.QTest.qWait(100)
         self.assertEqual(task.values[task.taper],0);self.assertTrue(task.valid)
 
     def test_reverse_taper_sides_are_independent_and_manual_preview_is_retained(self):
@@ -314,7 +319,7 @@ class TestExtrudeWorkflow(TestFeatureCenteredModeling):
         for invalid in ('-', '1 +', '90 deg', '3 mm'):
             e.formula.setFocus();e.formula.setPlainText(invalid);button.setFocus();button.click()
             self.assertEqual(e.formula.toPlainText(),invalid);self.assertFalse(e.valid)
-            self.assertEqual(task.values[task.taper],5);self.assertTrue(e.status.error)
+            self.assertEqual(task.values[task.taper],5);self.assertTrue(task.advanced.status.error)
         e.formula.setPlainText('2.5 deg');button.click()
         self.assertTrue(e.valid,e.status.text());self.assertEqual(task.values[task.taper],-2.5)
         task.reject();self.assertEqual(self.snapshot(),before)
@@ -326,6 +331,7 @@ class TestExtrudeWorkflow(TestFeatureCenteredModeling):
             button.click();self.assertAlmostEqual(task.values[task.taper],-value,places=10)
             self.assertEqual(task.taper._unit,unit)
             button.click();self.assertAlmostEqual(task.values[task.taper],value,places=10)
+            QtTest.QTest.qWait(100)
             self.assertTrue(task.valid,task.status.text())
 
     def test_reverse_taper_keeps_variable_live_through_edit_undo_and_reopen(self):
@@ -446,8 +452,10 @@ class TestExtrudeWorkflow(TestFeatureCenteredModeling):
         task.reverse.setChecked(True);task.end1['kind'].setCurrentText('Up to shape');task.links['limit']=(xy,'')
         task.advanced.header.setChecked(True);QtTest.QTest.qWait(100)
         task.taper.setValue(5);task.taper.committed.emit();task.refresh_fields();task.changed()
+        QtTest.QTest.qWait(100)
         self.assertTrue(task.valid,task.status.text());self.assertAlmostEqual(task.result_shape.BoundBox.ZMin,0)
         task.form.findChild(QtWidgets.QPushButton,'ReverseTaper').click()
+        QtTest.QTest.qWait(100)
         self.assertEqual(task.values[task.taper],-5);self.assertTrue(task.valid,task.status.text())
         self.assertTrue(task.accept());feature=task.result;name=feature.Name;identity=feature.ID
         self.assertEqual(feature.Extrude_end,'Up to shape');self.assertEqual(extrusion.references(feature)['limit'],(xy,''))
@@ -565,45 +573,25 @@ class TestExtrudeWorkflow(TestFeatureCenteredModeling):
 
     def test_background_setup_preserves_numeric_draft(self):
         from freecad_plus import dimension_actions
-        timer=dimension_actions._timer
-        if timer and timer.isActive():
-            timer.stop();self.addCleanup(timer.start)
-        # Exercise late decoration of an already active legacy control as well
-        # as the expression editor used after the first genuine blur.
-        app=QtWidgets.QApplication.instance();app.removeEventFilter(dimension_actions._events)
-        self.addCleanup(lambda:app.installEventFilter(dimension_actions._events))
-        sketch=self.circle()
-        Gui.Selection.clearSelection();Gui.Selection.addSelection(sketch)
-        before=self.snapshot();task=extrude_task.show()
-        field=task.end1['length'];field.setFocus();field.selectAll()
-        self.assertTrue(field.hasFocus())
-        self.assertFalse(field.property('PlusDimensionActions'))
-        parent=field.parentWidget()
-        app.installEventFilter(dimension_actions._events)
-        commits=QtTest.QSignalSpy(field.committed);revision=task.revisions
-        QtTest.QTest.keyClicks(field,'12.5')
-        dimension_actions.scan();QtTest.QTest.qWait(60)
-        self.assertTrue(field.hasFocus(),'Background task/editor setup stole input focus')
-        self.assertEqual(field.parentWidget(),parent)
-        self.assertFalse(field.property('PlusDimensionActions'))
-        self.assertIn('12.5',field.text())
-        self.assertEqual(commits.count(),0)
-        self.assertEqual(task.revisions,revision)
-        self.assertNotEqual(task.values[field],12.5)
-        task.refresh_button.setFocus();QtTest.QTest.qWait(60)
-        self.assertEqual(commits.count(),1);self.assertEqual(task.values[field],12.5)
-        self.assertEqual(task.revisions,revision+1)
-        QtTest.QTest.qWait(60)
+        sketch=self.circle();Gui.Selection.clearSelection();Gui.Selection.addSelection(sketch)
+        before=self.snapshot();task=extrude_task.show();QtTest.QTest.qWait(100)
+        field=task.end1['length'];editor=field._formula_controller.formula
         self.assertTrue(field.property('PlusDimensionActions'))
-        self.assertTrue(task.refresh_button.hasFocus())
-        self.assertEqual(commits.count(),1);self.assertEqual(task.revisions,revision+1)
-        task.automatic.setChecked(False)
-        editor=field._formula_controller;editor.formula.setFocus();editor.formula.selectAll();QtTest.QTest.keyClicks(editor.formula,'7')
-        task.profiles.setFocus();QtTest.QTest.qWait(60)
+        editor.setFocus();editor.selectAll();parent=editor.parentWidget()
+        commits=QtTest.QSignalSpy(field.committed);revision=task.revisions
+        QtTest.QTest.keyClicks(editor,'12.5');dimension_actions.scan();QtTest.QTest.qWait(100)
+        self.assertTrue(editor.hasFocus(),'Background task/editor setup stole input focus')
+        self.assertEqual(editor.parentWidget(),parent);self.assertIn('12.5',editor.toPlainText())
+        self.assertEqual(commits.count(),0);self.assertEqual(task.revisions,revision)
+        self.assertNotEqual(task.values[field],12.5)
+        task.refresh_button.setFocus();QtTest.QTest.qWait(100)
+        self.assertEqual(commits.count(),1);self.assertEqual(task.values[field],12.5)
+        self.assertEqual(task.revisions,revision+1);self.assertTrue(task.refresh_button.hasFocus())
+        task.automatic.setChecked(False);editor.setFocus();editor.selectAll();QtTest.QTest.keyClicks(editor,'7')
+        task.profiles.setFocus();QtTest.QTest.qWait(100)
         self.assertEqual(task.values[field],7);self.assertEqual(task.revisions,revision+1)
         task.refresh_button.click();self.assertEqual(task.revisions,revision+2)
-        self.assertEqual(App.ActiveDocument,self.doc)
-        task.reject();self.assertEqual(self.snapshot(),before)
+        self.assertEqual(App.ActiveDocument,self.doc);task.reject();self.assertEqual(self.snapshot(),before)
 
     def test_shared_task_prefill_blur_manual_and_cancel(self):
         sketch=self.circle();Gui.Selection.clearSelection();Gui.Selection.addSelection(sketch)

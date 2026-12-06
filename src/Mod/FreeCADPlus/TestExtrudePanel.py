@@ -1,0 +1,219 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+"""Native GUI regressions for the opt-in Extrude adapter; disposable documents only."""
+import importlib
+import json
+import os
+import tempfile
+import unittest
+
+
+@unittest.skipUnless(os.environ.get('FREECADPLUS_TASK_PANEL_GUI_TESTS')=='1', 'Requires an isolated FreeCAD GUI')
+class ExtrudePanelTests(unittest.TestCase):
+    def setUp(self):
+        global App, Gui, Part, QtCore, QtWidgets, QtTest, document, editing, panel, extrusion, extrude_task
+        import FreeCAD as App, FreeCADGui as Gui, Part
+        from PySide6 import QtCore, QtWidgets, QtTest
+        from freecad_plus import document, editing, panel, extrusion, extrude_task
+        from freecad_plus import ui_modes
+        Gui.activateWorkbench('PartDesignWorkbench');ui_modes.apply_modes()
+        self.doc=document.new_document('ExtrudeRegression');self.root=document.validate(self.doc)
+        self.owner=self.root.Definitions[0];self.task=None
+        self.body=self.owner.newObject('PartDesign::Body','Body')
+        self.base=self.body.newObject('PartDesign::Feature','Base')
+        self.base.Shape=Part.makeBox(40,30,20,App.Vector(0,0,-20))
+        self.base.ViewObject.DisplayMode='Flat Lines';self.base.ViewObject.Transparency=0
+        self.profile=self.sketch('Profile')
+        self.doc.recompute();occ=self.root.Group[0];editing.edit((occ,))
+        panel.show_panel().activate_assembly(self.owner,(occ,));Gui.Selection.clearSelection();self.settle()
+
+    def sketch(self,name,z=0):
+        s=self.owner.newObject('Sketcher::SketchObject',name);s.Placement.Base=App.Vector(0,0,z)
+        pts=[App.Vector(10,8,0),App.Vector(30,8,0),App.Vector(30,22,0),App.Vector(10,22,0)]
+        for a,b in zip(pts,pts[1:]+pts[:1]):s.addGeometry(Part.LineSegment(a,b),False)
+        return s
+
+    def settle(self):Gui.updateGui();QtTest.QTest.qWait(100)
+
+    def open(self,mode='New Solid',feature=None):
+        self.task=extrude_task.show(feature)
+        if feature is None:
+            self.task.ready=False;self.task.refs=[(self.profile,'')]
+            self.task.modes[mode].setChecked(True)
+            self.task.links={'target':(self.base,'')} if mode!='New Solid' else {}
+            self.task.ready=True;self.task.refresh_fields();self.task.changed()
+        self.task.render();self.settle()
+        return self.task
+
+    def tearDown(self):
+        if self.task and not self.task.closed:self.task.reject()
+        if Gui.Control.activeDialog():Gui.Control.closeDialog()
+        for name in list(App.listDocuments()):App.closeDocument(name)
+        self.settle()
+
+    def assert_backend(self,task):
+        expected,tool,_=extrusion.evaluate(self.owner,task.refs,task.links,task.settings(),task.feature)
+        actual=task.result_shape
+        self.assertIsNotNone(actual);self.assertTrue(actual.isValid())
+        self.assertAlmostEqual(actual.Volume,expected.Volume,places=7)
+        self.assertAlmostEqual(actual.Area,expected.Area,places=7)
+        self.assertEqual((len(actual.Faces),len(actual.Edges)),(len(expected.Faces),len(expected.Edges)))
+
+    def test_new_add_subtract_preserve_evaluator(self):
+        task=self.open()
+        for mode in ('New Solid','Add','Subtract'):
+            task.ready=False;task.modes[mode].setChecked(True)
+            task.links={} if mode=='New Solid' else {'target':(self.base,'')}
+            task.reverse.setChecked(mode=='Subtract');task.ready=True;task.changed();task.render()
+            self.assert_backend(task)
+            self.assertEqual(self.base.ViewObject.Transparency,0)
+            self.assertEqual(self.base.ViewObject.DisplayMode,'Flat Lines')
+
+    def test_sheet_symmetric_taper(self):
+        task=self.open();task.outputs['Sheet'].setChecked(True);task.sides.setCurrentText('Symmetric')
+        task.taper.setValue(3);task.values[task.taper]=3;task.changed();task.render()
+        self.assert_backend(task);self.assertEqual(len(task.result_shape.Solids),0)
+
+    def test_selection_preselection_shift_remove_clear(self):
+        from freecad_plus.selection_list import pick_intent
+        Gui.Selection.addSelection(self.profile)
+        task=self.open();self.assertEqual(task.refs,[(self.profile,'')])
+        with pick_intent(False):task.addSelection(self.doc.Name,self.profile.Name,'')
+        self.assertEqual(len(task.refs),1)
+        with pick_intent(True):task.addSelection(self.doc.Name,self.profile.Name,'')
+        self.assertEqual(task.refs,[])
+        with pick_intent(True):task.addSelection(self.doc.Name,self.profile.Name,'')
+        self.assertEqual(task.refs,[])
+        with pick_intent(False):task.addSelection(self.doc.Name,self.profile.Name,'Edge1')
+        with pick_intent(False):task.addSelection(self.doc.Name,self.profile.Name,'Edge2')
+        self.assertEqual(len(task.refs),2)
+        task.profiles.selectAll();task.pickers['profile'].remove_selected();self.assertEqual(task.refs,[])
+        with pick_intent(False):task.addSelection(self.doc.Name,self.profile.Name,'')
+        task.pickers['profile'].clear();self.assertEqual(task.refs,[])
+
+    def test_preview_cache_focus_modes_manual_and_off(self):
+        task=self.open('Add');revisions=task.revisions
+        task.focus_changed(task.profiles,task.end1['length'])
+        task.display.setCurrentIndex(1);self.settle()
+        self.assertEqual(task.revisions,revisions);self.assertTrue(task.showing_result)
+        self.assertGreater(task.backend.input_count,0)
+        task.visible.setChecked(False);self.settle();self.assertGreater(task.backend.input_count,0)
+        task.automatic.setChecked(False);task.end1['length'].setValue(12);task.changed();self.settle()
+        self.assertIsNone(task.result_shape);self.assertGreater(task.backend.input_count,0)
+        task.visible.setChecked(True);task.render();self.assertAlmostEqual(task.tool_shape.Volume,20*14*12)
+
+    def test_failure_retains_input_and_has_no_final_fallback(self):
+        task=self.open('Add');self.profile.Placement.Base=App.Vector(0,0,25);self.doc.recompute()
+        task.display.setCurrentIndex(1);task.render()
+        self.assertFalse(task.valid);self.assertIsNone(task.result_shape)
+        self.assertGreater(task.backend.input_count,0);self.assertIsNotNone(task.preview_controller.error)
+        self.assertTrue(task.operation.status.text());self.assertEqual(self.base.ViewObject.Transparency,0)
+        self.assertFalse(task.controller.apply());self.assertEqual(task.refs,[(self.profile,'')])
+
+    def test_apply_done_cancel_repeated_and_names(self):
+        task=self.open();task.names.field.setText('First extrusion')
+        self.assertTrue(task.controller.apply());first=task.result
+        self.assertEqual(first.Label,'First extrusion');self.assertFalse(task.closed)
+        self.assertFalse(task.refs);self.assertFalse(task.links);self.assertFalse(task.backend.input_count)
+        self.assertFalse(task.names.drafts);self.assertFalse(Gui.Selection.getSelection())
+        self.assertTrue(task.completion.done.isEnabled());self.assertFalse(task.completion.apply.isEnabled())
+        task.refs=[(self.profile,'')];task.refresh_fields();task.changed();task.render()
+        self.assertTrue(task.controller.apply());second=task.result;self.assertNotEqual(first,second)
+        self.assertTrue(task.controller.cancel());self.assertIsNotNone(self.doc.getObject(first.Name));self.assertIsNotNone(self.doc.getObject(second.Name))
+        first_name,second_name=first.Name,second.Name
+        self.doc.undo();self.assertIsNone(self.doc.getObject(second_name));self.assertIsNotNone(self.doc.getObject(first_name))
+        self.doc.redo();self.assertIsNotNone(self.doc.getObject(second_name))
+
+    def test_done_after_apply_does_not_create_another_feature(self):
+        task=self.open();self.assertTrue(task.controller.apply());count=len(self.doc.Objects)
+        self.assertTrue(task.controller.done());self.assertTrue(task.closed);self.assertEqual(len(self.doc.Objects),count)
+
+    def test_edit_identity_cancel_and_apply(self):
+        task=self.open();self.assertTrue(task.controller.done());feature=task.result
+        name=feature.Name;shape=feature.Shape.Volume;length=feature.Extrude_length
+        task=self.open(feature=feature);task.end1['length'].setValue(length+4);task.changed();task.render()
+        self.assertTrue(task.controller.cancel());self.assertEqual(feature.Shape.Volume,shape)
+        task=self.open(feature=feature);task.end1['length'].setValue(length+4);task.changed();task.render()
+        self.assertTrue(task.controller.done());self.assertEqual(task.result.Name,name)
+        self.assertAlmostEqual(feature.Extrude_length,length+4)
+
+    def test_formula_error_blocks_all_completion_and_restores(self):
+        task=self.open();editor=task.editors[task.end1['length']]
+        editor.formula.setPlainText('missing_variable + 2 mm');editor.changed()
+        self.assertFalse(task.completion.apply.isEnabled());self.assertFalse(task.controller.apply())
+        self.assertTrue(task.refs);self.assertTrue(task.extent.status.text())
+        editor.formula.setPlainText('0.5 in');editor.changed();self.assertTrue(editor.commit());task.render()
+        self.assertAlmostEqual(task.values[task.end1['length']],12.7)
+        self.assertTrue(task.controller.done());self.assertAlmostEqual(task.result.Extrude_length,12.7)
+        self.assertEqual(task.result.QuantityPresentationUnits['Extrude_length'],'in')
+
+    def test_native_handle_changes_dimension_without_document_write(self):
+        task=self.open();self.assertEqual(len(task.backend.handles),1)
+        handle=task.backend.handles[0];before=len(self.doc.Objects);value=task.values[task.end1['length']]
+        handle.start();handle.dragger.translation=(3,0,0);handle.move();handle.finish();self.settle()
+        self.assertAlmostEqual(task.values[task.end1['length']],value+3)
+        self.assertEqual(len(self.doc.Objects),before)
+        task.end1['length']._quantity_reference={'document':str(self.doc.Uid),'object':self.base.Name,'property':'Length'}
+        self.assertFalse(task.handle_editable(task.end1['length']))
+        task.editors[task.end1['length']].formula.setPlainText('2 * 5 mm')
+        task.editors[task.end1['length']].changed()
+        self.assertFalse(task.handle_editable(task.end1['length']))
+
+    def test_save_reopen_geometry_properties_and_units(self):
+        task=self.open('Add');self.assertTrue(task.controller.done());feature=task.result
+        name=feature.Name;expected=feature.Shape.Volume
+        with tempfile.TemporaryDirectory() as folder:
+            path=os.path.join(folder,'Extrude.cadprt');self.doc.saveAs(path)
+            path=self.doc.FileName;self.assertTrue(os.path.exists(path))
+            App.closeDocument(self.doc.Name);opened=App.openDocument(path)
+            restored=opened.getObject(name);opened.recompute()
+            self.assertAlmostEqual(restored.Shape.Volume,expected);self.assertEqual(restored.Extrude_operation,'Add')
+            self.assertTrue(restored.ProfileReferences);App.closeDocument(opened.Name)
+
+    def test_actual_viewport_handle_drag(self):
+        from PySide6 import QtGui
+        win=Gui.getMainWindow();win.showNormal();win.resize(1400,1000);win.show()
+        task=self.open();view=task.view;view.viewAxonometric();QtTest.QTest.qWait(600)
+        view.fitAll();QtTest.QTest.qWait(600)
+        widget=view.graphicsView().viewport();handle=task.backend.handles[0]
+        point,axis=handle.position();before=task.values[task.end1['length']];count=len(self.doc.Objects)
+        def screen(point):
+            pixel=view.getPointOnScreen(point);ratio=widget.devicePixelRatioF()
+            return QtCore.QPoint(round(pixel[0]/ratio),widget.height()-1-round(pixel[1]/ratio))
+        first,last=screen(point+axis*3.5),screen(point+axis*8.5)
+        self.assertTrue(widget.rect().contains(first))
+        hover=QtGui.QMouseEvent(QtCore.QEvent.MouseMove,QtCore.QPointF(first),QtCore.QPointF(widget.mapToGlobal(first)),
+                               QtCore.Qt.NoButton,QtCore.Qt.NoButton,QtCore.Qt.NoModifier)
+        QtWidgets.QApplication.sendEvent(widget,hover);self.settle()
+        QtTest.QTest.mousePress(widget,QtCore.Qt.LeftButton,QtCore.Qt.NoModifier,first);self.settle()
+        try:
+            self.assertTrue(handle.dragging,'The viewport must grab the native arrow.')
+            for step in range(1,6):
+                pos=first+(last-first)*(step/5)
+                event=QtGui.QMouseEvent(QtCore.QEvent.MouseMove,QtCore.QPointF(pos),QtCore.QPointF(widget.mapToGlobal(pos)),
+                                       QtCore.Qt.NoButton,QtCore.Qt.LeftButton,QtCore.Qt.NoModifier)
+                QtWidgets.QApplication.sendEvent(widget,event);QtTest.QTest.qWait(20)
+        finally:QtTest.QTest.mouseRelease(widget,QtCore.Qt.LeftButton,QtCore.Qt.NoModifier,last)
+        self.settle();self.assertGreater(task.values[task.end1['length']],before+3)
+        self.assertEqual(len(self.doc.Objects),count)
+
+    def test_source_appearance_and_cleanup(self):
+        task=self.open('Add');self.base.ViewObject.Transparency=17
+        task.changed();task.render();self.assertEqual(self.base.ViewObject.Transparency,17)
+        backend=task.backend;task.controller.cancel()
+        self.assertEqual(self.base.ViewObject.Transparency,17)
+        self.assertIsNone(backend.inputs);self.assertIsNone(backend.geometry);self.assertFalse(backend.handles)
+        self.assertTrue(task.resources.closed);self.assertFalse(task.scheduler.timer.isActive())
+
+    def test_other_workflow_classes_keep_legacy_base(self):
+        from freecad_plus.extrude_panel import ExtrudePanel
+        from freecad_plus import task_visibility
+        for module,name in (('revolve_task','RevolveTask'),('dressup_task','DressUpTask'),('loft_task','LoftTask'),
+                            ('sweep_task','SweepTask'),('helix_task','HelixTask'),('shell_task','ShellTask'),
+                            ('thicken_task','ThickenTask'),('boolean_task','BooleanTask')):
+            cls=getattr(importlib.reload(importlib.import_module('freecad_plus.'+module)),name)
+            self.assertFalse(issubclass(cls,ExtrudePanel))
+            self.assertIs(cls.presentation_type,task_visibility.ExtrudeDisplay)
+
+    def test_document_close_releases_task(self):
+        task=self.open();App.closeDocument(self.doc.Name);self.settle()
+        self.assertTrue(task.closed);self.assertTrue(task.resources.closed)

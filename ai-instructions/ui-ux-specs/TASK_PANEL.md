@@ -2,6 +2,17 @@
 
 ## Shared task-panel library — December 6, 2026
 
+Extrude is the first authorized migration. Owner explicitly requested finishing,
+testing and installing it, suspending preview-first **for this migration only**.
+Retain the existing Extrude parameters, defaults, formulas, calculations and saved
+features. Other existing operations remain unchanged until selected individually.
+The migrated Extrude uses bottom Done/Apply/Cancel and section-local errors;
+Apply clears accepted references and result-name drafts after success while
+retaining the task, and Cancel preserves previous successful Applies. Formula
+typing remains a draft until blur/confirmation; preview coalescing begins after
+that commit. Its source document appearance is preserved; selected inputs and
+contrasting preview boundaries remain visible independently of focus and failure.
+
 Owner authorized library creation first. Existing operations (Extrude, Revolve,
 Fillet, etc.) will be migrated individually. Every future conversion to a Plus
 workflow must adopt **all applicable shared controls and behavior at initial
