@@ -9,7 +9,7 @@ comparison. They govern overlay previews separately from **Show result**:
   Done. Changing task-field focus or a failed preview must not remove that emphasis.
   Retain the existing failed-commit and Cancel cleanup rules.
 - Overlay colors remain **blue** for new solids/sheets, **red** for subtractive
-  volumes and **green** for additive volumes. **Purple** may be used for patterning
+  volumes and **green** for additive volumes. **Purple** is used for patterning
   and transformations of solids, sheets and features, including fillets.
 - Every overlay preview shows the resulting edges in the same color family as
   its faces, with a notably darker or lighter shade so the edges are clearly visible.

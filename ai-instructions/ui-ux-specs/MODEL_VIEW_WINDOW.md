@@ -3,7 +3,7 @@
 ## Operation preview appearance — December 6, 2026
 
 The owner's [overlay and Show result requirements](TASK_PANEL.md#overlay-and-show-result-previews--december-6-2026-owner-clarification)
-govern persistent input highlights, blue/red/green operation overlays, optional
+govern persistent input highlights, blue/red/green operation overlays,
 purple transformation/feature overlays, contrasting result edges, yellow Add
 targets with dark yellow edges, and red draggable dimension handles. Show result
 displays the resulting solid with selected input features highlighted. This later
