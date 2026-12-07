@@ -19,6 +19,12 @@ outside the bounded first release.
   shared/native insert guards, 63 source/installed checks and independent STEP reopen.
 - [   ] Finish IMP-02–05 breadth: third-party STEP/AP242 corpus, legacy command routing,
   large assemblies and additional unsupported source graph cases.
+- [ X ] Route bundled STEP entry points through review before native options:
+  File Import/STEP with colors, Part plain/colored import, Open, reader aliases,
+  recent/drop dispatcher paths and compressed STEP. Correct native command Apply
+  transaction ownership. [Routing audit and evidence](evidence/step-routing-20261207/README.md).
+  The historical Part_ImportStep command is not registered in this build;
+  third-party routes and other format qualification remain outside this audit.
 - [   ] IMP-06–08: qualify remaining formats in the planned batches.
 - [ X ] Prepare Sew surfaces / Solid body utility previews and backend findings.
 - [ X ] Revise proposal for STEP-declared structure plus many surface/body groups.

@@ -1,0 +1,72 @@
+import os,json,time,traceback
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui,Part,ImportGui
+from PySide6 import QtCore,QtWidgets,QtGui
+from freecad_plus import document,editing,shape_import
+from freecad_plus.shape_import_task import Review
+out=Path(os.environ['PLUS_TEST_DIR'])
+
+def run():
+    try:
+        QtWidgets.QApplication.setAttribute(QtCore.Qt.AA_DontUseNativeDialogs,True)
+        fixture=App.newDocument('Source');assembly=fixture.addObject('App::Part','Assembly')
+        for name,shape,color in [('Housing',Part.makeBox(2,3,4),(.2,.6,.8)),
+                                 ('LooseSurface',Part.makePlane(2,3,App.Vector(5,0,0)),(.9,.6,.2))]:
+            obj=fixture.addObject('Part::Feature',name);obj.Shape=shape
+            obj.ViewObject.ShapeColor=color;assembly.addObject(obj)
+        fixture.recompute();file=out/'colored assembly.STEP';ImportGui.export([assembly],str(file))
+        App.closeDocument(fixture.Name)
+        target=document.new_document('ImportDestination');editing.edit((document.validate(target).Group[0],))
+        receipts={}
+        def exercise(label,action):
+            seen=[];errors=[];deadline=time.monotonic()+25;timer=QtCore.QTimer()
+            def handle():
+                modal=QtWidgets.QApplication.activeModalWidget()
+                try:
+                    if time.monotonic()>deadline:
+                        if modal:modal.reject()
+                        errors.append('Timed out');return
+                    if isinstance(modal,QtWidgets.QFileDialog):
+                        modal.selectNameFilter('STEP with colors (*.step *.STEP *.stp *.STP)')
+                        modal.findChild(QtWidgets.QLineEdit,'fileNameEdit').setText(str(file));modal.accept()
+                    elif isinstance(modal,Review):
+                        seen.append('review');modal.resize(800,620)
+                        modal.grab().save(str(out/(label+'-review.png')))
+                        assert modal.controller.apply(),str(modal.controller.issues)
+                        assert not any(d.HasPendingTransaction for d in App.listDocuments().values())
+                        assert modal.organize.isEnabled()
+                        document.validate(modal.plan.owner)
+                        receipts[label]=dict(review=True,applied=True,no_pending_transaction=True,
+                                             organizer_available=True,document=modal.plan.owner.Name)
+                        modal.controller.cancel()
+                    elif isinstance(modal,QtWidgets.QDialog) and 'TaskImportStep' in modal.metaObject().className():
+                        errors.append('Native STEP options appeared');modal.reject()
+                except BaseException:
+                    errors.append(traceback.format_exc())
+                    if isinstance(modal,QtWidgets.QDialog):modal.reject()
+            timer.timeout.connect(handle);timer.start(40)
+            try:action()
+            finally:timer.stop()
+            assert seen==['review'] and not errors,(seen,errors)
+        exercise('menu-import',lambda:Gui.runCommand('Std_Import'))
+        exercise('menu-open',lambda:Gui.runCommand('Std_Open'))
+        recent=next(a for a in Gui.getMainWindow().findChildren(QtGui.QAction)
+                    if a.toolTip().replace('\\','/')==str(file).replace('\\','/'))
+        exercise('recent-file',recent.trigger)
+        App.setActiveDocument('')
+        def drop():
+            mime=QtCore.QMimeData();mime.setUrls([QtCore.QUrl.fromLocalFile(str(file))])
+            enter=QtGui.QDragEnterEvent(QtCore.QPoint(20,20),QtCore.Qt.CopyAction,mime,
+                                       QtCore.Qt.LeftButton,QtCore.Qt.NoModifier)
+            QtWidgets.QApplication.sendEvent(Gui.getMainWindow(),enter)
+            event=QtGui.QDropEvent(QtCore.QPointF(20,20),QtCore.Qt.CopyAction,mime,
+                                  QtCore.Qt.LeftButton,QtCore.Qt.NoModifier)
+            QtWidgets.QApplication.sendEvent(Gui.getMainWindow(),event)
+        exercise('empty-workspace-drop',drop)
+        (out/'result.json').write_text(json.dumps(dict(ok=True,installed=True,entry_points=receipts),indent=2))
+    except BaseException:(out/'runner-error.txt').write_text(traceback.format_exc())
+    finally:
+        # These are this disposable profile's fixture documents, never owner files.
+        for name in reversed(list(App.listDocuments())):App.closeDocument(name)
+        QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1500,run)

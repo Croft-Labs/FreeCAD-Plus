@@ -1,0 +1,11 @@
+{
+  "old": "d116ca855462f255bc1663ff7a5caaefbe30ba10e9e569884d44d331f28fb6e9",
+  "new": "ff75719d1086c342da66e7d5618e4d59221c644ea72d4ce36d52dd5bf2bc1ea0",
+  "backup": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\rollback\\step-routing-d7441901",
+  "retained": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\lib\\ImportGui.before-step-bb13feb4.pyd",
+  "protected": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\bin\\FreeCAD.exe": "e4e069ac01443f1ea0c7ed19841292fd7ef56b6a553ca682f9ef2171d9661a1a",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\bin\\FreeCADApp.dll": "6916a7b2d7e29e837c66025eb6a80d51ce719843eb5d159676198020aa4175b4",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\Launch FreeCAD Plus.bat": "93fc8ae0d07d4cc868f9322a36767b14f78a7fc099cbbb4d0b8d07121511330e"
+  }
+}

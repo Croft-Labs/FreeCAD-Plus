@@ -90,12 +90,12 @@ class Review(QtWidgets.QDialog):
 
     def choose_file(self):
         filename, _ = QtWidgets.QFileDialog.getOpenFileName(self, 'Import CAD geometry', '',
-                            'CAD geometry (*.step *.stp *.iges *.igs *.brep *.brp)')
+                            'CAD geometry (*.step *.stp *.stpz *.iges *.igs *.brep *.brp)')
         if not filename: return
         try:
-            from .shape_import import Plan
+            from .shape_import import Plan, STEP_FORMATS
             import ImportGui, Part
-            module = ImportGui if Path(filename).suffix.lower() in ('.step', '.stp') else Part
+            module = ImportGui if Path(filename).suffix.lower() in STEP_FORMATS else Part
             reader = getattr(module.insert, '_native_reader', module.insert)
             replacement = Plan(filename, self.plan.doc, reader)
             self.plan.close()

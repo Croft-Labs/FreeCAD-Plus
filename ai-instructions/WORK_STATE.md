@@ -1,3 +1,15 @@
+## STEP menu/reader routing repair — December 7, 2026
+
+The reported File Import > STEP with colors bypass now routes ahead of native
+options. Open, Part import filters, direct open/insert aliases and compressed STEP
+share the reviewed intake; recent/drop paths use the same dispatcher. Five script
+copies are delivered with rollback and 303 unrelated runtime files protected.
+No final native library changes; restart Plus to load the scripts.
+106 source/installed checks pass. Actual installed menu Import/Open, recent-file
+activation and empty-workspace drop each review and apply successfully, with no
+pending transaction and the organizer available afterward.
+[Entry-point matrix and verification](evidence/step-routing-20261207/README.md).
+
 ## Automatic surface grouping strengthened — December 7, 2026
 
 Find groups now uses aligned full boundaries, retained shell identity and native

@@ -1,5 +1,17 @@
 # Toolbars and buttons
 
+## All STEP entry points use the same review — December 7, 2026
+
+File Import's STEP with colors, plain/colored Part CAD import, Open, recent-file
+links and file drops must enter the approved Plus import review before native
+reader options. Toolbar shortcuts invoke the same command boundary. Direct reader
+open/insert aliases and compressed STEP use the same workflow. In Plus mode, an
+ordinary/no-document destination starts a new reviewed Plus document; existing
+Plus documents keep their component destination. Explicit Classic remains available.
+Native command wrappers must not defer accepted Apply transactions until the
+review closes. No new panel or control layout is introduced.
+[Installed route matrix and tests](../evidence/step-routing-20261207/README.md).
+
 ## STEP import and surface recovery — approved implementation December 7, 2026
 
 Preserve the STEP file's declared assembly/part structure. Provide a second tier

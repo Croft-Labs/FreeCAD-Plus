@@ -1,3 +1,17 @@
+## STEP entry-point routing repaired — December 7, 2026
+
+File Import's STEP with colors, plain Part imports, Open, direct reader aliases
+and compressed STEP now enter the existing Plus review before native options.
+Recent-file/drop routes share the same dispatcher. An ordinary/no-document target
+in Plus mode gets a new reviewed Plus document; existing Plus targets retain their
+active-component destination. Native menu transaction guards no longer defer Apply.
+106 source and 106 installed checks pass; actual Import/Open/recent/drop captures
+verify review, Apply and organizer availability. Five script copies are installed;
+restart the existing app. Native libraries and 303 other runtime files are preserved.
+[Route audit, verification and installed scope](evidence/step-routing-20261207/README.md).
+This supersedes the prior legacy-command routing qualification below for bundled
+STEP entry points; other formats and additional STEP source graphs remain separate.
+
 ## Aligned-edge automatic grouping — December 7, 2026
 
 The existing Find groups action now preserves native shell membership and groups

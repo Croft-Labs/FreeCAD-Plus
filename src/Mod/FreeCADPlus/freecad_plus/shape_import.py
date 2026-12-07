@@ -4,16 +4,68 @@ from pathlib import Path
 from functools import wraps
 import hashlib
 import importlib
+import gzip
+import shutil
+import tempfile
+import zipfile
+from contextlib import contextmanager
 import FreeCAD as App
 import FreeCADGui as Gui
 from . import document, editing, naming
 
-FORMATS = {'.step', '.stp', '.iges', '.igs', '.brep', '.brp'}
-READERS = {'Import', 'ImportGui', 'Part'}
+STEP_FORMATS = {'.step', '.stp', '.stpz'}
+FORMATS = STEP_FORMATS | {'.iges', '.igs', '.brep', '.brp'}
+READERS = {'Import', 'ImportGui', 'Part', 'stepZ'}
 
 
 def is_plus(doc):
     return doc is not None and any('PlusFormat' in obj.PropertiesList for obj in doc.Objects)
+
+
+def plus_mode():
+    from . import ui_modes
+    return App.GuiUp and ui_modes.modes()[0] == 'Plus'
+
+
+def routes_step(filename, doc=None):
+    return Path(filename).suffix.lower() in STEP_FORMATS and (is_plus(doc) or plus_mode())
+
+
+def route_step(filename, doc=None, **options):
+    """One boundary for every STEP command, dispatcher and native reader alias.
+
+    Ordinary documents are never silently converted. In Plus mode their STEP
+    intake is reviewed in a new Plus document; Cancel leaves the original alone.
+    """
+    if isinstance(doc, str):
+        doc = App.listDocuments().get(doc)
+    module = importlib.import_module('ImportGui')
+    if is_plus(doc):
+        reader = getattr(module.insert, '_native_reader', module.insert)
+        return insert(filename, doc, reader, **options)
+    return open_file(filename, module, **options)
+
+
+@contextmanager
+def step_payload(filename):
+    """Read a compressed STEP into a unique staging directory, never extract paths."""
+    if Path(filename).suffix.lower() != '.stpz':
+        yield str(filename)
+        return
+    with tempfile.TemporaryDirectory(prefix='PlusStep-') as temporary:
+        payload = Path(temporary) / (Path(filename).stem + '.step')
+        if zipfile.is_zipfile(filename):
+            with zipfile.ZipFile(filename) as archive:
+                members = [info for info in archive.infolist() if not info.is_dir()
+                           and Path(info.filename).suffix.lower() in ('.step', '.stp')]
+                if len(members) != 1:
+                    raise ValueError('A compressed STEP archive must contain exactly one STEP file.')
+                with archive.open(members[0]) as source, payload.open('wb') as target:
+                    shutil.copyfileobj(source, target)
+        else:
+            with gzip.open(filename, 'rb') as source, payload.open('wb') as target:
+                shutil.copyfileobj(source, target)
+        yield str(payload)
 
 
 def destination(doc):
@@ -27,6 +79,24 @@ def destination(doc):
     if view.getActiveObject('PlusEdit') == root:
         return root, ()
     return editing.context_path(doc)
+
+
+def prepare_transactions():
+    """The review owns Apply transactions, not the enclosing native menu command.
+
+    Native command guards defer commitTransaction() until the command returns.
+    Opt out using the public persistent-transaction API before creating anything;
+    close only this empty wrapper. Never consume an operation with pending edits.
+    """
+    if Gui.Control.activeDialog() or any(Gui.getDocument(d.Name).getInEdit()
+                                        for d in App.listDocuments().values()):
+        raise ValueError('Finish the current task before importing geometry')
+    if any(d.HasPendingTransaction for d in App.listDocuments().values()):
+        raise ValueError('Finish the current operation before importing geometry')
+    App.setActiveTransaction('Import CAD geometry', True)
+    active = App.getActiveTransaction()
+    if active:
+        App.closeActiveTransaction(False, active[1])
 
 
 def children(obj):
@@ -61,7 +131,7 @@ class Plan:
         # array-reduction or multi-document preferences. These options are local.
         native_readers = [getattr(importlib.import_module(name).insert, '_native_reader',
                                   importlib.import_module(name).insert) for name in READERS]
-        if self.filename.suffix.lower() in ('.step', '.stp') and reader in native_readers:
+        if self.filename.suffix.lower() in STEP_FORMATS and reader in native_readers:
             module = importlib.import_module('ImportGui')
             reader = getattr(module.insert, '_native_reader', module.insert)
             local = dict(options.get('options', {}))
@@ -77,7 +147,8 @@ class Plan:
         try:
             self.stage = App.newDocument('PlusImportStaging', hidden=True, temp=True)
             self.stage.UndoMode = 0
-            reader(str(self.filename), self.stage.Name, **options)
+            with step_payload(self.filename) as payload:
+                reader(payload, self.stage.Name, **options)
             self.stage.recompute()
             self._inspect()
         except BaseException:
@@ -256,6 +327,7 @@ class Plan:
 def insert(filename, doc, reader, *, review=True, **options):
     plan = None
     try:
+        prepare_transactions()
         plan = Plan(filename, doc, reader, **options)
         if review:
             from .shape_import_task import Review
@@ -277,37 +349,50 @@ def insert(filename, doc, reader, *, review=True, **options):
 
 
 def install():
-    """Native CAD buttons and direct Python inserts share the same Plus boundary.
-
-    Readers still receive ordinary Classic/staging documents unchanged. Marked
-    wrappers make startup idempotent without changing saved proxy/module identities.
-    """
-    for name in READERS:
+    """Guard both native entry names, including keyword and positional signatures."""
+    for name in READERS | {'FreeCADGui'}:
         module = importlib.import_module(name)
-        original = module.insert
-        if getattr(original, '_plus_shape_import', False):
-            continue
-        def wrap(reader):
+        def wrap(reader, module_name):
             @wraps(reader)
-            def guarded(filename, docname, *args, **kwargs):
-                doc = App.getDocument(docname)
-                if is_plus(doc):
-                    if args:
+            def guarded(*args, **kwargs):
+                filename = args[0] if args else kwargs.get('name', kwargs.get('filename'))
+                docname = args[1] if len(args) > 1 else kwargs.get('docName', kwargs.get('docname', kwargs.get('doc')))
+                if filename is None:
+                    return reader(*args, **kwargs)  # Retain native argument errors.
+                doc = App.listDocuments().get(docname) if isinstance(docname, str) else docname
+                if routes_step(filename, doc):
+                    options = {k:v for k,v in kwargs.items() if k not in ('name','filename','docName','docname','doc')}
+                    positional = (('options','importHidden','merge','useLinkGroup','mode') if module_name == 'ImportGui'
+                                  else ('importHidden','merge','useLinkGroup','mode') if module_name == 'Import' else ())
+                    if len(args) - 2 > len(positional):
+                        raise TypeError('Too many STEP reader arguments')
+                    for key, value in zip(positional, args[2:]):
+                        if key in options: raise TypeError(f'Duplicate reader option: {key}')
+                        options[key] = value
+                    return route_step(filename, doc, **options)
+                if is_plus(doc) and module_name != 'FreeCADGui':
+                    if len(args) > 2:
                         raise ValueError('Use named native reader options for Plus import')
                     if Path(filename).suffix.lower() not in FORMATS:
                         raise ValueError('This format is not yet qualified for Plus. Open it in a separate Classic document.')
-                    return insert(filename, doc, reader, **kwargs)
-                return reader(filename, docname, *args, **kwargs)
-            guarded._plus_shape_import = True
+                    options = {k:v for k,v in kwargs.items() if k not in ('name','filename','docName','docname','doc')}
+                    native_insert = getattr(importlib.import_module(module_name).insert, '_native_reader', reader)
+                    return insert(filename, doc, native_insert, **options)
+                return reader(*args, **kwargs)
+            guarded._plus_shape_import = 2
             guarded._native_reader = reader
             return guarded
-        module.insert = wrap(original)
+        for method in ('insert', 'open'):
+            original = getattr(module, method)
+            if getattr(original, '_plus_shape_import', 0) != 2:
+                setattr(module, method, wrap(getattr(original, '_native_reader', original), name))
 
 
 def open_file(filename, module, **options):
     """Plus Open owns its unsaved result; Cancel never leaves an empty tab."""
     if Gui.Control.activeDialog() or any(d.HasPendingTransaction for d in App.listDocuments().values()):
         raise ValueError('Finish the current operation before opening CAD geometry')
+    prepare_transactions()
     previous = App.ActiveDocument
     doc, plan = None, None
     accepted = False
@@ -340,4 +425,12 @@ def open_file(filename, module, **options):
         if plan: plan.close()
         if doc and not accepted and doc.Name in App.listDocuments(): App.closeDocument(doc.Name)
         if not accepted and previous and previous.Name in App.listDocuments(): App.setActiveDocument(previous.Name)
-        if classic: module.open(filename, **options)
+        if classic:
+            # Explicit Classic is an escape hatch, not another routed open().
+            if Path(filename).suffix.lower() == '.stpz':
+                with step_payload(filename) as payload:
+                    opened = importlib.import_module('ImportGui').open
+                    native = getattr(opened, '_native_reader', opened)
+                    native(payload, **options)
+            else:
+                getattr(module.open, '_native_reader', module.open)(filename, **options)

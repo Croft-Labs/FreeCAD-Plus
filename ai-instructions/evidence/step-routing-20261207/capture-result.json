@@ -1,0 +1,34 @@
+{
+  "ok": true,
+  "installed": true,
+  "entry_points": {
+    "menu-import": {
+      "review": true,
+      "applied": true,
+      "no_pending_transaction": true,
+      "organizer_available": true,
+      "document": "ImportDestination"
+    },
+    "menu-open": {
+      "review": true,
+      "applied": true,
+      "no_pending_transaction": true,
+      "organizer_available": true,
+      "document": "colored_assembly"
+    },
+    "recent-file": {
+      "review": true,
+      "applied": true,
+      "no_pending_transaction": true,
+      "organizer_available": true,
+      "document": "colored_assembly1"
+    },
+    "empty-workspace-drop": {
+      "review": true,
+      "applied": true,
+      "no_pending_transaction": true,
+      "organizer_available": true,
+      "document": "colored_assembly2"
+    }
+  }
+}

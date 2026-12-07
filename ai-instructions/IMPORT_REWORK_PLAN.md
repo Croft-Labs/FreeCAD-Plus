@@ -2,6 +2,13 @@
 
 ## Status and scope — December 7, 2026
 
+The later owner-reported File Import > STEP with colors bypass is addressed by
+the [STEP entry-point routing repair](evidence/step-routing-20261207/README.md).
+Bundled menu, Part, Open, reader aliases and compressed STEP route into review;
+recent/drop paths share that dispatcher. Native options run only on the explicit
+Classic path. This closes that bundled STEP command-routing gap, not third-party
+format or broader source-graph qualification.
+
 Later owner request strengthens automatic grouping at aligned edges. Find groups
 now preserves known shells and uses mutually unique, native-sewable full-boundary
 matches for loose faces. Tangent contact alone never decides membership; coincident

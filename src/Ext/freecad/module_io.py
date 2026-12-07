@@ -10,6 +10,15 @@ def OpenInsertObject(importerName, objectPath, importMethod, docName = ""):
 
         importerModule = importlib.import_module(importerName)
 
+        # STEP must enter the Plus review BEFORE a reader's native options dialog
+        # or open/insert alias can create ordinary document-level geometry.
+        import FreeCAD as App
+        if App.GuiUp and importMethod in ('open', 'insert'):
+            from freecad_plus import shape_import
+            target = App.listDocuments().get(docName) if docName else None
+            if shape_import.routes_step(objectPath, target):
+                return shape_import.route_step(objectPath, target)
+
         if docName:
             importArgs.append(docName)
         if hasattr(importerModule, "importOptions"):

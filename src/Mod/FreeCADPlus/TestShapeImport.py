@@ -4,12 +4,14 @@ import os
 from pathlib import Path
 import unittest
 import time
+import gzip
+import zipfile
 from unittest.mock import patch
 import FreeCAD as App
 import FreeCADGui as Gui
 import Part
 import Import
-from PySide6 import QtTest, QtCore, QtWidgets
+from PySide6 import QtTest, QtCore, QtWidgets, QtGui
 from freecad_plus import document, editing, hierarchy, external, panel, shape_import
 
 
@@ -191,6 +193,191 @@ class TestShapeImport(unittest.TestCase):
         with patch('freecad_plus.shape_import.insert', return_value=['direct']) as guarded:
             self.assertEqual(Import.insert(str(self.file), self.doc.Name), ['direct'])
             guarded.assert_called_once()
+
+    def test_all_step_dispatchers_route_before_native_options(self):
+        from freecad import module_io
+        import importlib
+        for name in ('Import', 'ImportGui', 'Part', 'stepZ'):
+            module = importlib.import_module(name)
+            for method in ('open', 'insert'):
+                with self.subTest(reader=name, method=method), patch.object(module, 'importOptions', create=True,
+                        side_effect=AssertionError('Native STEP options bypassed review')), patch.object(
+                        shape_import, 'route_step', return_value=['review']) as routed:
+                    result = module_io.OpenInsertObject(name, str(self.file), method,
+                                                       self.doc.Name if method == 'insert' else '')
+                    self.assertEqual(result, ['review']); routed.assert_called_once()
+
+    def test_direct_step_reader_open_insert_and_native_signatures(self):
+        import ImportGui
+        from freecad_plus.shape_import_task import Review
+        shape_import.install()
+        seen = []
+        def cancel(dlg): seen.append(dlg.plan.filename); dlg.controller.cancel()
+        calls = [lambda: Import.insert(str(self.file), self.doc.Name),
+                 lambda: Import.open(name=str(self.file), docName=self.doc.Name),
+                 lambda: Import.insert(str(self.file), self.doc.Name, False, True, False, 1),
+                 lambda: ImportGui.insert(name=str(self.file), docName=self.doc.Name, merge=True),
+                 lambda: ImportGui.open(str(self.file), self.doc.Name, {'merge':True}),
+                 lambda: Part.insert(str(self.file), self.doc.Name),
+                 lambda: Part.open(str(self.file)),
+                 lambda: Import.open(str(self.file)),
+                 lambda: ImportGui.open(str(self.file))]
+        before = self.snapshot(); docs = set(App.listDocuments())
+        with patch.object(Review, 'exec', cancel):
+            for call in calls:
+                count = len(seen); call(); self.assertEqual(len(seen), count+1)
+                self.assertEqual(self.snapshot(), before); self.assertEqual(set(App.listDocuments()), docs)
+
+    def test_import_into_ordinary_document_reviews_new_plus_without_conversion(self):
+        from freecad import module_io
+        from freecad_plus.shape_import_task import Review
+        ordinary = App.newDocument('Ordinary')
+        original = ordinary.addObject('Part::Feature','Existing'); original.Shape = Part.makeBox(1,1,1)
+        ordinary.recompute(); before = tuple((o.Name,o.ID) for o in ordinary.Objects)
+        docs = set(App.listDocuments())
+        with patch.object(Review, 'exec', lambda dlg: dlg.controller.cancel()):
+            self.assertIsNone(module_io.OpenInsertObject('ImportGui',str(self.file),'insert',ordinary.Name))
+        self.assertEqual(set(App.listDocuments()),docs); self.assertEqual(App.ActiveDocument,ordinary)
+        with patch.object(Review, 'exec', lambda dlg: dlg.controller.done()):
+            opened = module_io.OpenInsertObject('ImportGui',str(self.file),'insert',ordinary.Name)
+        self.assertTrue(shape_import.is_plus(opened)); document.validate(opened)
+        self.assertFalse(shape_import.is_plus(ordinary)); self.assertEqual(tuple((o.Name,o.ID) for o in ordinary.Objects),before)
+        self.assertAlmostEqual(original.Shape.Volume,1)
+
+    def test_explicit_classic_preserved_but_plus_document_always_reviewed(self):
+        import ImportGui
+        from freecad_plus import ui_modes
+        from freecad_plus.shape_import_task import Review
+        ordinary = App.newDocument('Classic')
+        with patch.object(ui_modes,'modes',return_value=('Classic',)*3), patch.object(Review,'exec',
+                side_effect=AssertionError('Classic document unexpectedly routed')):
+            ImportGui.insert(str(self.file),ordinary.Name)
+        self.assertFalse(shape_import.is_plus(ordinary)); self.assertTrue(ordinary.Objects)
+        App.setActiveDocument(self.doc.Name)
+        seen=[]
+        with patch.object(ui_modes,'modes',return_value=('Classic',)*3), patch.object(Review,'exec',
+                lambda dlg:(seen.append(True),dlg.controller.cancel())):
+            ImportGui.open(str(self.file),self.doc.Name)
+        self.assertEqual(seen,[True])
+
+    def test_open_classic_choice_does_not_reenter_step_review(self):
+        import ImportGui
+        from freecad_plus.shape_import_task import Review
+        seen=[]; docs=set(App.listDocuments())
+        def classic(dlg):
+            seen.append(True)
+            next(b for b in dlg.findChildren(QtWidgets.QPushButton) if b.text()=='Open Classic').click()
+        with patch.object(Review,'exec',classic): shape_import.open_file(str(self.file),ImportGui)
+        self.assertEqual(seen,[True]); made=[App.getDocument(n) for n in set(App.listDocuments())-docs]
+        self.assertEqual(len(made),1); self.assertFalse(shape_import.is_plus(made[0]))
+
+    def test_compressed_step_gzip_zip_and_archive_validation(self):
+        import stepZ
+        from freecad_plus.shape_import_task import Review
+        for kind in ('gzip','zip'):
+            archive=self.out/(kind+'.STPZ')
+            if kind=='gzip':
+                with gzip.open(archive,'wb') as stream:stream.write(self.file.read_bytes())
+            else:
+                with zipfile.ZipFile(archive,'w') as stream:
+                    stream.writestr('README.txt','Fixture');stream.write(self.file,'nested/model.STEP')
+            with patch.object(Review,'exec',lambda dlg:dlg.controller.done()):
+                made=stepZ.insert(str(archive),self.doc.Name)
+            self.assertTrue(made);document.validate(self.doc)
+            self.assertTrue(any(getattr(o,'ImportSource','')==archive.name for o in self.doc.Objects))
+            self.doc.undo();document.validate(self.doc)
+        archive=self.out/'ambiguous.stpz'
+        with zipfile.ZipFile(archive,'w') as stream:
+            stream.write(self.file,'one.step');stream.write(self.file,'two.step')
+        before=self.snapshot();docs=set(App.listDocuments())
+        with self.assertRaisesRegex(ValueError,'exactly one'):
+            stepZ.insert(str(archive),self.doc.Name)
+        self.assertEqual(self.snapshot(),before);self.assertEqual(set(App.listDocuments()),docs)
+
+    def test_step_with_colors_keeps_real_native_face_appearance(self):
+        import ImportGui
+        from freecad_plus.shape_import_task import Review
+        fixture=App.newDocument('Colors');obj=fixture.addObject('Part::Feature','ColorBox')
+        obj.Shape=Part.makeBox(2,3,4)
+        colors=[(1.,0.,0.),(0.,1.,0.),(0.,0.,1.),(1.,1.,0.),(1.,0.,1.),(0.,1.,1.)]
+        obj.ViewObject.ShapeAppearance=[App.Material(DiffuseColor=c) for c in colors]
+        fixture.recompute();ImportGui.export([obj],str(self.file));App.closeDocument(fixture.Name)
+        App.setActiveDocument(self.doc.Name)
+        with patch.object(Review,'exec',lambda dlg:dlg.controller.done()):
+            ImportGui.insert(str(self.file),self.doc.Name)
+        geometry=[o for o in self.doc.Objects if getattr(o,'ImportSource','')]
+        actual=[tuple(m.DiffuseColor[:3]) for o in geometry for m in o.ViewObject.ShapeAppearance]
+        self.assertEqual(set(actual),set(colors));document.validate(self.doc)
+
+    def exercise_native_step_command(self, action, filter_name=None, on_review=None):
+        from freecad_plus.shape_import_task import Review
+        previous=QtWidgets.QApplication.testAttribute(QtCore.Qt.AA_DontUseNativeDialogs)
+        QtWidgets.QApplication.setAttribute(QtCore.Qt.AA_DontUseNativeDialogs,True)
+        timer=QtCore.QTimer();deadline=time.monotonic()+20;seen=[]
+        def choose():
+            modal=QtWidgets.QApplication.activeModalWidget()
+            if time.monotonic()>deadline:
+                if isinstance(modal,QtWidgets.QDialog):modal.reject()
+                return
+            if isinstance(modal,QtWidgets.QFileDialog):
+                seen.append('file')
+                if filter_name:modal.selectNameFilter(filter_name)
+                modal.findChild(QtWidgets.QLineEdit,'fileNameEdit').setText(str(self.file));modal.accept()
+            elif isinstance(modal,Review):
+                seen.append('review');modal.grab().save(str(self.out/'routed-review.png'))
+                if on_review:on_review(modal)
+                else:modal.controller.cancel()
+            elif isinstance(modal,QtWidgets.QDialog) and 'TaskImportStep' in modal.metaObject().className():
+                seen.append('native-options');modal.reject()
+        timer.timeout.connect(choose);timer.start(30)
+        before=self.snapshot();docs=set(App.listDocuments())
+        try:action()
+        finally:timer.stop();QtWidgets.QApplication.setAttribute(QtCore.Qt.AA_DontUseNativeDialogs,previous)
+        self.assertEqual(seen.count('review'),1,seen);self.assertNotIn('native-options',seen)
+        if on_review is None:
+            self.assertEqual(self.snapshot()[0],before[0]);self.assertEqual(set(App.listDocuments()),docs)
+        QtTest.QTest.qWait(80)
+        self.assertFalse(any(d.HasPendingTransaction for d in App.listDocuments().values()),'Import left a pending transaction')
+
+    def test_all_native_step_buttons_and_gui_links_use_review(self):
+        for command,filter_name in [('Std_Import','STEP with colors (*.step *.STEP *.stp *.STP)'),
+                                    ('Part_Import','STEP (*.stp *.step)'),
+                                    ('Part_Import','STEP with colors (*.stp *.step)'),
+                                    ('Std_Open','STEP with colors (*.step *.STEP *.stp *.STP)')]:
+            with self.subTest(command=command,filter=filter_name):
+                self.exercise_native_step_command(lambda:Gui.runCommand(command),filter_name)
+        self.exercise_native_step_command(lambda:Gui.insert(str(self.file),self.doc.Name))
+        self.exercise_native_step_command(lambda:Gui.open(str(self.file)))
+
+    def test_native_review_apply_commits_before_command_returns(self):
+        seen=[]
+        def apply_cancel(dlg):
+            self.assertTrue(dlg.controller.apply());seen.append(True)
+            self.assertFalse(any(d.HasPendingTransaction for d in App.listDocuments().values()))
+            dlg.controller.cancel()
+        for command in ('Std_Import','Std_Open'):
+            App.setActiveDocument(self.doc.Name)
+            self.exercise_native_step_command(lambda:Gui.runCommand(command),
+                'STEP with colors (*.step *.STEP *.stp *.STP)',apply_cancel)
+        self.assertEqual(seen,[True,True]);document.validate(self.doc)
+        self.assertTrue(any(getattr(o,'ImportSource','') for o in self.doc.Objects))
+
+    def test_drop_dispatch_missing_destination_and_pending_edit(self):
+        from freecad import module_io
+        from freecad_plus.shape_import_task import Review
+        docs=set(App.listDocuments());seen=[]
+        with patch.object(Review,'exec',lambda dlg:(seen.append(True),dlg.controller.cancel())):
+            module_io.OpenInsertObject('ImportGui',str(self.file),'insert','MissingDropDestination')
+        self.assertEqual(seen,[True]);self.assertEqual(set(App.listDocuments()),docs)
+        self.doc.openTransaction('Owner edit')
+        obj=self.part.newObject('Part::Feature','Pending');obj.Shape=Part.makeBox(1,1,1)
+        before=tuple(self.doc.Objects)
+        try:
+            with self.assertRaisesRegex(ValueError,'current operation'):
+                shape_import.route_step(str(self.file),self.doc)
+            self.assertTrue(self.doc.HasPendingTransaction);self.assertEqual(tuple(self.doc.Objects),before)
+            self.assertAlmostEqual(obj.Shape.Volume,1)
+        finally:self.doc.abortTransaction()
 
     def test_unqualified_dispatch_does_not_mutate(self):
         from freecad import module_io
