@@ -1,0 +1,71 @@
+{
+  "baseline": "72abc4c2db18ba653e8cc59f230eb0e41529cfd8",
+  "installed": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus",
+  "files": [
+    {
+      "file": "extrude_panel.py",
+      "source_sha256": "8940cf6fb17a8793733747d2450749c1b2c5ececb18474c6e8d7ea2a48ae9a8a",
+      "installed_sha256": "8940cf6fb17a8793733747d2450749c1b2c5ececb18474c6e8d7ea2a48ae9a8a"
+    },
+    {
+      "file": "modeling_panels.py",
+      "source_sha256": "6522b39ff58fc3ac9d461923641d21be748cd7a9a7a6d750aa45bc5c7595165a",
+      "installed_sha256": "6522b39ff58fc3ac9d461923641d21be748cd7a9a7a6d750aa45bc5c7595165a"
+    },
+    {
+      "file": "secondary_panels.py",
+      "source_sha256": "a21b02ccac44a64deff7114c5acab69a338cc6e0b83f637242d4f5485ce3315d",
+      "installed_sha256": "a21b02ccac44a64deff7114c5acab69a338cc6e0b83f637242d4f5485ce3315d"
+    },
+    {
+      "file": "secondary_shape_panels.py",
+      "source_sha256": "2e142c76881463c8759d19ef3d118d75b529160c806cfe6e3ec7c1a33d5d92b4",
+      "installed_sha256": "2e142c76881463c8759d19ef3d118d75b529160c806cfe6e3ec7c1a33d5d92b4"
+    },
+    {
+      "file": "construction_panels.py",
+      "source_sha256": "314b5984c172e6642611f0dc67a7eccd7e16a216f54d1d11a77f1782de9f35d5",
+      "installed_sha256": "314b5984c172e6642611f0dc67a7eccd7e16a216f54d1d11a77f1782de9f35d5"
+    },
+    {
+      "file": "sketch_pattern_panel.py",
+      "source_sha256": "dcbd5ac4e2ed7a93baf50ee5bb0ad8cb6dc94ea1c2e9e11c2fe92ec8050e2e80",
+      "installed_sha256": "dcbd5ac4e2ed7a93baf50ee5bb0ad8cb6dc94ea1c2e9e11c2fe92ec8050e2e80"
+    },
+    {
+      "file": "sketch_reference_panels.py",
+      "source_sha256": "37871cb95eb1e3e2ec85cc0b74f91fa2d92e5859e2f7f31f135835ec0e075d70",
+      "installed_sha256": "37871cb95eb1e3e2ec85cc0b74f91fa2d92e5859e2f7f31f135835ec0e075d70"
+    },
+    {
+      "file": "movement_handles.py",
+      "source_sha256": "663b27c5281bc66a08cb8ac5a2148f47bb9de34710c2f6e5964ddf6f264d96fe",
+      "installed_sha256": "663b27c5281bc66a08cb8ac5a2148f47bb9de34710c2f6e5964ddf6f264d96fe"
+    },
+    {
+      "file": "task_panel/native_preview.py",
+      "source_sha256": "74eb1a686a53d4cafc42f919d11dfa06a8d670f36af87e5b7ed187dfadacbe69",
+      "installed_sha256": "74eb1a686a53d4cafc42f919d11dfa06a8d670f36af87e5b7ed187dfadacbe69"
+    },
+    {
+      "file": "task_panel/handles.py",
+      "source_sha256": "7f6d5345ae431f296661b91d77e1d89c1b1b0b256f2a285fb781156b907c61f9",
+      "installed_sha256": "7f6d5345ae431f296661b91d77e1d89c1b1b0b256f2a285fb781156b907c61f9"
+    },
+    {
+      "file": "task_panel/modeling.py",
+      "source_sha256": "7bacb4e18cb4a30ee90c6246328c54b508c6cc82b95a24068ea32d3d46e209a9",
+      "installed_sha256": "7bacb4e18cb4a30ee90c6246328c54b508c6cc82b95a24068ea32d3d46e209a9"
+    },
+    {
+      "file": "task_panel/standalone.py",
+      "source_sha256": "2a48b7893528ec17fce126455fa5f8d04624e54cdc94815a249f4f293401d6dc",
+      "installed_sha256": "2a48b7893528ec17fce126455fa5f8d04624e54cdc94815a249f4f293401d6dc"
+    },
+    {
+      "file": "task_panel/session.py",
+      "source_sha256": "57d366a8a4675cd3497599d4ac1b66d2d47fd46f102e99d9d85d111821314b05",
+      "installed_sha256": "57d366a8a4675cd3497599d4ac1b66d2d47fd46f102e99d9d85d111821314b05"
+    }
+  ]
+}

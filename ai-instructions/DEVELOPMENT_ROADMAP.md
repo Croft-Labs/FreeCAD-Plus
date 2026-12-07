@@ -1,3 +1,10 @@
+## Handle audit — December 6, 2026
+
+- [ X ] Audit modified-operation direction, placement, signed drag updates and existing legacy controls in installed Plus and unchanged FreeCAD.
+- [ ] Correct the confirmed dress-up placement/direction, missing independent controls and reversed-arrow presentation findings, with focused regression checks.
+
+[Audit and pending corrections](evidence/handle-audit-20261206/README.md). This is an audit delivery; the installation is unchanged.
+
 ## Construction and sketch shared panels — December 6, 2026
 
 - [ X ] Owner explicitly resumed Plane creation/editing, Sketch placement, Projection, Intersection and Sketch Linear/Circular Patterns.

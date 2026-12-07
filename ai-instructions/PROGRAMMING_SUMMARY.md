@@ -1,3 +1,12 @@
+## Handle audit — December 6, 2026
+
+Owner-requested audit of modified-operation handles found dress-up direction and
+curved-edge placement errors, missing Chamfer secondary/taper-angle Extrude
+controls, missing all-edge dress-up handles, reversed angular/sketch-pattern
+arrow signs, and an earlier Shell conversion's missing thickness handle.
+The installed tools are unchanged; corrections remain pending.
+[Findings, native runtime checks and unchanged stock FreeCAD comparison](evidence/handle-audit-20261206/README.md).
+
 ## Construction and sketch shared panels — December 6, 2026
 
 Plane creation/editing, Sketch placement, Projection, Intersection and Sketch

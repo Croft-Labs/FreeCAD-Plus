@@ -1,0 +1,14 @@
+import os,sys,json,math,traceback
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui,Part
+from PySide6 import QtCore,QtWidgets,QtGui,QtTest
+from pivy import coin
+out=Path(os.environ['HANDLE_AUDIT_OUT']);side=os.environ['HANDLE_AUDIT_SIDE']
+sys.path.insert(0,str(out.parent))
+def run():
+    try:
+        import audit
+        audit.run(out,side)
+    except BaseException:(out/'fatal.txt').write_text(traceback.format_exc())
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1500,run)

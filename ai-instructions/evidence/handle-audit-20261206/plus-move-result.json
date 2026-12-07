@@ -1,0 +1,22 @@
+{
+  "side": "plus",
+  "executable": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\\\",
+  "version": [
+    "2",
+    "0",
+    "0",
+    "44227 +1110 (Git)",
+    "https://github.com/Croft-Labs/FreeCAD-Plus codex/freecad-1.1.4-baseline",
+    "2026/11/30 01:10:43",
+    "codex/freecad-1.1.4-baseline",
+    "9433dd0e35679f4ac2effa92639eeadc428cdef4"
+  ],
+  "rows": [
+    {
+      "case": "Move and Rotate native callbacks and viewport",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0
+    }
+  ]
+}

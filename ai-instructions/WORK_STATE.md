@@ -1,3 +1,11 @@
+## Handle audit — December 6, 2026
+
+Completed the owner's requested behavior audit using the installed Plus package
+and separate unchanged FreeCAD 1.1.4. Confirmed defects and preservation evidence
+are in the [handle audit](evidence/handle-audit-20261206/README.md). No application
+source or installed module was changed. Handle corrections remain pending; do
+not treat earlier migration acceptance as direction/control-count certification.
+
 ## Construction and sketch shared panels — December 6, 2026
 
 The owner's later request explicitly resumes Plane creation/editing, Sketch

@@ -1,0 +1,314 @@
+{
+  "side": "plus",
+  "executable": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\\\",
+  "version": [
+    "2",
+    "0",
+    "0",
+    "44227 +1110 (Git)",
+    "https://github.com/Croft-Labs/FreeCAD-Plus codex/freecad-1.1.4-baseline",
+    "2026/11/30 01:10:43",
+    "codex/freecad-1.1.4-baseline",
+    "9433dd0e35679f4ac2effa92639eeadc428cdef4"
+  ],
+  "rows": [
+    {
+      "case": "Extrude",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 8.0,
+          "scale": 1.0,
+          "position": [
+            [
+              20.0,
+              15.0,
+              8.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298023046,
+            -0.20000000298022957
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 30,
+      "document_objects_after": 30,
+      "screenshot": "Extrude.png"
+    },
+    {
+      "case": "Extrude reverse",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 8.0,
+          "scale": 1.0,
+          "position": [
+            [
+              20.0,
+              15.0,
+              -8.0
+            ],
+            [
+              -0.0,
+              -0.0,
+              -1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298023046,
+            -0.20000000298022957
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 30,
+      "document_objects_after": 30
+    },
+    {
+      "case": "Extrude two sides",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 8.0,
+          "scale": 1.0,
+          "position": [
+            [
+              20.0,
+              15.0,
+              8.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298023046,
+            -0.20000000298022957
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "anchor_tracks_drag": true
+        },
+        {
+          "type": "linear",
+          "value": 3.0,
+          "scale": 1.0,
+          "position": [
+            [
+              20.0,
+              15.0,
+              -3.0
+            ],
+            [
+              -0.0,
+              -0.0,
+              -1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298023002,
+            -0.20000000298023002
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 30,
+      "document_objects_after": 30
+    },
+    {
+      "case": "Extrude symmetric",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 8.0,
+          "scale": 0.5,
+          "position": [
+            [
+              20.0,
+              15.0,
+              4.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.40000000596045915,
+            -0.40000000596046004
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 30,
+      "document_objects_after": 30
+    },
+    {
+      "case": "Extrude taper five degrees",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 8.0,
+          "scale": 1.0,
+          "position": [
+            [
+              20.0,
+              15.0,
+              8.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298023046,
+            -0.20000000298022957
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 30,
+      "document_objects_after": 30,
+      "screenshot": "Extrude-taper-five-degrees.png"
+    },
+    {
+      "case": "Extrude oblique measure 0",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 8.0,
+          "scale": 1.0,
+          "position": [
+            [
+              35.6568542,
+              15.0,
+              5.6568542
+            ],
+            [
+              0.7071068,
+              0.0,
+              0.7071068
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298023046,
+            -0.20000000298022957
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.7071068,
+            0.0,
+            0.7071068
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 31,
+      "document_objects_after": 31
+    },
+    {
+      "case": "Extrude oblique measure 1",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 8.0,
+          "scale": 1.414213562373095,
+          "position": [
+            [
+              38.0,
+              15.0,
+              8.0
+            ],
+            [
+              0.7071068,
+              0.0,
+              0.7071068
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.1414213583446493,
+            -0.1414213583446502
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            1.0,
+            0.0,
+            1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 31,
+      "document_objects_after": 31
+    }
+  ]
+}

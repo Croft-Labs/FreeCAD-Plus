@@ -1,0 +1,8 @@
+test_dynamic_native_translation_and_rotation_callbacks (audit.move_tests.<locals>.StableCamera.test_dynamic_native_translation_and_rotation_callbacks) ... ok
+test_actual_viewport_arrow_release_escape_and_ring (audit.move_tests.<locals>.StableCamera.test_actual_viewport_arrow_release_escape_and_ring) ... ok
+test_native_frame_pick_and_dynamic_plane_snap (audit.move_tests.<locals>.StableCamera.test_native_frame_pick_and_dynamic_plane_snap) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 42.432s
+
+OK

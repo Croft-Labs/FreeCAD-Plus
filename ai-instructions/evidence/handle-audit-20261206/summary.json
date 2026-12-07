@@ -1,0 +1,18 @@
+{
+  "scenarios": 60,
+  "valid_operation_scenarios": 59,
+  "native_handle_samples": 61,
+  "reverse_arrow_cases": [
+    "Polar pattern reverse four copies",
+    "Revolve reversed",
+    "Revolve two sides",
+    "Sketch Linear Pattern reverse",
+    "Sketch Linear Pattern two dimensions",
+    "Sketch Circular Pattern reverse",
+    "Sketch Circular Pattern two dimensions",
+    "Sketch Radial Pattern reverse",
+    "Sketch Radial Pattern two dimensions"
+  ],
+  "round_trips_pass": true,
+  "draft_object_counts_unchanged": true
+}

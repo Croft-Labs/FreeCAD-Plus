@@ -1,0 +1,2238 @@
+{
+  "side": "plus",
+  "executable": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\\\",
+  "version": [
+    "2",
+    "0",
+    "0",
+    "44227 +1110 (Git)",
+    "https://github.com/Croft-Labs/FreeCAD-Plus codex/freecad-1.1.4-baseline",
+    "2026/11/30 01:10:43",
+    "codex/freecad-1.1.4-baseline",
+    "9433dd0e35679f4ac2effa92639eeadc428cdef4"
+  ],
+  "rows": [
+    {
+      "case": "Fillet",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 2.0,
+          "scale": 1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              6.0
+            ],
+            [
+              -0.7808688,
+              -0.624695,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.2000000029802318,
+            -0.20000000298023202
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "anchor_tracks_drag": false
+        }
+      ],
+      "document_objects_before": 40,
+      "document_objects_after": 40,
+      "screenshot": "Fillet.png",
+      "solid_contains_step_along_arrow": false,
+      "solid_contains_opposite_step": true
+    },
+    {
+      "case": "Fillet all edges",
+      "valid": true,
+      "handles": [],
+      "document_objects_before": 40,
+      "document_objects_after": 40
+    },
+    {
+      "case": "Chamfer",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 2.0,
+          "scale": 1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              6.0
+            ],
+            [
+              -0.7808688,
+              -0.624695,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.2000000029802318,
+            -0.20000000298023202
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "anchor_tracks_drag": false
+        }
+      ],
+      "document_objects_before": 40,
+      "document_objects_after": 40,
+      "screenshot": "Chamfer.png",
+      "solid_contains_step_along_arrow": false,
+      "solid_contains_opposite_step": true
+    },
+    {
+      "case": "Chamfer Two distances",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 2.0,
+          "scale": 1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              6.0
+            ],
+            [
+              -0.7808688,
+              -0.624695,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.2000000029802318,
+            -0.20000000298023202
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "anchor_tracks_drag": false
+        }
+      ],
+      "document_objects_before": 40,
+      "document_objects_after": 40,
+      "screenshot": "Chamfer-Two-distances.png"
+    },
+    {
+      "case": "Chamfer Distance and angle",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 2.0,
+          "scale": 1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              6.0
+            ],
+            [
+              -0.7808688,
+              -0.624695,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.2000000029802318,
+            -0.20000000298023202
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "anchor_tracks_drag": false
+        }
+      ],
+      "document_objects_before": 40,
+      "document_objects_after": 40,
+      "screenshot": "Chamfer-Distance-and-angle.png"
+    },
+    {
+      "case": "Chamfer all edges",
+      "valid": true,
+      "handles": [],
+      "document_objects_before": 40,
+      "document_objects_after": 40
+    },
+    {
+      "case": "Thicken",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 1.0,
+          "scale": 1.0,
+          "position": [
+            [
+              5.0,
+              4.0,
+              1.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298023002,
+            -0.20000000298023202
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 40,
+      "document_objects_after": 40,
+      "screenshot": "Thicken.png"
+    },
+    {
+      "case": "Thicken Opposite normal",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 1.0,
+          "scale": 1.0,
+          "position": [
+            [
+              5.0,
+              4.0,
+              -1.0
+            ],
+            [
+              -0.0,
+              -0.0,
+              -1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298023002,
+            -0.20000000298023202
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 40,
+      "document_objects_after": 40
+    },
+    {
+      "case": "Thicken Symmetric",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 1.0,
+          "scale": 0.5,
+          "position": [
+            [
+              5.0,
+              4.0,
+              0.5
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.40000000596046004,
+            -0.40000000596046403
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 40,
+      "document_objects_after": 40
+    },
+    {
+      "case": "Boolean",
+      "valid": true,
+      "handles": [],
+      "document_objects_before": 40,
+      "document_objects_after": 40,
+      "screenshot": "Boolean.png"
+    },
+    {
+      "case": "Trim & Slice",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 6.0,
+          "scale": 1.0,
+          "position": [
+            [
+              5.0,
+              4.0,
+              6.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298022957,
+            -0.20000000298022957
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 40,
+      "document_objects_after": 40,
+      "screenshot": "Trim-&-Slice.png"
+    },
+    {
+      "case": "Mirror",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 0.0,
+          "scale": 1.0,
+          "position": [
+            [
+              5.0,
+              4.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.200000002980232,
+            -0.200000002980232
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 40,
+      "document_objects_after": 40,
+      "screenshot": "Mirror.png"
+    },
+    {
+      "case": "Linear pattern",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 10.0,
+          "scale": 1,
+          "position": [
+            [
+              15.0,
+              4.0,
+              6.0
+            ],
+            [
+              1.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298020026,
+            -0.20000000298023046
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 40,
+      "document_objects_after": 40,
+      "screenshot": "Linear-pattern.png"
+    },
+    {
+      "case": "Linear pattern reverse four copies",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 30.0,
+          "scale": 3,
+          "position": [
+            [
+              -85.0,
+              4.0,
+              6.0
+            ],
+            [
+              -1.0,
+              -0.0,
+              -0.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.0666666676601011,
+            -0.0666666676601011
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            -3.0,
+            0.0,
+            0.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 40,
+      "document_objects_after": 40,
+      "screenshot": "Linear-pattern-reverse-four-copies.png"
+    },
+    {
+      "case": "Linear pattern alternate measure",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 30.0,
+          "scale": 1.0,
+          "position": [
+            [
+              35.0,
+              4.0,
+              6.0
+            ],
+            [
+              1.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298020026,
+            -0.20000000298020026
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 40,
+      "document_objects_after": 40
+    },
+    {
+      "case": "Polar pattern",
+      "valid": true,
+      "handles": [
+        {
+          "type": "angular",
+          "value": 360.0,
+          "scale": 1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              0.7808688,
+              0.624695,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.0,
+            -0.2017411097199897
+          ],
+          "draft_round_trip": true
+        }
+      ],
+      "document_objects_before": 40,
+      "document_objects_after": 40,
+      "screenshot": "Polar-pattern.png"
+    },
+    {
+      "case": "Polar pattern reverse four copies",
+      "valid": true,
+      "handles": [
+        {
+          "type": "angular",
+          "value": 30.0,
+          "scale": -1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              0.9885997,
+              0.1505674,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": false,
+          "editable": true,
+          "callback_deltas": [
+            -0.20174110971969839,
+            0.20174110971969839
+          ],
+          "draft_round_trip": true
+        }
+      ],
+      "document_objects_before": 40,
+      "document_objects_after": 40,
+      "screenshot": "Polar-pattern-reverse-four-copies.png"
+    },
+    {
+      "case": "Polar pattern alternate measure",
+      "valid": true,
+      "handles": [
+        {
+          "type": "angular",
+          "value": 30.0,
+          "scale": 3,
+          "position": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              -0.624695,
+              0.7808688,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.06724703657319964,
+            -0.06724703657319964
+          ],
+          "draft_round_trip": true
+        }
+      ],
+      "document_objects_before": 40,
+      "document_objects_after": 40
+    },
+    {
+      "case": "Multi-transform",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 0.0,
+          "scale": 1.0,
+          "position": [
+            [
+              5.0,
+              4.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.200000002980232,
+            -0.200000002980232
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "anchor_tracks_drag": true
+        },
+        {
+          "type": "linear",
+          "value": 10.0,
+          "scale": 1,
+          "position": [
+            [
+              15.0,
+              4.0,
+              6.0
+            ],
+            [
+              1.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298020026,
+            -0.20000000298023046
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 40,
+      "document_objects_after": 40,
+      "screenshot": "Multi-transform.png"
+    },
+    {
+      "case": "Multi-transform offset mirror then linear",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 20.0,
+          "scale": 1.0,
+          "position": [
+            [
+              5.0,
+              4.0,
+              20.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298020026,
+            -0.20000000298020026
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "anchor_tracks_drag": true
+        },
+        {
+          "type": "linear",
+          "value": 10.0,
+          "scale": 1,
+          "position": [
+            [
+              15.0,
+              4.0,
+              6.0
+            ],
+            [
+              1.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298020026,
+            -0.20000000298023046
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 40,
+      "document_objects_after": 40
+    },
+    {
+      "case": "Revolve",
+      "valid": true,
+      "handles": [
+        {
+          "type": "angular",
+          "value": 210.0,
+          "scale": 1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              -0.8660254,
+              -0.5,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.2017411097199897,
+            -0.2017411097199897
+          ],
+          "draft_round_trip": true
+        }
+      ],
+      "document_objects_before": 20,
+      "document_objects_after": 20,
+      "screenshot": "Revolve.png"
+    },
+    {
+      "case": "Revolve reversed",
+      "valid": true,
+      "handles": [
+        {
+          "type": "angular",
+          "value": 210.0,
+          "scale": -1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              -0.8660254,
+              0.5,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": false,
+          "editable": true,
+          "callback_deltas": [
+            -0.2017411097199897,
+            0.2017411097199897
+          ],
+          "draft_round_trip": true
+        }
+      ],
+      "document_objects_before": 20,
+      "document_objects_after": 20,
+      "screenshot": "Revolve-reversed.png"
+    },
+    {
+      "case": "Revolve two sides",
+      "valid": true,
+      "handles": [
+        {
+          "type": "angular",
+          "value": 210.0,
+          "scale": 1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              -0.8660254,
+              -0.5,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.2017411097199897,
+            -0.2017411097199897
+          ],
+          "draft_round_trip": true
+        },
+        {
+          "type": "angular",
+          "value": 45.0,
+          "scale": -1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              0.7071068,
+              -0.7071068,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": false,
+          "editable": true,
+          "callback_deltas": [
+            -0.20174110971969839,
+            0.20174110971969839
+          ],
+          "draft_round_trip": true
+        }
+      ],
+      "document_objects_before": 20,
+      "document_objects_after": 20,
+      "screenshot": "Revolve-two-sides.png"
+    },
+    {
+      "case": "Revolve symmetric",
+      "valid": true,
+      "handles": [
+        {
+          "type": "angular",
+          "value": 210.0,
+          "scale": 0.5,
+          "position": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              -0.258819,
+              0.9659258,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.4034822194390131,
+            -0.4034822194390131
+          ],
+          "draft_round_trip": true
+        }
+      ],
+      "document_objects_before": 20,
+      "document_objects_after": 20
+    },
+    {
+      "case": "Loft",
+      "valid": true,
+      "handles": [],
+      "document_objects_before": 22,
+      "document_objects_after": 22,
+      "screenshot": "Loft.png"
+    },
+    {
+      "case": "Sweep",
+      "valid": true,
+      "handles": [],
+      "document_objects_before": 21,
+      "document_objects_after": 21,
+      "screenshot": "Sweep.png"
+    },
+    {
+      "case": "Helix",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 18.0,
+          "scale": 1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              18.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298023224,
+            -0.20000000298023224
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 20,
+      "document_objects_after": 20,
+      "screenshot": "Helix.png"
+    },
+    {
+      "case": "Helix mode 0 reverse False",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 18.0,
+          "scale": 1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              18.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298023224,
+            -0.20000000298023224
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 20,
+      "document_objects_after": 20
+    },
+    {
+      "case": "Helix mode 0 reverse True",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 18.0,
+          "scale": 1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              -18.0
+            ],
+            [
+              -0.0,
+              -0.0,
+              -1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298023224,
+            -0.20000000298023224
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 20,
+      "document_objects_after": 20
+    },
+    {
+      "case": "Helix mode 1 reverse False",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 6.0,
+          "scale": 3.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              18.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.06666666766007712,
+            -0.06666666766007712
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            3.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 20,
+      "document_objects_after": 20
+    },
+    {
+      "case": "Helix mode 1 reverse True",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 6.0,
+          "scale": 3.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              -18.0
+            ],
+            [
+              -0.0,
+              -0.0,
+              -1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.06666666766007712,
+            -0.06666666766007712
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            -3.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 20,
+      "document_objects_after": 20
+    },
+    {
+      "case": "Helix mode 2 reverse False",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 18.0,
+          "scale": 1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              18.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298023224,
+            -0.20000000298023224
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 20,
+      "document_objects_after": 20
+    },
+    {
+      "case": "Helix mode 2 reverse True",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 18.0,
+          "scale": 1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              -18.0
+            ],
+            [
+              -0.0,
+              -0.0,
+              -1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298023224,
+            -0.20000000298023224
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 20,
+      "document_objects_after": 20
+    },
+    {
+      "case": "Helix mode 3 reverse False",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 18.0,
+          "scale": 1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              18.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298023224,
+            -0.20000000298023224
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 20,
+      "document_objects_after": 20
+    },
+    {
+      "case": "Helix mode 3 reverse True",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 18.0,
+          "scale": 1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              -18.0
+            ],
+            [
+              -0.0,
+              -0.0,
+              -1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298023224,
+            -0.20000000298023224
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 20,
+      "document_objects_after": 20
+    },
+    {
+      "case": "Extrude",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 8.0,
+          "scale": 1.0,
+          "position": [
+            [
+              20.0,
+              15.0,
+              8.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298023046,
+            -0.20000000298022957
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 30,
+      "document_objects_after": 30,
+      "screenshot": "Extrude.png"
+    },
+    {
+      "case": "Extrude reverse",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 8.0,
+          "scale": 1.0,
+          "position": [
+            [
+              20.0,
+              15.0,
+              -8.0
+            ],
+            [
+              -0.0,
+              -0.0,
+              -1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298023046,
+            -0.20000000298022957
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 30,
+      "document_objects_after": 30
+    },
+    {
+      "case": "Extrude two sides",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 8.0,
+          "scale": 1.0,
+          "position": [
+            [
+              20.0,
+              15.0,
+              8.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298023046,
+            -0.20000000298022957
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "anchor_tracks_drag": true
+        },
+        {
+          "type": "linear",
+          "value": 3.0,
+          "scale": 1.0,
+          "position": [
+            [
+              20.0,
+              15.0,
+              -3.0
+            ],
+            [
+              -0.0,
+              -0.0,
+              -1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298023002,
+            -0.20000000298023002
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 30,
+      "document_objects_after": 30
+    },
+    {
+      "case": "Extrude symmetric",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 8.0,
+          "scale": 0.5,
+          "position": [
+            [
+              20.0,
+              15.0,
+              4.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.40000000596045915,
+            -0.40000000596046004
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 30,
+      "document_objects_after": 30
+    },
+    {
+      "case": "Plane",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 5.0,
+          "scale": 1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              5.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298022957,
+            -0.20000000298022957
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 21,
+      "document_objects_after": 21,
+      "screenshot": "Plane.png"
+    },
+    {
+      "case": "Plane flipped",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 5.0,
+          "scale": 1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              5.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298022957,
+            -0.20000000298022957
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 21,
+      "document_objects_after": 21
+    },
+    {
+      "case": "Plane negative offset flipped",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": -5.0,
+          "scale": 1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              -5.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298022957,
+            -0.20000000298022957
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 21,
+      "document_objects_after": 21
+    },
+    {
+      "case": "Sketch placement",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 5.0,
+          "scale": 1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              5.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298022957,
+            -0.20000000298022957
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 21,
+      "document_objects_after": 21,
+      "screenshot": "Sketch-placement.png"
+    },
+    {
+      "case": "Sketch placement flipped",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 5.0,
+          "scale": 1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              5.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298022957,
+            -0.20000000298022957
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 21,
+      "document_objects_after": 21
+    },
+    {
+      "case": "Sketch placement negative offset flipped",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": -5.0,
+          "scale": 1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              -5.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.20000000298022957,
+            -0.20000000298022957
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 21,
+      "document_objects_after": 21
+    },
+    {
+      "case": "Sketch Linear Pattern",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 20.0,
+          "scale": 4,
+          "position": [
+            [
+              87.0,
+              3.0,
+              0.0
+            ],
+            [
+              1.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.05000000074510069,
+            -0.05000000074510069
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            4.0,
+            0.0,
+            0.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 21,
+      "document_objects_after": 21,
+      "screenshot": "Sketch-Linear-Pattern.png"
+    },
+    {
+      "case": "Sketch Linear Pattern reverse",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 20.0,
+          "scale": -4,
+          "position": [
+            [
+              -73.0,
+              3.0,
+              0.0
+            ],
+            [
+              1.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": false,
+          "editable": true,
+          "callback_deltas": [
+            -0.05000000074510069,
+            0.05000000074510069
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            -4.0,
+            0.0,
+            0.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 21,
+      "document_objects_after": 21,
+      "screenshot": "Sketch-Linear-Pattern-reverse.png"
+    },
+    {
+      "case": "Sketch Linear Pattern two dimensions",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 20.0,
+          "scale": 4,
+          "position": [
+            [
+              87.0,
+              3.0,
+              0.0
+            ],
+            [
+              1.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.05000000074510069,
+            -0.05000000074510069
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            4.0,
+            0.0,
+            0.0
+          ],
+          "anchor_tracks_drag": true
+        },
+        {
+          "type": "linear",
+          "value": 10.0,
+          "scale": -2,
+          "position": [
+            [
+              -13.0,
+              3.0,
+              0.0
+            ],
+            [
+              1.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": false,
+          "editable": true,
+          "callback_deltas": [
+            -0.10000000149011967,
+            0.10000000149010013
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            -2.0,
+            0.0,
+            0.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 21,
+      "document_objects_after": 21,
+      "screenshot": "Sketch-Linear-Pattern-two-dimensions.png"
+    },
+    {
+      "case": "Sketch Linear Pattern symmetric",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 20.0,
+          "scale": 2.0,
+          "position": [
+            [
+              47.0,
+              3.0,
+              0.0
+            ],
+            [
+              1.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.10000000149009836,
+            -0.10000000149009836
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            2.0,
+            0.0,
+            0.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 21,
+      "document_objects_after": 21
+    },
+    {
+      "case": "Sketch Circular Pattern",
+      "valid": true,
+      "handles": [
+        {
+          "type": "angular",
+          "value": 45.0,
+          "scale": 4,
+          "position": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              -0.919145,
+              -0.3939193,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.05043527742989795,
+            -0.05043527742989795
+          ],
+          "draft_round_trip": true
+        }
+      ],
+      "document_objects_before": 21,
+      "document_objects_after": 21,
+      "screenshot": "Sketch-Circular-Pattern.png"
+    },
+    {
+      "case": "Sketch Circular Pattern reverse",
+      "valid": true,
+      "handles": [
+        {
+          "type": "angular",
+          "value": 45.0,
+          "scale": -4,
+          "position": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              -0.919145,
+              -0.3939193,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": false,
+          "editable": true,
+          "callback_deltas": [
+            -0.05043527742989795,
+            0.05043527742989795
+          ],
+          "draft_round_trip": true
+        }
+      ],
+      "document_objects_before": 21,
+      "document_objects_after": 21,
+      "screenshot": "Sketch-Circular-Pattern-reverse.png"
+    },
+    {
+      "case": "Sketch Circular Pattern two dimensions",
+      "valid": true,
+      "handles": [
+        {
+          "type": "angular",
+          "value": 45.0,
+          "scale": 4,
+          "position": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              -0.919145,
+              -0.3939193,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.05043527742989795,
+            -0.05043527742989795
+          ],
+          "draft_round_trip": true
+        },
+        {
+          "type": "angular",
+          "value": 30.0,
+          "scale": -2,
+          "position": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              0.8007166,
+              -0.5990433,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": false,
+          "editable": true,
+          "callback_deltas": [
+            -0.10087055485989893,
+            0.10087055485989893
+          ],
+          "draft_round_trip": true
+        }
+      ],
+      "document_objects_before": 21,
+      "document_objects_after": 21
+    },
+    {
+      "case": "Fillet actual viewport drag",
+      "before": 2.0,
+      "start_pixel": [
+        170,
+        541
+      ],
+      "end_pixel": [
+        145,
+        561
+      ],
+      "native_drag_grabbed": true,
+      "during_drag": 3.140311241149902,
+      "after": 3.140311241149902,
+      "screenshot": "Fillet-mouse-drag.png"
+    },
+    {
+      "case": "Fillet circular rim",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 2.0,
+          "scale": 1.0,
+          "position": [
+            [
+              0.0,
+              0.0,
+              20.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.2000000029802318,
+            -0.20000000298023202
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "anchor_tracks_drag": false
+        }
+      ],
+      "document_objects_before": 40,
+      "document_objects_after": 40,
+      "screenshot": "Fillet-circular-rim.png",
+      "handle_distance_from_selected_edge_mm": 9.999999999999952
+    },
+    {
+      "case": "Sketch Radial Pattern",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 0.3,
+          "scale": 2,
+          "position": [
+            [
+              5.5144958,
+              3.3086975,
+              0.0
+            ],
+            [
+              0.8574929,
+              0.5144958,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.10000000149011601,
+            -0.10000000149011598
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            1.7149859,
+            1.0289915,
+            0.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 21,
+      "document_objects_after": 21,
+      "screenshot": "Sketch-Radial-Pattern.png"
+    },
+    {
+      "case": "Sketch Radial Pattern reverse",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 0.3,
+          "scale": -2,
+          "position": [
+            [
+              4.4855042,
+              2.6913025,
+              0.0
+            ],
+            [
+              0.8574929,
+              0.5144958,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": false,
+          "editable": true,
+          "callback_deltas": [
+            -0.10000000149011598,
+            0.10000000149011601
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            -1.7149859,
+            -1.0289915,
+            0.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 21,
+      "document_objects_after": 21,
+      "screenshot": "Sketch-Radial-Pattern-reverse.png"
+    },
+    {
+      "case": "Sketch Radial Pattern two dimensions",
+      "valid": true,
+      "handles": [
+        {
+          "type": "linear",
+          "value": 0.3,
+          "scale": 2,
+          "position": [
+            [
+              5.5144958,
+              3.3086975,
+              0.0
+            ],
+            [
+              0.8574929,
+              0.5144958,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": true,
+          "editable": true,
+          "callback_deltas": [
+            0.10000000149011601,
+            -0.10000000149011598
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            1.7149859,
+            1.0289915,
+            0.0
+          ],
+          "anchor_tracks_drag": true
+        },
+        {
+          "type": "linear",
+          "value": 0.2,
+          "scale": -2,
+          "position": [
+            [
+              4.6570028,
+              2.7942017,
+              0.0
+            ],
+            [
+              0.8574929,
+              0.5144958,
+              0.0
+            ]
+          ],
+          "arrow_increases_dimension": false,
+          "editable": true,
+          "callback_deltas": [
+            -0.10000000149011601,
+            0.10000000149011601
+          ],
+          "draft_round_trip": true,
+          "anchor_derivative": [
+            -1.7149859,
+            -1.0289915,
+            0.0
+          ],
+          "anchor_tracks_drag": true
+        }
+      ],
+      "document_objects_before": 21,
+      "document_objects_after": 21
+    }
+  ]
+}
