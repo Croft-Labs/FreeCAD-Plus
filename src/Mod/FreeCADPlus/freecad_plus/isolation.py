@@ -132,8 +132,19 @@ class Isolation:
         self.preview.whichChild = coin.SO_SWITCH_ALL if display.resolved(definition)[1] else coin.SO_SWITCH_NONE
         if hasattr(self.view, 'setComponentPreviewHiddenPaths'):
             display.apply_hidden(self.view, definition, display.unused_hidden_paths(definition), preview=True)
+        self.apply_fade()
+
+    def apply_fade(self):
+        if not hasattr(self.view, 'setComponentFade'):return True
+        if not self.edit_path:
+            return self.view.setComponentFade()
+        from .hierarchy import subname
+        return self.view.setComponentFade(self.anchor_definition(),
+            subname(tuple(_resolve(ref) for ref in self.edit_path)), True)
 
     def _clear_display(self):
+        if hasattr(self.view, 'setComponentFade'):
+            self.view.setComponentFade()  # Release the old scope before replacing it.
         if hasattr(self.view, 'setComponentPreviewHiddenPaths'):
             self.view.setComponentPreviewHiddenPaths()
 

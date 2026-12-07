@@ -1,0 +1,37 @@
+import os,sys,json,traceback
+sys.dont_write_bytecode=True
+from pathlib import Path
+import FreeCAD as App
+from PySide6 import QtCore,QtWidgets
+import TestComponentFading  # Register the QOpenGLWidget wrapper before view creation.
+out=Path(os.environ['PLUS_TEST_DIR'])
+def run():
+    try:
+        fixture=Path('C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/ai-instructions/evidence/component-focus-preview-20261207/baseline.py')
+        code=fixture.read_text(encoding='utf-8').replace('Current behavior — isolated native app','Implemented behavior — native app')
+        code=code.replace('view=Gui.activeDocument().activeView();',
+            'win.hide();win.showNormal();QtTest.QTest.qWait(250);view=Gui.activeDocument().activeView();')
+        code=code.replace('view.viewAxonometric();view.fitAll();settle()',
+                          'view.setAnimationEnabled(False);view.viewAxonometric();view.fitAll();settle()')
+        code=code.replace("view.saveImage(str(out/'focus.png'),900,580,'White')",
+                          "from TestComponentFading import capture;capture(view,out/'focus.png')")
+        code=code.replace('Detached assembly: surrounding parts currently remain opaque.','Other parts: 75% transparent; authored appearance is unchanged.')
+        code=code.replace('Production behavior will preserve saved appearance, hidden states and Undo.','Actual component selection and view-local fading; synthetic geometry.')
+        code=code.replace('Gui.Selection.clearSelection();Gui.Selection.addSelection(*selection);settle()',
+            'Gui.Selection.clearSelection();point=view.getPointOnScreen(App.Vector(13,11,30));viewport=view.graphicsView().viewport();'
+            'ratio=viewport.devicePixelRatioF();QtTest.QTest.mouseClick(viewport,QtCore.Qt.LeftButton,QtCore.Qt.NoModifier,'
+            'QtCore.QPoint(round(point[0]/ratio),viewport.height()-1-round(point[1]/ratio)));settle()')
+        namespace={};exec(compile(code,str(fixture),'exec'),namespace)
+        assert namespace['PROPOSED'] is False  # Never run the mockup appearance/selection overrides.
+        namespace['render'](out)
+        result=json.loads((out/'result.json').read_text())
+        assert result['before']==[['Shaft'],['Shaft']],result
+        assert result['before']==result['after']
+        result.update(ok=True,native_selection=True,simulation=False)
+        (out/'result.json').write_text(json.dumps(result,indent=2))
+    except BaseException:
+        (out/'result.json').write_text(json.dumps(dict(ok=False,error=traceback.format_exc())))
+    finally:
+        for name in list(App.listDocuments()):App.closeDocument(name)
+        QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1800,run)

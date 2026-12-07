@@ -1,5 +1,16 @@
 # Component panel
 
+## Viewport component highlighting — approved December 7, 2026
+
+Clicking component geometry highlights its owning part in Parts and its exact
+instance in Assembly. Update both tabs without switching tabs or changing the
+active part/assembly. Reveal and scroll matching rows; condensed groups may show
+an aggregate highlight while retaining the exact underlying occurrence. Preserve
+native face/edge selections, multi-selection and History/task behavior. Clearing
+selection clears these highlights. Use object/link identity, not labels; do not
+guess an occurrence for ambiguous unqualified references. Owner approved the
+direct native preview with “approved”. [Delivery](../evidence/component-focus-20261207/README.md).
+
 ## Surface-group History editing — approved December 7, 2026
 
 Accepted surface groups and sewn results remain owned by the active source part.

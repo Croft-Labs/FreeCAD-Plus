@@ -1,0 +1,7 @@
+{
+  "bin/FreeCADGui.dll": "f6aeec56dc893c42d27b50ab9598962d1855bf14fac9cd5ee82edce73abf5e43",
+  "Mod/FreeCADPlus/freecad_plus/panel.py": "58a1f6ff67daeef9fbc4b0d12d546c3a806c7d7252eeb28d375bf3c3bed3bada",
+  "Mod/FreeCADPlus/freecad_plus/isolation.py": "0c2c9b5d1b59dada309b22924db92c2072d28b6895ba82ba158332228972e56c",
+  "Mod/FreeCADPlus/TestComponentPanel.py": "5ccb4ce863d75574457171a12f388ad117e51dc5b6d1c313f9b26774b6f41b74",
+  "Mod/FreeCADPlus/TestComponentFading.py": "24c65895e24f98e6eebcfbff03450668e87fc46ac82db2509dddce95751adc89"
+}

@@ -35,6 +35,54 @@ def lookup(ref):
     return obj
 
 
+def component_pick(obj, sub, definitions):
+    """Project a native feature/element pick without changing its selection."""
+    if sub and obj.getSubObject(sub, 1) is None:return None
+    chain = obj.getSubObjectList(sub) if sub else [obj]
+    if not chain:return None
+    def owner(value):
+        if value.TypeId == 'App::Link':value = value.LinkedObject
+        while value is not None:
+            if identity(value) in definitions:return value
+            value = value.getParentGeoFeatureGroup()
+        return None
+    part = owner(chain[-1])
+    if part is None:return None
+    links = tuple(value for value in chain if value.TypeId == 'App::Link')
+    anchor = obj.getParentGeoFeatureGroup() if obj.TypeId == 'App::Link' else obj
+    if anchor is not None and anchor.TypeId != 'App::Part':anchor = owner(anchor)
+    return identity(part), identity(anchor) if anchor else (), tuple(identity(o) for o in links)
+
+
+def component_selection(selected, model_rows, assembly_rows):
+    """Definition highlight plus unambiguous occurrence, including relative picks."""
+    definitions = {row.ref for row in model_rows if row.kind == 'model'}
+    parts, occurrences = set(), set()
+    for docname, name, sub in selected:
+        doc = App.listDocuments().get(docname)
+        obj = doc.getObject(name) if doc else None
+        if obj is None:continue
+        try:
+            picked = component_pick(obj, sub, definitions)
+            if picked is None:continue
+            part, anchor, route = picked;parts.add(part);matches=[]
+            for row in assembly_rows:
+                if row.kind not in ('assembly', 'occurrence') or row.ref != part:continue
+                source_doc, source_name, source_sub = row.selection
+                source = App.getDocument(source_doc).getObject(source_name)
+                chain = source.getSubObjectList(source_sub) if source_sub else [source]
+                links = [o for o in chain if o.TypeId == 'App::Link']
+                anchors = [source, *(link.LinkedObject for link in links)]
+                if any(identity(base) == anchor and tuple(identity(o) for o in links[i:]) == route
+                       for i, base in enumerate(anchors)):
+                    matches.append(row.key)
+            # A definition-only pick cannot choose one of several instances.
+            if len(matches) == 1:occurrences.add(matches[0])
+        except (ValueError, AttributeError, RuntimeError, ReferenceError):
+            continue  # Deleted/stale native picks must not blank the trees.
+    return parts, occurrences
+
+
 @dataclass(frozen=True)
 class Row:
     key: tuple
@@ -1129,7 +1177,10 @@ class ComponentPanel(QtWidgets.QDockWidget):
             else:
                 display.apply_hidden(view, document.validate(doc), hidden)
             if hasattr(view, 'setComponentFade'):
-                if path and isolation.current(view) is None:
+                session = isolation.current(view)
+                if session is not None:
+                    state['fade_pending'] = not session.apply_fade()
+                elif path:
                     state['fade_pending'] = not view.setComponentFade(
                         document.validate(doc), hierarchy.subname(path))
                 else:
@@ -1793,23 +1844,37 @@ class ComponentPanel(QtWidgets.QDockWidget):
         for entry in Gui.Selection.getSelectionEx('', 0):
             for sub in entry.SubElementNames or ('',):
                 selected.add((entry.DocumentName, entry.ObjectName, sub))
-        for tree, items in zip(self.trees, self._maps):
+        parts, occurrences = component_selection(selected,
+            [item.data(0, _ROLE) for item in self._maps[0].values()],
+            [item.data(0, _ROLE) for item in self._maps[1].values()])
+        for index, (tree, items) in enumerate(zip(self.trees, self._maps)):
             blocker = QtCore.QSignalBlocker(tree)
+            reveal_item = None
             for item in items.values():
                 row = item.data(0, _ROLE)
                 selection = row.selection or (row.ref[0], row.ref[2], '')
                 chosen = (row.kind not in ('history_group', 'measurement_group', 'history_component', 'constraints', 'instance_group')
                           and selection in selected)
+                if index == 0 and row.kind == 'model':chosen = row.ref in parts
+                if index == 1 and row.kind in ('assembly', 'occurrence'):chosen = row.key in occurrences
+                if index == 1 and row.kind == 'instance_group':
+                    def contains(entries):
+                        return any(r.key in occurrences or contains(r.children) for r in entries)
+                    chosen = contains(row.children)
                 newly_selected = chosen and not item.isSelected()
                 item.setSelected(chosen)
-                if tree is self.trees[1] and chosen and (reveal or newly_selected):
+                if index < 2 and chosen and (reveal or newly_selected):
+                    visible_item = item
                     parent = item.parent()
                     while parent is not None:
                         # Preserve exact native selection without turning a condensed
                         # presentation group into an expandable assembly branch.
                         if parent.data(0, _ROLE).kind != 'instance_group':
                             parent.setExpanded(True)
+                        else:visible_item = parent
                         parent = parent.parent()
+                    if reveal_item is None:reveal_item = visible_item
+            if reveal_item is not None:tree.scrollToItem(reveal_item)
             del blocker
 
     def _visibility_changed(self, item, column):

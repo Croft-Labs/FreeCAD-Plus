@@ -15,6 +15,96 @@ def settle():
     QtTest.QTest.qWait(60)
 
 
+class TestComponentFocus(unittest.TestCase):
+    def setUp(self):
+        TestComponentPanel.setUp(self)
+        from freecad_plus import assembly_ui
+        self.widget.activate_assembly(self.parent, (self.second,))
+        assembly_ui.set_all(self.widget, False)
+        self.widget.tabs.setCurrentIndex(2);self.widget.refresh();settle()
+
+    def tearDown(self):TestComponentPanel.tearDown(self)
+
+    def selected(self, index):
+        return [item.data(0,panel._ROLE) for item in self.widget.trees[index].selectedItems()]
+
+    def pick(self, obj, sub):
+        Gui.Selection.clearSelection();Gui.Selection.addSelection(obj.Document.Name,obj.Name,sub);settle()
+        self.widget._sync_selection(reveal=True)
+
+    def test_face_pick_maps_both_trees_without_changing_native_selection_or_context(self):
+        body=self.pad.getParentGeoFeatureGroup()
+        sub=hierarchy.subname((self.second,self.nested))+body.Name+'.'+self.pad.Name+'.Face1'
+        before=(editing.context_path(self.doc),self.doc.UndoCount,self.widget.tabs.currentIndex())
+        self.pick(self.root,sub)
+        self.assertEqual([r.ref for r in self.selected(0)],[panel.identity(self.child)])
+        self.assertEqual([r.path for r in self.selected(1)],[(panel.identity(self.second),panel.identity(self.nested))])
+        actual=Gui.Selection.getSelectionEx('',0)[0].SubElementNames[0]
+        self.assertEqual(Part.splitSubname(actual)[::2],Part.splitSubname(sub)[::2])
+        self.assertEqual((editing.context_path(self.doc),self.doc.UndoCount,self.widget.tabs.currentIndex()),before)
+        Gui.Selection.clearSelection();settle()
+        self.assertEqual(self.selected(0),[]);self.assertEqual(self.selected(1),[])
+
+    def test_repeated_instances_and_condensed_group_keep_exact_pick(self):
+        from freecad_plus import assembly_ui
+        other=hierarchy.add_instance(self.parent,self.child);self.widget.refresh();settle()
+        sub=hierarchy.subname((self.second,other))+self.pad.getParentGeoFeatureGroup().Name+'.'+self.pad.Name+'.Edge1'
+        self.pick(self.root,sub)
+        self.assertEqual([r.path[-1] for r in self.selected(1)],[panel.identity(other)])
+        assembly_ui.set_all(self.widget,True);self.widget._sync_selection(reveal=True)
+        group=next(i for i in self.widget.trees[1].selectedItems() if i.data(0,panel._ROLE).kind=='instance_group')
+        self.assertFalse(group.isExpanded())
+        actual=Gui.Selection.getSelectionEx('',0)[0].SubElementNames[0]
+        self.assertEqual(Part.splitSubname(actual)[::2],Part.splitSubname(sub)[::2])
+        assembly_ui.set_all(self.widget,False)
+        # Native addSelection can qualify a bare feature with the active route.
+        # Test genuinely unqualified input at the projection boundary instead.
+        parts,occurrences=panel.component_selection({(self.doc.Name,self.pad.Name,'Face1')},
+            [i.data(0,panel._ROLE) for i in self.widget._maps[0].values()],
+            [i.data(0,panel._ROLE) for i in self.widget._maps[1].values()])
+        self.assertEqual(parts,{panel.identity(self.child)});self.assertEqual(occurrences,set())
+
+    def test_isolated_root_nested_geometry_and_multi_selection(self):
+        editing.edit_in_assembly(self.doc,self.parent,(self.nested,))
+        self.widget.activate_assembly(self.parent);self.widget.refresh();settle()
+        sub=self.nested.Name+'.'+self.pad.getParentGeoFeatureGroup().Name+'.'+self.pad.Name+'.Face1'
+        self.pick(self.parent,sub)
+        self.assertEqual([r.ref for r in self.selected(0)],[panel.identity(self.child)])
+        self.assertEqual([r.path[-1] for r in self.selected(1)],[panel.identity(self.nested)])
+        assembly_row=next(i.data(0,panel._ROLE) for i in self.widget._maps[1].values()
+                          if i.data(0,panel._ROLE).kind=='assembly')
+        Gui.Selection.addSelection(*assembly_row.selection);settle();self.widget._sync_selection()
+        self.assertEqual({r.ref for r in self.selected(0)},{panel.identity(self.parent),panel.identity(self.child)})
+        self.assertEqual(len(self.selected(1)),2)
+
+    def test_geometry_owner_ignores_duplicate_labels(self):
+        self.unused.Label=self.child.Label
+        self.widget.refresh()
+        sub=hierarchy.subname((self.second,self.nested))+self.pad.getParentGeoFeatureGroup().Name+'.'+self.pad.Name+'.Face1'
+        self.pick(self.root,sub)
+        self.assertEqual([r.ref for r in self.selected(0)],[panel.identity(self.child)])
+        self.assertEqual([r.path[-1] for r in self.selected(1)],[panel.identity(self.nested)])
+
+    def test_step_child_solid_geometry_maps_to_its_own_part(self):
+        import ImportGui
+        from freecad_plus import shape_import
+        fixture=App.newDocument('FocusStepSource');obj=fixture.addObject('Part::Feature','SolidBundle')
+        obj.Shape=Part.makeCompound([Part.makeBox(2,3,4),Part.makeBox(2,3,4,App.Vector(5,0,0))])
+        file=self.output/'bundle.step';ImportGui.export([obj],str(file));App.closeDocument(fixture.Name)
+        App.setActiveDocument(self.doc.Name);editing.edit((self.second,self.nested))
+        plan=shape_import.Plan(file,self.doc,getattr(ImportGui.insert,'_native_reader',ImportGui.insert))
+        try:created=plan.commit(solid_parts=True)
+        finally:plan.close()
+        source=next(o for o in self.doc.Objects if getattr(o,'ImportSolidsSeparated',False))
+        source_part=source.getParentGeoFeatureGroup();link=next(o for o in source_part.Group if o.TypeId=='App::Link')
+        feature=next(o for o in link.LinkedObject.Group if getattr(o,'ImportOriginalObject',''))
+        self.widget.refresh();settle()
+        sub=hierarchy.subname((self.second,self.nested,created[0],link))+feature.Name+'.Face1'
+        self.pick(self.root,sub)
+        self.assertEqual([r.ref for r in self.selected(0)],[panel.identity(link.LinkedObject)])
+        self.assertEqual([r.path[-1] for r in self.selected(1)],[panel.identity(link)])
+
+
 class TestComponentPanel(unittest.TestCase):
     def setUp(self):
         if 'PLUS_TEST_DIR' not in os.environ:

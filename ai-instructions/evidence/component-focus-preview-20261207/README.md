@@ -1,5 +1,9 @@
 # Active-part fade and component selection — December 7, 2026
 
+**Later status:** owner replied “approved”; the implementation is now delivered.
+See [native checks, installed screenshot and scope](../component-focus-20261207/README.md).
+The proposal-only statements below are retained as historical preparation.
+
 Requested: activating a part makes non-child parts 75% transparent; clicking
 component geometry highlights its owner in both Parts and Assembly. Preview
 prepared; functional implementation and installation await explicit approval.

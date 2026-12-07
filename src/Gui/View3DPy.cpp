@@ -258,7 +258,7 @@ void View3DInventorPy::init_type()
     add_varargs_method("setComponentPreviewHiddenPaths", &View3DInventorPy::setComponentPreviewHiddenPaths,
                       "setComponentPreviewHiddenPaths(definition, paths): view-local unused preview hiding; no arguments clears it.");
     add_varargs_method("setComponentFade", &View3DInventorPy::setComponentFade,
-                      "setComponentFade(root, activePath): view-local contextual fading; no arguments clears it.");
+                      "setComponentFade(root, activePath, preview=False): view-local contextual fading; no arguments clears it.");
     add_noargs_method("getViewer", &View3DInventorPy::getViewer, "getViewer()");
     add_varargs_method(
         "addEventCallbackPivy",
@@ -2511,7 +2511,8 @@ Py::Object View3DInventorPy::setComponentFade(const Py::Tuple& args)
 {
     PyObject* rootArg = nullptr;
     const char* name = nullptr;
-    if (!PyArg_ParseTuple(args.ptr(), "|O!s", &App::DocumentObjectPy::Type, &rootArg, &name)) {
+    int preview = 0;
+    if (!PyArg_ParseTuple(args.ptr(), "|O!sp", &App::DocumentObjectPy::Type, &rootArg, &name, &preview)) {
         throw Py::Exception();
     }
     if ((rootArg == nullptr) != (name == nullptr)) {
@@ -2533,19 +2534,46 @@ Py::Object View3DInventorPy::setComponentFade(const Py::Tuple& args)
         throw Py::ValueError("Choose a valid active component occurrence");
     }
     auto provider = Application::Instance->getViewProvider(root);
-    if (!provider || !viewer->containsViewProvider(provider)) {
+    if (!provider || (!preview && !viewer->containsViewProvider(provider))) {
         throw Py::ValueError("The component root is not displayed in this view");
     }
     SoSearchAction search;
-    search.setName("ObjectGroup");
+    search.setName(preview ? "PlusUnusedPreview" : "ObjectGroup");
     search.setInterest(SoSearchAction::FIRST);
     search.setSearchingAll(true);
     search.apply(viewer->getSceneGraph());
     if (!search.getPath()) {
         throw Py::ValueError("This view has no native object group");
     }
+    auto scope = search.getPath()->getTail();
     auto path = new SoPath();
     path->ref();
+    if (preview) {
+        // Isolation borrows live children but bypasses the anchor's root/switch.
+        // Resolve the first child provider actually present in this view, retaining
+        // occurrence indexes so shared definitions do not all become active.
+        const std::string subname(name);
+        const auto dot = subname.find('.');
+        auto child = root->getSubObject(subname.substr(0, dot + 1).c_str());
+        provider = Application::Instance->getViewProvider(child);
+        SoSearchAction childSearch;
+        childSearch.setNode(provider ? provider->getRoot() : nullptr);
+        childSearch.setInterest(SoSearchAction::FIRST);
+        childSearch.setSearchingAll(true);
+        if (provider) {
+            childSearch.apply(scope);
+        }
+        if (!childSearch.getPath()) {
+            path->unref();
+            render->setComponentEditPath(nullptr, nullptr);
+            return Py::Boolean(false);
+        }
+        path->unref();
+        path = childSearch.getPath()->copy();
+        path->ref();
+        path->pop();
+        name += dot + 1;
+    }
     SoDetail* detail = nullptr;
     bool found = provider->getDetailPath(name, static_cast<SoFullPath*>(path), true, detail);
     delete detail;
@@ -2556,7 +2584,7 @@ Py::Object View3DInventorPy::setComponentFade(const Py::Tuple& args)
         render->setComponentEditPath(nullptr, nullptr);
         return Py::Boolean(false);
     }
-    render->setComponentEditPath(path, search.getPath()->getTail());
+    render->setComponentEditPath(path, scope);
     path->unref();
     viewer->redraw();
     return Py::Boolean(true);

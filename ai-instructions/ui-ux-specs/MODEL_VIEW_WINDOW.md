@@ -90,6 +90,11 @@ The owner reports a jittery interface on October 10. Smooth, stable interaction 
 
 ### Component editing display
 
+December 7 clarification, preview approved with “approved”: apply this fade to
+nested parts within isolated/unused assembly roots too, including imported child
+parts. Restore authored appearance on root/file editing without storing temporary
+transparency. [Delivery](../evidence/component-focus-20261207/README.md).
+
 While editing one occurrence, keep its geometry and descendants at their authored appearance. Fade all other visible geometry, including other occurrences of the same definition, to **at least 75% transparency**, preserving greater existing transparency. Restore normal appearance when the context changes. Active styling in the tree does not imply every occurrence remains opaque. When editing the file, show all components at normal transparency. [C09](EVIDENCE_AND_DECISIONS.md#c09), [C10](EVIDENCE_AND_DECISIONS.md#c10)
 
 Editing an unused model temporarily hides the existing assembly and shows that model. Visibility controls must not override the temporary hiding. Restore the previous visibility on exit; do not save this temporary state. Part Type and Reference eligibility follow [Component Panel](COMPONENT_PANEL.md#part-type-and-visibility). [C09](EVIDENCE_AND_DECISIONS.md#c09)

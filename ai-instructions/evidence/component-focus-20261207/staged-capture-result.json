@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "proposed": false,
+  "before": [
+    [
+      "Shaft"
+    ],
+    [
+      "Shaft"
+    ]
+  ],
+  "after": [
+    [
+      "Shaft"
+    ],
+    [
+      "Shaft"
+    ]
+  ],
+  "selection": [
+    "ComponentFocus",
+    "Part001",
+    "ComponentInstance.ComponentInstance001.ShaftSolid.Face1"
+  ],
+  "native_selection": true,
+  "simulation": false
+}

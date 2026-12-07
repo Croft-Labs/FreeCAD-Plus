@@ -1,0 +1,20 @@
+import os,sys,json,traceback,unittest
+sys.dont_write_bytecode=True
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui
+from PySide6 import QtCore,QtWidgets
+out=Path(os.environ['PLUS_TEST_DIR'])
+def run():
+    try:
+        Gui.activateWorkbench('PartDesignWorkbench')
+        from freecad_plus import panel
+        panel.show_panel()
+        names=os.environ.get('PLUS_TEST_NAMES') or 'TestComponentPanel.TestComponentFocus,TestComponentFading'
+        suite=unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name) for name in names.split(','))
+        with (out/'tests.txt').open('w') as log:result=unittest.TextTestRunner(stream=log,verbosity=2).run(suite)
+        (out/'result.json').write_text(json.dumps(dict(ok=result.wasSuccessful(),tests=result.testsRun,errors=len(result.errors),failures=len(result.failures))))
+    except BaseException:(out/'runner-error.txt').write_text(traceback.format_exc())
+    finally:
+        for name in list(App.listDocuments()):App.closeDocument(name)
+        QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1800,run)

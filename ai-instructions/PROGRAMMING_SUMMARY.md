@@ -1,10 +1,12 @@
-## Active-part focus and viewport selection — preview ready December 7, 2026
+## Active-part focus and viewport selection — delivered December 7, 2026
 
-Owner requests 75% fade outside the active part's subtree and viewport selection
-highlighting in both Parts and Assembly. Native baseline reproduces missing fade
-inside isolated assemblies and exact-string selection mismatch. Direct native UI
-simulation and scoped implementation/check plan are [ready for approval](evidence/component-focus-preview-20261207/README.md).
-No production or installed changes for this request yet.
+Approved implementation extends view-only 75% fading to isolated assembly edits;
+active parts and descendants retain authored appearance. Geometry clicks highlight
+the owning part and exact instance in Parts/Assembly without changing active
+context or native geometry selection. Native mouse-click and pixel checks pass;
+122 targeted installed checks pass, including STEP/assembly regressions. Five
+files installed, 293 protected files unchanged. Restart Plus.
+[Delivery, native screenshot and baseline test limitations](evidence/component-focus-20261207/README.md).
 
 ## Individual solid organization and child parts delivered — December 7, 2026
 

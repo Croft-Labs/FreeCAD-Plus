@@ -1,0 +1,23 @@
+test_independent_views_authored_transparency_and_cleanup (TestComponentFading.TestComponentFading.test_independent_views_authored_transparency_and_cleanup) ... FAIL
+test_unavailable_draw_path_preserves_rows_and_recovers_without_polling (TestComponentFading.TestComponentFading.test_unavailable_draw_path_preserves_rows_and_recovers_without_polling) ... FAIL
+
+======================================================================
+FAIL: test_independent_views_authored_transparency_and_cleanup (TestComponentFading.TestComponentFading.test_independent_views_authored_transparency_and_cleanup)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentFading.py", line 119, in test_independent_views_authored_transparency_and_cleanup
+    self.assertGreater(max(abs(a-b) for a,b in zip(sample(self.view,restored,0),sample(self.view,original,0))),20)
+AssertionError: 0 not greater than 20
+
+======================================================================
+FAIL: test_unavailable_draw_path_preserves_rows_and_recovers_without_polling (TestComponentFading.TestComponentFading.test_unavailable_draw_path_preserves_rows_and_recovers_without_polling)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentFading.py", line 149, in test_unavailable_draw_path_preserves_rows_and_recovers_without_polling
+    self.assertTrue(state['fade_pending'])
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 2 tests in 6.952s
+
+FAILED (failures=2)

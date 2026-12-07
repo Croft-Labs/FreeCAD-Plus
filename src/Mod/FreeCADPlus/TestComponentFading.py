@@ -101,6 +101,26 @@ class TestComponentFading(unittest.TestCase):
         for i,x in enumerate((0,25)):self.near(sample(self.view,restored,x),baseline[i])
         (self.output/'pixels.json').write_text(json.dumps({'normal':baseline,'background':bg,'faded':[sample(self.view,faded,x) for x in (0,25)]}))
 
+    def test_isolated_assembly_fades_siblings_and_restores_on_root_edit(self):
+        other=hierarchy.add_instance(self.parent,self.child,App.Placement(App.Vector(25,0,0),App.Rotation()))
+        self.doc.recompute();editing.edit_in_assembly(self.doc,self.parent,());fixtures.settle()
+        self.view.viewTop();self.view.fitAll();normal=self.frame('isolated_normal')
+        authored=self.face.ViewObject.Transparency;undo=self.doc.UndoCount
+        self.face.ViewObject.Visibility=False;fixtures.settle();bg=self.frame('isolated_background')
+        self.face.ViewObject.Visibility=True;fixtures.settle()
+        editing.edit_in_assembly(self.doc,self.parent,(self.nested,));fixtures.settle()
+        faded=self.frame('isolated_child')
+        self.near(sample(self.view,faded,0),sample(self.view,normal,0))
+        self.near(sample(self.view,faded,25),tuple(.25*a+.75*b for a,b in zip(sample(self.view,normal,25),sample(self.view,bg,25))))
+        self.doc.recompute();isolation.current(self.view).refresh();fixtures.settle()
+        refreshed=self.frame('isolated_refreshed')
+        for x in (0,25):self.near(sample(self.view,refreshed,x),sample(self.view,faded,x))
+        editing.edit_in_assembly(self.doc,self.parent,(other,));fixtures.settle();swapped=self.frame('isolated_swapped')
+        self.near(sample(self.view,swapped,25),sample(self.view,normal,25))
+        editing.edit_in_assembly(self.doc,self.parent,());fixtures.settle();restored=self.frame('isolated_root_restored')
+        for x in (0,25):self.near(sample(self.view,restored,x),sample(self.view,normal,x))
+        self.assertEqual(self.face.ViewObject.Transparency,authored);self.assertEqual(self.doc.UndoCount,undo)
+
     def test_independent_views_authored_transparency_and_cleanup(self):
         self.face.ViewObject.Transparency=90;fixtures.settle();normal=self.frame('authored90')
         editing.edit((self.second,));fixtures.settle();faded=self.frame('authored90_edit')

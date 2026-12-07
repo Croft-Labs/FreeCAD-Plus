@@ -1,3 +1,14 @@
+## Active-part fade and viewport component selection — December 7, 2026
+
+Owner approved the direct preview. Installed: native view-local fade now includes
+isolated assembly descendants; geometry picks project to Parts and exact Assembly
+occurrences without changing active context or native face/edge selection.
+Five focused staged cases and actual mouse-click capture pass. 122 targeted
+installed checks pass; two old fading checks reproduce unchanged baseline failures
+and are excluded, along with previously documented obsolete Components assertions.
+Five delivered files have rollback copies; 293 protected runtime/settings/launcher
+files remain unchanged. Restart Plus. [Scope and evidence](evidence/component-focus-20261207/README.md).
+
 ## STEP solids and optional child parts — delivered December 7, 2026
 
 Both previews were explicitly approved and implemented. Stage 2 exposes all
