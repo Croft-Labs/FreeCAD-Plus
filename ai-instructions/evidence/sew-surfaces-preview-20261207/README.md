@@ -1,5 +1,10 @@
 # Sew surfaces utility — preview only, December 7, 2026
 
+**Revised scope:** the owner's later clarification adds structure-preserving import
+and management of many surface groups. See the [two-tier workflow proposal](../step-organization-preview-20261207/README.md).
+This earlier single-group screen remains historical review material; it is not
+the complete intended import/recovery workflow.
+
 Owner request: after implementing import recovery, prepare a utility preview to
 sew imported STEP surfaces with an option to make a solid body. This is the new
 utility's review package, not authorization to implement it. The import fix is

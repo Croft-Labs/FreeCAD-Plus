@@ -1,5 +1,14 @@
 # Toolbars and buttons
 
+## STEP import and surface recovery — owner clarification December 7, 2026
+
+Preserve the STEP file's declared assembly/part structure. Provide a second tier
+for managing surfaces that belong to multiple bodies: source-defined membership
+is retained, inferred membership is reviewable. A part may contain several bodies;
+solid creation must not silently create or reorganize assembly parts. The revised
+[structure/group-management previews](../evidence/step-organization-preview-20261207/README.md)
+are proposals only; the detailed controls and grouping implementation are pending.
+
 ## CAD file import review — implementation authorized December 7, 2026
 
 STEP/STP, IGES/IGS and BREP/BRP Open/Import in Plus stages native geometry before

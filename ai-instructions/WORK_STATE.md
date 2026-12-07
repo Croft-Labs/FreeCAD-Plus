@@ -1,3 +1,12 @@
+## Two-tier STEP workflow prepared — December 7, 2026
+
+Later owner clarification expands sewing into structure-preserving import plus
+surface-group management. [Two direct previews and implementation gates](evidence/step-organization-preview-20261207/README.md)
+cover declared versus inferred membership, many groups, partial readiness and
+independent body/part choices. Only documentation and standalone mockup code changed;
+no additional production implementation or installation. Earlier sewing preview
+is retained as historical material. Existing import delivery remains as below.
+
 ## STEP import fix delivered; sewing utility proposed — December 7, 2026
 
 Owner authorized implementation. Staged native CAD intake and inspection-only

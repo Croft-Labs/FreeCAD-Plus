@@ -1,3 +1,13 @@
+## STEP structure and body recovery — revised proposal December 7, 2026
+
+Owner clarified two tiers: preserve declared STEP assemblies/parts, then organize
+loose surfaces into independently reviewable body groups. Preserve known membership;
+show inferred groups as suggestions. Solids and assembly parts are separate choices.
+[Revised previews and implementation plan](evidence/step-organization-preview-20261207/README.md).
+Preview/docs only; the installed import fix below remains unchanged. The current
+default normalization can still create a part per surface; that limitation is
+explicitly addressed by the proposed next increment.
+
 ## STEP import and History recovery — December 7, 2026
 
 Implemented and installed staged STEP/STP, IGES and BREP import with review,

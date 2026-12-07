@@ -21,7 +21,13 @@ outside the bounded first release.
   large assemblies and additional unsupported source graph cases.
 - [   ] IMP-06–08: qualify remaining formats in the planned batches.
 - [ X ] Prepare Sew surfaces / Solid body utility previews and backend findings.
-- [   ] Review and implement sewing utility; verify tolerance binding and topology gates.
+- [ X ] Revise proposal for STEP-declared structure plus many surface/body groups.
+- [   ] Preserve declared part/body membership without one synthetic part per surface.
+- [   ] Implement reviewable grouping, per-group sewing and scoped bulk creation;
+  verify tolerance binding, topology, persistence and source coverage gates.
+
+[Latest two-tier proposal and direct previews](evidence/step-organization-preview-20261207/README.md)
+supersede the earlier single-group sewing workflow.
 
 [Import rework plan and direct preview evidence](IMPORT_REWORK_PLAN.md).
 [Installed import delivery](evidence/import-fix-20261207/README.md) and

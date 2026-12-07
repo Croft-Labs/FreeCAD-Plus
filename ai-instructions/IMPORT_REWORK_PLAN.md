@@ -2,6 +2,12 @@
 
 ## Status and scope — December 7, 2026
 
+Latest owner clarification: preserve STEP-declared structure first, then manage
+hundreds of surfaces as reviewable body groups. The [two-tier proposal and previews](evidence/step-organization-preview-20261207/README.md)
+extend this plan and supersede the earlier single-group sewing proposal. A part
+may contain multiple bodies; suggested groups must not be presented as original
+source parts. This extension is prepared, not implemented.
+
 The owner subsequently requested implementation. A bounded first increment is
 now installed: staged STEP/STP, IGES/IGS and BREP/BRP intake, Plus ownership mapping,
 shared-dispatch/native insert guards and inspection-only History recovery.
