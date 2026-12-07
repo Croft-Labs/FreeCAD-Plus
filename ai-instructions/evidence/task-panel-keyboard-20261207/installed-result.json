@@ -1,0 +1,13 @@
+{
+  "ok": true,
+  "native": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\lib\\SketcherGui.pyd",
+  "tests": 47,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "keyboard_capture": {
+    "tab_to_formula_button": true,
+    "enter_closed": true,
+    "result_volume_mm3": 3360.0
+  }
+}

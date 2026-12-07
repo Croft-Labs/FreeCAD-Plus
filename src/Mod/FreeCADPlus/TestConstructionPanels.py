@@ -53,6 +53,14 @@ class TestConstructionPanels(unittest.TestCase):
         self.doc.undo();self.doc.recompute();self.assertAlmostEqual(feature.Offset.Value,12.7)
         self.assertEqual((self.source.ViewObject.ShapeColor,self.source.ViewObject.DisplayMode),state[1:3])
 
+    def test_keyboard_plane_done_commits_offset(self):
+        t=plane_task.show();t.choose('XY Plane');self.ready(t)
+        Gui.getMainWindow().activateWindow();QtWidgets.QApplication.setActiveWindow(Gui.getMainWindow())
+        editor=t.shared.editors[t.offset];editor.formula.setPlainText('9 mm')
+        editor.formula.setFocus();self.settle()
+        QtTest.QTest.keyClick(editor.formula,QtCore.Qt.Key_Return);self.settle()
+        self.assertTrue(t.closed);self.assertAlmostEqual(t.result.Offset.Value,9)
+
     def test_plane_selection_modes_failure_and_cache(self):
         t=plane_task.show();t.addSelection(self.doc.Name,self.source.Name,'Face6');self.ready(t)
         self.assertGreater(t.backend.input_count,0);revisions=t.revisions

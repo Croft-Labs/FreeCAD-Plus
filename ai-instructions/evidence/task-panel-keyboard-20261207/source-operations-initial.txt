@@ -1,0 +1,165 @@
+test_actual_viewport_handle_drag (TestExtrudePanel.ExtrudePanelTests.test_actual_viewport_handle_drag) ... ok
+test_apply_done_cancel_repeated_and_names (TestExtrudePanel.ExtrudePanelTests.test_apply_done_cancel_repeated_and_names) ... ok
+test_document_close_releases_task (TestExtrudePanel.ExtrudePanelTests.test_document_close_releases_task) ... ok
+test_done_after_apply_does_not_create_another_feature (TestExtrudePanel.ExtrudePanelTests.test_done_after_apply_does_not_create_another_feature) ... ok
+test_edit_identity_cancel_and_apply (TestExtrudePanel.ExtrudePanelTests.test_edit_identity_cancel_and_apply) ... ok
+test_failure_retains_input_and_has_no_final_fallback (TestExtrudePanel.ExtrudePanelTests.test_failure_retains_input_and_has_no_final_fallback) ... ok
+test_formula_error_blocks_all_completion_and_restores (TestExtrudePanel.ExtrudePanelTests.test_formula_error_blocks_all_completion_and_restores) ... ok
+test_keyboard_formula_tab_and_enter_commits_once (TestExtrudePanel.ExtrudePanelTests.test_keyboard_formula_tab_and_enter_commits_once) ... FAIL
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestExtrudePanel.py", line 80, in test_keyboard_formula_tab_and_enter_commits_once
+    self.assertIs(QtWidgets.QApplication.focusWidget(),editor.fx)
+AssertionError: None is not <PySide6.QtWidgets.QToolButton(0x17ba7696620, name="FormulaDimension") at 0x0000017BAA61D400>
+test_keyboard_invalid_formula_retains_task_inputs (TestExtrudePanel.ExtrudePanelTests.test_keyboard_invalid_formula_retains_task_inputs) ... ok
+test_native_handle_changes_dimension_without_document_write (TestExtrudePanel.ExtrudePanelTests.test_native_handle_changes_dimension_without_document_write) ... ok
+test_new_add_subtract_preserve_evaluator (TestExtrudePanel.ExtrudePanelTests.test_new_add_subtract_preserve_evaluator) ... ok
+test_other_workflow_classes_keep_legacy_base (TestExtrudePanel.ExtrudePanelTests.test_other_workflow_classes_keep_legacy_base) ... ok
+test_preview_cache_focus_modes_manual_and_off (TestExtrudePanel.ExtrudePanelTests.test_preview_cache_focus_modes_manual_and_off) ... ok
+test_save_reopen_geometry_properties_and_units (TestExtrudePanel.ExtrudePanelTests.test_save_reopen_geometry_properties_and_units) ... ok
+test_selection_preselection_shift_remove_clear (TestExtrudePanel.ExtrudePanelTests.test_selection_preselection_shift_remove_clear) ... ok
+test_sheet_symmetric_taper (TestExtrudePanel.ExtrudePanelTests.test_sheet_symmetric_taper) ... ok
+test_source_appearance_and_cleanup (TestExtrudePanel.ExtrudePanelTests.test_source_appearance_and_cleanup) ... ok
+test_all_edges_after_apply_is_a_pending_operation (TestSecondaryPanels.SecondaryPanelTests.test_all_edges_after_apply_is_a_pending_operation) ... ok
+test_all_edges_clear_and_shift_selection (TestSecondaryPanels.SecondaryPanelTests.test_all_edges_clear_and_shift_selection) ... ok
+test_apply_cancel_and_done_do_not_duplicate_or_undo (TestSecondaryPanels.SecondaryPanelTests.test_apply_cancel_and_done_do_not_duplicate_or_undo) ... ok
+test_document_close_releases_preview (TestSecondaryPanels.SecondaryPanelTests.test_document_close_releases_preview) ... ok
+test_edit_cancel_identity_and_persistence (TestSecondaryPanels.SecondaryPanelTests.test_edit_cancel_identity_and_persistence) ... ok
+test_failed_save_retains_highlight_and_reset_retry_never_recommits (TestSecondaryPanels.SecondaryPanelTests.test_failed_save_retains_highlight_and_reset_retry_never_recommits) ... ok
+test_formulas_flush_units_and_lock_handles (TestSecondaryPanels.SecondaryPanelTests.test_formulas_flush_units_and_lock_handles) ... ok
+test_handles_write_drafts_only (TestSecondaryPanels.SecondaryPanelTests.test_handles_write_drafts_only) ... ok
+test_invalid_geometry_retains_selected_inputs (TestSecondaryPanels.SecondaryPanelTests.test_invalid_geometry_retains_selected_inputs) ... ok
+test_keyboard_done_uses_existing_commit_all_variants (TestSecondaryPanels.SecondaryPanelTests.test_keyboard_done_uses_existing_commit_all_variants) ...
+  test_keyboard_done_uses_existing_commit_all_variants (TestSecondaryPanels.SecondaryPanelTests.test_keyboard_done_uses_existing_commit_all_variants) (kind='Fillet') ... FAIL
+  test_keyboard_done_uses_existing_commit_all_variants (TestSecondaryPanels.SecondaryPanelTests.test_keyboard_done_uses_existing_commit_all_variants) (kind='Chamfer') ... FAIL
+  test_keyboard_done_uses_existing_commit_all_variants (TestSecondaryPanels.SecondaryPanelTests.test_keyboard_done_uses_existing_commit_all_variants) (kind='Thicken') ... FAIL
+  test_keyboard_done_uses_existing_commit_all_variants (TestSecondaryPanels.SecondaryPanelTests.test_keyboard_done_uses_existing_commit_all_variants) (kind='Boolean') ... FAIL
+  test_keyboard_done_uses_existing_commit_all_variants (TestSecondaryPanels.SecondaryPanelTests.test_keyboard_done_uses_existing_commit_all_variants) (kind='Trim & Slice') ... FAIL
+  test_keyboard_done_uses_existing_commit_all_variants (TestSecondaryPanels.SecondaryPanelTests.test_keyboard_done_uses_existing_commit_all_variants) (kind='Mirror') ... FAIL
+  test_keyboard_done_uses_existing_commit_all_variants (TestSecondaryPanels.SecondaryPanelTests.test_keyboard_done_uses_existing_commit_all_variants) (kind='Linear pattern') ... FAIL
+  test_keyboard_done_uses_existing_commit_all_variants (TestSecondaryPanels.SecondaryPanelTests.test_keyboard_done_uses_existing_commit_all_variants) (kind='Polar pattern') ... FAIL
+  test_keyboard_done_uses_existing_commit_all_variants (TestSecondaryPanels.SecondaryPanelTests.test_keyboard_done_uses_existing_commit_all_variants) (kind='Multi-transform') ... FAIL
+test_native_geometry_parity_all_variants (TestSecondaryPanels.SecondaryPanelTests.test_native_geometry_parity_all_variants) ... ok
+test_native_observer_recovery_is_nested_and_balanced (TestSecondaryPanels.SecondaryPanelTests.test_native_observer_recovery_is_nested_and_balanced) ... ok
+test_preview_modes_focus_and_source_presentation (TestSecondaryPanels.SecondaryPanelTests.test_preview_modes_focus_and_source_presentation) ... ok
+test_trim_both_boolean_keep_and_pattern_order (TestSecondaryPanels.SecondaryPanelTests.test_trim_both_boolean_keep_and_pattern_order) ... ok
+test_joint_parameter_visibility_follows_native_joint_type (TestRemainingPanels.TestRemainingJoints.test_joint_parameter_visibility_follows_native_joint_type) ... ok
+test_joint_shared_apply_new_draft_cancel_keeps_accepted_joint (TestRemainingPanels.TestRemainingJoints.test_joint_shared_apply_new_draft_cancel_keeps_accepted_joint) ... ok
+test_compound_native_commit_apply_reselect_and_done (TestRemainingPanels.TestRemainingPanels.test_compound_native_commit_apply_reselect_and_done) ... ok
+test_extract_shared_picker_failure_retention_apply_cancel (TestRemainingPanels.TestRemainingPanels.test_extract_shared_picker_failure_retention_apply_cancel) ... ok
+test_keyboard_done_flushes_native_variable_cell (TestRemainingPanels.TestRemainingPanels.test_keyboard_done_flushes_native_variable_cell) ... ok
+test_shell_failure_highlights_apply_done_and_native_result (TestRemainingPanels.TestRemainingPanels.test_shell_failure_highlights_apply_done_and_native_result) ... ok
+test_variable_grid_draft_survives_action_checks_and_flushes_on_apply (TestRemainingPanels.TestRemainingPanels.test_variable_grid_draft_survives_action_checks_and_flushes_on_apply) ... ok
+test_variables_apply_then_done_does_not_commit_twice (TestRemainingPanels.TestRemainingPanels.test_variables_apply_then_done_does_not_commit_twice) ... ok
+test_intersection_geometry_modes_apply_cancel (TestConstructionPanels.TestConstructionPanels.test_intersection_geometry_modes_apply_cancel) ... ok
+test_keyboard_plane_done_commits_offset (TestConstructionPanels.TestConstructionPanels.test_keyboard_plane_done_commits_offset) ... FAIL
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestConstructionPanels.py", line 61, in test_keyboard_plane_done_commits_offset
+    QtTest.QTest.keyClick(editor.formula,QtCore.Qt.Key_Return);self.settle()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+test_native_collectors_focus_delete_and_document_cleanup (TestConstructionPanels.TestConstructionPanels.test_native_collectors_focus_delete_and_document_cleanup) ... ok
+test_native_reference_preselection_and_failed_preview (TestConstructionPanels.TestConstructionPanels.test_native_reference_preselection_and_failed_preview) ... ok
+test_pattern_edit_escape_radial_and_partial_preview (TestConstructionPanels.TestConstructionPanels.test_pattern_edit_escape_radial_and_partial_preview) ... ok
+test_pattern_group_edit_cancel_apply_and_undo (TestConstructionPanels.TestConstructionPanels.test_pattern_group_edit_cancel_apply_and_undo) ... ok
+test_pattern_invalid_formula_and_reset_failure_are_atomic (TestConstructionPanels.TestConstructionPanels.test_pattern_invalid_formula_and_reset_failure_are_atomic) ... ok
+test_patterns_shared_formulas_modes_apply_no_duplicate (TestConstructionPanels.TestConstructionPanels.test_patterns_shared_formulas_modes_apply_no_duplicate) ... ok
+test_plane_preview_formula_apply_edit_and_undo (TestConstructionPanels.TestConstructionPanels.test_plane_preview_formula_apply_edit_and_undo) ... ok
+test_plane_selection_modes_failure_and_cache (TestConstructionPanels.TestConstructionPanels.test_plane_selection_modes_failure_and_cache) ... ok
+test_preview_handles_only_change_drafts (TestConstructionPanels.TestConstructionPanels.test_preview_handles_only_change_drafts) ... ok
+test_projection_native_parity_failure_apply_and_edit (TestConstructionPanels.TestConstructionPanels.test_projection_native_parity_failure_apply_and_edit) ... ok
+test_sketch_apply_stays_open_done_enters_native_drawing (TestConstructionPanels.TestConstructionPanels.test_sketch_apply_stays_open_done_enters_native_drawing) ... ok
+test_sketch_edit_keeps_geometry_identity_and_cancel (TestConstructionPanels.TestConstructionPanels.test_sketch_edit_keeps_geometry_identity_and_cancel) ... ok
+
+======================================================================
+FAIL: test_keyboard_formula_tab_and_enter_commits_once (TestExtrudePanel.ExtrudePanelTests.test_keyboard_formula_tab_and_enter_commits_once)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestExtrudePanel.py", line 80, in test_keyboard_formula_tab_and_enter_commits_once
+    self.assertIs(QtWidgets.QApplication.focusWidget(),editor.fx)
+AssertionError: None is not <PySide6.QtWidgets.QToolButton(0x17ba7696620, name="FormulaDimension") at 0x0000017BAA61D400>
+
+======================================================================
+FAIL: test_keyboard_done_uses_existing_commit_all_variants (TestSecondaryPanels.SecondaryPanelTests.test_keyboard_done_uses_existing_commit_all_variants) (kind='Fillet')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestSecondaryPanels.py", line 81, in test_keyboard_done_uses_existing_commit_all_variants
+    field=task.names.field;field.setFocus();self.settle()
+AssertionError: None is not <PySide6.QtWidgets.QLineEdit(0x17bbdb188a0, name="PlusResultName") at 0x0000017BAB1C0400>
+
+======================================================================
+FAIL: test_keyboard_done_uses_existing_commit_all_variants (TestSecondaryPanels.SecondaryPanelTests.test_keyboard_done_uses_existing_commit_all_variants) (kind='Chamfer')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestSecondaryPanels.py", line 81, in test_keyboard_done_uses_existing_commit_all_variants
+    field=task.names.field;field.setFocus();self.settle()
+AssertionError: None is not <PySide6.QtWidgets.QLineEdit(0x17bb20b89b0, name="PlusResultName") at 0x0000017BB0C3D540>
+
+======================================================================
+FAIL: test_keyboard_done_uses_existing_commit_all_variants (TestSecondaryPanels.SecondaryPanelTests.test_keyboard_done_uses_existing_commit_all_variants) (kind='Thicken')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestSecondaryPanels.py", line 81, in test_keyboard_done_uses_existing_commit_all_variants
+    field=task.names.field;field.setFocus();self.settle()
+AssertionError: None is not <PySide6.QtWidgets.QLineEdit(0x17bca0f72d0, name="PlusResultName") at 0x0000017BB0C6D240>
+
+======================================================================
+FAIL: test_keyboard_done_uses_existing_commit_all_variants (TestSecondaryPanels.SecondaryPanelTests.test_keyboard_done_uses_existing_commit_all_variants) (kind='Boolean')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestSecondaryPanels.py", line 81, in test_keyboard_done_uses_existing_commit_all_variants
+    field=task.names.field;field.setFocus();self.settle()
+AssertionError: None is not <PySide6.QtWidgets.QLineEdit(0x17bb1ec7250, name="PlusResultName") at 0x0000017BAB603F40>
+
+======================================================================
+FAIL: test_keyboard_done_uses_existing_commit_all_variants (TestSecondaryPanels.SecondaryPanelTests.test_keyboard_done_uses_existing_commit_all_variants) (kind='Trim & Slice')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestSecondaryPanels.py", line 81, in test_keyboard_done_uses_existing_commit_all_variants
+    field=task.names.field;field.setFocus();self.settle()
+AssertionError: None is not <PySide6.QtWidgets.QLineEdit(0x17bbdb18ea0, name="PlusResultName") at 0x0000017BB0CB7700>
+
+======================================================================
+FAIL: test_keyboard_done_uses_existing_commit_all_variants (TestSecondaryPanels.SecondaryPanelTests.test_keyboard_done_uses_existing_commit_all_variants) (kind='Mirror')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestSecondaryPanels.py", line 81, in test_keyboard_done_uses_existing_commit_all_variants
+    field=task.names.field;field.setFocus();self.settle()
+AssertionError: None is not <PySide6.QtWidgets.QLineEdit(0x17c002a5730, name="PlusResultName") at 0x0000017BAB024400>
+
+======================================================================
+FAIL: test_keyboard_done_uses_existing_commit_all_variants (TestSecondaryPanels.SecondaryPanelTests.test_keyboard_done_uses_existing_commit_all_variants) (kind='Linear pattern')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestSecondaryPanels.py", line 81, in test_keyboard_done_uses_existing_commit_all_variants
+    field=task.names.field;field.setFocus();self.settle()
+AssertionError: None is not <PySide6.QtWidgets.QLineEdit(0x17bc5042960, name="PlusResultName") at 0x0000017BB106C600>
+
+======================================================================
+FAIL: test_keyboard_done_uses_existing_commit_all_variants (TestSecondaryPanels.SecondaryPanelTests.test_keyboard_done_uses_existing_commit_all_variants) (kind='Polar pattern')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestSecondaryPanels.py", line 81, in test_keyboard_done_uses_existing_commit_all_variants
+    field=task.names.field;field.setFocus();self.settle()
+AssertionError: None is not <PySide6.QtWidgets.QLineEdit(0x17bb47fbe80, name="PlusResultName") at 0x0000017BAAF57CC0>
+
+======================================================================
+FAIL: test_keyboard_done_uses_existing_commit_all_variants (TestSecondaryPanels.SecondaryPanelTests.test_keyboard_done_uses_existing_commit_all_variants) (kind='Multi-transform')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestSecondaryPanels.py", line 81, in test_keyboard_done_uses_existing_commit_all_variants
+    field=task.names.field;field.setFocus();self.settle()
+AssertionError: None is not <PySide6.QtWidgets.QLineEdit(0x17bbdb96d30, name="PlusResultName") at 0x0000017BA80DF880>
+
+======================================================================
+FAIL: test_keyboard_plane_done_commits_offset (TestConstructionPanels.TestConstructionPanels.test_keyboard_plane_done_commits_offset)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestConstructionPanels.py", line 61, in test_keyboard_plane_done_commits_offset
+    QtTest.QTest.keyClick(editor.formula,QtCore.Qt.Key_Return);self.settle()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 53 tests in 229.282s
+
+FAILED (failures=11)

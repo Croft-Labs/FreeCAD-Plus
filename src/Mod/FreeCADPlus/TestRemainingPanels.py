@@ -86,6 +86,19 @@ class TestRemainingPanels(unittest.TestCase):
         self.assertTrue(task.apply(),task.form.status.text());self.assertEqual(task.draft.rows[0]['value'],'18 mm')
         undo=self.doc.UndoCount;self.assertTrue(task.accept());self.assertEqual(self.doc.UndoCount,undo)
 
+    def test_keyboard_done_flushes_native_variable_cell(self):
+        task=variable_task.show();self.shared(task)
+        Gui.getMainWindow().activateWindow();QtWidgets.QApplication.setActiveWindow(Gui.getMainWindow())
+        task.draft.add('keyboard_pitch','12 mm');task.form.grid.fill()
+        grid=task.form.grid;item=grid.item(0,1);grid.setCurrentItem(item);grid.editItem(item)
+        QtTest.QTest.qWait(60)
+        editor=grid.findChild(QtWidgets.QLineEdit);editor.setFocus();editor.selectAll()
+        QtTest.QTest.keyClicks(editor,'18 mm')
+        undo=self.doc.UndoCount
+        QtTest.QTest.keyClick(editor,QtCore.Qt.Key_Return);QtTest.QTest.qWait(100)
+        self.assertTrue(task.closed);self.assertEqual(task.draft.rows[0]['value'],'18 mm')
+        self.assertEqual(self.doc.UndoCount,undo+1)
+
 
 class TestRemainingJoints(unittest.TestCase):
     def setUp(self):

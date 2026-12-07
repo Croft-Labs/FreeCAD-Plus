@@ -73,6 +73,30 @@ class ExtrudePanelTests(unittest.TestCase):
         task.taper.setValue(3);task.values[task.taper]=3;task.changed();task.render()
         self.assert_backend(task);self.assertEqual(len(task.result_shape.Solids),0)
 
+    def test_keyboard_formula_tab_and_enter_commits_once(self):
+        task=self.open();editor=task.end1['length']._formula_controller
+        Gui.getMainWindow().activateWindow();QtWidgets.QApplication.setActiveWindow(Gui.getMainWindow())
+        editor.formula.setPlainText('12 mm');editor.formula.setFocus();self.settle()
+        QtTest.QTest.keyClick(editor.formula,QtCore.Qt.Key_Tab)
+        self.assertIs(QtWidgets.QApplication.focusWidget(),editor.fx)
+        QtTest.QTest.keyClick(editor.fx,QtCore.Qt.Key_Backtab)
+        self.assertIs(QtWidgets.QApplication.focusWidget(),editor.formula)
+        expected=Part.Face(self.profile.Shape.Wires[0]).extrude(App.Vector(0,0,12))
+        undo=self.doc.UndoCount
+        QtTest.QTest.keyClick(editor.formula,QtCore.Qt.Key_Return);self.settle()
+        self.assertTrue(task.closed,str(task.controller.issues));self.assertTrue(task.result.Shape.isValid())
+        self.assertAlmostEqual(task.result.Shape.Volume,expected.Volume,places=7)
+        self.assertEqual(self.doc.UndoCount,undo+1)
+
+    def test_keyboard_invalid_formula_retains_task_inputs(self):
+        task=self.open();editor=task.end1['length']._formula_controller
+        Gui.getMainWindow().activateWindow();QtWidgets.QApplication.setActiveWindow(Gui.getMainWindow())
+        refs=list(task.refs);before=len(self.doc.Objects)
+        editor.formula.setPlainText('2 deg');editor.formula.setFocus();self.settle()
+        QtTest.QTest.keyClick(editor.formula,QtCore.Qt.Key_Enter);self.settle()
+        self.assertFalse(task.closed);self.assertEqual(task.refs,refs)
+        self.assertEqual(len(self.doc.Objects),before);self.assertGreater(task.backend.input_count,0)
+
     def test_selection_preselection_shift_remove_clear(self):
         from freecad_plus.selection_list import pick_intent
         Gui.Selection.addSelection(self.profile)

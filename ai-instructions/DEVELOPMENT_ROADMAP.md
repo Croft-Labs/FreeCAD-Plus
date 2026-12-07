@@ -1,3 +1,12 @@
+## Shared panel keyboard controls — December 7, 2026
+
+- [ X ] Approved native keyboard preview: Tab/Shift+Tab navigation and Enter-to-Done.
+- [ X ] Shared implementation preserving existing validation, calculation and rendering.
+- [ X ] 47 final source and 47 installed checks, including real keyboard commits.
+- [ X ] Install one shared runtime module plus five regression modules; preserve 275 other files.
+
+[Keyboard delivery evidence](evidence/task-panel-keyboard-20261207/README.md).
+
 ## Guided Loft preview and feasibility — December 7, 2026
 
 - [ X ] Render the optional guide collector and invalid/no-guide states using native Qt.

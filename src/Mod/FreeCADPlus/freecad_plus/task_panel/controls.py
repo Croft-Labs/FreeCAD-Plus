@@ -102,7 +102,7 @@ class SectionErrors:
 
 
 class CompletionButtons(QtWidgets.QWidget):
-    """Place at the bottom. No implicit Enter/default-button commit."""
+    """Bottom actions and keyboard navigation scoped to their owning task form."""
     def __init__(self, parent=None):
         super().__init__(parent)
         row = QtWidgets.QHBoxLayout(self)
@@ -116,7 +116,12 @@ class CompletionButtons(QtWidgets.QWidget):
             button.setAccessibleName(button.text())
             row.addWidget(button)
         self._controller = None
+        self._keyboard_busy = False
         self.set_state(valid=False, pending=True)
+        # Application filtering runs before formula/item delegates consume keys.
+        # QObject destruction automatically removes this filter. No shortcuts are
+        # registered on the main window, viewport, or unrelated native dialogs.
+        QtWidgets.QApplication.instance().installEventFilter(self)
 
     def bind(self, controller):
         if self._controller is not None:
@@ -131,6 +136,107 @@ class CompletionButtons(QtWidgets.QWidget):
         self.apply.setEnabled(enabled and pending and valid)
         self.done.setEnabled(enabled and (not pending or valid))
         self.cancel.setEnabled(enabled)
+
+    @staticmethod
+    def _control(widget, form):
+        """Treat native compound controls as one stop, not their child editors."""
+        parent = widget.parentWidget()
+        while parent is not None and parent is not form:
+            if isinstance(parent, (QtWidgets.QAbstractSpinBox, QtWidgets.QComboBox,
+                                   QtWidgets.QAbstractItemView)):
+                return parent
+            parent = parent.parentWidget()
+        return widget.focusProxy() or widget
+
+    def _tab(self, form, focus, backwards):
+        controls = []
+        for widget in form.findChildren(QtWidgets.QWidget):
+            widget = self._control(widget, form)
+            if (widget in controls or widget.window() is not form.window()
+                    or not widget.isVisibleTo(form) or not widget.isEnabled()
+                    or not widget.focusPolicy() & QtCore.Qt.TabFocus):
+                continue
+            controls.append(widget)
+        # Creation order differs from presentation order in adapted native forms.
+        # Re-evaluate positions so dynamic/expanded fields participate immediately.
+        controls.sort(key=lambda w: (w.mapTo(form, QtCore.QPoint()).y(),
+                                     w.mapTo(form, QtCore.QPoint()).x()))
+        if not controls:
+            return False
+        focus = self._control(focus, form)
+        index = controls.index(focus) if focus in controls else (0 if backwards else -1)
+        target = controls[(index + (-1 if backwards else 1)) % len(controls)]
+        target.setFocus(QtCore.Qt.BacktabFocusReason if backwards else QtCore.Qt.TabFocusReason)
+        parent = target.parentWidget()
+        while parent is not None:
+            if isinstance(parent, QtWidgets.QScrollArea):
+                parent.ensureWidgetVisible(target)
+                break
+            parent = parent.parentWidget()
+        return True
+
+    def eventFilter(self, obj, event):
+        if event.type() not in (QtCore.QEvent.KeyPress, QtCore.QEvent.ShortcutOverride):
+            return False
+        form = self.parentWidget()
+        focus = QtWidgets.QApplication.focusWidget()
+        if (form is None or focus is None or obj is not focus or not self.isVisible()
+                or not (focus is form or form.isAncestorOf(focus))
+                or focus.window() is not form.window()
+                or (self._controller is not None and self._controller.closed)):
+            return False
+        # A popup's Return/Tab completes its choice; it must not finish its host.
+        if QtWidgets.QApplication.activePopupWidget() is not None:
+            return False
+        modal = QtWidgets.QApplication.activeModalWidget()
+        if modal is not None and modal is not form.window():
+            return False
+        completer = getattr(focus, 'completer', None)
+        if completer is not None:
+            completer = completer() if callable(completer) else completer
+            if completer is not None and completer.popup().isVisible():
+                return False
+        key, modifiers = event.key(), event.modifiers()
+        if modifiers & (QtCore.Qt.ControlModifier | QtCore.Qt.AltModifier | QtCore.Qt.MetaModifier):
+            return False
+        tab = key in (QtCore.Qt.Key_Tab, QtCore.Qt.Key_Backtab)
+        enter = key in (QtCore.Qt.Key_Return, QtCore.Qt.Key_Enter) and not modifiers & QtCore.Qt.ShiftModifier
+        if not (tab or enter):
+            return False
+        if event.type() == QtCore.QEvent.ShortcutOverride:
+            event.accept()
+            return True
+        if tab:
+            return self._tab(form, focus, key == QtCore.Qt.Key_Backtab or bool(modifiers & QtCore.Qt.ShiftModifier))
+        if self._keyboard_busy or event.isAutoRepeat():
+            return True
+        self._keyboard_busy = True
+        try:
+            # Validate the draft without emitting editingFinished before Done:
+            # that signal can invalidate a preview and disable the button while
+            # its refresh is queued. The existing Done path owns flushing/save.
+            editor = focus
+            while editor is not None and editor is not form:
+                if isinstance(editor, ExistingFormulaEditor):
+                    try:
+                        editor.prepare()
+                    except Exception:
+                        editor.commit()  # Existing confirmed-error presentation.
+                        return True
+                    break
+                editor = editor.parentWidget()
+            if isinstance(focus, QtWidgets.QLineEdit) and not focus.hasAcceptableInput():
+                return True
+            control = self._control(focus, form)
+            if isinstance(control, QtWidgets.QAbstractSpinBox):
+                control.interpretText()
+            if self.done.isEnabled():
+                # Click the actual button, including specialized Use measurement
+                # and native Done adapters, instead of bypassing their handlers.
+                self.done.click()
+        finally:
+            self._keyboard_busy = False
+        return True
 
 
 class GeometryField(QtWidgets.QWidget):

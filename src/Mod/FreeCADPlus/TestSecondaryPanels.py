@@ -72,6 +72,18 @@ class SecondaryPanelTests(unittest.TestCase):
                 buttons=task.getStandardButtons()
                 self.assertEqual(getattr(buttons,'value',buttons),0);self.assertGreater(task.backend.input_count,0)
 
+    def test_keyboard_done_uses_existing_commit_all_variants(self):
+        from unittest.mock import patch
+        for kind in self.kinds:
+            with self.subTest(kind=kind):
+                task=self.open(kind);self.assertTrue(task.valid,task.status.text())
+                Gui.getMainWindow().activateWindow();QtWidgets.QApplication.setActiveWindow(Gui.getMainWindow())
+                field=task.names.field;field.setFocus();self.settle()
+                self.assertIs(QtWidgets.QApplication.focusWidget(),field)
+                with patch.object(task,'commit',wraps=task.commit) as commit:
+                    QtTest.QTest.keyClick(field,QtCore.Qt.Key_Return);self.settle()
+                    self.assertTrue(task.closed,kind);commit.assert_called_once()
+
     def test_preview_modes_focus_and_source_presentation(self):
         for kind in self.kinds:
             with self.subTest(kind=kind):

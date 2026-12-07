@@ -144,8 +144,13 @@ change was necessary, or that no simpler native solution could have existed.
   field event override another field's invalid state.
 - Apply resets accepted inputs, queued picks and names only after success.
   Failures retain drafts/highlights. Cancel never undoes successful Applies.
-  An empty task after Apply can close with Done. Enter editing a field must not
-  accidentally commit the operation.
+  An empty task after Apply can close with Done. Owner update December 7, 2026:
+  Tab/Shift+Tab traverse the active panel's visible enabled controls in displayed
+  order; Enter/keypad Enter invokes its existing Done button after field validation.
+  Failed validation retains the task and its inputs. Popup choices retain Enter/Tab,
+  Shift+Enter retains multiline editing, and unrelated windows keep their shortcuts.
+  `CompletionButtons` owns this scoped behavior for every shared panel; do not add
+  competing per-operation shortcuts or bypass native Done/Use measurement adapters.
 - Own every observer, callback, timer, highlight and handle. Release them through
   `ResourceScope`; attempt all cleanup even when an object has been deleted.
   Preserve existing `feature_visibility` persistence and deliberate eye choices.

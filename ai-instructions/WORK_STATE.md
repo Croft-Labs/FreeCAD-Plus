@@ -1,3 +1,12 @@
+## Shared panel keyboard controls — December 7, 2026
+
+Approved keyboard update is implemented and installed: Tab/Shift+Tab traverse
+shared task-panel controls; Enter/keypad Enter uses existing Done validation/save.
+47 source and 47 installed checks pass. One runtime module and five test modules
+were installed; 275 unrelated installed files/entry points retain their hashes.
+The owner's session was preserved; restart Plus to load the update.
+[Evidence](evidence/task-panel-keyboard-20261207/README.md).
+
 ## Guided Loft preview and feasibility — December 7, 2026
 
 The owner requested preview plus backend assessment. Both are complete in

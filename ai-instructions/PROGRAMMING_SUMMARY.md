@@ -1,3 +1,11 @@
+## Shared panel keyboard controls — December 7, 2026
+
+`task_panel.controls.CompletionButtons` now owns scoped Tab/Shift+Tab navigation
+and Enter/keypad Enter through each panel's existing Done handler. Native formula
+validation, popup choice, multiline editing and unrelated-window shortcuts remain
+in their owning controls. Installed; 47 final source and 47 installed checks pass.
+[Scope, preservation and native evidence](evidence/task-panel-keyboard-20261207/README.md).
+
 ## Guided Loft preview and feasibility — December 7, 2026
 
 Native UI proposal and isolated Gordon-surface capability tests are recorded in

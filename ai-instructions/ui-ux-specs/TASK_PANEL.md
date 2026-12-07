@@ -1,5 +1,28 @@
 # Task panel
 
+## Shared task-panel keyboard controls — December 7, 2026
+
+Owner requested Tab navigation and Enter equivalent to Done, then approved the
+native keyboard prototype with "implement". This supersedes the earlier rule
+against Enter-to-Done in task fields. The approval applies to keyboard behavior
+only; geometry, rendering, layout, selection and mouse actions remain unchanged.
+
+- Tab advances through visible enabled controls in displayed order; Shift+Tab
+  reverses. The sequence wraps inside the task and scrolls focused controls into view.
+- Enter and keypad Enter invoke the existing Done action, including validation,
+  draft flushing and the same native commit/close behavior as clicking Done.
+  Invalid fields retain the task, draft and highlights. Held Enter cannot repeat commits.
+- Open dropdown/autocomplete popups retain Enter/Tab for choice selection.
+  Shift+Enter retains multiline editing; modified shortcuts and unrelated windows
+  keep their native behavior. Space still activates the focused button.
+- Specialized completion labels such as Use measurement retain their own action.
+  Property editors and legacy task forms outside the shared library are unchanged.
+
+The reviewed native prototype is companion session `82b4168eb51b`, fingerprint
+`c48451625f3e0cce13f391b9d4697e79bf629f5e2fa3e721472f78963ebcb25e`.
+Approval was given in chat; companion approval state was not changed by the agent.
+Implementation and installed checks: [keyboard evidence](../evidence/task-panel-keyboard-20261207/README.md).
+
 ## Loft guide curves — proposal requested December 7, 2026
 
 Owner requested a preview and backend feasibility assessment, not implementation.

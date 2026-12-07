@@ -349,6 +349,145 @@ class TestGuiControls(unittest.TestCase):
         self.assertFalse(footer.apply.isEnabled()); self.assertTrue(footer.done.isEnabled())
         footer.done.click(); self.assertTrue(controller.closed)
 
+    def keyboard_form(self):
+        from PySide6 import QtWidgets, QtTest
+        from freecad_plus.task_panel.controls import CompletionButtons
+        first = QtWidgets.QPlainTextEdit('8 mm'); first.setMaximumHeight(50)
+        second = QtWidgets.QLineEdit('Result')
+        self.layout.addWidget(first); self.layout.addWidget(second)
+        footer = CompletionButtons(); self.layout.addWidget(footer)
+        footer.set_state(valid=True, pending=True)
+        self.host.show(); self.host.activateWindow(); first.setFocus()
+        QtTest.QTest.qWait(80)
+        self.assertIs(QtWidgets.QApplication.focusWidget(), first)
+        return first, second, footer
+
+    def test_keyboard_tab_forward_backward_and_wrap(self):
+        from PySide6 import QtCore, QtWidgets, QtTest
+        first, second, footer = self.keyboard_form()
+        QtTest.QTest.keyClick(first, QtCore.Qt.Key_Tab)
+        self.assertIs(QtWidgets.QApplication.focusWidget(), second)
+        self.assertEqual(first.toPlainText(), '8 mm')
+        QtTest.QTest.keyClick(second, QtCore.Qt.Key_Backtab)
+        self.assertIs(QtWidgets.QApplication.focusWidget(), first)
+        QtTest.QTest.keyClick(first, QtCore.Qt.Key_Tab, QtCore.Qt.ShiftModifier)
+        self.assertIs(QtWidgets.QApplication.focusWidget(), footer.cancel)
+        QtTest.QTest.keyClick(footer.cancel, QtCore.Qt.Key_Tab)
+        self.assertIs(QtWidgets.QApplication.focusWidget(), first)
+
+    def test_keyboard_skips_collapsed_disabled_and_handles_dynamic_fields(self):
+        from PySide6 import QtCore, QtWidgets, QtTest
+        first, second, footer = self.keyboard_form()
+        hidden = QtWidgets.QLineEdit('Hidden'); self.layout.insertWidget(1, hidden); hidden.hide()
+        second.setEnabled(False)
+        field = QtWidgets.QSpinBox(); self.layout.insertWidget(2, field)
+        QtTest.QTest.qWait(20)
+        QtTest.QTest.keyClick(first, QtCore.Qt.Key_Tab)
+        self.assertIs(QtWidgets.QApplication.focusWidget(), field)
+        QtTest.QTest.keyClick(field, QtCore.Qt.Key_Tab)
+        self.assertIs(QtWidgets.QApplication.focusWidget(), footer.done)
+        hidden.show(); first.setFocus(); QtTest.QTest.qWait(20)
+        QtTest.QTest.keyClick(first, QtCore.Qt.Key_Tab)
+        self.assertIs(QtWidgets.QApplication.focusWidget(), hidden)
+
+    def test_keyboard_return_and_keypad_click_done_only(self):
+        from PySide6 import QtCore, QtTest
+        first, second, footer = self.keyboard_form()
+        calls = []
+        footer.done.clicked.connect(lambda: calls.append('done'))
+        footer.apply.clicked.connect(lambda: calls.append('apply'))
+        footer.cancel.clicked.connect(lambda: calls.append('cancel'))
+        for field, key in ((first, QtCore.Qt.Key_Return), (second, QtCore.Qt.Key_Enter),
+                           (footer.cancel, QtCore.Qt.Key_Return)):
+            field.setFocus(); QtTest.QTest.keyClick(field, key)
+        self.assertEqual(calls, ['done'] * 3)
+        footer.cancel.setFocus(); QtTest.QTest.keyClick(footer.cancel, QtCore.Qt.Key_Space)
+        self.assertEqual(calls[-1], 'cancel')
+
+    def test_keyboard_scrolls_to_next_control_and_skips_collapsed_section(self):
+        from PySide6 import QtCore, QtWidgets, QtTest
+        from freecad_plus.task_panel.controls import CompletionButtons, Section
+        scroll = QtWidgets.QScrollArea(); scroll.setWidgetResizable(True); self.layout.addWidget(scroll)
+        panel = QtWidgets.QWidget(); layout = QtWidgets.QVBoxLayout(panel); scroll.setWidget(panel)
+        first = QtWidgets.QLineEdit('First'); layout.addWidget(first)
+        section = Section('Collapsed', expanded=False); layout.addWidget(section)
+        hidden = QtWidgets.QLineEdit('Hidden'); section.body.addWidget(hidden)
+        gap = QtWidgets.QWidget(); gap.setFixedHeight(800); layout.addWidget(gap)
+        last = QtWidgets.QLineEdit('Last'); layout.addWidget(last)
+        footer = CompletionButtons(); layout.addWidget(footer); footer.set_state(valid=True, pending=True)
+        self.host.resize(350,250); self.host.show(); self.host.activateWindow(); first.setFocus()
+        QtTest.QTest.qWait(50)
+        QtTest.QTest.keyClick(first,QtCore.Qt.Key_Tab)
+        self.assertIs(QtWidgets.QApplication.focusWidget(),section.header)
+        QtTest.QTest.keyClick(section.header,QtCore.Qt.Key_Tab)
+        self.assertIs(QtWidgets.QApplication.focusWidget(),last)
+        self.assertGreater(scroll.verticalScrollBar().value(),0)
+        footer.cancel.setFocus(); QtTest.QTest.keyClick(footer.cancel,QtCore.Qt.Key_Tab)
+        self.assertIs(QtWidgets.QApplication.focusWidget(),first)
+        self.assertEqual(scroll.verticalScrollBar().value(),0)
+
+    def test_keyboard_invalid_disabled_and_repeat_do_not_commit(self):
+        from PySide6 import QtCore, QtGui, QtWidgets, QtTest
+        first, second, footer = self.keyboard_form()
+        calls = []; footer.done.clicked.connect(lambda: calls.append('done'))
+        second.setValidator(QtGui.QIntValidator(1, 20, second)); second.setText('0'); second.setFocus()
+        QtTest.QTest.keyClick(second, QtCore.Qt.Key_Return)
+        self.assertFalse(calls)
+        second.setText('2'); footer.done.setEnabled(False)
+        QtTest.QTest.keyClick(second, QtCore.Qt.Key_Return); self.assertFalse(calls)
+        footer.done.setEnabled(True)
+        event = QtGui.QKeyEvent(QtCore.QEvent.KeyPress, QtCore.Qt.Key_Return, QtCore.Qt.NoModifier, '\r', True)
+        QtWidgets.QApplication.sendEvent(second, event); self.assertFalse(calls)
+
+    def test_keyboard_shift_enter_popup_and_other_window_are_preserved(self):
+        from PySide6 import QtCore, QtWidgets, QtTest
+        first, second, footer = self.keyboard_form()
+        calls = []; footer.done.clicked.connect(lambda: calls.append('done'))
+        QtTest.QTest.keyClick(first, QtCore.Qt.Key_Return, QtCore.Qt.ShiftModifier)
+        self.assertIn('\n', first.toPlainText()); self.assertFalse(calls)
+        combo = QtWidgets.QComboBox(); combo.addItems(['First', 'Second']); self.layout.insertWidget(1, combo)
+        combo.setFocus(); combo.showPopup(); QtTest.QTest.qWait(30)
+        QtTest.QTest.keyClick(combo.view(), QtCore.Qt.Key_Down)
+        QtTest.QTest.keyClick(combo.view(), QtCore.Qt.Key_Return)
+        self.assertFalse(calls); combo.hidePopup()
+        other = QtWidgets.QDialog(self.host); layout = QtWidgets.QVBoxLayout(other)
+        edit = QtWidgets.QLineEdit(); layout.addWidget(edit); other.show(); other.activateWindow(); edit.setFocus()
+        QtTest.QTest.qWait(30); QtTest.QTest.keyClick(edit, QtCore.Qt.Key_Return)
+        self.assertFalse(calls); other.close()
+
+    def test_keyboard_done_uses_lifecycle_validation_once(self):
+        from PySide6 import QtCore, QtTest
+        first, second, footer = self.keyboard_form()
+        operation = FakeOperation(); operation.fail = 'flush'
+        controller = TaskController(operation, report=lambda issues: None)
+        footer.bind(controller)
+        QtTest.QTest.keyClick(first, QtCore.Qt.Key_Return)
+        self.assertFalse(controller.closed); self.assertFalse(operation.saved)
+        operation.fail = ''
+        QtTest.QTest.keyClick(first, QtCore.Qt.Key_Return)
+        self.assertTrue(controller.closed); self.assertEqual(operation.saved, [('profile',)])
+
+    def test_keyboard_formula_validation_and_completion_popup(self):
+        from PySide6 import QtCore, QtGui, QtWidgets, QtTest
+        from freecad_plus.task_panel.controls import dimension
+        first, second, footer = self.keyboard_form()
+        field, editor = dimension(self.layout, 'Length', value=2, unit='mm')
+        self.layout.removeWidget(footer); self.layout.addWidget(footer)
+        calls = []; footer.done.clicked.connect(lambda: calls.append(field.value()))
+        editor.formula.setPlainText('2 deg'); editor.formula.setFocus(); QtTest.QTest.qWait(30)
+        QtTest.QTest.keyClick(editor.formula, QtCore.Qt.Key_Return)
+        self.assertFalse(calls); self.assertFalse(editor.valid)
+        editor.formula.setPlainText('0.5 in + 2 mm')
+        QtTest.QTest.keyClick(editor.formula, QtCore.Qt.Key_Enter)
+        self.assertAlmostEqual(calls[0], 14.7)
+        editor.formula.names = lambda: ['LengthVariable']
+        editor.formula.setPlainText('LengthV'); cursor = editor.formula.textCursor(); cursor.movePosition(QtGui.QTextCursor.End)
+        editor.formula.setTextCursor(cursor); editor.formula.suggest(); QtTest.QTest.qWait(30)
+        self.assertTrue(editor.formula.completer.popup().isVisible())
+        QtTest.QTest.keyClick(editor.formula, QtCore.Qt.Key_Return)
+        self.assertEqual(len(calls), 1)
+        self.assertIn('LengthVariable', editor.formula.toPlainText())
+
     def test_geometry_list_and_single_picker(self):
         from freecad_plus.task_panel.controls import GeometryField
         collector = ReferenceCollector(key=str)
