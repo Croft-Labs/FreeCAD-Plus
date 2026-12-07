@@ -1,3 +1,11 @@
+## Guided Loft preview and feasibility — December 7, 2026
+
+Native UI proposal and isolated Gordon-surface capability tests are recorded in
+[the guided Loft assessment](evidence/loft-guides-preview-20261207/README.md).
+Valid sheet/solid/Boolean examples establish feasibility, with automatic-fitting
+accuracy still requiring enforcement. No installed feature or production backend
+changed; implementation and associative persistence remain pending review.
+
 ## Loft profile/curve workflow — December 6, 2026
 
 ## Remaining Plus workflow migration — December 7, 2026

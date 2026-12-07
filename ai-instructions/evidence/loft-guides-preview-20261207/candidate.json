@@ -1,0 +1,38 @@
+{
+  "ok": true,
+  "presentation_prototype": true,
+  "checks": [
+    "valid fixture enables completion",
+    "selected guide details",
+    "missing profile blocks completion",
+    "failure retains guides",
+    "one-guide bounded scope",
+    "clear restores ordinary Loft",
+    "disconnected chain feedback",
+    "remove selected guide",
+    "valid recovery"
+  ],
+  "proposed": true,
+  "unchanged_loft": [
+    6937.182248459036,
+    2789.4254499155277,
+    6
+  ],
+  "unchanged_profiles": [
+    [
+      "Lower",
+      4,
+      0
+    ],
+    [
+      "Middle",
+      4,
+      0
+    ],
+    [
+      "Upper",
+      4,
+      0
+    ]
+  ]
+}

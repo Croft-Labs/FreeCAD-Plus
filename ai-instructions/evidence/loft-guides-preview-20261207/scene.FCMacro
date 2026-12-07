@@ -1,0 +1,79 @@
+import os, sys, json, traceback
+from pathlib import Path
+sys.dont_write_bytecode = True
+import FreeCAD as App, FreeCADGui as Gui, Part
+from PySide6 import QtCore, QtWidgets, QtGui, QtTest
+out = Path(os.environ['PLUS_PREVIEW_OUT'])
+
+def run():
+    result = {'ok': False, 'presentation_prototype': True}
+    fixture = None
+    try:
+        import freecad_plus
+        sys.path.insert(0, str(Path(freecad_plus.__file__).parent.parent))
+        sys.path.insert(0, os.environ['PLUS_PREVIEW_WORKTREE'])
+        from TestModelingPanels import ModelingPanelTests
+        from guide_preview import Preview
+        fixture = ModelingPanelTests(); fixture.setUp(); fixture.fixture('Loft')
+        palette=QtWidgets.QApplication.palette()
+        for role,color in ((QtGui.QPalette.Window,'#efefef'),(QtGui.QPalette.WindowText,'#202020'),(QtGui.QPalette.Base,'#ffffff'),(QtGui.QPalette.Text,'#202020'),(QtGui.QPalette.Button,'#efefef'),(QtGui.QPalette.ButtonText,'#202020')):
+            palette.setColor(role,QtGui.QColor(color))
+        QtWidgets.QApplication.setPalette(palette)
+        for index, (sketch, sub) in enumerate(fixture.refs):
+            sketch.delGeometry(0)
+            w, h = [(30,22), (18,14), (26,18)][index]
+            points = [App.Vector(-w/2,-h/2), App.Vector(w/2,-h/2), App.Vector(w/2,h/2), App.Vector(-w/2,h/2)]
+            for j in range(4):
+                sketch.addGeometry(Part.LineSegment(points[j],points[(j+1)%4]),False)
+            sketch.Label = ['Base profile','Waist profile','Top profile'][index]
+        fixture.doc.recompute()
+        task = fixture.module.show(); fixture.task = task
+        task.form.setAutoFillBackground(True)
+        task.ready=False; task.refs=list(fixture.refs); task.ready=True
+        task.refresh_fields(); task.changed(); task.render(); fixture.settle()
+        assert task.valid, task.status.text()
+        original = [(s.Name,s.GeometryCount,s.ConstraintCount) for s,sub in fixture.refs]
+        shape = (task.result_shape.Volume, task.result_shape.Area, len(task.result_shape.Faces))
+        task.scheduler.timer.stop(); task.ready=False
+        for button in (task.completion.done,task.completion.apply,task.completion.cancel):
+            button.clicked.disconnect()
+        task.profiles.setCurrentRow(1)
+        records = [dict(name='Front left rail',source='GuideSketch · Edge1',hits=[True,True,True]),
+                   dict(name='Rear rail',source='GuideSketch · Edge2',hits=[True,True,True]),
+                   dict(name='Right rail',source='GuideSketch · Edge3',hits=[True,True,True]),
+                   dict(name='Closing rail',source='GuideSketch · Edge4',hits=[True,True,True])]
+        prototype = Preview(task,records)
+        win=Gui.getMainWindow();win.showNormal();win.resize(1550,1100)
+        view=Gui.activeDocument().activeView();view.setAnimationEnabled(False);view.viewAxonometric();view.fitAll()
+        QtTest.QTest.qWait(250)
+        def capture(name):
+            task.form.setMinimumWidth(510);task.form.resize(510,task.form.sizeHint().height())
+            task.form.layout().activate();QtTest.QTest.qWait(150)
+            pic=task.form.grab().toImage().scaledToWidth(task.form.width(),QtCore.Qt.SmoothTransformation)
+            pic.setDevicePixelRatio(1);pic.save(str(out/(name+'.png')))
+            return pic
+        panel=capture('panel')
+        view.saveImage(str(out/'viewport.png'),820,1000,'White')
+        canvas=QtGui.QImage(1380,max(panel.height()+100,1100),QtGui.QImage.Format_RGB32)
+        canvas.fill(QtGui.QColor('white'));p=QtGui.QPainter(canvas)
+        p.setFont(QtGui.QFont('Segoe UI',13));p.setPen(QtGui.QColor('#202a36'))
+        p.drawText(20,30,'Proposed Loft + guide curves — native Qt presentation prototype' if prototype.proposed else 'Current Loft — native Qt baseline')
+        p.setFont(QtGui.QFont('Segoe UI',10))
+        p.drawText(20,57,'UI fixture only. Viewport shows the unchanged ordinary Loft; the guide controls do not calculate or save geometry.')
+        p.drawImage(0,80,QtGui.QImage(str(out/'viewport.png')));p.drawImage(850,80,panel);p.end()
+        canvas.save(os.environ['PLUS_PREVIEW_IMAGE']);canvas.save(str(out/'overview.png'))
+        if prototype.proposed:
+            result['checks']=prototype.verify()
+            for case in ('missing-intersection','no-guides','one-guide','disconnected-guide'):
+                prototype.set_case(case);capture(case)
+        assert original==[(s.Name,s.GeometryCount,s.ConstraintCount) for s,sub in fixture.refs]
+        assert shape==(task.result_shape.Volume,task.result_shape.Area,len(task.result_shape.Faces))
+        result.update(ok=True,proposed=prototype.proposed,unchanged_loft=shape,unchanged_profiles=original)
+    except BaseException:
+        result['error']=traceback.format_exc()
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    if fixture:
+        try:fixture.tearDown()
+        except Exception:pass
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1500,run)

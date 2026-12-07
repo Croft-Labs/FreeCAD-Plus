@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "presentation_prototype": true,
+  "proposed": false,
+  "unchanged_loft": [
+    6937.182248459036,
+    2789.4254499155277,
+    6
+  ],
+  "unchanged_profiles": [
+    [
+      "Lower",
+      4,
+      0
+    ],
+    [
+      "Middle",
+      4,
+      0
+    ],
+    [
+      "Upper",
+      4,
+      0
+    ]
+  ]
+}

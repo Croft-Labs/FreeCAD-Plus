@@ -1,5 +1,17 @@
 # Task panel
 
+## Loft guide curves — proposal requested December 7, 2026
+
+Owner requested a preview and backend feasibility assessment, not implementation.
+Add optional Guide curves beneath the existing Profiles/Profile curves lists,
+with source details, profile-intersection feedback, Remove/Delete/Clear and
+actionable failure retention. The proposed initial scope requires two or more
+guides; empty guides preserve ordinary Loft. This minimum is a proposed algorithm
+boundary, not an owner-approved rule. Preserve all existing controls and rendering.
+[Direct native previews, bounded geometry evidence and unresolved accuracy work](../evidence/loft-guides-preview-20261207/README.md).
+Preview review and production implementation remain pending. Earlier deferrals
+below remain applicable to installed functionality.
+
 ## Remaining workflow migration — owner request December 7, 2026
 
 Apply the established shared standard to Shell, Clone/Extract, Sketch Symmetry,

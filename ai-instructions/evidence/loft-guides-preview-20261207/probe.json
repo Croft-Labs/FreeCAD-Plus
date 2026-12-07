@@ -1,0 +1,48 @@
+{
+  "freecad": [
+    "2",
+    "0",
+    "0",
+    "44227 +1110 (Git)",
+    "https://github.com/Croft-Labs/FreeCAD-Plus codex/freecad-1.1.4-baseline",
+    "2026/11/30 01:10:43",
+    "codex/freecad-1.1.4-baseline",
+    "9433dd0e35679f4ac2effa92639eeadc428cdef4"
+  ],
+  "occt": "7.8.1",
+  "tests": {
+    "sheet": {
+      "passed": true,
+      "profiles": 3,
+      "guides": 3,
+      "faces": 1,
+      "sampled_max_input_distance_mm": 0.00101915177904916,
+      "automatic_fit_within_0_0001_mm": false,
+      "compatible_parameter_builder_error_mm": 4.189529226675416e-15,
+      "ordinary_loft_sampled_guide_distance_mm": 6.8224,
+      "missed_guide_profile_gaps_mm": [
+        2.0,
+        1.3750771415154253,
+        1.4194783712317083
+      ],
+      "seconds": 0.46899999998277053
+    },
+    "solid": {
+      "passed": true,
+      "profiles": 3,
+      "guides": 4,
+      "faces": 6,
+      "sampled_max_input_distance_mm": 0.0018796295677165975,
+      "automatic_fit_within_0_0001_mm": false,
+      "volume_mm3": 7891.096104927712,
+      "ordinary_volume_mm3": 3704.6353972516235,
+      "cut_volume_mm3": 6611.096104927714,
+      "union_volume_mm3": 8531.09610492771,
+      "brep_roundtrip": true,
+      "parametric_save_reopen_tested": false,
+      "seconds": 1.125
+    }
+  },
+  "production_integration": false,
+  "initial_strict_accuracy_check": "Automatic fitting failed 0.0001 mm check: sheet 0.0010191518 mm, solid 0.0018796296 mm. Retained as a limitation, not accepted as strict tolerance compliance."
+}

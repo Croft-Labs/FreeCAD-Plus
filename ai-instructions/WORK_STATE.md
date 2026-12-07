@@ -1,3 +1,13 @@
+## Guided Loft preview and feasibility — December 7, 2026
+
+The owner requested preview plus backend assessment. Both are complete in
+[the evidence record](evidence/loft-guides-preview-20261207/README.md), including
+native before/after screenshots and actual guided geometry experiments. Automatic
+network fitting did not meet the strict 0.0001 mm sampled check; this remains an
+explicit integration issue. UI approval and production implementation are pending.
+No guide support has been installed. Preserve the pre-existing untracked preview
+configuration and unrelated active work.
+
 ## Loft profile/curve workflow — December 6, 2026
 
 ## Remaining Plus workflow migration — December 7, 2026

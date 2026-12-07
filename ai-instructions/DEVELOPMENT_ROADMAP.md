@@ -1,3 +1,14 @@
+## Guided Loft preview and feasibility — December 7, 2026
+
+- [ X ] Render the optional guide collector and invalid/no-guide states using native Qt.
+- [ X ] Assess current solver and execute isolated upstream guided-sheet/solid experiments.
+- [ X ] Record valid geometry/Boolean evidence and failed automatic strict-accuracy checks separately.
+- [ ] Owner review of the concrete workflow and proposed bounded scope.
+- [ ] Implement guided evaluation, tolerance enforcement, persistence and full native acceptance after authorization.
+
+[Preview and backend assessment](evidence/loft-guides-preview-20261207/README.md).
+Production/installed Loft remains unchanged; guide functionality is not delivered.
+
 ## Loft profiles and curves — December 6, 2026
 
 ## Remaining Plus workflow migration — December 7, 2026

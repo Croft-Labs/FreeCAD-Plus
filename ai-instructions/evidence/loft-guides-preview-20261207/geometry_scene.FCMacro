@@ -1,0 +1,41 @@
+"""Display the actual BRep results from the isolated capability experiment."""
+import os,json,traceback
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui,Part
+from PySide6 import QtCore,QtWidgets,QtGui,QtTest
+root=Path('C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/validation/loft-guides07')
+out=Path(os.environ['PLUS_PREVIEW_OUT'])
+def run():
+    result={'ok':False,'actual_brep_geometry':True,'production_feature':False}
+    try:
+        Gui.activateWorkbench('PartWorkbench')
+        doc=App.newDocument('GuidedLoftCapability')
+        def load(name,file):
+            obj=doc.addObject('Part::Feature',name);shape=Part.Shape();shape.read(str(root/file));obj.Shape=shape;return obj
+        ordinary=load('OrdinaryLoft','ordinary-solid.brep')
+        guided=load('GuidedLoftExperiment','guided-solid.brep')
+        rails=load('GuideCurves','solid-guides.brep')
+        profiles=load('Profiles','solid-profiles.brep')
+        for obj in (ordinary,guided):
+            obj.ViewObject.ShapeColor=(.38,.57,.85);obj.ViewObject.LineColor=(.10,.16,.24);obj.ViewObject.DisplayMode='Flat Lines'
+        rails.ViewObject.LineColor=(1.,.48,.02);rails.ViewObject.LineWidth=4.
+        profiles.ViewObject.LineColor=(.15,.20,.27);profiles.ViewObject.LineWidth=2.
+        doc.recompute();Gui.getMainWindow().showNormal();Gui.getMainWindow().resize(1400,1050)
+        view=Gui.activeDocument().activeView();view.setAnimationEnabled(False);view.viewAxonometric();view.fitAll();camera=view.getCameraOrientation()
+        guided.Visibility=False;ordinary.Visibility=True
+        QtTest.QTest.qWait(150);view.saveImage(str(out/'ordinary.png'),680,750,'White')
+        guided.Visibility=True;ordinary.Visibility=False
+        QtTest.QTest.qWait(150);view.saveImage(str(out/'guided.png'),680,750,'White')
+        canvas=QtGui.QImage(1360,850,QtGui.QImage.Format_RGB32);canvas.fill(QtGui.QColor('white'))
+        p=QtGui.QPainter(canvas);p.setPen(QtGui.QColor('#202a36'));p.setFont(QtGui.QFont('Segoe UI',14))
+        p.drawText(20,30,'Ordinary Loft — profiles only');p.drawText(700,30,'Guided geometry — actual backend experiment')
+        p.setFont(QtGui.QFont('Segoe UI',10));p.drawText(20,57,'Same three profiles and four orange guide curves. Guides do not constrain the ordinary Loft.')
+        p.drawText(700,57,'Valid closed solid; union and subtraction succeeded. Not an installed feature.')
+        p.drawImage(0,80,QtGui.QImage(str(out/'ordinary.png')));p.drawImage(680,80,QtGui.QImage(str(out/'guided.png')));p.end()
+        canvas.save(os.environ['PLUS_PREVIEW_IMAGE']);canvas.save(str(out/'geometry-comparison.png'))
+        result.update(ok=True,ordinary_volume=ordinary.Shape.Volume,guided_volume=guided.Shape.Volume)
+        App.closeDocument(doc.Name)
+    except BaseException:result['error']=traceback.format_exc()
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1500,run)
