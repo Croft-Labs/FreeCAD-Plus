@@ -1,0 +1,20 @@
+{
+  "sheet-sketch-3d": {
+    "valid": true,
+    "guides": 3,
+    "faces": 4,
+    "solid": false
+  },
+  "missing-intersection": {
+    "valid": false,
+    "apply_enabled": false,
+    "error": "Guide 1, profile 1: does not intersect the selected contour. Edit it with Sketch or the separate 3D Curve tool."
+  },
+  "solid-3d": {
+    "valid": true,
+    "guides": 4,
+    "faces": 10,
+    "solid": true
+  },
+  "ok": true
+}

@@ -1,3 +1,12 @@
+## Guided Loft implementation — December 7, 2026
+
+The owner authorized implementation after the guided-Loft preview. Optional
+sketch and 3D Curve guides now use the shared Loft panel and an exact-boundary
+rational patch evaluator. Legacy/empty-guide lofts preserve their previous path.
+The five-file update is installed with rollback; the owner's open session is
+preserved and needs a restart. [Verification, screenshots and input boundaries](evidence/loft-guides-implementation-20261207/README.md).
+This supersedes the earlier pending/deferred guide status below.
+
 ## Unified 3D Curve and 001 naming — December 7, 2026
 
 Implemented and installed the approved shared panel with Through Points, From

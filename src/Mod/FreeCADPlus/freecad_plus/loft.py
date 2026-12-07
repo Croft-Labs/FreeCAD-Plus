@@ -2,7 +2,7 @@
 """Ordered component Loft sections, native solid/sheet kernels and shared persistence."""
 import sys
 import Part
-from . import document, extrusion, modeling, planes, loft_profiles
+from . import document, extrusion, modeling, planes, loft_profiles, loft_guides
 
 NAME = 'Loft'
 VERSION = 'PlusLoftVersion'
@@ -25,10 +25,13 @@ def settings(feature):
 def references(feature):
     links = {'target': planes.flatten(feature.Target)[0]} if feature.Target else {}
     links.update(loft_profiles.stored_links(feature))
+    links.update(loft_guides.stored_links(feature))
     return links
 
 
-store_links = loft_profiles.store_links
+def store_links(feature, links):
+    loft_profiles.store_links(feature, links)
+    loft_guides.store_links(feature, links)
 
 
 def profile_reference(ref):
@@ -85,6 +88,7 @@ def validate(definition, refs, links, values, feature=None, *, stored=False):
     if v['output'] not in ('Solid', 'Sheet') or v['operation'] not in extrusion.MODES:
         raise ValueError('Unsupported Loft output or operation.')
     def canonical(items):
+        if any(obj is None for obj,_ in items):raise ValueError('A Loft source is missing. Replace the missing profile or guide.')
         if not stored:return planes.canonical(definition, items)
         if any(obj == definition or document.owned_path(definition, obj) is None for obj, _ in items):
             raise ValueError('Loft references must belong to their component.')
@@ -95,7 +99,9 @@ def validate(definition, refs, links, values, feature=None, *, stored=False):
     if not grouped and len(set(refs)) != len(refs):raise ValueError('Use each section once; use Closed to return to the first section.')
     if feature is not None and (not is_loft(feature) or owner(feature) != definition):
         raise ValueError('Edit a Loft owned by this component.')
-    links = {key: canonical([ref])[0] for key, ref in links.items() if key in LINKS or (grouped and key.startswith(loft_profiles.CURVE_KEY))}
+    links = {key: canonical([ref])[0] for key, ref in links.items() if key in LINKS or key.startswith(loft_guides.KEY) or (grouped and key.startswith(loft_profiles.CURVE_KEY))}
+    guides=loft_guides.references(links)
+    if len(set(guides))!=len(guides):raise loft_guides.GuideError('Select each guide curve only once.')
     groups = loft_profiles.groups(refs,links,v['profile_sizes'])
     if groups is not None and len({frozenset(group) for group in groups})!=len(groups):
         raise ValueError('Use each profile contour once; use Closed to return to the first profile.')
@@ -128,7 +134,10 @@ def evaluate(definition, refs, links, values, feature=None, *, stored=False):
     if v['closed'] and any(shape.ShapeType == 'Vertex' for section in sections for shape in section):
         raise ValueError('Closed Loft cannot have vertex endpoints.')
     shapes = [Part.makeCompound(section) if len(section) > 1 else section[0] for section in sections]
-    if v['output'] == 'Solid':
+    guides=loft_guides.references(links)
+    if guides:
+        tool=loft_guides.build(sections,[planes.shape(definition,ref) for ref in guides],v)
+    elif v['output'] == 'Solid':
         with extrusion.kernel_document() as scratch:
             body = scratch.addObject('PartDesign::Body', 'EvaluationBody');body.AllowCompound = True
             profiles = []
@@ -151,8 +160,8 @@ def evaluate(definition, refs, links, values, feature=None, *, stored=False):
             raise ValueError('Cannot construct a valid sheet Loft from these sections.')
     target = planes.shape(definition, links['target']) if 'target' in links else None
     # Include all ordered source identities so section reorder invalidates names.
-    namespace = 'PlusLoft1_' + '_'.join(str(obj.ID) for obj, _ in refs)
-    tool = extrusion.name_tool(tool, refs, feature, target, namespace)
+    namespace = 'PlusLoft1_' + '_'.join(str(obj.ID) for obj, _ in refs+guides)
+    tool = extrusion.name_tool(tool, refs+guides, feature, target, namespace)
     try:
         result = tool if target is None else target.fuse(tool) if v['operation'] == 'Add' else target.cut(tool)
         if v['refine']:result = result.removeSplitter()

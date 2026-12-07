@@ -1,3 +1,15 @@
+## Guided Loft implementation — December 7, 2026
+
+- [ X ] Optional shared guide collector with per-profile intersection feedback.
+- [ X ] Rational curve-network solid/sheet evaluator; preserve ordinary Loft.
+- [ X ] Linked guide slots, recompute, save/reopen and edit lifecycle.
+- [ X ] Sketch guides and all three 3D Curve methods exercised in the native app.
+
+[Delivery and verification](evidence/loft-guides-implementation-20261207/README.md).
+This later implementation supersedes the earlier guided-Loft deferrals below.
+Tangent/curvature constraints, guided holes and guided Closed/Ruled modes remain
+outside the bounded first release.
+
 ## File import rework — design prepared December 7, 2026
 
 - [ X ] Diagnose the logged import ownership failure and whole-panel blanking path.

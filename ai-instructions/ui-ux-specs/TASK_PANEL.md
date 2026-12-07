@@ -23,17 +23,24 @@ The reviewed native prototype is companion session `82b4168eb51b`, fingerprint
 Approval was given in chat; companion approval state was not changed by the agent.
 Implementation and installed checks: [keyboard evidence](../evidence/task-panel-keyboard-20261207/README.md).
 
-## Loft guide curves — proposal requested December 7, 2026
+## Loft guide curves — implementation authorized December 7, 2026
 
-Owner requested a preview and backend feasibility assessment, not implementation.
+Following the earlier preview and feasibility assessment, the owner requested:
+"now implement the loft with guide curves. use sketch curves and 3D curves in you testing".
 Add optional Guide curves beneath the existing Profiles/Profile curves lists,
 with source details, profile-intersection feedback, Remove/Delete/Clear and
-actionable failure retention. The proposed initial scope requires two or more
-guides; empty guides preserve ordinary Loft. This minimum is a proposed algorithm
-boundary, not an owner-approved rule. Preserve all existing controls and rendering.
-[Direct native previews, bounded geometry evidence and unresolved accuracy work](../evidence/loft-guides-preview-20261207/README.md).
-Preview review and production implementation remain pending. Earlier deferrals
-below remain applicable to installed functionality.
+actionable failure retention. The implemented bounded network requires two or
+more guides; empty guides preserve ordinary Loft. Use the shared geometry
+collector, preview, validation and completion controls. Missing intersections
+identify the selected profile contour and direct the user to the separate Sketch
+or 3D Curve tools; do not embed another curve editor in Loft.
+
+Open profiles need endpoint guides. Guided output supports solids and sheets,
+including rational curves, with positional continuity; tangent/curvature matching
+is not promised. Holes, vertex endpoints, Closed and Ruled remain on the ordinary
+Loft path. Preserve all existing controls and rendering.
+[Implementation scope and native checks](../evidence/loft-guides-implementation-20261207/README.md).
+This later authorization supersedes earlier guide-curve deferrals below.
 
 ## Remaining workflow migration — owner request December 7, 2026
 

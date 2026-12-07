@@ -155,6 +155,7 @@ set(FreeCADPlus_SRCS
     TestSketchPlacement.py
     TestLoftWorkflow.py
     TestLoftProfiles.py
+    TestLoftGuides.py
     TestSweepWorkflow.py
     TestHelixWorkflow.py
     TestCombinedDressUp.py
@@ -248,6 +249,8 @@ set(FreeCADPlus_SRCS
     freecad_plus/revolve_task.py
     freecad_plus/loft.py
     freecad_plus/loft_profiles.py
+    freecad_plus/loft_guides.py
+    freecad_plus/loft_guide_panel.py
     freecad_plus/loft_panel.py
     freecad_plus/loft_task.py
     freecad_plus/sweep.py
@@ -315,6 +318,7 @@ install(FILES
     TestShellWorkflow.py
     TestLoftWorkflow.py
     TestLoftProfiles.py
+    TestLoftGuides.py
     TestSweepWorkflow.py
     TestHelixWorkflow.py
     TestCombinedDressUp.py
@@ -373,6 +377,8 @@ install(FILES
     freecad_plus/revolve_task.py
     freecad_plus/loft.py
     freecad_plus/loft_profiles.py
+    freecad_plus/loft_guides.py
+    freecad_plus/loft_guide_panel.py
     freecad_plus/loft_panel.py
     freecad_plus/loft_task.py
     freecad_plus/sweep.py

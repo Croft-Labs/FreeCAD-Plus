@@ -1,0 +1,45 @@
+import os,json,traceback
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui,Part
+from PySide6 import QtCore,QtGui,QtWidgets,QtTest
+from freecad_plus import loft,loft_task,loft_guides
+import TestLoftGuides
+out=Path(os.environ['PLUS_TEST_DIR'])
+
+def capture(task,name,title):
+    Gui.getMainWindow().showNormal();Gui.getMainWindow().resize(1600,1150)
+    for title_key in ('Profile curves','Loft options','Preview'):
+        if title_key in task.sections:task.sections[title_key].header.setChecked(False)
+    view=Gui.activeDocument().activeView();view.setAnimationEnabled(False);view.viewAxonometric();view.fitAll()
+    task.guides.setCurrentRow(0);task.form.setFixedWidth(520);task.form.adjustSize()
+    QtTest.QTest.qWait(250);Gui.updateGui()
+    panel=task.form.grab().toImage().scaledToWidth(task.form.width(),QtCore.Qt.SmoothTransformation);panel.setDevicePixelRatio(1)
+    panel.save(str(out/(name+'-panel.png')));view.saveImage(str(out/(name+'-viewport.png')),780,900,'White')
+    canvas=QtGui.QImage(1340,max(1000,panel.height()+85),QtGui.QImage.Format_RGB32);canvas.fill(QtGui.QColor('white'))
+    p=QtGui.QPainter(canvas);p.setPen(QtGui.QColor('#203040'));p.setFont(QtGui.QFont('Segoe UI',13));p.drawText(20,30,title)
+    p.drawImage(0,70,QtGui.QImage(str(out/(name+'-viewport.png'))));p.drawImage(800,70,panel);p.end();canvas.save(str(out/(name+'.png')))
+
+def run():
+    report={}
+    try:
+        for name in ('sheet-sketch-3d','solid-3d'):
+            test=TestLoftGuides.TestLoftGuides();test.setUp()
+            refs,links,values=test.sheet() if name.startswith('sheet') else test.solid()
+            feature=loft.save(test.doc,refs,links,values)
+            for obj,sub in refs+loft_guides.references(links):obj.Visibility=True
+            test.doc.recompute();test.doc.saveAs(str(out/(name+'.cadprt')))
+            task=loft_task.show(feature);task.render();assert task.valid,task.status.text()
+            capture(task,name,'Installed guided Loft: '+('sketch and 3D Curve guides / sheet' if name.startswith('sheet') else 'four 3D Curve guides / solid'))
+            report[name]=dict(valid=task.valid,guides=task.guides.count(),faces=len(feature.Shape.Faces),solid=bool(feature.Shape.Solids))
+            task.reject()
+            if name.startswith('sheet'):
+                guide=loft_guides.references(links)[0][0];guide.Placement.Base.y+=2;test.doc.recompute()
+                task=loft_task.show(feature);task.render();assert not task.valid
+                capture(task,'missing-intersection','Installed guided Loft: missed intersections retain the draft')
+                report['missing-intersection']=dict(valid=task.valid,apply_enabled=task.completion.apply.isEnabled(),error=str(task.preview_controller.error))
+                task.reject()
+            test.tearDown()
+        report['ok']=True
+    except BaseException:report.update(ok=False,error=traceback.format_exc())
+    (out/'capture.json').write_text(json.dumps(report,indent=2));QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1500,run)

@@ -1,3 +1,13 @@
+## Guided Loft implementation — December 7, 2026
+
+Loft now has optional sketch/3D Curve guides in the common task panel. The bounded
+rational Coons network preserves curve boundaries without automatic fitting;
+empty guide selections retain the original solver. Guide links are associative
+and retain their slots after deletion. Positional continuity is supported;
+tangent matching, holes, point ends and Closed/Ruled guided modes are excluded.
+[Delivery, tests, direct screenshots and limits](evidence/loft-guides-implementation-20261207/README.md).
+This implementation supersedes the earlier guide deferrals and feasibility-only status below.
+
 ## Unified 3D Curve and first-object numbering — December 7, 2026
 
 Owner-approved 3D Curve uses top method radios for Through Points, From Two

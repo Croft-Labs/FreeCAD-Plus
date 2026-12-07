@@ -1,5 +1,14 @@
 # Shared task-panel library and migration plan
 
+## Guided Loft integration — December 7, 2026
+
+The owner's later implementation request supersedes the earlier guide-curve
+exclusion below. `loft_guide_panel.LoftGuides` adds a shared `GeometryField` /
+`ReferenceCollector` to the existing modeling panel, retaining profile lists,
+scoped errors, input highlighting, preview cache, Apply/Done/Cancel and keyboard
+behavior. `loft_guides` is an optional evaluator; no-guide Loft still calls its
+original native solid/sheet solver. [Scope and native evidence](evidence/loft-guides-implementation-20261207/README.md).
+
 ## Authority and scope
 
 Owner direction, December 6, 2026: create the library now; update existing

@@ -8,6 +8,7 @@ from . import planes, revolution, helix, sweep
 from .revolve_task import RevolveTask
 from .loft_task import LoftTask
 from .loft_panel import LoftProfiles
+from .loft_guide_panel import LoftGuides
 from .sweep_task import SweepTask
 from .helix_task import HelixTask
 from .selection_list import reference_key
@@ -88,7 +89,7 @@ class RevolvePanel(MainModelingPanel, RevolveTask):
         return handles
 
 
-class LoftPanel(LoftProfiles, MainModelingPanel, LoftTask):
+class LoftPanel(LoftGuides, LoftProfiles, MainModelingPanel, LoftTask):
     ordered_profiles=True
 
     def geometry_issue(self,error):
