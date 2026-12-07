@@ -13,9 +13,12 @@ outside the bounded first release.
 ## File import rework — three-tier workflow delivered December 7, 2026
 
 - [ X ] Prepare owner-requested individual-solid stage-2 workflow and direct previews.
-- [   ] Approve expanded screens, implement solid/mixed group membership and
+- [ X ] Approve expanded screens, implement solid/mixed group membership and
   visibility, skip solids only in sewing, verify persistence and the owner file.
-  [Preview and acceptance contract](evidence/step-solid-groups-preview-20261207/README.md).
+- [ X ] Separately approve and implement optional child part per solid beneath
+  preserved source parts; retain hidden original geometry, colors and placements.
+  123 source/installed checks and both workflows on the owner's file pass.
+  [Delivery and direct screenshots](evidence/step-solid-groups-20261207/README.md).
 
 - [ X ] Diagnose the logged import ownership failure and whole-panel blanking path.
 - [ X ] Prepare STEP workflow, isolated Qt proposals, format inventory and acceptance plan.
@@ -48,7 +51,9 @@ outside the bounded first release.
   and competing mates for review. [Automatic grouping evidence](evidence/step-auto-group-20261207/README.md).
 - [ X ] 86 source/installed checks; real STEP twelve-group/eight-solid workflow
   and independent reopen after source-file removal.
-- [   ] Cross-part surface recovery, mixed solid/surface compound extraction and
+- [ X ] Mixed solid/surface compounds: atomic solids, loose-face-only sewing and
+  retained residual curves/points; optional separate child parts for solids.
+- [   ] Cross-part surface recovery and
   multi-shell cavity inference remain outside this bounded implementation.
 
 [Approved three-tier delivery and direct installed screenshots](evidence/step-workflow-20261207/README.md)

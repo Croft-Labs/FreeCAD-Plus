@@ -1,5 +1,9 @@
 # Individual solid organization — proposed December 7, 2026
 
+**Superseded status:** the owner approved these screens and implementation.
+See [the implementation record](../step-solid-groups-20261207/README.md), including
+the separately approved importer option to create child parts for solids.
+
 Owner clarification: stage 2 must organize all 56 individual solids in the STEP
 compound, including group/hide/isolate/move/copy, while preserving the STEP
 structure. Only sewing should be skipped. This supersedes the prior assumption

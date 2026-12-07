@@ -29,6 +29,113 @@ class TestSurfaceGroups(unittest.TestCase):
     def accepted(self):
         groups=self.draft();groups[0].confirmed=True;sg.save(self.owner,groups);return groups
 
+    def solid_fixture(self,count=2,mixed=False):
+        solids=[Part.makeBox(2,3,4,App.Vector(i*3,0,0)) for i in range(count)]
+        sheets=[f.copy() for f in Part.makeBox(1,2,3,App.Vector(-5,0,0)).Faces] if mixed else []
+        self.source.Shape=Part.makeCompound(solids+sheets);self.doc.recompute()
+        return self.source.Shape.exportBrepToString()
+
+    def test_56_solids_are_atomic_members_and_auto_groups(self):
+        before=self.solid_fixture(56);draft=self.draft()[0]
+        self.assertEqual([s for o,s in draft.refs],[f'Solid{i+1}' for i in range(56)])
+        self.assertEqual(len(sg.members(self.owner,draft)),56);self.assertEqual(sg.faces(self.owner,draft),[])
+        with patch.object(sg,'sew',side_effect=AssertionError('Solids must never be sewn')):
+            found=sg.suggest(self.owner,draft,.1)
+        self.assertEqual(len(found),56);self.assertTrue(all(len(g.refs)==1 for g in found))
+        self.assertEqual(before,self.source.Shape.exportBrepToString())
+        self.assertEqual(self.source.getParentGeoFeatureGroup(),self.owner)
+
+    def test_solid_move_copy_visibility_and_persistence(self):
+        before=self.solid_fixture();draft=self.draft();origin=draft[0];other=sg.Group('Other');draft.append(other)
+        origin.hidden.add(sg.key(origin.refs[0]));sg.transfer(draft,origin,other,[0],copy=True)
+        self.assertEqual([len(g.refs) for g in draft],[2,1]);self.assertEqual(other.hidden,origin.hidden)
+        sg.transfer(draft,origin,other,[0]);self.assertEqual([len(g.refs) for g in draft],[1,1])
+        sg.save(self.owner,draft);self.assertEqual(before,self.source.Shape.exportBrepToString())
+        self.assertEqual(sum(len(g.obj.Shape.Solids) for g in draft),2)
+        self.assertEqual(other.obj.ViewObject.Proxy.rendered,set())
+        self.assertEqual(len(origin.obj.ViewObject.Proxy.rendered),1)
+        document.save_document(self.doc,self.out/'groups.cadprt');App.closeDocument(self.doc.Name)
+        self.doc=document.open_document(self.out/'groups.cadprt');self.owner=document.validate(self.doc).Definitions[0]
+        reloaded=sg.load(self.owner);self.assertEqual([len(g.refs) for g in reloaded],[1,1])
+        self.assertEqual([len(g.hidden) for g in reloaded],[0,1])
+        self.doc.recompute();self.assertTrue(all(not g.obj.SurfaceError for g in reloaded))
+        self.assertEqual(reloaded[1].obj.ViewObject.Proxy.rendered,set())
+        self.assertEqual(len(reloaded[0].obj.ViewObject.Proxy.rendered),1)
+
+    def test_copy_display_deduplicates_and_group_visibility_restores_other_copy(self):
+        self.solid_fixture();draft=self.draft();copy=sg.Group('Copy');draft.append(copy)
+        sg.transfer(draft,draft[0],copy,[0],copy=True);sg.save(self.owner,draft)
+        self.assertEqual([len(g.obj.ViewObject.Proxy.rendered) for g in draft],[2,0])
+        draft[0].obj.Visibility=False
+        self.assertEqual([len(g.obj.ViewObject.Proxy.rendered) for g in draft],[0,1])
+        draft[0].obj.Visibility=True
+        self.assertEqual([len(g.obj.ViewObject.Proxy.rendered) for g in draft],[2,0])
+
+    def test_mixed_group_sewing_excludes_solids_even_after_reopen(self):
+        before=self.solid_fixture(mixed=True);draft=self.draft()
+        self.assertEqual(len(draft[0].refs),8);self.assertEqual(sg.surface_count(draft[0]),6)
+        draft[0].confirmed=True;sg.save(self.owner,draft)
+        result=sg.create_results(self.owner,draft,.001,True)[0]
+        self.assertAlmostEqual(result.Shape.Volume,6);self.assertEqual(len(result.Shape.Solids),1)
+        self.assertEqual(before,self.source.Shape.exportBrepToString())
+        result_name=result.Name;document.save_document(self.doc,self.out/'mixed.cadprt');App.closeDocument(self.doc.Name)
+        self.doc=document.open_document(self.out/'mixed.cadprt');self.doc.recompute()
+        self.assertAlmostEqual(self.doc.getObject(result_name).Shape.Volume,6)
+        self.assertFalse(self.doc.getObject(result_name).SewError)
+
+    def test_solid_identity_guard_detects_reorder_and_keeps_old_face_guards(self):
+        self.solid_fixture();draft=self.draft()[0]
+        self.source.Shape=Part.makeCompound(list(reversed(self.source.Shape.Solids)));self.doc.recompute()
+        with self.assertRaisesRegex(ValueError,'changed'):sg.members(self.owner,draft)
+
+    def test_curved_members_keep_identity_after_display_meshing(self):
+        self.source.Shape=Part.makeCompound([Part.makeTorus(10,2),Part.makeSphere(3,App.Vector(20,0,0)),Part.makeCylinder(3,8,App.Vector(30,0,0)).Faces[0]])
+        self.doc.recompute();draft=self.draft()[0];before=list(draft.guards)
+        for ref in draft.refs:sg.member_shape(ref).writeInventor(Mode=0,Deviation=.2)
+        self.assertEqual([sg.member_fingerprint(r) for r in draft.refs],before)
+        self.assertEqual(len(sg.members(self.owner,draft)),3)
+
+    def test_legacy_face_groups_are_read_without_migration_and_upgrade_on_apply(self):
+        refs=sg.inventory(self.owner)
+        with document.transaction(self.doc,'Legacy group'):
+            obj=self.owner.newObject('Part::FeaturePython','LegacyGroup');sg.SurfaceGroup(obj);sg.ViewGroup(obj.ViewObject)
+            for i,ref in enumerate(refs):
+                obj.addProperty('App::PropertyLinkSubGlobal',f'SurfaceSource{i}');setattr(obj,f'SurfaceSource{i}',(ref[0],[ref[1]]))
+            obj.SurfaceSourceCount=len(refs);obj.SurfaceGuards=[sg.fingerprint(sg.member_shape(r)) for r in refs]
+            obj.MembershipConfirmed=True
+        identity=obj.ID;draft=sg.load(self.owner)
+        self.assertEqual(obj.SurfaceGroupVersion,1);self.assertNotIn('HiddenMembers',obj.PropertiesList)
+        result=sg.create_results(self.owner,draft,.001,True)[0];self.assertAlmostEqual(result.Shape.Volume,24)
+        sg.save(self.owner,draft);self.assertEqual(obj.ID,identity);self.assertEqual(obj.SurfaceGroupVersion,2)
+        self.assertAlmostEqual(result.Shape.Volume,24);self.assertFalse(result.SewError)
+
+    def test_mixed_materials_and_residual_edges_preserved(self):
+        self.solid_fixture(mixed=True)
+        edge=Part.makeLine(App.Vector(-10,0,0),App.Vector(-10,5,0))
+        self.source.Shape=Part.makeCompound([self.source.Shape,edge])
+        colors=[App.Material(DiffuseColor=(i/20.,.4,.7)) for i in range(18)]
+        self.source.ViewObject.ShapeAppearance=colors
+        draft=self.draft();sg.save(self.owner,draft)
+        self.assertEqual([m.DiffuseColor for m in draft[0].obj.ViewObject.ShapeAppearance],[m.DiffuseColor for m in colors])
+        rest=[o for o in self.owner.Group if getattr(o,'GeometryRemainderVersion',0)]
+        self.assertEqual(len(rest),1);self.assertAlmostEqual(rest[0].Shape.Length,5)
+        self.assertTrue(rest[0].Visibility);self.assertEqual(len(sg.inventory(self.owner)),8)
+
+    def test_solid_task_individual_hide_isolate_apply_cancel_and_sewing_skip(self):
+        self.solid_fixture();task=ui.show();root=task.tree.topLevelItem(0)
+        self.assertEqual(root.childCount(),2);self.assertFalse(task.continue_button.isEnabled())
+        root.child(0).setCheckState(0,QtCore.Qt.Unchecked)
+        self.assertEqual([j for node,i,j in task.pick_nodes],[1])
+        task.tree.clearSelection();root.child(0).setSelected(True);task.show_selected()
+        self.assertEqual([j for node,i,j in task.pick_nodes],[0])
+        task.restore_filter();self.assertEqual([j for node,i,j in task.pick_nodes],[1])
+        self.assertTrue(task.apply());task.tree.topLevelItem(0).child(1).setCheckState(0,QtCore.Qt.Unchecked)
+        task.reject();loaded=sg.load(self.owner)[0]
+        self.assertEqual(len(loaded.hidden),1);self.assertEqual(len(loaded.obj.ViewObject.Proxy.rendered),1)
+        task=ui.show();task.tabs.setCurrentIndex(2)
+        with patch.object(sg,'sew',side_effect=AssertionError('Solids must never be sewn')):task.render(force=True)
+        self.assertEqual(task.selected_results(),[]);task.reject()
+
     def test_source_unchanged_and_membership_move_copy(self):
         initial=self.source.Shape.exportBrepToString();draft=self.draft();source=draft[0]
         other=sg.Group('Other');draft.append(other)

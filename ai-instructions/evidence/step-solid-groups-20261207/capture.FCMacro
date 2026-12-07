@@ -1,0 +1,147 @@
+"""Native menu, member organization, child parts and independent reopen checks."""
+import os,sys,json,hashlib,traceback,importlib,time
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui,Part,ImportGui
+from PySide6 import QtCore,QtWidgets,QtTest
+out=Path(os.environ['PLUS_TEST_DIR'])
+
+def run():
+    task=None
+    try:
+        if os.environ['STEP_INSTALLED']=='0':
+            source=Path('C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus')
+            sys.path.insert(0,str(source))
+            import freecad_plus
+            freecad_plus.__path__.insert(0,str(source/'freecad_plus'))
+            from freecad_plus import shape_import,shape_import_task,surface_groups,surface_group_task
+            for module in (surface_groups,surface_group_task,shape_import,shape_import_task):importlib.reload(module)
+        from freecad_plus import document,editing,shape_import,surface_groups as sg,surface_group_task as ui
+        from freecad_plus.shape_import_task import Review
+        if os.environ.get('STEP_REOPEN'):
+            doc=document.open_document(Path(os.environ['STEP_REOPEN'])/'organized.cadprt');doc.recompute()
+            groups=[o for o in doc.Objects if sg.is_group(o)]
+            groups[0].ViewObject.Proxy.refresh_all()
+            data=[dict(visible=o.Visibility,error=o.SurfaceError,rendered=len(o.ViewObject.Proxy.rendered),
+                       errors=o.ViewObject.Proxy.display_errors,count=o.SurfaceSourceCount) for o in groups]
+            differences=[]
+            def compare(a,b,path=''):
+                if isinstance(a,str) and isinstance(b,str) and a.startswith('[') and b.startswith('['):return compare(json.loads(a),json.loads(b),path)
+                if isinstance(a,list) and isinstance(b,list):
+                    for i,(x,y) in enumerate(zip(a,b)):compare(x,y,path+'/'+str(i))
+                elif a!=b:
+                    if isinstance(a,(float,int)) and isinstance(b,(float,int)):
+                        differences.append(dict(field=path,absolute=abs(a-b),relative=abs(a-b)/max(abs(a),abs(b),1e-100)))
+                    else:differences.append(dict(field=path,kind='structural'))
+            for obj in groups:
+                for ref,guard in zip(sg.references(obj),obj.SurfaceGuards):compare(guard,sg.member_fingerprint(ref))
+            (out/'guard-differences.json').write_text(json.dumps(differences,indent=2))
+            (out/'reopen-debug.json').write_text(json.dumps(data,indent=2))
+            Gui.activeDocument().activeView().viewAxonometric();Gui.activeDocument().activeView().fitAll();QtTest.QTest.qWait(300)
+            Gui.activeDocument().activeView().saveImage(str(out/'reopened.png'),1200,850,'Current')
+            (out/'result.json').write_text(json.dumps(dict(ok=True,diagnostic=data),indent=2));return
+        file=Path(os.environ['STEP_USERFILE']) if os.environ['STEP_USERFILE'] else out/'solid-bundle.step'
+        if not os.environ['STEP_USERFILE']:
+            fixture=App.newDocument('Synthetic');obj=fixture.addObject('Part::Feature','SolidBundle')
+            obj.Shape=Part.makeCompound([Part.makeBox(2,3,4,App.Vector(i%8*4,i//8*5,0)) for i in range(56)])
+            obj.ViewObject.ShapeAppearance=[App.Material(DiffuseColor=(.2,.5,.8)) for f in obj.Shape.Faces]
+            ImportGui.export([obj],str(file));App.closeDocument(fixture.Name)
+        digest=hashlib.sha256(file.read_bytes()).hexdigest();report={}
+        QtWidgets.QApplication.setAttribute(QtCore.Qt.AA_DontUseNativeDialogs,True)
+        doc=document.new_document('SolidOrganization');editing.edit((document.validate(doc).Group[0],))
+        timer=QtCore.QTimer();errors=[];start=time.monotonic()
+        def handle():
+            modal=QtWidgets.QApplication.activeModalWidget()
+            try:
+                if isinstance(modal,QtWidgets.QFileDialog):
+                    modal.selectNameFilter('STEP with colors (*.step *.STEP *.stp *.STP)')
+                    modal.findChild(QtWidgets.QLineEdit,'fileNameEdit').setText(str(file));modal.accept()
+                elif isinstance(modal,Review):
+                    assert modal.solid_count==56 and modal.surface_count==0
+                    assert QtWidgets.QApplication.overrideCursor().shape()==QtCore.Qt.ArrowCursor
+                    modal.grab().save(str(out/'import-review.png'))
+                    QtTest.QTest.mouseClick(modal.organize,QtCore.Qt.LeftButton)
+            except BaseException:
+                errors.append(traceback.format_exc())
+                if modal:modal.reject()
+        timer.timeout.connect(handle);timer.start(60)
+        try:Gui.runCommand('Std_Import')
+        finally:timer.stop()
+        QtTest.QTest.qWait(200);assert not errors,errors
+        task=ui._active;assert task and task.tabs.currentIndex()==1
+        owner=task.owner;original=next(o for o in owner.Group if getattr(o,'ImportSource',''))
+        before=original.Shape.exportBrepToString();assert len(task.groups[0].refs)==56
+        row=task.tree.topLevelItem(0);row.setExpanded(True);row.child(0).setCheckState(0,QtCore.Qt.Unchecked)
+        assert len(task.pick_nodes)==55
+        task.tree.clearSelection();row.child(0).setSelected(True);task.show_selected();assert len(task.pick_nodes)==1
+        task.restore_filter();assert len(task.pick_nodes)==55
+        task.set_selected_visible(True);assert len(task.pick_nodes)==56
+        other=sg.Group('Selected solids');task.groups.append(other)
+        sg.transfer(task.groups,task.groups[0],other,[0,1],copy=True)
+        assert len(task.groups[0].refs)==56 and len(other.refs)==2
+        sg.transfer(task.groups,task.groups[0],other,[0,1]);assert len(task.groups[0].refs)==54
+        task.dirty=True;task.refresh_lists();assert task.apply(),str(task.shared.controller.issues)
+        task.tree.topLevelItem(1).setExpanded(True);task.tree.setCurrentItem(task.tree.topLevelItem(1));task.show_only()
+        assert len(task.pick_nodes)==2;task.restore_filter()
+        task.form.resize(760,1100);QtTest.QTest.qWait(100);task.form.grab().save(str(out/'groups.png'))
+        Gui.activeDocument().activeView().viewAxonometric();Gui.activeDocument().activeView().fitAll()
+        QtTest.QTest.qWait(250)
+        from pivy import coin
+        bounds=coin.SoGetBoundingBoxAction(coin.SbViewportRegion(1200,850));bounds.apply(task.display_root)
+        (out/'display-debug.json').write_text(json.dumps(dict(nodes=task.display_root.getNumChildren(),
+            attached=task.scene.findChild(task.display_root),bounds=[list(bounds.getBoundingBox().getMin()),list(bounds.getBoundingBox().getMax())],
+            view_same=Gui.activeDocument().activeView()==task.view,
+            displayed=[dict(visible=g.obj.Visibility,view_visible=g.obj.ViewObject.Visibility,rendered=len(g.obj.ViewObject.Proxy.rendered)) for g in task.groups]),indent=2))
+        Gui.activeDocument().activeView().saveImage(str(out/'organized-viewport.png'),1200,850,'Current')
+        task.tabs.setCurrentIndex(2);task.render(force=True);assert task.selected_results()==[]
+        task.form.grab().save(str(out/'solids-skip-sewing.png'));task.reject();task=None
+        assert original.Shape.exportBrepToString()==before
+        document.save_document(doc,out/'organized.cadprt');App.closeDocument(doc.Name)
+        doc=document.open_document(out/'organized.cadprt');doc.recompute();document.validate(doc)
+        groups=[o for o in doc.Objects if sg.is_group(o)]
+        assert sum(o.SurfaceSourceCount for o in groups)==56 and all(not o.SurfaceError for o in groups)
+        (out/'reopen-debug.json').write_text(json.dumps([dict(visible=o.Visibility,view_visible=o.ViewObject.Visibility,
+            error=o.SurfaceError,rendered=len(o.ViewObject.Proxy.rendered),mode=o.ViewObject.DisplayMode,
+            hidden=list(o.HiddenMembers),count=o.SurfaceSourceCount,display_errors=o.ViewObject.Proxy.display_errors) for o in groups],indent=2))
+        assert sum(len(o.ViewObject.Proxy.rendered) for o in groups)==56
+        report['organization']=dict(solids=56,groups=len(groups),move_copy=True,individual_visibility=True,isolation=True,
+            structure_preserved=True,reopened=True,elapsed=round(time.monotonic()-start,3))
+        App.closeDocument(doc.Name)
+
+        doc=document.new_document('SolidParts');editing.edit((document.validate(doc).Group[0],))
+        plan=shape_import.Plan(file,doc,getattr(ImportGui.insert,'_native_reader',ImportGui.insert))
+        dialog=Review(plan);dialog.solid_parts.setChecked(True);dialog.show();QtTest.QTest.qWait(50)
+        dialog.grab().save(str(out/'make-solid-parts.png'))
+        assert len(dialog.part_preview)==56
+        assert dialog.controller.apply(),str(dialog.controller.issues)
+        source=next(o for o in doc.Objects if getattr(o,'ImportSolidsSeparated',False));owner=source.getParentGeoFeatureGroup()
+        links=[o for o in owner.Group if o.TypeId=='App::Link'];assert len(links)==56
+        payloads=[next(o for o in l.LinkedObject.Group if getattr(o,'ImportOriginalObject','')) for l in links]
+        assert all(len(o.Shape.Solids)==1 and o.Shape.isValid() for o in payloads)
+        original_solids=source.Shape.Solids
+        volume_error=max(abs(o.Shape.Volume-s.Volume) for o,s in zip(payloads,original_solids))
+        center_error=max((o.Shape.CenterOfMass-s.CenterOfMass).Length for o,s in zip(payloads,original_solids))
+        (out/'volume-debug.json').write_text(json.dumps(dict(compound=source.Shape.Volume,
+            individual=sum(s.Volume for s in original_solids),outputs=sum(o.Shape.Volume for o in payloads),
+            maximum_member_error=volume_error,maximum_center_error=center_error),indent=2))
+        assert all(abs(o.Shape.Volume-s.Volume)<max(1e-6,abs(s.Volume)*1e-10) for o,s in zip(payloads,original_solids))
+        assert center_error<1e-7
+        assert not source.Visibility and source.Shape.isValid() and len(source.Shape.Solids)==56
+        assert [m.DiffuseColor for o in payloads for m in o.ViewObject.ShapeAppearance]==[m.DiffuseColor for i in range(56) for m in sg.materials((source,f'Solid{i+1}'))]
+        dialog.controller.done();dialog.deleteLater();document.validate(doc)
+        QtTest.QTest.qWait(250)
+        Gui.activeDocument().activeView().viewAxonometric();Gui.activeDocument().activeView().fitAll()
+        QtTest.QTest.qWait(250)
+        Gui.activeDocument().activeView().saveImage(str(out/'parts-viewport.png'),1200,850,'Current')
+        document.save_document(doc,out/'solid-parts.cadprt');App.closeDocument(doc.Name)
+        doc=document.open_document(out/'solid-parts.cadprt');document.validate(doc)
+        assert sum(bool(getattr(o,'ImportOriginalObject','')) for o in doc.Objects)==56
+        report['parts']=dict(child_parts=56,source_retained=True,colors_preserved=True,volume_preserved=True,reopened=True)
+        assert hashlib.sha256(file.read_bytes()).hexdigest()==digest
+        report.update(ok=True,source_unchanged=True)
+        (out/'result.json').write_text(json.dumps(report,indent=2))
+    except BaseException:(out/'runner-error.txt').write_text(traceback.format_exc())
+    finally:
+        if task and not task.closed:task.reject()
+        for name in reversed(list(App.listDocuments())):App.closeDocument(name)
+        QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1500,run)

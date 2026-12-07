@@ -30,9 +30,9 @@ class Task(QtCore.QObject):
         self.context=modeling._routing_context(self.doc,self.owner,self.path);self.view=Gui.activeDocument().activeView()
         self.scene=self.view.getSceneGraph();self.world=editing.world_placement(self.doc,self.path)
         self.groups=groups.load(self.owner);self.dirty=any(g.obj is None for g in self.groups)
-        self.isolated=None;self.matches=[];self.internal_selection=False;self.working=False;self.after_apply=False
-        self.open_boundaries=[]
-        self.form=QtWidgets.QWidget();self.form.setWindowTitle('STEP structure, surface groups and sewing')
+        self.isolated=None;self.isolated_members=None;self.matches=[];self.internal_selection=False;self.working=False;self.after_apply=False
+        self.open_boundaries=[];self.member_nodes={}
+        self.form=QtWidgets.QWidget();self.form.setWindowTitle('STEP structure, geometry groups and sewing')
         self.form.setMinimumWidth(520);layout=QtWidgets.QVBoxLayout(self.form)
         note(layout,'Part: '+self.owner.Label+' · original imported geometry is retained')
         self.tabs=QtWidgets.QTabWidget();layout.addWidget(self.tabs)
@@ -41,19 +41,20 @@ class Task(QtCore.QObject):
         self.structure=QtWidgets.QTreeWidget();self.structure.setHeaderLabels(['Source structure','Type']);first.addWidget(self.structure)
         self.source_tree()
         second=QtWidgets.QWidget();second_box=QtWidgets.QVBoxLayout(second);self.tabs.addTab(second,'2 · Groups')
-        self.group_section=Section('Surface groups');second_box.addWidget(self.group_section);box=self.group_section.body
-        self.tree=QtWidgets.QTreeWidget();self.tree.setHeaderLabels(['Group / surface','Membership'])
+        self.group_section=Section('Geometry groups');second_box.addWidget(self.group_section);box=self.group_section.body
+        self.tree=QtWidgets.QTreeWidget();self.tree.setHeaderLabels(['Group / member','Membership / type'])
         self.tree.header().setSectionResizeMode(0,QtWidgets.QHeaderView.ResizeToContents)
         self.tree.setSelectionMode(QtWidgets.QAbstractItemView.ExtendedSelection);box.addWidget(self.tree)
         self.tree.itemChanged.connect(self.item_changed);self.tree.itemSelectionChanged.connect(self.selected)
         self.tree.itemExpanded.connect(lambda item:self.remember_expansion(item,True))
         self.tree.itemCollapsed.connect(lambda item:self.remember_expansion(item,False));self.expanded=set()
         self.buttons(box,[('Expand all',self.tree.expandAll),('Collapse all',self.tree.collapseAll),('New group',self.new_group)])
+        self.buttons(box,[('Show selected',lambda:self.set_selected_visible(True)),('Hide selected',lambda:self.set_selected_visible(False)),('Show only selected',self.show_selected)])
         self.buttons(box,[('Show only this group',self.show_only),('Show all groups',self.show_all),('Restore view',self.restore_filter)])
         self.buttons(box,[('Find groups',self.find_groups),('Split group…',self.split),('Merge groups…',self.merge)])
         self.buttons(box,[('Confirm membership',self.confirm),('Rename group…',self.rename)])
         self.destination=QtWidgets.QComboBox();box.addWidget(self.destination)
-        self.buttons(box,[('Move surfaces',lambda:self.transfer(False)),('Copy surfaces',lambda:self.transfer(True))])
+        self.buttons(box,[('Move selected',lambda:self.transfer(False)),('Copy selected',lambda:self.transfer(True))])
         note(box,'Move removes the origin assignment. Copy keeps both assignments; sources are not duplicated or reparented.')
         self.adjacent_section=Section('Adjacent objects');second_box.addWidget(self.adjacent_section)
         note(self.adjacent_section.body,'Maximum edge distance')
@@ -62,12 +63,14 @@ class Task(QtCore.QObject):
         self.buttons(self.adjacent_section.body,[('Show adjacent objects',self.show_adjacent),('Restore view',self.restore_filter)])
         self.match_list=QtWidgets.QListWidget();self.match_list.setMaximumHeight(100);self.adjacent_section.body.addWidget(self.match_list)
         self.match_list.itemClicked.connect(self.match_selected)
-        self.buttons(second_box,[('Continue to sewing →',self.continue_sewing)])
+        self.continue_button=QtWidgets.QPushButton('Continue to sewing →');second_box.addWidget(self.continue_button)
+        self.continue_button.clicked.connect(self.continue_sewing)
         third=QtWidgets.QWidget();third_box=QtWidgets.QVBoxLayout(third);self.tabs.addTab(third,'3 · Sew / Solid')
         self.sew_section=Section('Groups to process');third_box.addWidget(self.sew_section)
         self.process=QtWidgets.QTreeWidget();self.process.setHeaderLabels(['Group','Status']);self.sew_section.body.addWidget(self.process)
         self.process.header().setSectionResizeMode(0,QtWidgets.QHeaderView.ResizeToContents)
         self.process.itemChanged.connect(self.changed)
+        self.sewing_note=note(self.sew_section.body,'Existing solids are skipped. Only loose surfaces are sewn.')
         self.surface=QtWidgets.QRadioButton('Sewn surface');self.solid=QtWidgets.QRadioButton('Solid body');self.surface.setChecked(True)
         mode=QtWidgets.QHBoxLayout();mode.addWidget(self.surface);mode.addWidget(self.solid);self.sew_section.body.addLayout(mode)
         note(self.sew_section.body,'Maximum joining tolerance (independent of the nearby-object distance)')
@@ -152,16 +155,20 @@ class Task(QtCore.QObject):
             self.tree.clear();self.process.clear();self.destination.clear()
             for i,g in enumerate(self.groups):
                 status='Confirmed' if g.confirmed else 'Needs membership review'
-                item=QtWidgets.QTreeWidgetItem(self.tree,[f'{g.name} · {len(g.refs)} faces',status]);item.setData(0,ROLE,(i,None))
+                count=groups.surface_count(g);solids=len(g.refs)-count
+                item=QtWidgets.QTreeWidgetItem(self.tree,[f'{g.name} · {solids} solids · {count} surfaces',status]);item.setData(0,ROLE,(i,None))
                 item.setCheckState(0,QtCore.Qt.Checked if g.visible else QtCore.Qt.Unchecked)
                 for j,(obj,sub) in enumerate(g.refs):
-                    child=QtWidgets.QTreeWidgetItem(item,[(obj.Label if obj else 'Missing source')+' · '+sub,''])
+                    child=QtWidgets.QTreeWidgetItem(item,[(obj.Label if obj else 'Missing source')+' · '+sub,'Solid' if groups.solid((obj,sub)) else 'Surface'])
                     child.setData(0,ROLE,(i,j))
+                    child.setCheckState(0,QtCore.Qt.Unchecked if obj and groups.key((obj,sub)) in g.hidden else QtCore.Qt.Checked)
                 item.setExpanded(i in self.expanded)
-                result=QtWidgets.QTreeWidgetItem(self.process,[g.name,status]);result.setData(0,ROLE,i)
-                result.setCheckState(0,QtCore.Qt.Checked if i in checked else QtCore.Qt.Unchecked)
+                result=QtWidgets.QTreeWidgetItem(self.process,[g.name,f'{count} surfaces · {solids} solids skipped · '+status if count else f'{solids} solids skipped · no sewing']);result.setData(0,ROLE,i)
+                if count:result.setCheckState(0,QtCore.Qt.Checked if i in checked else QtCore.Qt.Unchecked)
+                else:result.setFlags(result.flags() & ~QtCore.Qt.ItemIsEnabled & ~QtCore.Qt.ItemIsUserCheckable)
                 self.destination.addItem(g.name,i)
             if self.groups:self.tree.setCurrentItem(self.tree.topLevelItem(min(data[0],len(self.groups)-1)))
+        self.continue_button.setEnabled(any(groups.surface_count(g) for g in self.groups))
         self.sync_names();self.draw_groups()
 
     def sync_names(self):
@@ -169,7 +176,7 @@ class Task(QtCore.QObject):
         self.names.sync([(str(i),self.groups[i].name,self.feature.Label if self.feature else name) for i,name in zip(selected,defaults)])
 
     def selected_results(self):
-        return [i for i in range(self.process.topLevelItemCount()) if self.process.topLevelItem(i).checkState(0)==QtCore.Qt.Checked]
+        return [i for i in range(self.process.topLevelItemCount()) if groups.surface_count(self.groups[i]) and self.process.topLevelItem(i).checkState(0)==QtCore.Qt.Checked]
 
     def selected_group(self):
         item=self.tree.currentItem()
@@ -186,7 +193,13 @@ class Task(QtCore.QObject):
     def item_changed(self,item,column):
         if not self.ready:return
         i,j=item.data(0,ROLE)
-        if j is None:self.groups[i].visible=item.checkState(0)==QtCore.Qt.Checked;self.dirty=True;self.draw_groups();self.action_state()
+        g=self.groups[i];visible=item.checkState(0)==QtCore.Qt.Checked
+        if j is None:g.visible=visible
+        elif g.refs[j][0]:
+            key=groups.key(g.refs[j])
+            if visible:g.hidden.discard(key)
+            else:g.hidden.add(key)
+        self.dirty=True;self.draw_groups();self.action_state()
 
     def selected(self):
         if not self.ready:return
@@ -199,22 +212,33 @@ class Task(QtCore.QObject):
         sources={r[0] for g in self.groups for r in g.refs if r[0] is not None}
         for obj in sources|{g.obj for g in self.groups if g.obj}:
             if obj.Document:feature_visibility.temporary_visibility(obj,False)
-        if self.isolated is not None:
+        if self.isolated is not None or self.isolated_members is not None:
             for obj in self.saved_visibility:
                 if hasattr(obj,'Shape') or obj.TypeId=='App::Link':feature_visibility.temporary_visibility(obj,False)
+        drawn=set()
         for i,g in enumerate(self.groups):
-            if self.tabs.currentIndex()==2 and self.shared.visible.isChecked() and self.shared.display.currentIndex()==1 and i in self.selected_results():continue
-            if (self.isolated is None and g.visible) or i==self.isolated:
+            if (self.isolated is None and g.visible) or i==self.isolated or self.isolated_members is not None:
                 for j,(ref,guard) in enumerate(zip(g.refs,g.guards)):
                     try:
-                        shape=groups.source_face(self.owner,ref,guard)
-                        values=ref[0].ViewObject.ShapeAppearance
-                        color=tuple(values[min(int(ref[1][4:])-1,len(values)-1)].DiffuseColor[:3]) if values else tuple(ref[0].ViewObject.ShapeColor[:3])
-                        view=ref[0].ViewObject
-                        node=branch(shape,self.world,color,tuple(view.LineColor[:3]),transparency=view.Transparency/100.)
-                        node.getChild(0).style=coin.SoPickStyle.SHAPE
+                        key=groups.key(ref)
+                        if key in drawn:continue
+                        if self.isolated_members is not None:
+                            if key not in self.isolated_members:continue
+                        elif key in g.hidden:continue
+                        if self.tabs.currentIndex()==2 and self.shared.visible.isChecked() and self.shared.display.currentIndex()==1 and i in self.selected_results() and not groups.solid(ref):continue
+                        node_key=(key,guard,hash(ref[0].Shape),ref[0].ViewObject.Transparency)
+                        node=self.member_nodes.get(node_key)
+                        if node is None:
+                            node=groups.display_member(self.owner,ref,self.world,guard);self.member_nodes[node_key]=node
+                        drawn.add(key)
                         self.pick_nodes.append((node,i,j));self.display_root.addChild(node)
                     except Exception as exc:self.status.setError(str(exc))
+        for obj in self.owner.Group:
+            if getattr(obj,'GeometryRemainderVersion',0):feature_visibility.temporary_visibility(obj,False)
+        if self.isolated is None and self.isolated_members is None:
+            for obj in sources:
+                for shape in groups.residual(obj.Shape):
+                    self.display_root.addChild(branch(shape,self.world,tuple(obj.ViewObject.ShapeColor[:3]),tuple(obj.ViewObject.LineColor[:3])))
         for ref,_ in self.matches:
             try:self.display_root.addChild(branch(groups.source_face(self.owner,ref),self.world,(1,.65,.1),(.5,.3,0),overlay=True))
             except (ValueError,RuntimeError):pass
@@ -233,14 +257,29 @@ class Task(QtCore.QObject):
                 root.child(j).setSelected(not event.wasShiftDown());self.tree.scrollToItem(root.child(j))
                 callback.setHandled();return
 
-    def show_only(self):self.isolated=self.selected_group();self.matches=[];self.draw_groups()
-    def restore_filter(self):self.isolated=None;self.matches=[];self.match_list.clear();self.draw_groups()
+    def show_only(self):self.isolated=self.selected_group();self.isolated_members=None;self.matches=[];self.draw_groups()
+    def show_selected(self):
+        refs=self.selected_refs()
+        if not refs:raise ValueError('Select members to isolate.')
+        self.isolated=None;self.isolated_members={groups.key(r) for r in refs};self.matches=[];self.draw_groups()
+    def set_selected_visible(self,visible):
+        for item in self.tree.selectedItems():
+            i,j=item.data(0,ROLE);g=self.groups[i]
+            if j is None:
+                g.visible=visible
+                if visible:g.hidden.clear()
+            elif g.refs[j][0]:
+                key=groups.key(g.refs[j])
+                if visible:g.hidden.discard(key);g.visible=True
+                else:g.hidden.add(key)
+        self.dirty=True;self.restore_filter();self.refresh_lists();self.action_state()
+    def restore_filter(self):self.isolated=None;self.isolated_members=None;self.matches=[];self.match_list.clear();self.draw_groups()
     def show_all(self):
-        for g in self.groups:g.visible=True
+        for g in self.groups:g.visible=True;g.hidden.clear()
         self.dirty=True;self.restore_filter();self.refresh_lists();self.action_state()
 
     def new_group(self):
-        name,ok=QtWidgets.QInputDialog.getText(self.form,'New surface group','Group name')
+        name,ok=QtWidgets.QInputDialog.getText(self.form,'New geometry group','Group name')
         if ok and name.strip():self.groups.append(groups.Group(name.strip()));self.modified()
 
     def rename(self):
@@ -251,7 +290,7 @@ class Task(QtCore.QObject):
         for i in {item.data(0,ROLE)[0] for item in self.tree.selectedItems()}:
             g=self.groups[i]
             for ref in g.refs:groups.source_face(self.owner,ref)
-            g.guards=[groups.fingerprint(o.Shape.Faces[int(s[4:])-1]) for o,s in g.refs]
+            g.guards=[groups.member_fingerprint(r) for r in g.refs]
             g.confirmed=True
         self.modified()
 
@@ -268,7 +307,7 @@ class Task(QtCore.QObject):
 
     def split(self):
         selected=self.selected_refs()
-        if not selected:raise ValueError('Select the surfaces for a new group.')
+        if not selected:raise ValueError('Select the members for a new group.')
         before=len(self.groups);self.new_group()
         if len(self.groups)==before:return
         self.destination.setCurrentIndex(len(self.groups)-1)
@@ -314,9 +353,9 @@ class Task(QtCore.QObject):
         dialog,progress=self.progress();self.working=True
         try:matches=groups.adjacent(self.owner,selected,candidates,self.distance.value(),progress)
         finally:dialog.close();self.working=False
-        self.matches=matches;self.isolated=self.selected_group();self.match_list.clear()
+        self.matches=matches;self.isolated=self.selected_group();self.isolated_members=None;self.match_list.clear()
         for ref,distance in matches:self.match_list.addItem(f'{ref[0].Label} · {ref[1]} · {distance:g} mm')
-        self.draw_groups();self.status.setText(f'{len(matches)} adjacent surfaces. Membership is unchanged.')
+        self.draw_groups();self.status.setText(f'{len(matches)} adjacent members. Membership is unchanged.')
 
     def match_selected(self,item):
         index=self.match_list.row(item)
@@ -384,6 +423,10 @@ class Task(QtCore.QObject):
             self.check()
             if self.tabs.currentIndex()!=2:
                 self.shared.backend.clear_geometry();self.valid=True;self.draw_groups();self.action_state();return
+            if not any(groups.surface_count(g) for g in self.groups):
+                self.shared.backend.clear_geometry();self.valid=True;self.draw_groups()
+                self.status.setText('Existing solids need no sewing. Return to Groups to organize them, or Done to finish.')
+                self.action_state();return
             self.shared.preview.update(key=(self.epoch,tuple(self.selected_results()),self.tolerance.value(),self.solid.isChecked()),evaluate=self.evaluate_preview,
                 inputs=[],mode=self.shared.mode(),operation=Operation.NEW,
                 automatic=self.shared.automatic.isChecked() if automatic is None else automatic,refresh=force)
@@ -420,7 +463,7 @@ class Task(QtCore.QObject):
         issues=list(self.shared.issues())
         try:
             if self.tabs.currentIndex()!=2:
-                for g in self.groups:groups.faces(self.owner,g)
+                for g in self.groups:groups.members(self.owner,g)
             if self.tabs.currentIndex()==2:
                 if self.dirty:raise ValueError('Apply grouping changes in tier 2 first.')
                 for i in self.selected_results():
@@ -471,7 +514,7 @@ def show(feature=None):
 
 
 class Command:
-    def GetResources(self):return dict(MenuText='Surface groups',ToolTip='Organize imported surfaces, inspect adjacent edges, sew groups and make solids',Pixmap='Part_Compound')
+    def GetResources(self):return dict(MenuText='Geometry groups',ToolTip='Organize imported solids and surfaces; sew only loose surfaces',Pixmap='Part_Compound')
     def IsActive(self):
         if not Gui.activeDocument() or Gui.Control.activeDialog():return False
         try:modeling._context(Gui.activeDocument().Document);return True

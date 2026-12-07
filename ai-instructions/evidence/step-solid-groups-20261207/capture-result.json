@@ -1,0 +1,21 @@
+{
+  "organization": {
+    "solids": 56,
+    "groups": 2,
+    "move_copy": true,
+    "individual_visibility": true,
+    "isolation": true,
+    "structure_preserved": true,
+    "reopened": true,
+    "elapsed": 6.125
+  },
+  "parts": {
+    "child_parts": 56,
+    "source_retained": true,
+    "colors_preserved": true,
+    "volume_preserved": true,
+    "reopened": true
+  },
+  "ok": true,
+  "source_unchanged": true
+}

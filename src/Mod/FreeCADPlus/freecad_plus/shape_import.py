@@ -260,12 +260,13 @@ class Plan:
             setattr(feature, prop, value); feature.setEditorMode(prop, 1)
         return feature
 
-    def commit(self, geometry=False):
+    def commit(self, geometry=False, *, solid_parts=False):
         self.check()
         root = document.validate(self.owner)
         if geometry and (not self.flat or self.target == root):
             raise ValueError('Geometry mode requires flat shapes and an active part')
         created = []
+        before=set(self.owner.Objects)
         try:
             with document.transaction(self.owner, 'Import CAD geometry'):
                 if geometry:
@@ -308,6 +309,10 @@ class Plan:
                         part.Visibility = False
                     for source in self.roots:
                         created.append(occurrence(source, self.target))
+                if solid_parts:
+                    sources=[o for o in self.owner.Objects if o not in before and getattr(o,'ImportSource','')
+                             and hasattr(o,'Shape') and o.Shape.Solids]
+                    make_solid_parts(self.owner,sources)
         except App.Base.AbortIOException:
             self.owner.abortTransaction(); self.owner.recompute()
             raise
@@ -322,6 +327,46 @@ class Plan:
             self.stage = None
             if name in App.listDocuments():
                 App.closeDocument(name)
+
+
+def make_solid_parts(doc, sources):
+    """Inside the import transaction: retain source products and add child parts."""
+    import Part
+    from . import surface_groups
+    root=document.validate(doc);reserved=naming.reserved(doc);new_parts=[]
+    number=1
+    for source in sources:
+        owner=source.getParentGeoFeatureGroup()
+        for index,solid in enumerate(source.Shape.Solids):
+            while naming.key(f'Solid{number:03}') in reserved:number+=1
+            label=f'Solid{number:03}';reserved.add(naming.key(label));number+=1
+            part=doc.addObject('App::Part','ImportedSolidPart');part.Label=label
+            feature=part.newObject('Part::Feature','ImportedSolid')
+            feature.Label=source.Label+f' · Solid{index+1}'
+            feature.Shape=solid.copy()
+            appearance(source,feature)
+            values=surface_groups.materials((source,f'Solid{index+1}'))
+            if values:feature.ViewObject.ShapeAppearance=values
+            for prop in ('ImportSource','ImportDigest','ImportFormat'):
+                feature.addProperty('App::PropertyString',prop,'Import');setattr(feature,prop,getattr(source,prop,''));feature.setEditorMode(prop,1)
+            feature.addProperty('App::PropertyString','ImportEntity','Import').ImportEntity=source.ImportEntity+f'.Solid{index+1}'
+            feature.addProperty('App::PropertyString','ImportOriginalObject','Import').ImportOriginalObject=source.Name
+            link=doc.addObject('App::Link','ImportedSolidInstance');link.setLink(part);link.Label=label;link.LinkTransform=True
+            owner.addObject(link);part.Visibility=False;new_parts.append(part)
+        # Keep independent loose faces/curves visible in their original source part.
+        loose=[(source,s) for s in surface_groups.shape_members(source.Shape) if s.startswith('Face')]
+        residue=[surface_groups.member_shape(r) for r in loose]+surface_groups.residual(source.Shape)
+        if residue:
+            feature=owner.newObject('Part::Feature','ImportedLooseGeometry');feature.Label=source.Label+' · loose geometry'
+            feature.Shape=Part.makeCompound(residue);appearance(source,feature)
+            values=[m for ref in loose for m in surface_groups.materials(ref)]
+            if values:feature.ViewObject.ShapeAppearance=values
+            for prop in ('ImportSource','ImportDigest','ImportFormat','ImportEntity'):
+                feature.addProperty('App::PropertyString',prop,'Import');setattr(feature,prop,getattr(source,prop,''));feature.setEditorMode(prop,1)
+        source.addProperty('App::PropertyBool','ImportSolidsSeparated','Import').ImportSolidsSeparated=True
+        source.setEditorMode('ImportSolidsSeparated',1);source.Visibility=False
+    root.Definitions=[*root.Definitions,*new_parts]
+    return new_parts
 
 
 def insert(filename, doc, reader, *, review=True, **options):

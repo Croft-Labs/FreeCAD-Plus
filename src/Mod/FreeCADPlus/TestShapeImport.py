@@ -57,15 +57,15 @@ class TestShapeImport(unittest.TestCase):
             for i in range(3): self.assertTrue(dialog.tabs.isTabEnabled(i))
             self.assertEqual(dialog.solid_count, 2)
             self.assertEqual(dialog.surface_count, 0)
-            self.assertIn('No sewing is needed', dialog.sew_note.text())
-            self.assertFalse(dialog.organize.isEnabled())
+            self.assertIn('need no sewing', dialog.sew_note.text())
+            self.assertTrue(dialog.organize.isEnabled())
             self.assertTrue(dialog.controller.apply())
             shapes = [o.Shape for o in self.doc.Objects if getattr(o,'ImportSource','')]
             self.assertEqual(len(shapes), 1)
             self.assertEqual(len(shapes[0].Solids), 2)
             self.assertAlmostEqual(shapes[0].Volume, 30)
-            self.assertEqual(dialog.imported_parts, [])
-            self.assertIn('Import complete', dialog.sew_note.text())
+            self.assertEqual(len(dialog.imported_parts), 1)
+            self.assertIn('stage 2', dialog.sew_note.text())
         finally: dialog.controller.cancel(); dialog.deleteLater()
 
     def test_review_idle_cursor_balances_native_busy_cursor(self):
@@ -84,6 +84,71 @@ class TestShapeImport(unittest.TestCase):
             QtWidgets.QApplication.restoreOverrideCursor()
             dialog.controller.cancel(); dialog.deleteLater()
 
+    def test_solid_parts_option_preserves_compound_colors_placement_and_single_undo(self):
+        from freecad_plus.shape_import_task import Review
+        from freecad_plus import surface_groups as sg
+        def reader(filename,name):
+            obj=App.getDocument(name).addObject('Part::Feature','Bundle')
+            obj.Shape=Part.makeCompound([Part.makeBox(2,3,4),Part.makeBox(1,2,3,App.Vector(6,0,0)),Part.makePlane(1,1,App.Vector(0,0,8))])
+            obj.Placement.Base=App.Vector(10,20,30)
+            obj.ViewObject.ShapeAppearance=[App.Material(DiffuseColor=(i/15.,.5,.6)) for i in range(13)]
+        plan=self.plan(reader);dialog=Review(plan);before=self.snapshot();source=plan.roots[0]
+        expected=[(s.Volume,s.CenterOfMass) for s in source.Shape.Solids]
+        original_colors=[m.DiffuseColor for m in source.ViewObject.ShapeAppearance]
+        try:
+            self.assertFalse(dialog.solid_parts.isChecked());dialog.solid_parts.setChecked(True)
+            self.assertEqual(len(dialog.part_preview),2)
+            self.assertTrue(dialog.controller.apply(),str(dialog.controller.issues))
+            original=next(o for o in self.doc.Objects if getattr(o,'ImportSolidsSeparated',False))
+            owner=original.getParentGeoFeatureGroup();links=[o for o in owner.Group if o.TypeId=='App::Link']
+            self.assertEqual(len(links),2);self.assertFalse(original.Visibility)
+            self.assertEqual(len(original.Shape.Solids),2)
+            actual=[];colors=[]
+            for link in links:
+                feature=next(o for o in link.LinkedObject.Group if getattr(o,'ImportOriginalObject',''))
+                shape=feature.Shape.copy();shape.Placement=owner.Placement.multiply(shape.Placement)
+                actual.append((shape.Volume,shape.CenterOfMass));colors.extend(m.DiffuseColor for m in feature.ViewObject.ShapeAppearance)
+                self.assertEqual(sg.inventory(link.LinkedObject),[(feature,'Solid1')])
+            for a,b in zip(actual,expected):
+                self.assertAlmostEqual(a[0],b[0]);self.assertTrue(a[1].isEqual(b[1],1e-8))
+            self.assertEqual(colors,original_colors[:12]);self.assertEqual(len(sg.inventory(owner)),1)
+            self.assertEqual(self.doc.UndoCount,before[1]+1);document.validate(self.doc)
+            dialog.controller.done();self.doc.undo();self.assertEqual(self.snapshot()[0],before[0])
+            self.doc.redo();document.validate(self.doc)
+            document.save_document(self.doc,self.out/'solid-parts.cadprt');App.closeDocument(self.doc.Name)
+            self.doc=document.open_document(self.out/'solid-parts.cadprt');document.validate(self.doc)
+            self.assertEqual(sum(bool(getattr(o,'ImportOriginalObject','')) for o in self.doc.Objects),2)
+        finally:dialog.controller.cancel();dialog.deleteLater()
+
+    def test_solid_parts_cancel_and_failure_are_atomic(self):
+        from freecad_plus.shape_import_task import Review
+        from freecad_plus import surface_groups as sg
+        before=self.snapshot();dialog=Review(self.plan());dialog.solid_parts.setChecked(True)
+        self.assertTrue(dialog.controller.cancel());dialog.deleteLater();self.assertEqual(self.snapshot(),before)
+        dialog=Review(self.plan());dialog.solid_parts.setChecked(True)
+        try:
+            with patch.object(sg,'materials',side_effect=ValueError('Material failure')):
+                self.assertFalse(dialog.controller.apply())
+            self.assertEqual(self.snapshot(),before);self.assertTrue(dialog.pending)
+        finally:dialog.controller.cancel();dialog.deleteLater()
+
+    def test_solid_parts_keep_repeated_source_definition_shared(self):
+        def reader(filename,name):
+            doc=App.getDocument(name);assembly=doc.addObject('App::Part','Assembly')
+            source=doc.addObject('Part::Feature','Bundle');source.Shape=Part.makeCompound([Part.makeBox(1,2,3),Part.makeBox(1,2,3,App.Vector(4,0,0))])
+            for i in range(2):
+                link=doc.addObject('App::Link','Occurrence');link.setLink(source);link.LinkTransform=True
+                link.LinkPlacement.Base=App.Vector(i*20,0,0);assembly.addObject(link)
+        plan=self.plan(reader)
+        try:created=plan.commit(solid_parts=True)
+        finally:plan.close()
+        assembly=created[0].LinkedObject;occurrences=[o for o in assembly.Group if o.TypeId=='App::Link']
+        self.assertEqual(len(occurrences),2);self.assertEqual(occurrences[0].LinkedObject,occurrences[1].LinkedObject)
+        self.assertEqual([o.LinkPlacement.Base.x for o in occurrences],[0,20])
+        self.assertEqual(len([o for o in occurrences[0].LinkedObject.Group if o.TypeId=='App::Link']),2)
+        self.assertEqual(sum(bool(getattr(o,'ImportOriginalObject','')) for o in self.doc.Objects),2)
+        document.validate(self.doc)
+
     def test_import_and_organize_opens_current_surface_part_only(self):
         from freecad_plus.shape_import_task import Review
         from freecad_plus import surface_group_task
@@ -96,7 +161,7 @@ class TestShapeImport(unittest.TestCase):
         dialog = Review(self.plan(reader)); before=self.doc.UndoCount
         try:
             self.assertTrue(dialog.organize.isEnabled())
-            self.assertIn('Import and review', dialog.organize.text())
+            self.assertIn('Import and organize', dialog.organize.text())
             with patch.object(surface_group_task,'show') as show, patch.object(QtWidgets.QInputDialog,'getItem') as chooser:
                 dialog.organize_surfaces(); QtTest.QTest.qWait(50)
                 show.assert_called_once(); chooser.assert_not_called()

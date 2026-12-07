@@ -7,7 +7,13 @@ organize solids within an imported compound: group, hide, isolate, move and copy
 memberships while preserving source STEP structure. Only sewing excludes existing
 solids. This supersedes the solid-only stage-2 limitation below. The expanded
 concrete UI is [prepared for preview approval](../evidence/step-solid-groups-preview-20261207/README.md);
-its functionality is requested but not yet implemented or installed.
+Owner subsequently approved and authorized implementation. Stage 2 includes
+whole solids and loose surfaces, member visibility/isolation and move/copy;
+only loose surfaces enter sewing, even within mixed groups. A separately approved,
+unchecked-by-default **Make each solid its own part** importer choice adds child
+parts under the source product while retaining hidden source geometry. Apply
+creates the import and child parts atomically; Cancel/Undo remain explicit.
+[Implementation and verification](../evidence/step-solid-groups-20261207/README.md).
 
 Keep source Structure, surface Groups and Sew / Solid as distinct tabs. Group
 rows expand/collapse and carry visibility checkboxes; membership supports New,

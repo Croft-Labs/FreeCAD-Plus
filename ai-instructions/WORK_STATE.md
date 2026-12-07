@@ -1,10 +1,17 @@
-## STEP solids in stage 2 — preview prepared December 7, 2026
+## STEP solids and optional child parts — delivered December 7, 2026
 
-Individual solid organization is now explicitly requested, preserving STEP
-structure and skipping solids only during sewing. Direct mockup screenshots and
-the typed-membership/visibility/persistence/sewing implementation contract are
-[ready for approval](evidence/step-solid-groups-preview-20261207/README.md).
-No production or runtime edits in this preview increment.
+Both previews were explicitly approved and implemented. Stage 2 exposes all
+individual solids for grouping, visibility, isolation and move/copy membership;
+Stage 3 sews only loose surfaces. Optional **Make each solid its own part** creates
+child parts within the preserved source hierarchy and retains hidden originals.
+Typed guards tolerate native numerical roundoff and avoid display-meshing bounds;
+version-1 face groups remain readable without automatic migration.
+123 source and 123 installed checks pass. Actual STEP-with-colors import of the
+owner's file preserves all 56 solids through organization and reopening. Optional
+child parts each match their original solid's volume, center and colors exactly.
+Source file is unchanged. Six script copies delivered with rollback; 302 other
+runtime files and the owner's session/settings remain unchanged. Restart Plus.
+[Contract, installation and direct screenshots](evidence/step-solid-groups-20261207/README.md).
 
 ## STEP review handoff and cursor correction — December 7, 2026
 

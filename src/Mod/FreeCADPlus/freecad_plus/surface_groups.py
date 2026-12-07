@@ -3,13 +3,16 @@
 import json
 import math
 from dataclasses import dataclass, field
+from collections import OrderedDict
 import FreeCAD as App
 import Part
 from . import document, planes, result_names, quantity_links
 
+_fingerprints = OrderedDict()
+
 
 def is_group(obj):
-    return getattr(obj, 'SurfaceGroupVersion', 0) == 1
+    return getattr(obj, 'SurfaceGroupVersion', 0) in (1, 2)
 
 
 def is_result(obj):
@@ -20,13 +23,65 @@ def key(ref):
     return (str(ref[0].Document.Uid), ref[0].Name, ref[1])
 
 
-def fingerprint(face):
+def fingerprint(face, *, stable=False):
     """Conservative face identity guard; independent of object placement/serialization."""
     face = face.copy(); face.Placement = App.Placement()
-    box = face.BoundBox
+    # Cached tessellation changes BoundBox on curved shapes. Membership cannot
+    # depend on whether the renderer has meshed a solid yet.
+    box = face.optimalBoundingBox(False,False) if stable or face.ShapeType=='Solid' else face.BoundBox
     values = [face.Area, *face.CenterOfMass, box.XMin, box.YMin, box.ZMin,
               box.XMax, box.YMax, box.ZMax, *sorted(e.Length for e in face.Edges)]
+    if face.ShapeType == 'Solid':
+        # Include local member position: equal-sized solids must not silently swap.
+        return json.dumps(['Solid', len(face.Faces), round(face.Volume,9),
+                           [round(v,9) for v in values]])
     return json.dumps([type(face.Surface).__name__, len(face.Vertexes), [round(v, 9) for v in values]])
+
+
+def solid(ref):return ref[1].startswith('Solid')
+
+
+def member_shape(ref):
+    obj, sub = ref
+    prefix = 'Solid' if solid(ref) else 'Face'
+    if not sub.startswith(prefix) or not sub[len(prefix):].isdigit():
+        raise ValueError('Choose an imported solid or loose surface.')
+    shapes = obj.Shape.Solids if prefix == 'Solid' else obj.Shape.Faces
+    index = int(sub[len(prefix):])-1
+    if not 0 <= index < len(shapes):raise ValueError(f'{obj.Label} · {sub} is missing. Reassign the source.')
+    return shapes[index]
+
+
+def member_fingerprint(ref):
+    obj,sub=ref;identity=(str(obj.Document.Uid),obj.ID);source=obj.Shape
+    entry=_fingerprints.get(identity)
+    if entry is None or not entry[0].isEqual(source):
+        entry=(source,{})
+        _fingerprints[identity]=entry
+    _fingerprints.move_to_end(identity)
+    while len(_fingerprints)>32:_fingerprints.popitem(last=False)
+    if sub in entry[1]:return entry[1][sub]
+    shape=member_shape(ref)
+    if solid(ref):
+        # Keep position inside the compound, but ignore the owning object's placement.
+        local=shape.copy();local.Placement=ref[0].Shape.Placement.inverse().multiply(shape.Placement)
+        value=json.dumps([fingerprint(local),[round(v,9) for v in local.CenterOfMass]])
+    else:value=json.dumps(['Face2',fingerprint(shape,stable=True)])
+    entry[1][sub]=value
+    return value
+
+
+def same_fingerprint(expected,actual):
+    """Allow kernel serialization roundoff, not topology or member-position changes."""
+    def equal(a,b):
+        if isinstance(a,str) and isinstance(b,str) and a.startswith('[') and b.startswith('['):
+            return equal(json.loads(a),json.loads(b))
+        if isinstance(a,list) and isinstance(b,list):
+            return len(a)==len(b) and all(equal(x,y) for x,y in zip(a,b))
+        if isinstance(a,float) and isinstance(b,float):return math.isclose(a,b,rel_tol=1e-12,abs_tol=1e-8)
+        return a==b
+    try:return equal(expected,actual)
+    except (ValueError,TypeError):return False
 
 
 def source_face(owner, ref, expected=None):
@@ -34,28 +89,30 @@ def source_face(owner, ref, expected=None):
     if obj is None or not obj.Document or document.owned_path(owner, obj) is None:
         raise ValueError('A source surface is missing or outside this part. Reassign it explicitly.')
     if is_group(obj) or is_result(obj):raise ValueError('Use original source surfaces, not group or sewing outputs.')
-    if not sub.startswith('Face') or not sub[4:].isdigit():
-        raise ValueError('Choose a face from the imported surfaces.')
-    index = int(sub[4:]) - 1
-    source_faces=obj.Shape.Faces
-    if not 0 <= index < len(source_faces):
-        raise ValueError(f'{obj.Label} · {sub} is missing. Reassign the source.')
-    if expected is not None and fingerprint(source_faces[index]) != expected:
-        raise ValueError(f'{obj.Label} · {sub} changed. Review its membership before continuing.')
-    if obj.getParentGeoFeatureGroup()==owner:return source_faces[index].copy()
+    shape=member_shape(ref)
+    if expected is not None:
+        actual=member_fingerprint(ref) if solid(ref) or expected.startswith('["Face2",') else fingerprint(shape)
+        matches=same_fingerprint(expected,actual) if solid(ref) or expected.startswith('["Face2",') else actual==expected
+        if not matches:raise ValueError(f'{obj.Label} · {sub} changed. Review its membership before continuing.')
+    if obj.getParentGeoFeatureGroup()==owner:return shape.copy()
     return planes.shape(owner, ref)
 
 
+def shape_members(shape):
+    """Whole solids plus faces not owned by a solid; retain native element indexes."""
+    solids=shape.Solids
+    contained={hash(f) for s in solids for f in s.Faces}
+    return ([f'Solid{i+1}' for i in range(len(solids))] +
+            [f'Face{i+1}' for i,f in enumerate(shape.Faces) if hash(f) not in contained])
+
+
 def inventory(owner):
-    """Source geometry only; valid solid objects and derived results are not unsewn."""
+    """Source geometry only; never expose the faces of a known solid for sewing."""
     refs = []
     for obj in document.history(owner.Document, owner):
-        if is_group(obj) or is_result(obj) or not hasattr(obj, 'Shape') or obj.Shape.isNull():
+        if is_group(obj) or is_result(obj) or getattr(obj,'GeometryRemainderVersion',0) or getattr(obj,'ImportSolidsSeparated',False) or not hasattr(obj, 'Shape') or obj.Shape.isNull():
             continue
-        if obj.Shape.Solids:
-            continue
-        for index in range(len(obj.Shape.Faces)):
-            refs.append((obj, f'Face{index + 1}'))
+        refs.extend((obj, sub) for sub in shape_members(obj.Shape))
     return refs
 
 
@@ -75,34 +132,52 @@ class Group:
     confirmed: bool = False
     obj: object = None
     guards: list = field(default_factory=list)
+    hidden: set = field(default_factory=set)
+
+
+def saved_group(obj):
+    refs=references(obj)
+    hidden={key(refs[i]) for i in getattr(obj,'HiddenMembers',()) if 0<=i<len(refs) and refs[i][0]}
+    return Group(obj.Label,refs,obj.Visibility,obj.MembershipConfirmed,obj,list(obj.SurfaceGuards),hidden)
 
 
 def load(owner):
     groups = []
     for obj in owner.Group:
         if is_group(obj):
-            groups.append(Group(obj.Label, references(obj), obj.Visibility, obj.MembershipConfirmed,
-                                obj, list(obj.SurfaceGuards)))
+            groups.append(saved_group(obj))
     if not groups:
         refs = inventory(owner)
         if refs:
-            groups.append(Group('Unassigned surfaces', refs, True, False, None,
-                                [fingerprint(o.Shape.Faces[int(s[4:])-1]) for o, s in refs]))
+            groups.append(Group('Unassigned geometry' if any(map(solid,refs)) else 'Unassigned surfaces', refs, True, False, None,
+                                [member_fingerprint(r) for r in refs]))
     else:
         assigned = {key(r) for g in groups for r in g.refs if r[0] is not None}
         missing = [r for r in inventory(owner) if key(r) not in assigned]
         if missing:
             groups.append(Group('New unassigned surfaces', missing, True, False, None,
-                                [fingerprint(o.Shape.Faces[int(s[4:])-1]) for o,s in missing]))
+                                [member_fingerprint(r) for r in missing]))
     return groups
 
 
-def faces(owner, group):
+def members(owner, group):
     if len(group.refs) != len(group.guards):
         raise ValueError('Surface membership metadata is incomplete.')
     if len({key(r) for r in group.refs if r[0] is not None}) != len(group.refs):
         raise ValueError('A group contains duplicate or missing surfaces.')
     return [source_face(owner, ref, guard) for ref, guard in zip(group.refs, group.guards)]
+
+
+def faces(owner, group):
+    return [shape for ref,shape in zip(group.refs,members(owner,group)) if not solid(ref)]
+
+
+def surface_count(group):return sum(not solid(r) for r in group.refs)
+
+
+def subset(group, indexes, name=None):
+    return Group(name or group.name,[group.refs[i] for i in indexes],group.visible,group.confirmed,None,
+                 [group.guards[i] for i in indexes],set(group.hidden))
 
 
 def transfer(groups, origin, destination, indexes, *, copy=False):
@@ -116,9 +191,11 @@ def transfer(groups, origin, destination, indexes, *, copy=False):
         ref = origin.refs[i]
         if key(ref) not in existing:
             destination.refs.append(ref); destination.guards.append(origin.guards[i]); existing.add(key(ref))
+            if key(ref) in origin.hidden:destination.hidden.add(key(ref))
     if not copy:
         origin.refs = [r for i,r in enumerate(origin.refs) if i not in indexes]
         origin.guards = [g for i,g in enumerate(origin.guards) if i not in indexes]
+        origin.hidden.intersection_update(key(r) for r in origin.refs)
         origin.confirmed = False
     destination.confirmed = False
 
@@ -196,6 +273,13 @@ def suggest(owner, group, distance, progress=lambda n,total:None):
     """
     if not math.isfinite(distance) or distance < 0:
         raise ValueError('Use a finite nonnegative edge distance.')
+    if any(map(solid,group.refs)):
+        members(owner,group)
+        result=[subset(group,[i],f'Solid group {i+1:03}') for i,r in enumerate(group.refs) if solid(r)]
+        loose=[i for i,r in enumerate(group.refs) if not solid(r)]
+        if loose:result.extend(suggest(owner,subset(group,loose),distance,progress))
+        for g in result:g.confirmed=False
+        return result
     shapes = faces(owner, group)
     shells = _source_shells(group)
     boxes = [s.BoundBox for s in shapes]
@@ -295,8 +379,8 @@ def suggest(owner, group, distance, progress=lambda n,total:None):
         name = f'Group {len(result)+1:02}'
         if reasons_here:
             name += ' — review: ' + ', '.join(reasons_here)
-        result.append(Group(name, [group.refs[i] for i in cluster], True, False, None,
-                            [group.guards[i] for i in cluster]))
+        result.append(Group(name, [group.refs[i] for i in cluster], group.visible, False, None,
+                            [group.guards[i] for i in cluster],set(group.hidden)))
     progress(1, 1)
     return result
 
@@ -313,15 +397,100 @@ class SurfaceGroup:
     def execute(self,obj):
         try:
             group=Group(obj.Label,references(obj),guards=list(obj.SurfaceGuards))
-            shapes=faces(obj.getParentGeoFeatureGroup(),group)
+            shapes=members(obj.getParentGeoFeatureGroup(),group)
             obj.Shape=Part.makeCompound(shapes) if shapes else Part.Shape();obj.SurfaceError=''
+            proxy=getattr(obj.ViewObject,'Proxy',None)
+            if hasattr(proxy,'refresh_all'):proxy.refresh_all()
         except Exception as exc:obj.Shape=Part.Shape();obj.SurfaceError=str(exc);raise
+    def onDocumentRestored(self,obj):obj.touch()
+    def dumps(self):return None
+    def loads(self,state):pass
+
+
+def materials(ref):
+    source,sub=ref;values=list(source.ViewObject.ShapeAppearance)
+    if not values:return []
+    if not solid(ref):return [values[min(int(sub[4:])-1,len(values)-1)]]
+    indexes={hash(f):i for i,f in enumerate(source.Shape.Faces)}
+    return [values[min(indexes[hash(f)],len(values)-1)] for f in member_shape(ref).Faces]
+
+
+def display_member(owner,ref,world,guard=None):
+    """One pickable member, retaining the original per-face colors."""
+    from pivy import coin
+    from .task_panel.native_preview import branch
+    shape=source_face(owner,ref,guard);view=ref[0].ViewObject;values=materials(ref)
+    node=coin.SoSeparator()
+    colors=[tuple(m.DiffuseColor[:3]) for m in values]
+    opacity=[float(m.Transparency) for m in values]
+    if len(set(zip(colors,opacity)))<=1:
+        node.addChild(branch(shape,world,colors[0] if colors else tuple(view.ShapeColor[:3]),
+                             tuple(view.LineColor[:3]),transparency=opacity[0] if opacity else view.Transparency/100.))
+    else:
+        for face,color,transparency in zip(shape.Faces,colors,opacity):
+            node.addChild(branch(face,world,color,tuple(view.LineColor[:3]),transparency=transparency))
+    for i in range(node.getNumChildren()):node.getChild(i).getChild(0).style=coin.SoPickStyle.SHAPE
+    return node
+
+
+def residual(shape):
+    """Retain non-face geometry in mixed compounds when the original is hidden."""
+    if shape.ShapeType in ('Solid','Shell','Face'):return []
+    if shape.ShapeType in ('Compound','CompSolid'):
+        return [item for child in shape.childShapes() for item in residual(child)]
+    return [shape]
+
+
+class Remainder:
+    def __init__(self,obj,source):
+        obj.addProperty('App::PropertyInteger','GeometryRemainderVersion').GeometryRemainderVersion=1
+        obj.addProperty('App::PropertyLink','SourceGeometry').SourceGeometry=source;obj.Proxy=self
+    def execute(self,obj):
+        shapes=residual(obj.SourceGeometry.Shape) if obj.SourceGeometry else []
+        obj.Shape=Part.makeCompound(shapes) if shapes else Part.Shape()
     def dumps(self):return None
     def loads(self,state):pass
 
 
 class ViewGroup:
     def __init__(self,view):view.Proxy=self
+    def attach(self,view):
+        from pivy import coin
+        self.view=view;self.node=coin.SoSeparator();self.rendered=set();self.cache={}
+        view.addDisplayMode(self.node,'Geometry groups')
+    def getDisplayModes(self,view):return ['Geometry groups'] if is_group(view.Object) else []
+    def getDefaultDisplayMode(self):return 'Flat Lines'
+    def setDisplayMode(self,mode):return mode
+    def updateData(self,obj,prop):
+        if prop in ('Shape','SurfaceGuards') and hasattr(self,'cache'):self.cache.clear()
+        if prop in ('Shape','HiddenMembers','SurfaceGroupVersion','SurfaceGuards') and getattr(obj,'SurfaceGroupVersion',0)==2:self.refresh_all()
+    def onChanged(self,view,prop):
+        if prop=='Visibility' and getattr(view.Object,'SurfaceGroupVersion',0)==2:self.refresh_all()
+    def refresh_all(self):
+        view=getattr(self,'view',None)
+        if view is None or not view.Object.Document:return
+        owner=view.Object.getParentGeoFeatureGroup()
+        if owner is None:return
+        seen=set()
+        for obj in owner.Group:
+            proxy=getattr(obj.ViewObject,'Proxy',None)
+            if is_group(obj) and obj.SurfaceGroupVersion==2 and hasattr(proxy,'redraw'):
+                proxy.redraw(seen)
+    def redraw(self,seen):
+        if not hasattr(self,'node'):return
+        self.node.removeAllChildren();self.rendered=set();self.display_errors=[]
+        obj=self.view.Object
+        if not self.view.Visibility or obj.SurfaceError:return
+        group=saved_group(obj);owner=obj.getParentGeoFeatureGroup()
+        for ref,guard in zip(group.refs,group.guards):
+            if ref[0] is None or key(ref) in seen or key(ref) in group.hidden:continue
+            try:
+                cache_key=(key(ref),guard)
+                node=self.cache.get(cache_key)
+                if node is None:
+                    node=display_member(owner,ref,App.Placement(),guard);self.cache[cache_key]=node
+                self.node.addChild(node);seen.add(key(ref));self.rendered.add(key(ref))
+            except (ValueError,RuntimeError) as error:self.display_errors.append(str(error))
     def getIcon(self):return ':/icons/Part_Compound.svg'
     def doubleClicked(self,view):
         from .surface_group_task import show
@@ -336,7 +505,7 @@ def save(owner, groups):
     for group in groups:
         if not group.name.strip() or group.name.casefold() in names:
             raise ValueError('Give each group a distinct name.')
-        names.add(group.name.casefold());faces(owner,group)
+        names.add(group.name.casefold());members(owner,group)
         if group.obj and (group.obj not in owner.Group or not is_group(group.obj)):
             raise ValueError('The group owner changed; reopen the task.')
     accepted=[]
@@ -345,27 +514,35 @@ def save(owner, groups):
             obj=group.obj
             if obj is None:
                 obj=owner.newObject('Part::FeaturePython','SurfaceGroup');SurfaceGroup(obj);ViewGroup(obj.ViewObject)
+            if 'HiddenMembers' not in obj.PropertiesList:
+                obj.addProperty('App::PropertyIntegerList','HiddenMembers','Geometry groups');obj.setEditorMode('HiddenMembers',2)
+            obj.SurfaceGroupVersion=2
             for i,ref in enumerate(group.refs):
                 prop=f'SurfaceSource{i}'
                 if prop not in obj.PropertiesList:obj.addProperty('App::PropertyLinkSubGlobal',prop,'Surface groups');obj.setEditorMode(prop,2)
                 setattr(obj,prop,(ref[0],[ref[1]]))
             for i in range(len(group.refs),obj.SurfaceSourceCount):obj.removeProperty(f'SurfaceSource{i}')
             obj.SurfaceSourceCount=len(group.refs);obj.SurfaceGuards=group.guards
+            obj.HiddenMembers=[i for i,r in enumerate(group.refs) if key(r) in group.hidden]
             obj.MembershipConfirmed=group.confirmed;obj.Label=group.name;obj.Visibility=group.visible
             accepted.append((group,obj))
-            materials=[]
-            for source,sub in group.refs:
-                values=list(source.ViewObject.ShapeAppearance)
-                if values:materials.append(values[min(int(sub[4:])-1,len(values)-1)])
-            if materials:obj.ViewObject.ShapeAppearance=materials
+            appearance=[m for ref in group.refs for m in materials(ref)]
+            if appearance:obj.ViewObject.ShapeAppearance=appearance
+            obj.ViewObject.DisplayMode='Geometry groups'
         owner.Document.recompute()
         for group,obj in accepted:
             if obj.SurfaceError:raise ValueError(obj.SurfaceError)
         # Sources remain independently inspectable in History; grouped copies own
         # visible presentation after acceptance, so hidden groups actually disappear.
         for obj in {r[0] for g in groups for r in g.refs}:
+            if residual(obj.Shape) and not any(getattr(o,'SourceGeometry',None)==obj for o in owner.Group):
+                remainder=owner.newObject('Part::FeaturePython','ImportRemainder');Remainder(remainder,obj)
+                remainder.Label=obj.Label+' · curves and points';remainder.ViewObject.LineColor=obj.ViewObject.LineColor
+                remainder.ViewObject.PointColor=obj.ViewObject.PointColor
             obj.Visibility=False
+        owner.Document.recompute()
     for group,obj in accepted:group.obj=obj
+    if accepted:accepted[0][1].ViewObject.Proxy.refresh_all()
     return groups
 
 
@@ -404,7 +581,7 @@ class SewResult:
             if group is None or not is_group(group):raise ValueError('The source group is missing.')
             if group.SurfaceError:raise ValueError(group.SurfaceError)
             if not group.MembershipConfirmed:raise ValueError('Review and confirm the changed group membership.')
-            shape=sew(list(group.Shape.Faces),obj.JoiningTolerance.Value,obj.MakeSolid)
+            shape=sew(faces(group.getParentGeoFeatureGroup(),saved_group(group)),obj.JoiningTolerance.Value,obj.MakeSolid)
             if obj.MakeSolid:
                 body=obj.getParentGeoFeatureGroup();owner=group.getParentGeoFeatureGroup()
                 shape.Placement=body.getGlobalPlacement().inverse().multiply(owner.getGlobalPlacement()).multiply(shape.Placement)

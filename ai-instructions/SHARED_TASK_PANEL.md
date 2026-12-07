@@ -2,6 +2,12 @@
 
 ## Three-tier STEP surface workflow — December 7, 2026
 
+Later owner-approved solid support extends the same PanelUI task to typed
+solid/face memberships, individual visibility and isolation, and surface-only
+sewing projection. The importer retains its shared transaction/completion/cursor
+adapter and adds an approved optional child-part-per-solid choice. No native
+solver changes. [Scope and checks](evidence/step-solid-groups-20261207/README.md).
+
 The approved surface organizer adopts PanelUI, TaskController, shared sections,
 unit/formula fields, native PreviewController, completion/keyboard behavior and
 resource cleanup. Structure, Groups and Sew / Solid are separate task tabs.

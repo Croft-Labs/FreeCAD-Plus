@@ -28,6 +28,9 @@ class Review(QtWidgets.QDialog):
         self.parts = QtWidgets.QRadioButton('Parts and assembly — preserve source structure')
         self.parts.setChecked(True); modes.body.addWidget(self.parts)
         self.geometry = QtWidgets.QRadioButton('Geometry in active part'); modes.body.addWidget(self.geometry)
+        self.solid_parts = QtWidgets.QCheckBox('Make each solid its own part'); first.addWidget(self.solid_parts)
+        self.solid_parts.setToolTip('Create child parts beneath each source part, retaining the original compound as hidden source geometry.')
+        self.solid_parts.toggled.connect(self.part_option_changed)
         self.note = QtWidgets.QLabel(); self.note.setWordWrap(True); first.addWidget(self.note)
         self.names = QtWidgets.QTreeWidget(); self.names.setHeaderLabels(['Source structure', 'Imported name', 'Geometry'])
         first.addWidget(self.names)
@@ -68,7 +71,8 @@ class Review(QtWidgets.QDialog):
         shapes = [o for o in plan.shapes if o in plan.nodes]
         self.solid_count = sum(len(o.Shape.Solids) for o in shapes)
         self.face_count = sum(len(o.Shape.Faces) for o in shapes)
-        self.surface_count = sum(len(o.Shape.Faces) for o in shapes if not o.Shape.Solids)
+        from .surface_groups import shape_members
+        self.surface_count = sum(sub.startswith('Face') for o in shapes for sub in shape_members(o.Shape))
         self.details.setText(f'{plan.filename.name}\nDestination: {plan.owner.Label} · {plan.target.Label}\n'
                              f'{len(plan.components)} part definitions · {len(plan.shapes)} shapes\n'
                              f'{self.solid_count} solids · {self.face_count} faces · {self.surface_count} faces available for surface grouping\n'
@@ -78,6 +82,7 @@ class Review(QtWidgets.QDialog):
         self.note.setText('Adds separate geometry to the active part, or preserves source parts and instances. '
                           'Assemblies cannot be flattened by this import.')
         self.names.clear()
+        self.source_items=[];self.part_preview=[]
         self.group_sources.clear()
         for obj in shapes:
             QtWidgets.QTreeWidgetItem(self.group_sources, [obj.Label, str(len(obj.Shape.Solids)), str(len(obj.Shape.Faces))])
@@ -88,20 +93,42 @@ class Review(QtWidgets.QDialog):
             shape = getattr(target, 'Shape', None)
             topology = (f'{len(shape.Solids)} solids · {len(shape.Faces)} faces' if shape is not None else '')
             item=QtWidgets.QTreeWidgetItem(parent,[text,plan.names.get(target,target.Label),topology])
+            if shape is not None and target.isDerivedFrom('Part::Feature'):self.source_items.append((target,item))
             if target not in seen:
                 for child in children(target):add(item,child,seen|{target})
         for source in plan.roots:add(self.names,source,set())
         self.names.expandToDepth(1)
         self.names.resizeColumnToContents(0)
+        self.solid_parts.setEnabled(bool(self.solid_count))
+        self.part_option_changed()
         self.update_stages()
         self.action_state()
 
+    def part_option_changed(self):
+        if not hasattr(self,'solid_count'):return
+        for item in getattr(self,'part_preview',[]):
+            if item.parent():item.parent().removeChild(item)
+        self.part_preview=[]
+        if self.solid_parts.isChecked():
+            self.parts.setChecked(True);self.geometry.setEnabled(False)
+            self.note.setText(f'Create {self.solid_count} child parts beneath the source parts. Geometry, placements and colors are retained. '
+                'The original compound stays as hidden source geometry; loose surfaces remain in their source part. '
+                'Apply imports and creates the child parts together; Cancel before Apply creates nothing.')
+            for source,item in self.source_items:
+                for i in range(len(source.Shape.Solids)):
+                    child=QtWidgets.QTreeWidgetItem(item,[f'Solid{i+1}','New child part','1 existing solid'])
+                    self.part_preview.append(child)
+                item.setExpanded(True)
+        elif self.pending:
+            self.geometry.setEnabled(self.plan.flat and 'PlusFormat' not in self.plan.target.PropertiesList)
+            self.note.setText('Preserve source parts and instances. Individual solids can be organized in Groups without changing their source hierarchy.')
+
     def update_stages(self):
-        if self.surface_count:
-            self.group_note.setText('Organize loose surfaces inside their source part. Expand/collapse, visibility, '
+        if self.surface_count or self.solid_count:
+            self.group_note.setText('Organize individual solids and loose surfaces inside their source part. Expand/collapse, visibility, '
                 'show only, adjacent objects, move/copy and Find groups are available in the organizer.\n'
-                + ('Import and review surfaces applies this import, then opens stage 2.' if self.pending else
-                   'The import is complete. Open stage 2 to review surface groups.'))
+                + ('Import and organize geometry applies this import, then opens stage 2.' if self.pending else
+                   'The import is complete. Open stage 2 to organize geometry groups.'))
             self.sew_note.setText('First organize and apply surface groups in stage 2. Then choose confirmed groups '
                 'in stage 3 to preview sewing or make solid bodies. Existing solids need no sewing.')
         else:
@@ -111,8 +138,11 @@ class Review(QtWidgets.QDialog):
             self.sew_note.setText('No sewing is needed for existing solids. There are no loose surface groups to process. '
                 'Use Done or Apply to finish importing the source structure.' if self.pending else
                 'Import complete. Existing solids were preserved; no surface sewing is needed.')
-        self.organize.setText('Import and review surfaces…' if self.pending else 'Organize imported surfaces…')
-        self.to_groups.setEnabled(bool(self.surface_count))
+        if not self.surface_count:
+            self.sew_note.setText('Existing solids need no sewing. Organize them individually in stage 2, then use Done. '
+                                 'Only loose surfaces are processed by stage 3.')
+        self.organize.setText('Import and organize geometry…' if self.pending else 'Organize imported geometry…')
+        self.to_groups.setEnabled(bool(self.surface_count or self.solid_count))
 
     def has_pending(self): return self.pending
     def flush(self): pass
@@ -126,7 +156,7 @@ class Review(QtWidgets.QDialog):
         from .file_workflows import _cursor
         before = set(self.plan.owner.Objects)
         with _cursor(QtCore.Qt.WaitCursor):
-            self.created.extend(self.plan.commit(self.geometry.isChecked()))
+            self.created.extend(self.plan.commit(self.geometry.isChecked(),solid_parts=self.solid_parts.isChecked()))
         added = set(self.plan.owner.Objects) - before
         self.imported_parts = [p for p in document.validate(self.plan.owner).Definitions
                                if any(obj in added for obj, sub in surface_groups.inventory(p))]
@@ -135,7 +165,7 @@ class Review(QtWidgets.QDialog):
         self.pending = False
         self.plan.close()
         self.note.setText('Import complete. Continue to Groups, choose another file, or Done to close.')
-        self.parts.setEnabled(False); self.geometry.setEnabled(False)
+        self.parts.setEnabled(False); self.geometry.setEnabled(False);self.solid_parts.setEnabled(False)
         self.update_stages()
     def discard_pending(self): self.plan.close()
     def close(self):
@@ -146,7 +176,7 @@ class Review(QtWidgets.QDialog):
         if hasattr(self, 'completion'):
             self.completion.set_state(valid=True, pending=self.pending, busy=self.controller.busy)
             self.choose.setEnabled(not self.controller.busy)
-            self.organize.setEnabled(not self.controller.busy and bool(self.surface_count)
+            self.organize.setEnabled(not self.controller.busy and bool(self.surface_count or self.solid_count)
                                      and (self.pending or bool(self.imported_parts)))
 
     def choose_file(self):
@@ -164,6 +194,7 @@ class Review(QtWidgets.QDialog):
             self.plan.close()
             self.plan = replacement; self.resources.add(replacement.close)
             self.pending = True; self.parts.setEnabled(True); self.parts.setChecked(True)
+            with QtCore.QSignalBlocker(self.solid_parts):self.solid_parts.setChecked(False)
             self.imported_parts = []; self.tabs.setCurrentIndex(0)
             self.refresh_details(); self.errors.present(())
         except Exception as error:
@@ -175,10 +206,10 @@ class Review(QtWidgets.QDialog):
             if self.pending and not self.controller.apply():return
             doc=self.plan.owner
             parts=self.imported_parts
-            if not parts:raise ValueError('No loose surfaces were imported. Existing solids do not need sewing.')
+            if not parts:raise ValueError('No imported solids or loose surfaces are available to organize.')
             target=parts[0]
             if len(parts)>1:
-                name,ok=QtWidgets.QInputDialog.getItem(self,'Organize imported surfaces','Source part',[p.Label for p in parts],0,False)
+                name,ok=QtWidgets.QInputDialog.getItem(self,'Organize imported geometry','Source part',[p.Label for p in parts],0,False)
                 if not ok:return
                 target=parts[[p.Label for p in parts].index(name)]
             if not self.controller.done():return
