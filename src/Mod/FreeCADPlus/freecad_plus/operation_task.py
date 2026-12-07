@@ -79,11 +79,49 @@ class OperationTask:
         self.before={o.ID for o in self.owner.Document.Objects}
         self.form=QtWidgets.QWidget();self.form.setWindowTitle(Gui.Command.get(command).getInfo()['menuText'].replace('&',''))
         layout=QtWidgets.QVBoxLayout(self.form);layout.addWidget(QtWidgets.QLabel('Component: '+self.owner.Label))
-        sources=QtWidgets.QListWidget();sources.addItems([o.Label for o in self.objects]);sources.setMaximumHeight(130);layout.addWidget(sources)
+        self.sources=sources=QtWidgets.QListWidget();sources.addItems([o.Label for o in self.objects]);sources.setMaximumHeight(130);layout.addWidget(sources)
         self.names=result_names.Names(layout,self.owner,section=True)
         labels=self.defaults();self.names.sync([(i,'Result name' if len(labels)==1 else 'Result '+str(i+1),name) for i,name in enumerate(labels)])
         self.status=TaskStatus('Ready. Names are saved with the operation in one Undo step.');layout.addWidget(self.status)
         layout.addStretch();self.results=[];self.closed=False
+        from .task_panel.remaining import command
+        command(self)
+        self.busy=False
+        Gui.Selection.addObserver(self,0)
+
+    def refresh_inputs(self):
+        self.objects=list(dict.fromkeys(o.getSubObject(sub,1) if sub else o
+                          for o,subs in self.selection for sub in subs or ('',)))
+        self.sources.clear()
+        self.sources.addItems([obj.Label+(' / '+subs[0] if subs and subs[0] else '') for obj,subs in self.selection])
+        if not self.selection:self.names.sync([]);self.status.setText('Select geometry for another operation.');return
+        try:
+            labels=self.defaults()
+            self.names.sync([(i,'Result name' if len(labels)==1 else 'Result '+str(i+1),name) for i,name in enumerate(labels)])
+            self.status.setText('Ready. Names are saved with the operation in one Undo step.')
+        except (ValueError,RuntimeError,ReferenceError) as error:self.status.setError(str(error))
+
+    def addSelection(self,doc,name,sub,*args):
+        if self.closed or self.busy:return
+        self.pick(doc,name,sub)
+
+    @task_selection.picked
+    def pick(self,doc,name,sub):
+        try:
+            from .selection_list import removing
+            obj=App.getDocument(doc).getObject(name)
+            geometry.require_part_boolean_inputs(self.doc,[(obj,sub)])
+            ref=(obj,(sub,))
+            if removing():self.selection=[r for r in self.selection if r!=ref]
+            elif ref not in self.selection:self.selection.append(ref)
+            self.refresh_inputs()
+        except (ValueError,RuntimeError,ReferenceError) as error:self.status.setError(str(error))
+
+    def remove_inputs(self):
+        rows={self.sources.row(item) for item in self.sources.selectedItems()}
+        self.selection=[ref for i,ref in enumerate(self.selection) if i not in rows];self.refresh_inputs()
+
+    def clear_inputs(self):self.selection=[];self.refresh_inputs()
 
     def defaults(self):
         base=BASES[self.command]
@@ -99,9 +137,10 @@ class OperationTask:
         return result_names.defaults(self.owner,[base]*(len(self.objects) if self.command=='Part_Defeaturing' else 1))
 
     @feature_visibility.committing
-    def accept(self):
+    def commit(self):
         global _running
         self._visibility_operation = None
+        self.busy=True
         try:
             if App.ActiveDocument!=self.doc or editing.context_path(self.doc)!=(self.owner,self.path):raise ValueError('The active component changed. Reopen the operation.')
             self.labels=self.names.values()
@@ -115,19 +154,22 @@ class OperationTask:
             if not self.results:raise ValueError(self.error or 'The operation was not completed. Correct the inputs and retry.')
             feature_visibility.after_transaction(self._visibility_operation, True)
             self._visibility_operation = None
-            return self.reject()
+            return True
         except (ValueError,RuntimeError,ReferenceError) as error:
             self.status.setError(str(error));return False
         finally:
             feature_visibility.after_transaction(self._visibility_operation, False)
             _running=None
+            self.busy=False
 
     def reject(self):
         global _active
         self.closed=True
+        Gui.Selection.removeObserver(self)
         panel.end_feature_task(self)
         if _active is self:_active=None;Gui.Control.closeDialog()
         return True
 
     def getStandardButtons(self):return QtWidgets.QDialogButtonBox.Ok|QtWidgets.QDialogButtonBox.Cancel
     def isAllowedAlterDocument(self):return False
+    def isAllowedAlterSelection(self):return True

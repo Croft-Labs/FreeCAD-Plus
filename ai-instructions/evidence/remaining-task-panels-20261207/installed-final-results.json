@@ -1,0 +1,106 @@
+{
+  "installed-variable-pick-final": {
+    "ok": true,
+    "native": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\lib\\SketcherGui.pyd",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0
+  },
+  "installed-host-final": {
+    "ok": true,
+    "native": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\lib\\SketcherGui.pyd",
+    "tests": 45,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0
+  },
+  "installed-symmetry-final": {
+    "ok": true,
+    "native": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\lib\\SketcherGui.pyd",
+    "tests": 16,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0
+  },
+  "installed-captures-final": {
+    "ok": true,
+    "native": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\lib\\SketcherGui.pyd",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "captures": {
+      "shell": {
+        "input_children": null,
+        "shared": true,
+        "image": "shell.png"
+      },
+      "clone": {
+        "input_children": 5,
+        "shared": true,
+        "image": "clone.png"
+      },
+      "extract": {
+        "input_children": 5,
+        "shared": true,
+        "image": "extract.png"
+      },
+      "compound": {
+        "input_children": 7,
+        "shared": true,
+        "image": "compound.png"
+      },
+      "variables": {
+        "input_children": null,
+        "shared": true,
+        "image": "variables.png"
+      },
+      "measurement": {
+        "input_children": 4,
+        "shared": true,
+        "image": "measurement.png"
+      },
+      "mesh": {
+        "input_children": 5,
+        "shared": true,
+        "image": "mesh.png"
+      },
+      "appearance": {
+        "input_children": null,
+        "shared": true,
+        "image": "appearance.png"
+      },
+      "reference-image": {
+        "input_children": null,
+        "shared": true,
+        "image": "reference-image.png"
+      },
+      "file-recovery": {
+        "input_children": null,
+        "shared": true,
+        "image": "file-recovery.png"
+      },
+      "instances": {
+        "input_children": null,
+        "shared": true,
+        "image": "instances.png"
+      },
+      "move": {
+        "input_children": 5,
+        "shared": true,
+        "image": "move.png"
+      },
+      "joint": {
+        "input_children": 5,
+        "shared": true,
+        "image": "joint.png"
+      },
+      "sketch-symmetry": {
+        "input_children": null,
+        "shared": true,
+        "image": "sketch-symmetry.png"
+      }
+    }
+  }
+}

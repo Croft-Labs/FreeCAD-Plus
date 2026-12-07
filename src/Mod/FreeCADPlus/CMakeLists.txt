@@ -12,9 +12,15 @@ set(FreeCADPlusTaskPanel_SRCS
     freecad_plus/task_panel/modeling.py
     freecad_plus/task_panel/standalone.py
     freecad_plus/task_panel/session.py
+    freecad_plus/task_panel/native_panel.py
+    freecad_plus/task_panel/remaining.py
+    freecad_plus/task_panel/scene_style.py
+    freecad_plus/task_panel/joint_panel.py
+    freecad_plus/task_panel/symmetry_panel.py
 )
 set(FreeCADPlus_SRCS
     ${FreeCADPlusTaskPanel_SRCS}
+    TestRemainingPanels.py
     TestTaskPanelLibrary.py
     TestExtrudePanel.py
     TestModelingPanels.py

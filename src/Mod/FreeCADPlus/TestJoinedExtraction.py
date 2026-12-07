@@ -129,8 +129,7 @@ class TestJoinedExtraction(unittest.TestCase):
         self.assertEqual(len(task.refs),2);self.assertTrue(task.form.status.error)
         self.assertIsNone(task.overlay);self.assertFalse(task.accept());self.assertEqual(self.snapshot(),before)
         dock=Gui.getMainWindow().findChild(QtWidgets.QDockWidget,'Tasks')
-        button=next(box.button(QtWidgets.QDialogButtonBox.Ok) for box in dock.findChildren(QtWidgets.QDialogButtonBox)
-                    if box.button(QtWidgets.QDialogButtonBox.Ok))
+        button=task.shared_panel.completion.apply
         self.assertFalse(button.isEnabled())
         dock.grab().save(str(self.out/'disconnected.png'))
         task.form.join.setChecked(False);QtTest.QTest.qWait(60)

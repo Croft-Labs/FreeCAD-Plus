@@ -15,14 +15,17 @@ def refresh_panel():
 
 
 class ConstraintTask(JointObject.TaskAssemblyCreateJoint):
-    def __init__(self, owner, binding, solver, index, joint=None):
+    def __init__(self, owner, binding, solver, index, joint=None, after_apply=False):
         self.owner, self.binding = owner, binding
+        self.after_apply=after_apply
         self.internal_selection = False
         self.owner_ref = panel.identity(owner)
         self.status = TaskStatus('Select two references within this assembly.')
         self.error = None
         super().__init__(index, joint, assembly=solver, view=binding[1], transaction=False)
         self.form.layout().addWidget(self.status)
+        from .task_panel.joint_panel import install
+        install(self)
         self.jForm.setWindowTitle('Assembly constraint — ' + owner.Label)
 
     def handleInitialSelection(self):
@@ -94,7 +97,7 @@ class ConstraintTask(JointObject.TaskAssemblyCreateJoint):
         refresh_panel()
 
     @task_selection.applied
-    def accept(self):
+    def commit(self):
         try:
             if panel.lookup(self.owner_ref) != self.owner or panel._panel._current() != self.binding:
                 raise ValueError('The assembly view changed. Cancel and reopen the constraint.')
@@ -108,7 +111,6 @@ class ConstraintTask(JointObject.TaskAssemblyCreateJoint):
                 raise ValueError('These assembly constraints could not be solved.')
             self.joint.Visibility = self.visibilityBackup
             task_selection.end(self)
-            self.deactivate()
             App.closeActiveTransaction()
             refresh_panel()
             return True
@@ -127,7 +129,7 @@ class ConstraintTask(JointObject.TaskAssemblyCreateJoint):
         return True
 
 
-def open_task(index=0, joint=None):
+def open_task(index=0, joint=None, *, after_apply=False):
     if Gui.Control.activeDialog() or App.getActiveTransaction():
         raise ValueError('Finish the current task before editing assembly constraints')
     if joint is None:
@@ -148,11 +150,11 @@ def open_task(index=0, joint=None):
     task = None
     try:
         solver = constraints.ensure_solver(owner)
-        task = ConstraintTask(owner, binding, solver, index, joint)
+        task = ConstraintTask(owner, binding, solver, index, joint, after_apply)
         dialog = Gui.Control.showDialog(task)
         task_selection.begin(task)
         if dialog is not None:
-            dialog.setAutoCloseOnTransactionChange(True)
+            dialog.setAutoCloseOnTransactionChange(False)
             dialog.setAutoCloseOnDeletedDocument(True)
             dialog.setDocumentName(owner.Document.Name)
         refresh_panel()

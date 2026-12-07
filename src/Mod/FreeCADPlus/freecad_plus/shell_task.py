@@ -102,7 +102,8 @@ class ShellTask(extrude_task.ExtrudeTask):
                     entry_error = str(exc)
         self.sync_list()
         Gui.Selection.clearSelection()
-        self.presentation = task_visibility.ExtrudeDisplay(self)
+        from .task_panel.modeling import SourceDisplay
+        self.presentation = SourceDisplay(self)
         Gui.Selection.addObserver(self, 0)
         App.addDocumentObserver(self)
         editing.add_context_observer(self.context_changed)
@@ -115,6 +116,17 @@ class ShellTask(extrude_task.ExtrudeTask):
         self.ready = True
         self.activate_list()
         self.entry_error = entry_error
+        from .task_panel.native_panel import NativePanel
+        from .task_panel.modeling import NativePreview
+        from .task_panel import PreviewController
+        self.form=QtWidgets.QWidget();self.form.setWindowTitle('Shell')
+        root=QtWidgets.QVBoxLayout(self.form);root.addWidget(self.main);root.addWidget(self.preview)
+        self.backend=NativePreview(self);self.preview_controller=PreviewController(self.backend)
+        self.shared_panel=NativePanel(self,commit=self.commit,pending=lambda:bool(self.refs),
+                                     reset=self.reset_inputs,status=self.status,title='Shell')
+        self.shared_panel.dimension('Value',self.thickness)
+        self.shared_panel.picker('faces',self.faces,references=lambda:self.refs,remove=self.remove,clear=self.clear_faces,buttons=(self.remove_button,self.clear_button),title='Faces to remove')
+        self.shared_panel.resources.add(self.preview_controller.close)
 
     def mode(self):return 'Add'  # Shared presentation of the implicit source solid.
     def output(self):return 'Solid'
@@ -187,29 +199,38 @@ class ShellTask(extrude_task.ExtrudeTask):
         self.presentation.update_style(); self.render()
 
     def render(self, *args):
-        if not self.ready or self.closed:return
-        self.clear_overlay(); self.clear_target(); self.valid = False; self.result_shape = None
+        if not self.ready or self.closed or not hasattr(self,'preview_controller'):return
+        from .task_panel import PreviewMode, Operation, GeometryPreview
+        self.valid=False
         try:
-            self.check()
-            result = shell.evaluate(self.owner, self.refs, self.settings(), self.feature)
-            self.result_shape = result; self.valid = True; self.revisions += 1
-            self.world = editing.world_placement(self.doc, self.path)
-            self.overlay = coin.SoSeparator()
-            pick = coin.SoPickStyle(); pick.style = coin.SoPickStyle.UNPICKABLE; self.overlay.addChild(pick)
-            if self.visible.isChecked():
-                self.showing_result = self.final.isChecked()
-                self.add_shape(result, (.65,.68,.70) if self.showing_result else (.2,.45,.95),
-                               0 if self.showing_result else .4)
-                hidden = [self.feature] if self.feature else []
-                if self.showing_result and not self.pick:hidden.append(self.refs[0][0])
-                self.hide_results(hidden)
-            self.scene.addChild(self.overlay)
-            self.status.setText('Shell preview · one solid.')
-        except Exception as exc:
-            if self.refs:self.status.setError(str(exc))
-            else:self.status.setText('Select faces to remove from one solid.')
-        self.set_ok(self.valid); self.refresh_target()
+            self.check();self.world=editing.world_placement(self.doc,self.path)
+            mode=PreviewMode.RESULT if self.final.isChecked() else PreviewMode.OVERLAY
+            if not self.visible.isChecked():mode=PreviewMode.OFF
+            def evaluate():
+                result=shell.evaluate(self.owner,self.refs,self.settings(),self.feature)
+                return GeometryPreview(result,result)
+            self.preview_controller.update(key=(tuple(reference_key(r) for r in self.refs),repr(self.settings()),self.revisions),
+                evaluate=evaluate,inputs=self.refs,mode=mode,operation=Operation.MODIFY,refresh=True)
+            geometry=self.preview_controller.geometry
+            self.result_shape=geometry.result if geometry else None;self.valid=self.result_shape is not None
+            if self.preview_controller.error and self.refs:self.status.setError(str(self.preview_controller.error))
+            else:self.status.setText('Shell preview · one solid.' if self.valid else 'Select faces to remove from one solid.')
+        except Exception as exc:self.status.setError(str(exc))
         self.update_handles()
+
+    def input_color(self,ref):return (1.,.6,.08)
+
+    def draw_guides(self,node):pass
+
+    def overlay_hidden_sources(self):return [self.feature] if self.feature else []
+
+    def result_hidden_sources(self):return self.overlay_hidden_sources()+([self.refs[0][0]] if self.refs else [])
+
+    def extra_result_shapes(self):return ()
+
+    def reset_inputs(self):
+        self.feature=None;self.refs=[];self.links={};self.sync_list();self.names.reset()
+        self.preview_controller.invalidate();task_selection.completed(self);self.render()
 
     def handle_editable(self):
         ref=getattr(self.thickness,'_quantity_reference',None) or {}
@@ -243,7 +264,7 @@ class ShellTask(extrude_task.ExtrudeTask):
         self.refresh_target()
 
     @committing
-    def accept(self):
+    def commit(self):
         try:
             self.check(); self.thickness.interpretText(); self.value = self.thickness.value()
             shell.evaluate(self.owner, self.refs, self.settings(), self.feature)
@@ -251,7 +272,7 @@ class ShellTask(extrude_task.ExtrudeTask):
             from .quantity_fields import units
             values = self.settings(); values['_units'] = units({'Value':self.thickness})
             self.result = shell.save(self.doc, self.refs, values, self.feature,result_name=self.names.value())
-            self.reject(); return True
+            return True
         except Exception as exc:
             self.presentation.apply(); self.render(); self.status.setError(str(exc)); return False
 

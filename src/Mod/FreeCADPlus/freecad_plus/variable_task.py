@@ -33,6 +33,8 @@ class Task:
         self.doc,self.owner=context();self.draft=model.Draft(self.doc,self.owner);self.form=Form(self.draft)
         self.form.done.clicked.connect(self.accept);self.form.apply.clicked.connect(self.apply);self.form.cancel.clicked.connect(self.reject)
         self.closed=False
+        from .task_panel.remaining import variables
+        variables(self)
     @task_selection.applied
     def apply(self):
         try:

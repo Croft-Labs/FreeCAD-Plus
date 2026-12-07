@@ -39,6 +39,9 @@
 #include <Inventor/events/SoKeyboardEvent.h>
 #include <boost/signals2/connection.hpp>
 
+#include <Base/Interpreter.h>
+#include <Gui/PythonWrapper.h>
+#include <Mod/Part/App/GeometryPy.h>
 #include <Gui/BitmapFactory.h>
 #include <Gui/Command.h>
 #include <Gui/Document.h>
@@ -137,6 +140,8 @@ public:
             "QLabel {border:2px solid #bd780b;border-radius:3px;background:#fff3d6;"
             "color:#875300;padding:8px;font-weight:600;}") : QString());
         status->setText(text);
+        status->setProperty("PlusSymmetryError", error);
+        status->setProperty("PlusSymmetryRevision", status->property("PlusSymmetryRevision").toInt() + 1);
         if (error) {
             apply->setEnabled(false);
             for (QWidget* p = parentWidget(); p; p = p->parentWidget()) {
@@ -199,6 +204,11 @@ public:
     ~DrawSketchHandlerSymmetry() override
     {
         if (widget) widget->detach();
+        Base::PyGILStateLocker lock;
+        if (!panel.isNone()) {
+            try { Py::Callable(panel.getAttr("close_preview")).apply(Py::Tuple()); }
+            catch (Py::Exception&) { Base::PyException().reportException(); }
+        }
     }
 
     void mouseMove(SnapManager::SnapHandle) override
@@ -300,6 +310,19 @@ protected:
             if (apply()) quit();
         };
         widget->finish = [this] { quit(); };
+        {
+            Base::PyGILStateLocker lock;
+            try {
+                Gui::PythonWrapper wrapper;
+                wrapper.loadGuiModule(); wrapper.loadWidgetsModule();
+                Py::Module module(PyImport_ImportModule("freecad_plus.task_panel.symmetry_panel"), true);
+                Py::Tuple args(2);
+                args[0] = wrapper.fromQWidget(widget);
+                args[1] = Py::Object(getSketchObject()->getPyObject(), true);
+                panel = Py::Callable(module.getAttr("create")).apply(args);
+            }
+            catch (Py::Exception&) { Base::PyException().reportException(); }
+        }
         refresh();
     }
 
@@ -380,6 +403,20 @@ private:
         return ids;
     }
 
+    void sharedPreview(const std::vector<Part::Geometry*>& geometries = {})
+    {
+        Base::PyGILStateLocker lock;
+        if (panel.isNone()) { if (!geometries.empty()) drawEdit(geometries); return; }
+        try {
+            Py::List values;
+            for (auto* geometry : geometries)
+                values.append(Py::Object(geometry->getPyObject(), true));
+            Py::Tuple args(1); args[0] = values;
+            Py::Callable(panel.getAttr("show_preview")).apply(args);
+        }
+        catch (Py::Exception&) { Base::PyException().reportException(); }
+    }
+
     void refresh()
     {
         if (!widget) return;
@@ -392,6 +429,7 @@ private:
         widget->axis->setText(referenceName());
         widget->apply->setEnabled(false);
         clearEdit();
+        sharedPreview();
         widget->message(tr("Select geometry, then choose the axis."));
         if (geometryIds.empty() || refGeoId == Sketcher::GeoEnum::GeoUndef) return;
         try {
@@ -405,7 +443,7 @@ private:
                 widget->message(tr("The selected geometry cannot be mirrored. Select its defining geometry."), true);
                 return;
             }
-            drawEdit(preview);
+            sharedPreview(preview);
             widget->apply->setEnabled(true);
             widget->message(tr("Ready to create mirrored geometry."));
         }
@@ -468,6 +506,7 @@ private:
     int refGeoId = Sketcher::GeoEnum::GeoUndef;
     Sketcher::PointPos refPosId = Sketcher::PointPos::none;
     QPointer<SymmetryTaskWidget> widget;
+    Py::Object panel;
     bool syncing = false;
     boost::signals2::scoped_connection undoConnection, redoConnection;
 };

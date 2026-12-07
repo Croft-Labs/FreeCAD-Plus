@@ -84,6 +84,8 @@ class MeasurementTask(QtCore.QObject):
             self.form.name.setText(feature.Label.split(':')[0]);self.refresh()
             self.form.units.setCurrentText(getattr(feature,'DisplayUnit','') or self.form.units.currentText())
         self.display()
+        from .task_panel.remaining import measurement
+        measurement(self)
 
     def check(self):
         if self.closed or App.getDocument(self.doc.Name)!=self.doc or context()!=(self.doc,self.owner,self.path):

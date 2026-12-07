@@ -1,5 +1,24 @@
 ## Loft profile/curve workflow — December 6, 2026
 
+## Remaining Plus workflow migration — December 7, 2026
+
+Completed and installed the owner-selected remaining table: Shell; Clone/Extract;
+Sketch Symmetry; instances; Move Components; assembly constraints/joints; Mesh From
+Shape; measurements and measurement popups; Reference Image; Appearance; Variables;
+missing-file recovery; and native Part naming/confirmation tasks. Shared native
+adapters retain the original calculations and specialized previews. Primitives
+and Loft guide curves remain deferred.
+
+219 distinct installed regression checks pass across isolated GUI runs. The final
+adapter patch passes 45 host/joint and 16 Sketch Symmetry checks, plus two checks
+and 14 actual installed panel captures. One Variables annotation test requires a
+fresh GUI process; the grouped failure and successful isolated rerun are retained.
+24 installed files match source/candidate hashes; 136 other Python modules/executable
+and the launcher/shortcut are preserved, with 25 calculation/unselected source
+files also verified unchanged. The original owner session remains open; restart
+Plus to load the complete update. [Evidence and direct screenshots](evidence/remaining-task-panels-20261207/README.md).
+
+
 Owner approved implementing, testing and installing the reviewed two-listbox
 workflow. Ordered Profiles retain at least two rows; Profile curves keeps each
 row's selected connected contour. Solids require closure; sheets permit open

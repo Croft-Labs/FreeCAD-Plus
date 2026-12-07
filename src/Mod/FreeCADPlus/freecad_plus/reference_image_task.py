@@ -58,6 +58,8 @@ class ImageTask(QtCore.QObject):
         self.mdi=Gui.getMainWindow().findChild(QtWidgets.QMdiArea)
         if self.mdi:self.mdi.subWindowActivated.connect(self.schedule)
         self.busy=False
+        from .task_panel.remaining import image
+        image(self)
 
     def feature_revision(self):
         o=self.feature

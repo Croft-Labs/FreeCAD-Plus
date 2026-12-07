@@ -55,6 +55,8 @@ class InstanceTask(QtCore.QObject):
                               if a.objectName().startswith('Std_DrawStyle')]
         for action in self.style_actions: action.triggered.connect(self.schedule)
         self.busy = False
+        from .task_panel.remaining import instances
+        instances(self)
 
     def check(self):
         if self.closed: raise ValueError('This instance task is closed')
@@ -96,10 +98,19 @@ class InstanceTask(QtCore.QObject):
         f.orientation.setCurrentIndex(1 if config.get('rotate', False) else 0)
         restore_native_units(f.units, config.get('units', {}))
 
+    def active_dimension_keys(self):
+        mode=self.form.mode.currentText()
+        keys={mode.lower()+axis for axis in 'XYZ'}
+        keys.update({'Linear':('linear_spacing',),'Grid':('column_spacing','row_spacing'),
+                     'Circular':('radius','angle','angular_spacing')}.get(mode,()))
+        return keys
+
     def configuration(self):
         f = self.form; mode = f.mode.currentText()
         config = dict(mode=mode, count=f.count.value(), position=[f.value(w) for w in f.positions[mode.lower()]],
-                      reference_keys=[], direction_choices={}, units=native_units(f.units))
+                      reference_keys=[], direction_choices={}, units={key:field.property('presentationUnit') or '' for key,field in f.units.items()})
+        from .quantity_links import export
+        config['units'].update(export({key:field for key,field in f.units.items() if key in self.active_dimension_keys()}))
         refs = []
         def direction(key, name):
             choice = f.directions[key].currentText(); config['direction_choices'][key] = choice
@@ -206,14 +217,9 @@ class InstanceTask(QtCore.QObject):
                 # retaining its real edge/face switches and original face colors.
                 geometry = isolation._preview(definition).copy()
                 geometry.whichChild = coin.SO_SWITCH_ALL
-                search = coin.SoSearchAction(); search.setType(coin.SoMaterial.getClassTypeId())
-                search.setInterest(coin.SoSearchAction.ALL); search.setSearchingAll(True); search.apply(geometry)
-                for path in search.getPaths():
-                    material = path.getTail()
-                    if str(material.getName()) == 'ShapeMaterial':
-                        values_alpha = [max(.5, float(material.transparency[i]))
-                                        for i in range(material.transparency.getNum())]
-                        material.transparency.setValues(0, len(values_alpha), values_alpha)
+                from .task_panel.scene_style import copied_tree
+                from .task_panel import Operation
+                copied_tree(self,geometry,Operation.TRANSFORM)
                 for value in values:
                     node = coin.SoSeparator(); transform = coin.SoTransform(); placement = frame.multiply(value)
                     transform.translation.setValue(*tuple(placement.Base)); transform.rotation.setValue(*placement.Rotation.Q)
@@ -234,7 +240,7 @@ class InstanceTask(QtCore.QObject):
         if doc in (self.doc, self.owner_doc): self.finish()
 
     @task_selection.applied
-    def accept(self):
+    def commit(self):
         try:
             pattern = self.check(); config, refs = self.configuration(); self.busy = True
             if pattern: self.created = patterns.update(pattern, config, refs)
@@ -244,7 +250,6 @@ class InstanceTask(QtCore.QObject):
         except (ValueError, OSError, RuntimeError, ReferenceError, TypeError) as error:
             self.form.status.setError(str(error)); return False
         finally: self.busy = False
-        self.finish()
         if panel._panel: panel._panel.refresh()
         return True
 

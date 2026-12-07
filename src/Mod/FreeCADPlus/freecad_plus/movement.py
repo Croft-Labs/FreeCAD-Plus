@@ -142,6 +142,8 @@ class MoveTask(QtCore.QObject):
         editing.add_context_observer(self.schedule); self.window = panel._state(self.binding).get('window')
         if self.window: self.window.destroyed.connect(self.finish)
         self.update_preview()
+        from .task_panel.remaining import movement
+        movement(self)
 
     def quantity(self, unit='mm', value=0.0, nonnegative=False):
         widget = Gui.UiLoader().createWidget('Gui::InputField'); widget.setProperty('unit', unit)
@@ -198,6 +200,8 @@ class MoveTask(QtCore.QObject):
             item = self.method_layout.takeAt(0)
             if item.widget(): item.widget().deleteLater()
         build_method(self, method)
+        from .task_panel.remaining import movement_dimensions
+        movement_dimensions(self)
         self.busy = was_busy; self.collect('components')
         if not self.busy: self.update_preview(); self.rebuild_handles()
 
@@ -556,8 +560,8 @@ class MoveTask(QtCore.QObject):
             overlay = coin.SoSeparator()
             pick = coin.SoPickStyle(); pick.style = coin.SoPickStyle.UNPICKABLE; overlay.addChild(pick)
             shapes = coin.SoSeparator(); overlay.addChild(shapes)
-            style = coin.SoDrawStyle(); style.style = coin.SoDrawStyle.LINES; style.lineWidth = 2; style.setOverride(True); shapes.addChild(style)
-            color = coin.SoBaseColor(); color.rgb = (.1, .8, 1.0); color.setOverride(True); shapes.addChild(color)
+            from .task_panel.scene_style import shape as preview_shape
+            from .task_panel import Operation
             root = document.validate(self.doc)
             parents = isolation.occurrences(self.doc, owner)
             scopes = [(root, parent, hierarchy.world_placement(self.doc, parent)) for parent in parents]
@@ -583,7 +587,7 @@ class MoveTask(QtCore.QObject):
                     shape = Part.getShape(base, sub)
                     if shape.isNull(): continue
                     shape.Placement = transform.multiply(shape.Placement)
-                    source = coin.SoInput(); source.setBuffer(shape.writeInventor()); shapes.addChild(coin.SoDB.readAll(source))
+                    shapes.addChild(preview_shape(self,shape,App.Placement(),Operation.TRANSFORM))
             self.reference_guides(overlay)
             self.scene.addChild(overlay); self.overlay = overlay
             note = ('Drag an arrow or plane.' if self.kind.currentText() == 'Move' else 'Drag a ring.') + ' Release keeps preview; Escape cancels the current drag.'

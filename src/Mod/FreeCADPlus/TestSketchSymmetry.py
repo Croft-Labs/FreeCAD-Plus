@@ -46,6 +46,12 @@ class TestSketchSymmetry(unittest.TestCase):
         QtTest.QTest.qWait(100)
 
     def child(self, kind, name):
+        form=self.win.findChild(QtWidgets.QWidget,'SketchSymmetryTask')
+        shared=getattr(form,'shared_panel',None) if form else None
+        if shared and name in ('SymmetryApply','SymmetryDone','SymmetryCancel'):
+            return getattr(shared.completion,name.removeprefix('Symmetry').lower())
+        if shared and name in ('SymmetryRemove','SymmetryClear'):
+            return getattr(shared.picker,name.removeprefix('Symmetry').lower()+'_button')
         result = self.win.findChild(kind, name)
         self.assertIsNotNone(result, name)
         return result
@@ -69,6 +75,11 @@ class TestSketchSymmetry(unittest.TestCase):
         from freecad_plus.selection_list import pick_intent
         with pick_intent(shift):
             Gui.Selection.addSelection(self.sketch,sub);self.settle()
+        form=self.win.findChild(QtWidgets.QWidget,'SketchSymmetryTask')
+        if form and hasattr(form,'shared_panel') and form.shared_panel.completion.apply.isEnabled():
+            self.assertIsNotNone(form.shared_panel.preview.geometry)
+            self.assertIsNotNone(form.shared_panel.preview.geometry.result)
+            self.assertEqual(form.shared_panel.backend.input_count,self.items.count())
 
     def assert_restored(self):
         self.settle()

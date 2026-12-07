@@ -62,6 +62,8 @@ class AppearanceTask(QtCore.QObject):
         self.preference_timer.timeout.connect(self.check_preferences);self.preference_timer.start()
         Gui.Selection.addObserver(self, 0);App.addDocumentObserver(self)
         self.load_values()
+        from .task_panel.remaining import appearance as shared_appearance
+        shared_appearance(self)
 
     def collector_changed(self):
         self.selection_epoch += 1

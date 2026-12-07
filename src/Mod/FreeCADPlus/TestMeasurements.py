@@ -227,8 +227,12 @@ class TestMeasurements(unittest.TestCase):
         dimension_actions.scan();QtTest.QTest.qWait(150)
         self.assertTrue(parent.form.steps[0].value.property('PlusDimensionActions'))
         parent.form.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'dimension-buttons.png'))
-        self.assertGreaterEqual(parent.form.height(),parent.form.minimumSizeHint().height())
+        # The shared parent has scrollable sections; its full minimum content
+        # height need not fit in the dock. The popup must preserve this live task.
+        self.assertTrue(parent.form.isVisible())
         task=measurement_task.popup(parent.form.steps[0].value);task.dialog.move(30,80);QtTest.QTest.qWait(150)
+        self.assertEqual(task.shared_panel.completion.done.text(),'Use measurement')
+        self.assertFalse(task.shared_panel.completion.apply.isVisible())
         scene=view.getSceneGraph();from pivy import coin
         search=coin.SoSearchAction();search.setType(coin.SoType.fromName('SoFrameLabel'));search.setInterest(coin.SoSearchAction.ALL);search.setSearchingAll(True);search.apply(measure.ViewObject.RootNode)
         hits=[];widget=view.graphicsView().viewport();ratio=widget.devicePixelRatioF()

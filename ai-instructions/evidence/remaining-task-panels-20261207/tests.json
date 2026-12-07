@@ -1,0 +1,726 @@
+{
+  "unique_tests": 219,
+  "passed_tests": 219,
+  "passed_runs": {
+    "TestAppearance.TestAppearance.test_apply_cancel_done_and_mixed_preservation": [
+      "installed-appearance"
+    ],
+    "TestAppearance.TestAppearance.test_cancel_and_stale_geometry": [
+      "installed-appearance"
+    ],
+    "TestAppearance.TestAppearance.test_external_source_owns_undo_and_persistence": [
+      "installed-appearance"
+    ],
+    "TestAppearance.TestAppearance.test_mesh_body_tip_and_rejected_child": [
+      "installed-appearance"
+    ],
+    "TestAppearance.TestAppearance.test_native_save_and_reopen": [
+      "installed-appearance"
+    ],
+    "TestAppearance.TestAppearance.test_native_task_modes_and_slider": [
+      "installed-appearance"
+    ],
+    "TestAppearance.TestAppearance.test_occurrence_face_picks_and_toggle": [
+      "installed-appearance"
+    ],
+    "TestAppearance.TestAppearance.test_parts_context_menu_retains_selected_faces": [
+      "installed-appearance"
+    ],
+    "TestAppearance.TestAppearance.test_transparency_only_preserves_face_colors": [
+      "installed-appearance"
+    ],
+    "TestAppearance.TestAppearance.test_undo_redo_and_geometry_identity": [
+      "installed-appearance"
+    ],
+    "TestAppearance.TestAppearance.test_whole_and_faces_preserve_other_material_fields_and_children": [
+      "installed-appearance"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_atomic_first_create_undo_redo_and_schema_upgrade": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_classic_solver_has_no_component_owner": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_conflicting_editor_does_not_commit_or_move_parent": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_consistent_redundancy_is_not_a_conflict": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_constraint_frame_cannot_be_moved": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_constraint_row_double_click_reuses_editor": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_create_editor_cancel_removes_backend_and_preserves_pose": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_delete_undo_preserves_constraint_identity": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_editor_accept_edit_cancel_and_accept_in_place": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_equal_padded_tabs_left_aligned": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_existing_external_child_constraints_write_only_owning_file": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_face_references_in_nested_geometry": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_fixed_parent_frame_without_grounded_children": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_history_excludes_constraint_backend": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_incomplete_editor_stays_open_with_error": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_joint_markers_use_owner_coordinates": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_native_command_and_live_selection_create_real_joint": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_native_commands_follow_active_assembly_not_edited_child": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_nested_collectors_first_collapsed_and_independent": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_parent_geometry_is_stationary": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_reference_and_excluded_children_are_rejected": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_reject_cross_owner_and_self_references_atomically": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_repeated_instances_have_distinct_collectors": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_revolute_joint_retains_rotation_freedom": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_save_fixture_for_fresh_reopen": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_selected_parent_and_child_are_initial_references": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_selection_mapping_through_occurrence_and_nested_owner": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_solve_command_uses_active_assembly": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_switch_active_assembly_preserves_placements_and_edit": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_unanchored_island_solves_without_saved_ground": [
+      "installed-assembly",
+      "installed-host-final"
+    ],
+    "TestRemainingPanels.TestRemainingJoints.test_joint_shared_apply_new_draft_cancel_keeps_accepted_joint": [
+      "installed-captures",
+      "installed-captures-final",
+      "installed-core",
+      "installed-host-final"
+    ],
+    "TestRemainingPanels.TestRemainingJoints.test_joint_parameter_visibility_follows_native_joint_type": [
+      "installed-captures-final",
+      "installed-host-final"
+    ],
+    "TestRemainingPanels.TestRemainingPanels.test_compound_native_commit_apply_reselect_and_done": [
+      "installed-core",
+      "installed-host-final"
+    ],
+    "TestRemainingPanels.TestRemainingPanels.test_extract_shared_picker_failure_retention_apply_cancel": [
+      "installed-core",
+      "installed-host-final"
+    ],
+    "TestRemainingPanels.TestRemainingPanels.test_shell_failure_highlights_apply_done_and_native_result": [
+      "installed-core",
+      "installed-host-final"
+    ],
+    "TestRemainingPanels.TestRemainingPanels.test_variable_grid_draft_survives_action_checks_and_flushes_on_apply": [
+      "installed-core",
+      "installed-host-final"
+    ],
+    "TestRemainingPanels.TestRemainingPanels.test_variables_apply_then_done_does_not_commit_twice": [
+      "installed-core",
+      "installed-host-final"
+    ],
+    "TestTaskPanelLibrary.TestLifecycle.test_apply_then_cancel_keeps_committed_result": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestLifecycle.test_busy_blocks_reentry_and_cancel": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestLifecycle.test_changed_context_blocks_commit_but_allows_cancel": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestLifecycle.test_deleted_input_while_checking_pending_is_reported": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestLifecycle.test_done_after_apply_does_not_create_another_result": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestLifecycle.test_done_applies_once_and_closes": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestLifecycle.test_failed_kernel_keeps_inputs_and_recovers": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestLifecycle.test_invalid_fields_keep_inputs_and_section": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestLifecycle.test_post_commit_reset_failure_never_duplicates_commit": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestLifecycle.test_warning_does_not_block_but_error_does": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestCollectors.test_order_duplicate_and_shift_missing": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestCollectors.test_remove_and_clear": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestCollectors.test_replacement_is_atomic": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestCollectors.test_single_reference_replaces_and_only_matching_shift_clears": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestPreviews.test_add_target_and_operation_edge_contrast": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestPreviews.test_closed_preview_cannot_redraw": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestPreviews.test_failure_clears_geometry_retains_inputs_and_caches_failure": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestPreviews.test_final_result_never_falls_back_to_tool": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestPreviews.test_invalid_result_keeps_tool_only_in_overlay": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestPreviews.test_manual_update_discards_stale_result_until_refresh": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestPreviews.test_off_retains_highlights_without_evaluation": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestPreviews.test_presentation_and_selection_updates_do_not_recompute": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestPreviews.test_renderer_failure_still_refreshes_input_layer": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestResources.test_cleanup_attempts_all_resources_once_in_reverse_order": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestResources.test_handle_respects_formula_lock_and_uses_red": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestResources.test_temporary_state_preserves_deliberate_changes": [
+      "installed-core"
+    ],
+    "TestTaskPanelLibrary.TestGuiControls.test_dimension_errors_aggregate_in_section_without_erasing_other_errors": [
+      "installed-core",
+      "installed-host-final"
+    ],
+    "TestTaskPanelLibrary.TestGuiControls.test_dimension_reuses_formula_measure_variable_controls": [
+      "installed-core",
+      "installed-host-final"
+    ],
+    "TestTaskPanelLibrary.TestGuiControls.test_footer_binds_and_has_no_default_commit": [
+      "installed-core",
+      "installed-host-final"
+    ],
+    "TestTaskPanelLibrary.TestGuiControls.test_formula_recovery_does_not_override_unrelated_button_validation": [
+      "installed-core",
+      "installed-host-final"
+    ],
+    "TestTaskPanelLibrary.TestGuiControls.test_geometry_list_and_single_picker": [
+      "installed-core",
+      "installed-host-final"
+    ],
+    "TestTaskPanelLibrary.TestGuiControls.test_preview_scheduler_coalesces_and_cancels": [
+      "installed-core",
+      "installed-host-final"
+    ],
+    "TestTaskPanelLibrary.TestGuiControls.test_result_name_draft_survives_refresh": [
+      "installed-core",
+      "installed-host-final"
+    ],
+    "TestTaskPanelLibrary.TestGuiControls.test_section_errors_expand_and_fallback_and_clear": [
+      "installed-core",
+      "installed-host-final"
+    ],
+    "TestJoinedExtraction.TestJoinedExtraction.test_connected_chain_closed_shell_and_source_update": [
+      "installed-extract"
+    ],
+    "TestJoinedExtraction.TestJoinedExtraction.test_curved_faces_and_moved_body_coordinates": [
+      "installed-extract"
+    ],
+    "TestJoinedExtraction.TestJoinedExtraction.test_deleted_secondary_source_is_not_silently_dropped": [
+      "installed-extract"
+    ],
+    "TestJoinedExtraction.TestJoinedExtraction.test_disconnected_point_contact_and_overlap_are_atomic": [
+      "installed-extract"
+    ],
+    "TestJoinedExtraction.TestJoinedExtraction.test_edit_join_split_identity_downstream_cancel_and_cycle": [
+      "installed-extract"
+    ],
+    "TestJoinedExtraction.TestJoinedExtraction.test_external_component_owns_join_and_repeated_occurrences": [
+      "installed-extract"
+    ],
+    "TestJoinedExtraction.TestJoinedExtraction.test_legacy_load_and_stale_source_guard": [
+      "installed-extract"
+    ],
+    "TestJoinedExtraction.TestJoinedExtraction.test_multiple_objects_placement_save_reopen_and_export": [
+      "installed-extract"
+    ],
+    "TestJoinedExtraction.TestJoinedExtraction.test_separate_history_and_undo_redo": [
+      "installed-extract"
+    ],
+    "TestJoinedExtraction.TestJoinedExtraction.test_task_default_error_recovery_gestures_and_no_preview_writes": [
+      "installed-extract"
+    ],
+    "TestReferenceImage.TestReferenceImage.test_anchor_fixed_resize_rotate_all_nine_and_custom": [
+      "installed-image"
+    ],
+    "TestReferenceImage.TestReferenceImage.test_apply_resets_and_edit_reuses_identity": [
+      "installed-image"
+    ],
+    "TestReferenceImage.TestReferenceImage.test_bad_input_is_atomic_and_retains_fields": [
+      "installed-image"
+    ],
+    "TestReferenceImage.TestReferenceImage.test_context_change_blocks_apply_without_document_changes": [
+      "installed-image"
+    ],
+    "TestReferenceImage.TestReferenceImage.test_fundamental_planes_and_free_xyz": [
+      "installed-image"
+    ],
+    "TestReferenceImage.TestReferenceImage.test_gui_capture_history_and_entry": [
+      "installed-image"
+    ],
+    "TestReferenceImage.TestReferenceImage.test_imported_component_edits_own_file_and_copy_is_independent": [
+      "installed-image"
+    ],
+    "TestReferenceImage.TestReferenceImage.test_missing_plane_can_be_replaced_without_losing_panel": [
+      "installed-image"
+    ],
+    "TestReferenceImage.TestReferenceImage.test_native_attachment_recompute_and_embedded_save": [
+      "installed-image"
+    ],
+    "TestReferenceImage.TestReferenceImage.test_native_history_menu_edit_visibility_delete": [
+      "installed-image"
+    ],
+    "TestReferenceImage.TestReferenceImage.test_native_mouse_anchor_in_orthographic_and_perspective": [
+      "installed-image"
+    ],
+    "TestReferenceImage.TestReferenceImage.test_nonzero_component_placement_and_transformed_occurrence": [
+      "installed-image"
+    ],
+    "TestReferenceImage.TestReferenceImage.test_picked_anchor_no_jump_and_calibration": [
+      "installed-image"
+    ],
+    "TestReferenceImage.TestReferenceImage.test_preview_cancel_keeps_document_and_undo": [
+      "installed-image"
+    ],
+    "TestReferenceImage.TestReferenceImage.test_schema_upgrade_transaction_undo_and_delete": [
+      "installed-image"
+    ],
+    "TestInstanceQuantity.TestInstanceQuantity.test_cycles_invalid_batches_and_rollback_leave_no_definition_or_import": [
+      "installed-instances"
+    ],
+    "TestInstanceQuantity.TestInstanceQuantity.test_external_parent_pattern_shared_across_occurrences": [
+      "installed-instances"
+    ],
+    "TestInstanceQuantity.TestInstanceQuantity.test_external_patterns_export_and_saved_fixtures": [
+      "installed-instances"
+    ],
+    "TestInstanceQuantity.TestInstanceQuantity.test_indirect_member_reference_blocks_reduction": [
+      "installed-instances"
+    ],
+    "TestInstanceQuantity.TestInstanceQuantity.test_linear_grid_circular_math_and_invalid_inputs": [
+      "installed-instances"
+    ],
+    "TestInstanceQuantity.TestInstanceQuantity.test_navigator_next_and_new_component_cancel_never_mutate": [
+      "installed-instances"
+    ],
+    "TestInstanceQuantity.TestInstanceQuantity.test_older_schema_upgrades_only_for_pattern_and_undo_restores_it": [
+      "installed-instances"
+    ],
+    "TestInstanceQuantity.TestInstanceQuantity.test_pattern_edit_preserves_ids_undo_and_movement_constraint_guards": [
+      "installed-instances"
+    ],
+    "TestInstanceQuantity.TestInstanceQuantity.test_quantity_and_new_component_are_atomic_shared_and_independent": [
+      "installed-instances"
+    ],
+    "TestInstanceQuantity.TestInstanceQuantity.test_real_navigator_next_change_parts_and_quantity_commit": [
+      "installed-instances"
+    ],
+    "TestInstanceQuantity.TestInstanceQuantity.test_reduction_preserves_edited_occurrence": [
+      "installed-instances"
+    ],
+    "TestInstanceQuantity.TestInstanceQuantity.test_reference_updates_and_dependency_reduction_block": [
+      "installed-instances"
+    ],
+    "TestInstanceQuantity.TestInstanceQuantity.test_task_create_preview_cancel_edit_and_stale_context": [
+      "installed-instances"
+    ],
+    "TestInstanceQuantity.TestInstanceQuantity.test_ui_all_arrangements_previews_and_errors_preserve_model": [
+      "installed-instances"
+    ],
+    "TestInstanceQuantity.TestInstanceQuantity.test_ui_reference_pick_and_context_menu_edit": [
+      "installed-instances"
+    ],
+    "TestMeasurements.TestMeasurements.test_actual_viewer_measurement_click_preserves_parent_selection": [
+      "installed-measurement"
+    ],
+    "TestMeasurements.TestMeasurements.test_legacy_spacing_and_image_calibration_links": [
+      "installed-measurement"
+    ],
+    "TestMeasurements.TestMeasurements.test_measurement_history_picks_own_extrude_and_plane_workflows": [
+      "installed-measurement"
+    ],
+    "TestMeasurements.TestMeasurements.test_measurement_modes_and_free_points": [
+      "installed-measurement"
+    ],
+    "TestMeasurements.TestMeasurements.test_measurement_viewer_preempts_parent_region_and_shift": [
+      "installed-measurement"
+    ],
+    "TestMeasurements.TestMeasurements.test_mesh_and_sketch_recipe_links_recompute": [
+      "installed-measurement"
+    ],
+    "TestMeasurements.TestMeasurements.test_native_bound_dimension_actions_and_expression": [
+      "installed-measurement"
+    ],
+    "TestMeasurements.TestMeasurements.test_native_evaluation_without_document_mutations": [
+      "installed-measurement"
+    ],
+    "TestMeasurements.TestMeasurements.test_native_quantity_reference_recompute_and_cycle": [
+      "installed-measurement"
+    ],
+    "TestMeasurements.TestMeasurements.test_origin_plane_distance_angle_saved_recompute_and_reopen": [
+      "installed-measurement"
+    ],
+    "TestMeasurements.TestMeasurements.test_pattern_reference_survives_recompute_edit_and_undo": [
+      "installed-measurement"
+    ],
+    "TestMeasurements.TestMeasurements.test_pending_pattern_measurement_not_duplicated_on_edit": [
+      "installed-measurement"
+    ],
+    "TestMeasurements.TestMeasurements.test_pending_popup_measurement_commits_with_parent_and_undo": [
+      "installed-measurement"
+    ],
+    "TestMeasurements.TestMeasurements.test_plane_measurement_link_drives_extrude_and_saved_edit": [
+      "installed-measurement"
+    ],
+    "TestMeasurements.TestMeasurements.test_position_and_center_of_mass_links_and_missing_sources": [
+      "installed-measurement"
+    ],
+    "TestMeasurements.TestMeasurements.test_save_units_history_edit_and_cancel": [
+      "installed-measurement"
+    ],
+    "TestMeasurements.TestMeasurements.test_task_apply_reset_done_and_cancel": [
+      "installed-measurement"
+    ],
+    "TestMeasurements.TestMeasurements.test_variable_picker_and_measurement_reuse": [
+      "installed-measurement"
+    ],
+    "TestMeshSettings.TestMeshSettings.test_defaults_cancel_apply_and_new_task": [
+      "installed-mesh"
+    ],
+    "TestMeshSettings.TestMeshSettings.test_mixed_exact_sources_and_duplicate_coverage": [
+      "installed-mesh"
+    ],
+    "TestMeshSettings.TestMeshSettings.test_modeling_ribbon_buttons_open_whole_shape_tasks": [
+      "installed-mesh"
+    ],
+    "TestMeshSettings.TestMeshSettings.test_nonstandard_fields_and_defaults_reset": [
+      "installed-mesh"
+    ],
+    "TestMeshSettings.TestMeshSettings.test_old_quantity_recipe_and_invalid_saved_control": [
+      "installed-mesh"
+    ],
+    "TestMeshSettings.TestMeshSettings.test_promoted_sheet_preserves_face_material_and_transparency": [
+      "installed-mesh"
+    ],
+    "TestMeshSettings.TestMeshSettings.test_saved_recipe_reopens_in_history_without_overwriting_defaults": [
+      "installed-mesh"
+    ],
+    "TestMeshSettings.TestMeshSettings.test_transformation_and_trim_history_edit_routing": [
+      "installed-mesh"
+    ],
+    "TestMoveWorkflow.TestMoveWorkflow.test_actual_viewport_arrow_release_escape_and_ring": [
+      "installed-move"
+    ],
+    "TestMoveWorkflow.TestMoveWorkflow.test_atomic_failure_context_and_view_cleanup": [
+      "installed-move"
+    ],
+    "TestMoveWorkflow.TestMoveWorkflow.test_axes_coincident_parallel_reverse": [
+      "installed-move"
+    ],
+    "TestMoveWorkflow.TestMoveWorkflow.test_dynamic_native_handles_numeric_snap_pivot_and_cleanup": [
+      "installed-move"
+    ],
+    "TestMoveWorkflow.TestMoveWorkflow.test_dynamic_native_translation_and_rotation_callbacks": [
+      "installed-move"
+    ],
+    "TestMoveWorkflow.TestMoveWorkflow.test_external_parent_owns_move_and_source_persistence": [
+      "installed-move"
+    ],
+    "TestMoveWorkflow.TestMoveWorkflow.test_fixed_root_toolbar_and_click_collectors": [
+      "installed-move"
+    ],
+    "TestMoveWorkflow.TestMoveWorkflow.test_frames_roll_and_degenerate_axes": [
+      "installed-move"
+    ],
+    "TestMoveWorkflow.TestMoveWorkflow.test_invalid_values_readonly_expression_constraint_and_scale": [
+      "installed-move"
+    ],
+    "TestMoveWorkflow.TestMoveWorkflow.test_native_frame_pick_and_dynamic_plane_snap": [
+      "installed-move"
+    ],
+    "TestMoveWorkflow.TestMoveWorkflow.test_nested_shared_parent_mixed_parent_rejection": [
+      "installed-move"
+    ],
+    "TestMoveWorkflow.TestMoveWorkflow.test_point_picks_and_orientation_preserved": [
+      "installed-move"
+    ],
+    "TestMoveWorkflow.TestMoveWorkflow.test_preview_toggle_method_reset_apply_then_ok_and_clear": [
+      "installed-move"
+    ],
+    "TestMoveWorkflow.TestMoveWorkflow.test_rotate_two_points_pivot_reverse": [
+      "installed-move"
+    ],
+    "TestMoveWorkflow.TestMoveWorkflow.test_unused_assembly_anchor_and_reference_eligibility": [
+      "installed-move"
+    ],
+    "TestMoveWorkflow.TestMoveWorkflow.test_vector_group_parent_frame_apply_undo_redo_cancel_save": [
+      "installed-move"
+    ],
+    "TestPartsFiles.TestPartsFiles.test_search_task_real_worker_verified_selection_and_remember": [
+      "installed-recovery"
+    ],
+    "TestPartsFiles.TestPartsFiles.test_loaded_relocation_and_search_cancel": [
+      "installed-recovery"
+    ],
+    "TestSketchSymmetry.TestSketchSymmetry.test_apply_repeated_and_undo_redo": [
+      "installed-symmetry",
+      "installed-symmetry-final"
+    ],
+    "TestSketchSymmetry.TestSketchSymmetry.test_component_sketch_both_presentations": [
+      "installed-symmetry",
+      "installed-symmetry-final"
+    ],
+    "TestSketchSymmetry.TestSketchSymmetry.test_constraints_cancel_escape_and_other_tool": [
+      "installed-symmetry",
+      "installed-symmetry-final"
+    ],
+    "TestSketchSymmetry.TestSketchSymmetry.test_delete_original_and_axis_remapping": [
+      "installed-symmetry",
+      "installed-symmetry-final"
+    ],
+    "TestSketchSymmetry.TestSketchSymmetry.test_done_incomplete_keeps_inputs_and_empty_done_does_not_repeat": [
+      "installed-symmetry",
+      "installed-symmetry-final"
+    ],
+    "TestSketchSymmetry.TestSketchSymmetry.test_empty_entry_large_list_and_done_restore": [
+      "installed-symmetry",
+      "installed-symmetry-final"
+    ],
+    "TestSketchSymmetry.TestSketchSymmetry.test_empty_sketch_can_open_and_cancel": [
+      "installed-symmetry",
+      "installed-symmetry-final"
+    ],
+    "TestSketchSymmetry.TestSketchSymmetry.test_external_line_reference_and_scrollable_many_inputs": [
+      "installed-symmetry",
+      "installed-symmetry-final"
+    ],
+    "TestSketchSymmetry.TestSketchSymmetry.test_horizontal_axis_endpoint_coincident": [
+      "installed-symmetry",
+      "installed-symmetry-final"
+    ],
+    "TestSketchSymmetry.TestSketchSymmetry.test_native_options_construction_and_point_center": [
+      "installed-symmetry",
+      "installed-symmetry-final"
+    ],
+    "TestSketchSymmetry.TestSketchSymmetry.test_oblique_axis_endpoint_coincident": [
+      "installed-symmetry",
+      "installed-symmetry-final"
+    ],
+    "TestSketchSymmetry.TestSketchSymmetry.test_real_viewport_click_and_shift": [
+      "installed-symmetry",
+      "installed-symmetry-final"
+    ],
+    "TestSketchSymmetry.TestSketchSymmetry.test_save_reopen": [
+      "installed-symmetry",
+      "installed-symmetry-final"
+    ],
+    "TestSketchSymmetry.TestSketchSymmetry.test_shift_delete_clear_and_invalid_axis_recovery": [
+      "installed-symmetry",
+      "installed-symmetry-final"
+    ],
+    "TestSketchSymmetry.TestSketchSymmetry.test_standalone_point_selected_after_open": [
+      "installed-symmetry",
+      "installed-symmetry-final"
+    ],
+    "TestSketchSymmetry.TestSketchSymmetry.test_vertical_axis_endpoint_coincident": [
+      "installed-symmetry",
+      "installed-symmetry-final"
+    ],
+    "TestVariables.TestVariables.test_sketch_formula_popup_and_measurement_viewer": [
+      "installed-variable-pick-final"
+    ],
+    "TestVariables.TestVariableSurfaces.test_context_expressions_classic_and_unregistered_names": [
+      "installed-variable-surfaces"
+    ],
+    "TestVariables.TestVariableSurfaces.test_existing_property_rows_follow_rename_undo": [
+      "installed-variable-surfaces"
+    ],
+    "TestVariables.TestVariableSurfaces.test_native_completion_alias_search_and_canonical_insertion": [
+      "installed-variable-surfaces"
+    ],
+    "TestVariables.TestVariableSurfaces.test_native_property_names_and_tooltips": [
+      "installed-variable-surfaces"
+    ],
+    "TestVariables.TestVariableSurfaces.test_open_completion_follows_variable_rename_and_undo": [
+      "installed-variable-surfaces"
+    ],
+    "TestVariables.TestVariableSurfaces.test_other_document_names_are_resolved_in_owner_context": [
+      "installed-variable-surfaces"
+    ],
+    "TestVariables.TestVariableSurfaces.test_property_value_edit_keeps_binding_identity": [
+      "installed-variable-surfaces"
+    ],
+    "TestVariables.TestVariableSurfaces.test_save_reopen_preserves_names_and_paths": [
+      "installed-variable-surfaces"
+    ],
+    "TestVariables.TestVariables.test_angular_variable_and_formula_popup_caret": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_compact_sketch_formula_in_inches_survives_save_reopen": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_dimension_variable_creation_prepares_native_accept": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_duplicate_rename_does_not_change_existing_references": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_duplicates_cycles_units_and_delete_are_guarded": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_entered_units_order_and_integer_guards": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_existing_precision_and_dimension_cancel": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_formula_completion_growth_and_precision": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_formula_invalid_and_self_dependency_leave_document_unchanged": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_formula_unit_hint_excludes_scalar_arithmetic": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_home_command_active_owner_without_selection": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_inline_formula_creates_variable_and_reopens": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_legacy_adoption_and_precise_values": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_multiple_dimension_popups_share_pending_variables": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_native_dimension_leaders_plain_with_formula_and_state_colors": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_native_id_rename_recompute_save_and_undo": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_native_named_dimension_accepts_arithmetic": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_native_new_dimension_collapsed_variable_accept_and_reopen": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_native_new_dimension_truncates_and_cancel_is_atomic": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_pending_popup_cancel_and_parent_commit": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_pending_variable_in_body_pattern_and_rename": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_real_native_dimension_command": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_real_native_multiline_formula": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_rename_refreshes_open_sketch_and_grid_and_stores_canonical_sources": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_secondary_precision_and_history_editor": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_stale_editor_does_not_overwrite": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_task_apply_reset_cancel": [
+      "installed-variables"
+    ],
+    "TestVariables.TestVariables.test_variable_section_collapses_resizes_and_retains_draft": [
+      "installed-variables"
+    ]
+  }
+}

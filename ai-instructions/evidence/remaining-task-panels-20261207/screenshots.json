@@ -1,0 +1,86 @@
+{
+  "shell": {
+    "input_children": null,
+    "shared": true,
+    "image": "shell.png",
+    "sha256": "f63293c801c0f5a40c03cd517188b7747e424fb20be9e8335e63f71de17041af"
+  },
+  "clone": {
+    "input_children": 5,
+    "shared": true,
+    "image": "clone.png",
+    "sha256": "aefd00dcf16b3a26a7489218c753594088a515dd61d5226ec46a9df19b879a2a"
+  },
+  "extract": {
+    "input_children": 5,
+    "shared": true,
+    "image": "extract.png",
+    "sha256": "8fa82142e4f4a0d82d02c42e7063be81749a5bab38037b28c666c9867ef947f6"
+  },
+  "compound": {
+    "input_children": 7,
+    "shared": true,
+    "image": "compound.png",
+    "sha256": "26e76b3e4031913bfc32e1cb3a7b67e7a5eabab3ccebbd57b84996b6aee889bf"
+  },
+  "variables": {
+    "input_children": null,
+    "shared": true,
+    "image": "variables.png",
+    "sha256": "d7453201bd79d5bfeae1ecd4266863e2efc0632000c780dcf77d5e27d3751bac"
+  },
+  "measurement": {
+    "input_children": 4,
+    "shared": true,
+    "image": "measurement.png",
+    "sha256": "4ba4949870a90e8d5a79609ee667e013d9b9d376e2b7c27e13dd428a8698283c"
+  },
+  "mesh": {
+    "input_children": 5,
+    "shared": true,
+    "image": "mesh.png",
+    "sha256": "963f560e7ad23e5367e98ce1f2b553218ead41966cb83c2e39ac52215301e58e"
+  },
+  "appearance": {
+    "input_children": null,
+    "shared": true,
+    "image": "appearance.png",
+    "sha256": "2664246032622262169fa829316d9e856bcf7449ddad30ec69495780f28e337a"
+  },
+  "reference-image": {
+    "input_children": null,
+    "shared": true,
+    "image": "reference-image.png",
+    "sha256": "6570040e74c8ea1d6a3cf25976a6515ff2c0e996f613e5cd563c0581264158b5"
+  },
+  "file-recovery": {
+    "input_children": null,
+    "shared": true,
+    "image": "file-recovery.png",
+    "sha256": "3da09d177bacfce4ffc6715123986b095a139498781647847971964c52d3e6e4"
+  },
+  "instances": {
+    "input_children": null,
+    "shared": true,
+    "image": "instances.png",
+    "sha256": "1baa0b92b37637049daa70f846de2a6614e3b35ac9a530cd01d30d610f9983a3"
+  },
+  "move": {
+    "input_children": 5,
+    "shared": true,
+    "image": "move.png",
+    "sha256": "41b24c2dbbd72f03358d9d5d14098eae3c4a50972f8a3c265eb80343beda45ce"
+  },
+  "joint": {
+    "input_children": 5,
+    "shared": true,
+    "image": "joint.png",
+    "sha256": "cdbba91d40daa31f6d50afbddae78170b0b9ab3c7ef24e418762cd8cb42f9567"
+  },
+  "sketch-symmetry": {
+    "input_children": null,
+    "shared": true,
+    "image": "sketch-symmetry.png",
+    "sha256": "28690b77813557869026a95a221a96762774848646f3927c3efc037fb4cf94d5"
+  }
+}

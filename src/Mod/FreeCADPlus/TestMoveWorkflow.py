@@ -39,7 +39,8 @@ class TestMoveWorkflow(unittest.TestCase):
         editing.edit((self.top,))
         self.dock = panel.show_panel(); self.dock.activate_assembly(self.parent, (self.top,))
         self.dock.tabs.setCurrentIndex(1); settle()
-        self.view = Gui.activeDocument().activeView(); self.view.viewAxonometric(); self.view.fitAll()
+        self.view = Gui.activeDocument().activeView(); self.view.setAnimationEnabled(False)
+        self.view.viewAxonometric(); self.view.fitAll()
 
     def tearDown(self):
         if movement._active: movement._active.finish()
@@ -149,7 +150,7 @@ class TestMoveWorkflow(unittest.TestCase):
                 task.refs[name + '_' + axis] = (frame.Base, frame.Rotation.multVec(vector))
         self.assertTrue(task.motion().multiply(source).isSame(target, 1e-7))
         task.refs['source_x'] = task.refs['source_z']
-        with self.assertRaisesRegex(ValueError, 'parallel'): task.apply()
+        self.assertFalse(task.apply()); self.assertRegex(task.message.text(), 'parallel')
 
     def test_dynamic_native_handles_numeric_snap_pivot_and_cleanup(self):
         task = self.task(self.first); scene = task.scene; count = scene.getNumChildren()
@@ -193,15 +194,15 @@ class TestMoveWorkflow(unittest.TestCase):
         self.first.setExpression('LinkPlacement.Base.x', None); self.first.LinkPlacement = App.Placement()
         task = self.task(self.first); task.direction.setCurrentIndex(5)
         for field in task.vector_fields: field.setValue(0)
-        with self.assertRaisesRegex(ValueError, 'nonzero'): task.apply()
+        self.assertFalse(task.apply()); self.assertRegex(task.message.text(), 'nonzero')
         task.direction.setCurrentIndex(0); task.distance.setText('2 deg')
-        with self.assertRaisesRegex(ValueError, 'valid|compatible units'): task.apply()
+        self.assertFalse(task.apply()); self.assertRegex(task.message.text(), 'valid|compatible units')
         task.reject(); settle()
         joint = constraints.create(self.parent, 'Fixed', [(self.parent.Origin, ['', '']), (self.first, ['', ''])]); settle()
         rejected_input()
         constraints.remove(joint); settle(); task = self.task(self.first)
         self.first.Scale = 2
-        with self.assertRaisesRegex(ValueError, 'Scaled'): task.apply()
+        self.assertFalse(task.apply()); self.assertRegex(task.message.text(), 'Scaled')
         self.first.Scale = 1
 
     def test_atomic_failure_context_and_view_cleanup(self):
@@ -211,7 +212,7 @@ class TestMoveWorkflow(unittest.TestCase):
             if self.first.LinkPlacement.Base.x != 0: raise ValueError('Injected validation failure')
             return validate(doc)
         with patch.object(document, 'validate', side_effect=fail):
-            with self.assertRaisesRegex(ValueError, 'Injected'): task.apply()
+            self.assertFalse(task.apply()); self.assertRegex(task.message.text(), 'Injected')
         self.assertEqual(self.doc.UndoCount, undo); self.close_enough(self.first.LinkPlacement.Base, App.Vector())
         self.assertTrue(self.second.LinkPlacement.isSame(before, 1e-8))
         task.method.setCurrentText('Dynamic drag'); settle(); handles = task.handles
@@ -219,6 +220,7 @@ class TestMoveWorkflow(unittest.TestCase):
 
     def test_actual_viewport_arrow_release_escape_and_ring(self):
         task = self.task(self.first); task.method.setCurrentText('Dynamic drag'); settle()
+        self.view.setAnimationEnabled(False)
         widget = self.view.graphicsView().viewport(); self.view.viewTop(); self.view.fitAll(); settle()
         def screen(point):
             pixel = self.view.getPointOnScreen(task.parent_frame().multVec(point)); ratio = widget.devicePixelRatioF()
@@ -232,7 +234,9 @@ class TestMoveWorkflow(unittest.TestCase):
             QtWidgets.QApplication.sendEvent(widget, hover); settle()
             handles = task.handles
             QtTest.QTest.mousePress(widget, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, first); settle()
-            self.assertTrue(handles.dragging, 'The viewport did not grab the native handle')
+            if not handles.dragging:
+                Gui.getMainWindow().grab().save(str(self.output/'handle-pick-failure.png'))
+            self.assertTrue(handles.dragging, 'The viewport did not grab the native handle: '+str((handles.closed,task.handles is handles,getattr(task.handles,'dragging',None),first,last,task.message.text())))
             for step in range(1, 6):
                 pos = first + (last - first) * (step / 5)
                 event = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(pos), QtCore.QPointF(widget.mapToGlobal(pos)),

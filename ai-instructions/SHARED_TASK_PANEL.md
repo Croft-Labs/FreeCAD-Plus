@@ -15,6 +15,40 @@ registers no callbacks, constructs no widgets and imports neither Qt nor FreeCAD
 No operation is migrated merely because this library exists. Extrude is the first
 explicitly authorized migration; see [implementation and installed checks](evidence/extrude-panel-20261206/README.md).
 
+## Remaining Plus task panels — December 7, 2026
+
+The owner selected the remaining-workflow table as the next migration batch:
+Shell; Clone/Extract; Sketch Symmetry; create/edit instances; Move Components;
+assembly constraints/joints; Mesh From Shape; measurements and dimension-linked
+measurement popups; Reference Image; Appearance/face colors; Variables;
+missing-file search/recovery; and native Part naming/confirmation tasks.
+Primitives and Loft guide curves remain excluded.
+
+`task_panel.native_panel.NativePanel` composes the established shared sections,
+geometry controls, formula tools, scoped errors and completion lifecycle around
+native forms. `remaining`, `joint_panel` and `symmetry_panel` are narrow adapters.
+`scene_style` styles only temporary preview trees and retains true boundary
+edges. Native Part's `NormalRoot` is Flat Lines; `FlatRoot` is shaded-only.
+Keep existing field objects, native bindings, unit metadata, transactions and
+calculations. Do not replace a specialized image, annotation or joint preview
+with a generic BRep. Recovery retains Search/Stop/verified Use; a dimension
+measurement popup retains Use measurement. Neither invents an unrelated Apply.
+
+Variables flush the active grid delegate only on explicit confirmation. Passive
+button updates never steal focus or end an edit. Native joint Apply commits once
+and starts a fresh draft; canceling that draft cannot undo the accepted joint.
+Native Part commands retain their own command/calculation path. Instance formula
+metadata includes only the active arrangement's fields; the native placement
+calculation and saved numeric values remain unchanged. Sketch Symmetry receives
+its preview geometries directly from the native handler and retains native apply.
+
+**Critical for every future feature edit:** consult this contract, adopt every
+applicable shared component in a new Plus conversion, and preserve calculations,
+identities, persistence and unrequested rendering. A workflow migration does not
+authorize a solver rewrite or migration of an unselected sibling.
+
+[Implementation, validation and installed screenshots](evidence/remaining-task-panels-20261207/README.md).
+
 ## Library organization
 
 Embedded full sketch workflows also register their lifetime with

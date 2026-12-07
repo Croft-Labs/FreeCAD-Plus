@@ -1,0 +1,105 @@
+{
+  "base": "69810a142f4fda911f04f27a4f341a695593c155",
+  "files": [
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/shell.py",
+      "sha256_canonical": "a7a00d1103e166b3aef02a68796f9902cba16b454e8e2486dd5c0e3abd3d503b"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/derived_geometry.py",
+      "sha256_canonical": "41c0f3203b684c03d6183bf887e2457648683602cacbb8864b68031b9173cd35"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/instance_patterns.py",
+      "sha256_canonical": "d46bf6145cd6b5bb1a055d430a059992c874bd5ea0974308e9c35fab81ef1785"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/movement_math.py",
+      "sha256_canonical": "02d26a741a111cd12e349e24cd49c1c6cfb498e7c1afe4356324519908646e5a"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/constraints.py",
+      "sha256_canonical": "56bc0ee544c78cff23f31a30db5b43f1a170c87b737a4a4f37f1f5eb82e07b42"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/measurements.py",
+      "sha256_canonical": "e3978457e324d0d2f8c5bfd5d76d44aab8771125e263dd37864faa4757236248"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/mesh_shape.py",
+      "sha256_canonical": "0a262eb52b4eded5a4b2874fd5853d01427b0d9becc62f0be6724e3482a5a7e9"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/reference_image.py",
+      "sha256_canonical": "44dc9a88c3a0ee2664ab756203daa2b09ccdc89f2091dd09a5815d2f660ef0ba"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/appearance.py",
+      "sha256_canonical": "b931e37a0c69c236c80ae18f7945565ce42c40ec93cd580a2c757c110f7d792e"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/variables.py",
+      "sha256_canonical": "f9e609f74b4d5fa33408fc770839d888daf6a673338f2f5702eb2e1b4d5487e1"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/file_recovery.py",
+      "sha256_canonical": "795d983d0c01eee171b4a3b6730c8a9667dedf1278027e62c0a6675d5c6142b3"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/extrude_task.py",
+      "sha256_canonical": "8f47913e0dc233c7655980b2338495754cf625f69b980602296910292683ae42"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/revolve_task.py",
+      "sha256_canonical": "0bdf8e036d8ec567ee6f7bf14f7e440fd6b98461df1df76175944ef360fb47ee"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/loft_task.py",
+      "sha256_canonical": "fb558c59a75afc6005cd14437dcafb4680c654a7952ca16d3f19c0b6b108697c"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/sweep_task.py",
+      "sha256_canonical": "4b9ccbd68c600969e4028425c892afc820dd69bd99579977fa8dd447bccf5888"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/helix_task.py",
+      "sha256_canonical": "5303db0335ed818fc178255fe301e423b793850a3e7f78872e98ca2e2c489e6c"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/dressup_task.py",
+      "sha256_canonical": "c5edec2d6b950f534a8af8ab36729658c5f666e0290a816bf0d1f3a180253ce2"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/boolean_task.py",
+      "sha256_canonical": "9afe1880ff2d42583d09a799c6c4bd9d309270c5b2cda392c06d7ecb9676e09b"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/trim_task.py",
+      "sha256_canonical": "da61dc5917497a8b2cd742285cc6f80102cff1565a619a9af2ca8c5df995e421"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/transform_task.py",
+      "sha256_canonical": "b8e318eaa825ed45603d3490465932e929fcc04416657b7d13036811bb8102ca"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/plane_task.py",
+      "sha256_canonical": "38f2093f5533bfd38b236f34d40f3c1d350b099395c4101d85da3b832ce4b3b5"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/sketch_task.py",
+      "sha256_canonical": "0feb1d477a56a4631f07b562c1a8dd9913c1460b78fb6b5d9f8c12e3263473d1"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/projection_task.py",
+      "sha256_canonical": "0018d4ddd68182828df39fd3bf08cea53dcf0e428674ff648fe05138dbf4e311"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/intersection_task.py",
+      "sha256_canonical": "dd2356c7e54ea1e9745d8f75a9750abf4ed297a3ae31e230262ad8e69525ac68"
+    },
+    {
+      "path": "src/Mod/FreeCADPlus/freecad_plus/sketch_pattern_task.py",
+      "sha256_canonical": "eecf96fc447b287018883daa07d83ec0ddfedaf349fce98d54f064e4d554aa50"
+    }
+  ]
+}

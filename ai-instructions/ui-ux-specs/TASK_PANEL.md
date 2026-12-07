@@ -1,5 +1,21 @@
 # Task panel
 
+## Remaining workflow migration — owner request December 7, 2026
+
+Apply the established shared standard to Shell, Clone/Extract, Sketch Symmetry,
+instances, Move Components, assembly constraints/joints, Mesh From Shape,
+measurements, Reference Image, Appearance, Variables, missing-file recovery,
+and native Part naming/confirmation tasks. Preserve native calculations and
+all behavior outside that standard. Primitives and Loft guide curves stay deferred.
+
+Done/Apply/Cancel are at the bottom of full workflows. Specialized measurement
+popups retain Use measurement, and recovery retains explicit verified-file Use;
+these do not gain meaningless Apply actions. Existing textures, measurement
+annotations, solver previews and appearance editing retain their own semantics.
+Use common formula tools for physical dimensions, with multiple expanded fields
+stacked when necessary to keep them readable in the task dock. Discrete counts
+remain discrete. Keep existing result-name and identity semantics.
+
 ## Loft profiles and curves — owner approved December 6, 2026
 
 Use two coordinated lists. **Profiles** holds the ordered sources, with Add

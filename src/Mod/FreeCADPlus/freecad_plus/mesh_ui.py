@@ -291,6 +291,7 @@ class MeshForm(QtWidgets.QGroupBox):
             self.number('maxSize', 'Maximum element size', ' mm')
         self.fields.addRow(self.advanced)
         self.advanced.show()
+        if hasattr(self,'_shared_fields'):self._shared_fields()
 
     @staticmethod
     def numeric_property(widget):

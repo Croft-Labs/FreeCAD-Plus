@@ -49,6 +49,8 @@ class GeometryTask(QtCore.QObject):
         self.mdi=Gui.getMainWindow().findChild(QtWidgets.QMdiArea)
         if self.mdi:self.mdi.subWindowActivated.connect(self.schedule)
         self.fields()
+        from .task_panel.remaining import clone
+        clone(self)
 
     def check(self):
         if self.closed:raise ValueError('The geometry task is closed')
@@ -204,6 +206,11 @@ class GeometryTask(QtCore.QObject):
             self.overlay=None
 
     def extraction_ready(self,ready):
+        if hasattr(self,'shared_panel'):
+            self.shared_panel.geometry_valid=ready
+            self.shared_panel.completion.apply.setEnabled(ready)
+            self.shared_panel.completion.done.setEnabled(ready or not self.refs)
+            return
         if not self.extract:return
         dock=Gui.getMainWindow().findChild(QtWidgets.QDockWidget,'Tasks')
         if dock:
@@ -211,7 +218,7 @@ class GeometryTask(QtCore.QObject):
                 button=box.button(QtWidgets.QDialogButtonBox.Ok)
                 if button:button.setEnabled(ready)
 
-    def refresh(self,*args):
+    def refresh(self,*args,force=False):
         if self.closed or self.busy:return
         self.clear_preview()
         self.extraction_ready(False)
@@ -228,14 +235,12 @@ class GeometryTask(QtCore.QObject):
             if self.feature and values[0][1]!=self.feature.GeometryKind:raise ValueError('Choose another '+self.feature.GeometryKind+' for this existing result')
             self.extraction_ready(True)
             self.form.status.setText('Ready. One Undo step.' if self.form.update.isChecked() else 'Preview is paused. OK recomputes the result.')
-            if not self.form.preview.isChecked() or not self.form.update.isChecked():return
-            overlay=coin.SoSeparator();style=coin.SoDrawStyle();style.style=coin.SoDrawStyle.LINES;style.setOverride(True);overlay.addChild(style)
-            pick=coin.SoPickStyle();pick.style=coin.SoPickStyle.UNPICKABLE;overlay.addChild(pick)
-            color=coin.SoBaseColor();color.rgb=(.1,.8,1);color.setOverride(True);overlay.addChild(color)
+            if not self.form.preview.isChecked() or (not self.form.update.isChecked() and not force):return
+            from .task_panel.scene_style import shape as preview_shape
+            from .task_panel import Operation
+            overlay=coin.SoSeparator()
             frame=editing.world_placement(self.doc,self.path)
-            for _,_,shape in values:
-                shape=shape.copy();shape.Placement=frame.multiply(shape.Placement)
-                source=coin.SoInput();source.setBuffer(shape.writeInventor());overlay.addChild(coin.SoDB.readAll(source))
+            for _,_,shape in values:overlay.addChild(preview_shape(self,shape,frame,Operation.NEW))
             self.scene.addChild(overlay);self.overlay=overlay
         except (ValueError,RuntimeError,ReferenceError,TypeError,Part.OCCError) as error:
             self.form.status.setError(str(error))
@@ -251,7 +256,7 @@ class GeometryTask(QtCore.QObject):
         if doc==self.doc or doc==self.owner_doc:self.reject()
 
     @committing
-    def accept(self):
+    def commit(self):
         try:
             self.check();self.fields();names=self.names.values();self.busy=True
             self.results=derived.save(self.doc,self.refs,self.operation,self.feature,
@@ -260,7 +265,6 @@ class GeometryTask(QtCore.QObject):
         except (ValueError,RuntimeError,ReferenceError,TypeError,Part.OCCError) as error:
             self.form.status.setError(str(error));return False
         finally:self.busy=False
-        self.reject()
         if panel._panel:panel._panel.refresh()
         return True
 

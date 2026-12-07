@@ -1,0 +1,13 @@
+test_context_expressions_classic_and_unregistered_names (TestVariables.TestVariableSurfaces.test_context_expressions_classic_and_unregistered_names) ... ok
+test_existing_property_rows_follow_rename_undo (TestVariables.TestVariableSurfaces.test_existing_property_rows_follow_rename_undo) ... ok
+test_native_completion_alias_search_and_canonical_insertion (TestVariables.TestVariableSurfaces.test_native_completion_alias_search_and_canonical_insertion) ... ok
+test_native_property_names_and_tooltips (TestVariables.TestVariableSurfaces.test_native_property_names_and_tooltips) ... ok
+test_open_completion_follows_variable_rename_and_undo (TestVariables.TestVariableSurfaces.test_open_completion_follows_variable_rename_and_undo) ... ok
+test_other_document_names_are_resolved_in_owner_context (TestVariables.TestVariableSurfaces.test_other_document_names_are_resolved_in_owner_context) ... ok
+test_property_value_edit_keeps_binding_identity (TestVariables.TestVariableSurfaces.test_property_value_edit_keeps_binding_identity) ... ok
+test_save_reopen_preserves_names_and_paths (TestVariables.TestVariableSurfaces.test_save_reopen_preserves_names_and_paths) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 11.681s
+
+OK

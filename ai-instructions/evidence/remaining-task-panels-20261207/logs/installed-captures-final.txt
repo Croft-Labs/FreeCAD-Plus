@@ -1,0 +1,7 @@
+test_joint_parameter_visibility_follows_native_joint_type (TestRemainingPanels.TestRemainingJoints.test_joint_parameter_visibility_follows_native_joint_type) ... ok
+test_joint_shared_apply_new_draft_cancel_keeps_accepted_joint (TestRemainingPanels.TestRemainingJoints.test_joint_shared_apply_new_draft_cancel_keeps_accepted_joint) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 2.872s
+
+OK

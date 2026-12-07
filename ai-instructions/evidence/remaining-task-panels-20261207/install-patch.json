@@ -1,0 +1,27 @@
+[
+  {
+    "path": "Mod/FreeCADPlus/freecad_plus/task_panel/native_panel.py",
+    "previous_installed": "d097ce7dd9148c0ddba42d8baee653a4b265020834210959012ea149adb78c30",
+    "installed": "6f3c6bcd21b5a2cb4cf1f05366bb085028f57d5ceada9145ca5ace06986a2420"
+  },
+  {
+    "path": "Mod/FreeCADPlus/freecad_plus/task_panel/joint_panel.py",
+    "previous_installed": "f5b49f2f184264d26e20e8473b90b3c6436569595654d89ea0b5cdb4ab33c2f1",
+    "installed": "f0f3b56eff26b5b39e3f8858a2ef59a7eb67674c57b9b8ca9ad34c7e1e52f63d"
+  },
+  {
+    "path": "Mod/FreeCADPlus/freecad_plus/task_panel/symmetry_panel.py",
+    "previous_installed": "f4cc1de2632879d05bb3eed91428c5e9d2bed795d1c229ae69493fb41abd34f7",
+    "installed": "03b786e415f7b9910b73eab8a15aba697bd3c2e1ca0d233d9674c9efd86ec8dc"
+  },
+  {
+    "path": "Mod/FreeCADPlus/TestRemainingPanels.py",
+    "previous_installed": "dce06c04f623646dfff4bfd3d70f11d4f3f1747066b9cab5711e81897d133b38",
+    "installed": "b1ed8403c90375b6e8b4ad63ab5e0ad8a21d0fa9e70082791ef472542d5d76c9"
+  },
+  {
+    "path": "Mod/FreeCADPlus/TestSketchSymmetry.py",
+    "previous_installed": "e83197847ba4d9a059144277b798568c9e3bc3d609a337810bdcbd035c23ef0d",
+    "installed": "22cb3fb697b76429eb206143bfd6fae177786b5a885707be7d76516b30fb4251"
+  }
+]

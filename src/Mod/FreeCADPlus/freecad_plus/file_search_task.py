@@ -33,6 +33,8 @@ class SearchTask(QtCore.QObject):
         self.form=SearchFoldersForm(missing.path.name,str(missing.path),file_recovery.remembered(host) if host else [])
         self.form.search.clicked.connect(self.search);self.form.stop.clicked.connect(self.stop)
         self.form.use.clicked.connect(self.use);self.form.done.clicked.connect(self.accept);self.form.cancel.clicked.connect(self.reject)
+        from .task_panel.remaining import recovery
+        recovery(self)
 
     def getStandardButtons(self):return 0
     def isAllowedAlterDocument(self):return False

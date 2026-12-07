@@ -1,0 +1,6 @@
+test_joint_shared_apply_new_draft_cancel_keeps_accepted_joint (TestRemainingPanels.TestRemainingJoints.test_joint_shared_apply_new_draft_cancel_keeps_accepted_joint) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.927s
+
+OK
