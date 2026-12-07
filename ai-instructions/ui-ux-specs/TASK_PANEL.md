@@ -2,6 +2,13 @@
 
 ## Three-tier STEP surface workflow — approved December 7, 2026
 
+**Later owner clarification: individual solids, December 7.** Stage 2 must also
+organize solids within an imported compound: group, hide, isolate, move and copy
+memberships while preserving source STEP structure. Only sewing excludes existing
+solids. This supersedes the solid-only stage-2 limitation below. The expanded
+concrete UI is [prepared for preview approval](../evidence/step-solid-groups-preview-20261207/README.md);
+its functionality is requested but not yet implemented or installed.
+
 Keep source Structure, surface Groups and Sew / Solid as distinct tabs. Group
 rows expand/collapse and carry visibility checkboxes; membership supports New,
 Rename, Confirm, Find groups, Split, Merge, Move and Copy. Provide Show only this

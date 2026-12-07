@@ -12,6 +12,11 @@ outside the bounded first release.
 
 ## File import rework — three-tier workflow delivered December 7, 2026
 
+- [ X ] Prepare owner-requested individual-solid stage-2 workflow and direct previews.
+- [   ] Approve expanded screens, implement solid/mixed group membership and
+  visibility, skip solids only in sewing, verify persistence and the owner file.
+  [Preview and acceptance contract](evidence/step-solid-groups-preview-20261207/README.md).
+
 - [ X ] Diagnose the logged import ownership failure and whole-panel blanking path.
 - [ X ] Prepare STEP workflow, isolated Qt proposals, format inventory and acceptance plan.
 - [ X ] Owner implementation authorization; native isolated ownership-error reproduction.

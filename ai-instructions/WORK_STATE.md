@@ -1,3 +1,11 @@
+## STEP solids in stage 2 — preview prepared December 7, 2026
+
+Individual solid organization is now explicitly requested, preserving STEP
+structure and skipping solids only during sewing. Direct mockup screenshots and
+the typed-membership/visibility/persistence/sewing implementation contract are
+[ready for approval](evidence/step-solid-groups-preview-20261207/README.md).
+No production or runtime edits in this preview increment.
+
 ## STEP review handoff and cursor correction — December 7, 2026
 
 Visible stage navigation and direct import-to-surface-review now match the

@@ -1,3 +1,12 @@
+## Individual solid organization requested — December 7, 2026
+
+Owner clarified that stage 2 must organize individual solids too; only sewing
+should skip them. Typed solid membership, individual visibility/isolation,
+move/copy and mixed-group sewing exclusion are scoped in the
+[direct Qt previews and implementation preparation](evidence/step-solid-groups-preview-20261207/README.md).
+Awaiting approval of the expanded concrete screens. No production or installed
+changes in this increment; the existing solid-only limitation remains pending.
+
 ## STEP review stages and idle cursor corrected — December 7, 2026
 
 The import review now exposes all three approved stages, topology counts and
