@@ -1,3 +1,12 @@
+## Sketch operation header preview — December 6, 2026
+
+Owner requested an operation title plus Done (formerly Cancel) for sketch tools
+without full workflows, and Exit Sketch only when no operation is active.
+[Native-widget preview and integration boundary](evidence/sketch-operation-header-20261206/README.md)
+are ready for review. Not implemented/installed; automatic native and embedded
+operation lifecycle integration remains pending. Handle audit corrections below
+remain pending independently.
+
 ## Handle audit — December 6, 2026
 
 Owner-requested audit of modified-operation handles found dress-up direction and

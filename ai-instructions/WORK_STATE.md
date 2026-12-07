@@ -1,3 +1,10 @@
+## Sketch operation header preview — December 6, 2026
+
+Four native-widget states prepared for the owner's new header/Done and idle-only
+Exit Sketch request. [Review record](evidence/sketch-operation-header-20261206/README.md).
+Production implementation, full lifecycle tests and installation are pending
+preview approval under the standing preview-first rule. No application changes.
+
 ## Handle audit — December 6, 2026
 
 Completed the owner's requested behavior audit using the installed Plus package

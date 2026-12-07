@@ -1,0 +1,36 @@
+{
+  "ok": true,
+  "native_widget_prototype": true,
+  "operation_state_supplied_by_fixture": true,
+  "cases": [
+    {
+      "case": "idle",
+      "exit_visible": true,
+      "top_button_visible": false,
+      "top_button_text": "Cancel",
+      "operation_title": null
+    },
+    {
+      "case": "rectangle",
+      "exit_visible": true,
+      "top_button_visible": true,
+      "top_button_text": "Cancel",
+      "operation_title": null
+    },
+    {
+      "case": "constraint",
+      "exit_visible": true,
+      "top_button_visible": true,
+      "top_button_text": "Cancel",
+      "operation_title": null
+    },
+    {
+      "case": "full-workflow",
+      "exit_visible": true,
+      "top_button_visible": false,
+      "top_button_text": "Cancel",
+      "operation_title": null
+    }
+  ],
+  "proposed": false
+}
