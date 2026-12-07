@@ -1,3 +1,13 @@
+## STEP import and History recovery — December 7, 2026
+
+Implemented and installed staged STEP/STP, IGES and BREP import with review,
+Plus ownership mapping, transactional commit and read-only History recovery.
+63 source and 63 installed checks pass, plus independent saved STEP reopening.
+Ten script copies were delivered; 291 unrelated runtime files were preserved.
+Restart Plus to load the update. [Evidence and remaining boundaries](evidence/import-fix-20261207/README.md).
+The [Sew surfaces / Solid body utility](evidence/sew-surfaces-preview-20261207/README.md)
+has direct Qt previews only; its production implementation remains pending review.
+
 ## Guided Loft implementation — December 7, 2026
 
 Loft now has optional sketch/3D Curve guides in the common task panel. The bounded

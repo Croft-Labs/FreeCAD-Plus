@@ -20,6 +20,10 @@ set(FreeCADPlusTaskPanel_SRCS
 )
 set(FreeCADPlus_SRCS
     ${FreeCADPlusTaskPanel_SRCS}
+    freecad_plus/shape_import.py
+    freecad_plus/shape_import_task.py
+    freecad_plus/history_recovery.py
+    TestShapeImport.py
     freecad_plus/curve3d.py
     freecad_plus/curve3d_task.py
     TestCurve3D.py

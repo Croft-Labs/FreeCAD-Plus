@@ -1,3 +1,14 @@
+## STEP import fix delivered; sewing utility proposed — December 7, 2026
+
+Owner authorized implementation. Staged native CAD intake and inspection-only
+History recovery are installed, with 63 source/63 installed checks and a separate
+saved STEP reopen passing. Existing owner documents were not repaired or modified.
+Restart the existing Plus app to load the ten delivered script copies.
+[Delivery, screenshots, rollback and qualification limits](evidence/import-fix-20261207/README.md).
+Other format qualification remains tracked in the import plan. The requested
+[Sew surfaces utility preview](evidence/sew-surfaces-preview-20261207/README.md)
+offers surface/solid output and open-edge feedback; it is not implemented.
+
 ## Guided Loft implementation — December 7, 2026
 
 The owner authorized implementation after the guided-Loft preview. Optional

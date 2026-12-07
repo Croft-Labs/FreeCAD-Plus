@@ -10,17 +10,23 @@ This later implementation supersedes the earlier guided-Loft deferrals below.
 Tangent/curvature constraints, guided holes and guided Closed/Ruled modes remain
 outside the bounded first release.
 
-## File import rework — design prepared December 7, 2026
+## File import rework — first increment delivered December 7, 2026
 
 - [ X ] Diagnose the logged import ownership failure and whole-panel blanking path.
 - [ X ] Prepare STEP workflow, isolated Qt proposals, format inventory and acceptance plan.
-- [   ] Review/authorize implementation; reproduce STEP failure in an isolated native profile.
-- [   ] IMP-02–05: resilient History, guarded intake, STEP mapping and complete native checks.
+- [ X ] Owner implementation authorization; native isolated ownership-error reproduction.
+- [ X ] First IMP-02–05 increment: read-only History recovery, staged STEP/IGES/BREP mapping,
+  shared/native insert guards, 63 source/installed checks and independent STEP reopen.
+- [   ] Finish IMP-02–05 breadth: third-party STEP/AP242 corpus, legacy command routing,
+  large assemblies and additional unsupported source graph cases.
 - [   ] IMP-06–08: qualify remaining formats in the planned batches.
+- [ X ] Prepare Sew surfaces / Solid body utility previews and backend findings.
+- [   ] Review and implement sewing utility; verify tolerance binding and topology gates.
 
 [Import rework plan and direct preview evidence](IMPORT_REWORK_PLAN.md).
-Design/preparation only; no import fix is implemented or installed. Concurrent
-feature work remains separate. Stable IMP work items and exit gates live in the plan.
+[Installed import delivery](evidence/import-fix-20261207/README.md) and
+[preview-only sewing proposal](evidence/sew-surfaces-preview-20261207/README.md).
+Stable IMP work items and remaining exit gates live in the plan.
 
 ## Unified 3D Curve and first-object numbering — December 7, 2026
 

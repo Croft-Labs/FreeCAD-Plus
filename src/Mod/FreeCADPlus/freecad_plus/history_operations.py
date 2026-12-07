@@ -91,6 +91,8 @@ def colored(icon, operation):
 
 
 def presentation(obj, label, icon):
+    if getattr(obj, 'ImportFormat', ''):
+        return label + ' (' + obj.ImportFormat.upper() + ' import)', icon
     info = describe(obj)
     if info is None:
         return label, icon

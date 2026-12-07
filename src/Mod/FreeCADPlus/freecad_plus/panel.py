@@ -418,6 +418,16 @@ class ComponentPanel(QtWidgets.QDockWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.tabs)
         layout.addWidget(self.message)
+        self._recovery = False
+        self._recovery_details = ''
+        self.recovery_actions = QtWidgets.QWidget()
+        recovery_buttons = QtWidgets.QHBoxLayout(self.recovery_actions)
+        inspect = QtWidgets.QPushButton('Inspect import…')
+        inspect.clicked.connect(lambda: QtWidgets.QMessageBox.information(self, 'Import needs attention',
+                                    self.message.text() + '\n\n' + self._recovery_details))
+        retry = QtWidgets.QPushButton('Retry'); retry.clicked.connect(self.refresh)
+        recovery_buttons.addWidget(inspect); recovery_buttons.addWidget(retry)
+        self.recovery_actions.hide(); layout.addWidget(self.recovery_actions)
         self.setWidget(content)
         self._timer = QtCore.QTimer(self)
         self._timer.setSingleShot(True)
@@ -861,6 +871,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
             if not drawing:
                 return  # Other native operations may have an incomplete ownership graph.
         self._binding = current
+        self._recovery = False
+        self.recovery_actions.hide()
         try:
             if current is None:
                 rows = ((), (), ())
@@ -930,8 +942,22 @@ class ComponentPanel(QtWidgets.QDockWidget):
             self.refresh_count += 1
         except (ValueError, RuntimeError, ReferenceError) as error:
             self._message(str(error))
-            for index in range(3):
-                self._reconcile(index, ())
+            self._recovery = True
+            self._history_eyes = False
+            self.trees[2].setColumnHidden(1, True)
+            self.recovery_actions.show()
+            self._updating = True
+            from .history_recovery import rows as recovery_rows
+            try:
+                recovered, self._recovery_details = recovery_rows(*current) if current else (((), (), ()), '')
+                for index, entries in enumerate(recovered):
+                    self._reconcile(index, entries)
+                self._message(str(error) + '\nInspection only. Resolve the document error before editing or saving.')
+            except (AttributeError, ValueError, RuntimeError, ReferenceError) as recovery_error:
+                self._recovery_details = str(recovery_error)
+                # Never leave another binding's cached rows presented as this file.
+                for index in range(3): self._reconcile(index, ())
+                self._message(str(error) + '\nThe object inventory is unavailable. Inspect import for details.')
         finally:
             self._updating = False
             self.setUpdatesEnabled(True)
@@ -1128,6 +1154,16 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 item.setData(0, _ROLE, row)
                 item.setText(0, row.label)
                 obj = lookup(row.ref)
+                if row.kind == 'recovery':
+                    item.setIcon(0, QtGui.QIcon())
+                    item.setIcon(1, QtGui.QIcon())
+                    item.setData(0, QtCore.Qt.CheckStateRole, None)
+                    item.setToolTip(0, obj.Name + ' · ' + obj.TypeId + ' · inspection only')
+                    item.setFlags(QtCore.Qt.ItemIsEnabled | QtCore.Qt.ItemIsSelectable)
+                    current[row.key] = item
+                    sync(item, row.children)
+                    item.setExpanded(expanded if not fresh else True)
+                    continue
                 item.setIcon(0, QtGui.QIcon(':/icons/freecad-plus.svg') if row.kind in ('file', 'import') else obj.ViewObject.Icon)
                 if index == 2 and row.kind == 'history':
                     from .history_operations import presentation
@@ -1544,6 +1580,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
         return result
 
     def _menu(self, tree, point):
+        if self._recovery:
+            return
         item = tree.itemAt(point)
         row = item.data(0, _ROLE) if item else None
         if tree == self.trees[2] and row is not None and row.kind in ('history_component', 'history'):
@@ -1729,7 +1767,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
             self._message(str(error))
 
     def _selection_changed(self, tree):
-        if self._updating or self._selecting or self._closed:
+        if self._updating or self._selecting or self._closed or self._recovery:
             return
         self._selecting = True
         try:
@@ -1749,7 +1787,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
             self._selecting = False
 
     def _sync_selection(self, reveal=False):
-        if self._closed or self._selecting or self._updating or not self._binding:
+        if self._closed or self._selecting or self._updating or not self._binding or self._recovery:
             return
         selected = set()
         for entry in Gui.Selection.getSelectionEx('', 0):

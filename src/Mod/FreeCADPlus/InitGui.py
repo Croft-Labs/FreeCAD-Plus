@@ -6,6 +6,8 @@ if diagnostics.install() is None:
     App.Console.PrintWarning('FreeCAD Plus could not start persistent diagnostics: '
                              + diagnostics.last_failure + '\n')
 from freecad_plus import ui_modes
+from freecad_plus import shape_import
+shape_import.install()
 from freecad_plus import numeric_fields
 from freecad_plus import idle_tasks
 numeric_fields.install()

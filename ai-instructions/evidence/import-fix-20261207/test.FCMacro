@@ -1,0 +1,64 @@
+import os, sys, json, traceback, unittest, importlib
+from pathlib import Path
+import FreeCAD as App, FreeCADGui as Gui
+from PySide6 import QtCore, QtWidgets
+sys.dont_write_bytecode = True
+out = Path(os.environ['PLUS_TEST_DIR'])
+
+def run():
+    try:
+        source = Path('C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src')
+        if os.environ.get('IMPORT_REOPEN_FROM'):
+            from freecad_plus import document, editing, panel
+            import Part
+            from PySide6 import QtTest
+            path = Path(os.environ['IMPORT_REOPEN_FROM'])/'test_real_step_commit_undo_redo_and_save/imported.cadprt'
+            doc = document.open_document(path); doc.recompute(); document.validate(doc)
+            shape = next(o for o in doc.Objects if getattr(o, 'ImportSource', ''))
+            assert shape.Shape.isValid() and abs(shape.Shape.Volume - 24) < 1e-7
+            owner = next(p for p in document.validate(doc).Definitions if shape in p.Group)
+            editing.edit_unused(doc, owner, detached=True)
+            orphan = doc.addObject('Part::Feature', 'UnownedSurface'); orphan.Shape = Part.makePlane(2, 3)
+            widget = panel.show_panel(); widget.setFloating(True); widget.resize(450, 700)
+            widget.tabs.setCurrentIndex(2); widget.refresh(); QtTest.QTest.qWait(250)
+            assert widget._recovery and all(t.topLevelItemCount() for t in widget.trees)
+            widget.grab().save(str(out/'history-recovery.png'))
+            doc.removeObject(orphan.Name); doc.recompute()
+            editing.edit_unused(doc, owner, detached=True)
+            widget.refresh(); QtTest.QTest.qWait(100)
+            assert not widget._recovery
+            assert 'STEP import' in '\n'.join(widget.trees[2].topLevelItem(i).text(0)
+                                              for i in range(widget.trees[2].topLevelItemCount()))
+            widget.grab().save(str(out/'imported-history.png'))
+            App.closeDocument(doc.Name)
+            (out/'result.json').write_text(json.dumps({'ok':True, 'fresh_process_reopen':True, 'recovery_capture':True}))
+            return
+        if os.environ['IMPORT_SOURCE'] == '1':
+            sys.path.insert(0, str(source/'Mod/FreeCADPlus'))
+            import freecad_plus, freecad
+            freecad_plus.__path__.insert(0, str(source/'Mod/FreeCADPlus/freecad_plus'))
+            freecad.__path__.insert(0, str(source/'Ext/freecad'))
+            from freecad_plus import panel
+            if panel._panel: panel._panel.dispose(); panel._panel = None
+            importlib.reload(panel)
+            from freecad import module_io
+            importlib.reload(module_io)
+            from freecad_plus import history_operations, shape_import
+            importlib.reload(history_operations)
+            shape_import.install()
+        suite = unittest.defaultTestLoader.loadTestsFromName('TestComponentPanel.TestComponentPanel'
+                    if os.environ['IMPORT_BASELINE'] == '1' else 'TestShapeImport')
+        if os.environ.get('IMPORT_FOCUSED') == '1':
+            suite = unittest.defaultTestLoader.loadTestsFromName('TestShapeImport.TestShapeImport.test_materials_retained_and_scaled_links_refused')
+        if os.environ['IMPORT_REGRESSIONS'] == '1':
+            for name in ('TestMeshImport', 'TestFileWorkflows'):
+                suite.addTests(unittest.defaultTestLoader.loadTestsFromName(name))
+        with (out/'tests.txt').open('w') as log:
+            result = unittest.TextTestRunner(stream=log, verbosity=2).run(suite)
+        (out/'result.json').write_text(json.dumps(dict(ok=result.wasSuccessful(), tests=result.testsRun,
+                                      failures=len(result.failures), errors=len(result.errors))))
+    except BaseException:
+        (out/'runner-error.txt').write_text(traceback.format_exc())
+    finally:
+        QtCore.QTimer.singleShot(100, QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1500, run)

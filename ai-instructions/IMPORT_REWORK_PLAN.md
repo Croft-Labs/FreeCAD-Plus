@@ -2,10 +2,20 @@
 
 ## Status and scope — December 7, 2026
 
-Owner requested investigation, design and preparation only while another chat
-implements FreeCAD Plus features. This document is a proposed implementation
-contract, not approval or a delivered fix. No production source, installed module,
-owner document, importer setting or active GUI session was changed by this work.
+The owner subsequently requested implementation. A bounded first increment is
+now installed: staged STEP/STP, IGES/IGS and BREP/BRP intake, Plus ownership mapping,
+shared-dispatch/native insert guards and inspection-only History recovery.
+63 source and 63 installed checks pass, plus independent saved STEP reopening.
+[Delivery, actual screenshots and limits](evidence/import-fix-20261207/README.md).
+This supersedes the original design-only status; it does not mark every exit gate
+below complete. The remaining format batches, legacy command audit, third-party
+STEP corpus and broader assembly cases remain open. The separate requested
+[Sew surfaces utility](evidence/sew-surfaces-preview-20261207/README.md) is preview-only.
+
+The remainder retains the original design/handoff contract and source diagnosis
+as historical context. Where it describes a proposed control beyond the bounded
+delivery (such as Undo last import), the implementation record governs actual
+availability. Existing owner documents and the active GUI session remain untouched.
 
 Inspected source baseline: `96af07def7c2af9766debe00ccb327b58d232c25`.
 Concurrent Loft guide source edits were present and excluded. Implementation must
@@ -14,7 +24,7 @@ recheck the current source and shared panel interfaces before applying this plan
 The current [component UI specification](ui-ux-specs/COMPONENT_PANEL.md),
 [shared task-panel contract](SHARED_TASK_PANEL.md) and
 [document diagnostics contract](DIAGNOSTICS.md) remain authoritative. Proposed
-new behavior here still needs review and separate implementation authorization.
+new behavior beyond the delivered increment still needs review and implementation.
 
 ## 1. Diagnosis and confidence
 

@@ -1,5 +1,20 @@
 # Toolbars and buttons
 
+## CAD file import review — implementation authorized December 7, 2026
+
+STEP/STP, IGES/IGS and BREP/BRP Open/Import in Plus stages native geometry before
+review. Show destination, source structure, proposed names and native-reader units.
+Default to preserving parts/assembly; allow geometry in the active part for flat
+input. Shared Done/Apply/Cancel validates and commits a whole import transaction.
+Cancel preserves accepted Apply results and discards only pending intake. Plus Open
+offers a separate Classic path. Unsupported readers must not silently create
+unowned objects through shared dispatch. No native active Body is required.
+[Installed scope, screenshots and command-audit limitations](../evidence/import-fix-20261207/README.md).
+
+The [Sew surfaces / Solid body proposal](../evidence/sew-surfaces-preview-20261207/README.md)
+is a requested preview only. Its proposed Modeling > Other placement, tolerance,
+preview and completion controls are not an installed toolbar or approved defaults.
+
 
 ## Trim & Slice access — December 3, 2026 approved revision
 

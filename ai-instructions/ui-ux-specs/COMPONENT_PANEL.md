@@ -1,5 +1,18 @@
 # Component panel
 
+## Import ownership recovery — implementation authorized December 7, 2026
+
+An unsupported or unowned object must not erase otherwise inspectable History.
+When strict projection fails, show diagnostic Parts/Assembly rows, recognizable
+active-part History and an Import needs attention group for unowned objects.
+Mark the view inspection-only and offer Inspect import plus Retry. Recovered rows
+have no editing, reorder or visibility actions; normal projection returns after
+the document validates. Do not infer ownership, silently modify old files or
+offer Undo last import without reliable transaction identity. If even inventory
+fails, show an explicit error and inspection detail rather than stale file rows.
+Imported native geometry identifies its source format in normal History.
+[Installed behavior and captures](../evidence/import-fix-20261207/README.md).
+
 ## Parts activation requires assembly membership — approved December 4, 2026
 
 Double-click and right-click activation in Parts keep the current assembly only
