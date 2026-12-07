@@ -1,0 +1,83 @@
+import os,sys,json,traceback,hashlib
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui,Part
+from PySide6 import QtCore,QtGui,QtWidgets,QtTest
+sys.dont_write_bytecode=True
+out=Path(os.environ['PLUS_PREVIEW_OUT'])
+def run():
+    result={'ok':False,'presentation_prototype':True};doc=None;command=None
+    try:
+        Gui.activateWorkbench('DraftWorkbench')
+        import Draft
+        from freecad_plus import document,editing,panel as component_panel
+        import freecad_plus
+        module_root=Path(freecad_plus.__file__).parent
+        result['shared_module_hashes']={name:hashlib.sha256((module_root/name).read_bytes()).hexdigest() for name in ('task_panel/controls.py','selection_list.py','dimension_formula.py','quantity_fields.py','result_names.py')}
+        palette=QtWidgets.QApplication.palette()
+        for role,color in ((QtGui.QPalette.Window,'#efefef'),(QtGui.QPalette.WindowText,'#202020'),(QtGui.QPalette.Base,'#ffffff'),(QtGui.QPalette.Text,'#202020'),(QtGui.QPalette.Button,'#efefef'),(QtGui.QPalette.ButtonText,'#202020')):palette.setColor(role,QtGui.QColor(color))
+        QtWidgets.QApplication.setPalette(palette)
+        doc=document.new_document('Curve3DPreview');owner=document.validate(doc).Definitions[0]
+        owner.Label='Curve study'
+        points=[App.Vector(0,0,0),App.Vector(20,12,20),App.Vector(8,26,40),App.Vector(25,9,60)]
+        profiles=[];records=[]
+        for i,p in enumerate(points):
+            obj=owner.newObject('Part::Feature','Profile'+str(i+1));obj.Label=['Base profile','Shoulder','Neck','Tip profile'][i]
+            obj.Shape=Part.makePolygon([p,p+App.Vector(16,0,0),p+App.Vector(16,12,0),p+App.Vector(0,12,0),p])
+            obj.ViewObject.LineColor=(.5,.5,.5);obj.ViewObject.LineWidth=2.;profiles.append(obj)
+            records.append(dict(name=obj.Label,source=obj.Label+' · Vertex1',kind='Linked vertex',xyz=list(p)))
+        curve=Draft.make_bspline(list(points),closed=False,face=False);owner.addObject(curve);curve.Label='Native 3D B-Spline'
+        curve.ViewObject.LineColor=(.12,.38,.80);curve.ViewObject.LineWidth=4.
+        doc.recompute()
+        errors=[Part.Vertex(p).distToShape(curve.Shape)[0] for p in points]
+        nonplanar=abs((points[1]-points[0]).cross(points[2]-points[0]).dot(points[3]-points[0]))
+        assert nonplanar>1 and max(errors)<1e-7 and curve.Shape.isValid()
+        before=curve.Shape.Length;profiles[1].Placement.Base.x=5;doc.recompute()
+        fixed_points=all(a.isEqual(b,1e-10) for a,b in zip(curve.Points,points)) and abs(curve.Shape.Length-before)<1e-8
+        profiles[1].Placement.Base.x=0;doc.recompute()
+        result['native_geometry']={'valid':True,'noncoplanar_determinant':nonplanar,'max_point_distance_mm':max(errors),'draft_points_remain_coordinate_snapshots':fixed_points}
+        assert fixed_points
+        mark=owner.newObject('Part::Feature','SelectedPoints');mark.Shape=Part.makeCompound([Part.Vertex(p) for p in points]);mark.ViewObject.PointColor=(1.,.6,.08);mark.ViewObject.PointSize=8.
+        doc.recompute();Gui.Selection.clearSelection()
+        Gui.runCommand('Draft_BSpline');QtTest.QTest.qWait(450);Gui.updateGui()
+        command=App.activeDraftCommand
+        assert command is not None
+        native=command.ui.baseWidget
+        result['native_input_fields']={name:{'visible':getattr(command.ui,name).isVisible(),'height':getattr(command.ui,name).height(),'width':getattr(command.ui,name).width()} for name in ('xValue','yValue','zValue')}
+        result['existing_command']={'name':'Draft_BSpline','class':type(command).__name__,'native_form':native.objectName()}
+        sys.path.insert(0,os.environ['PLUS_PREVIEW_WORKTREE']);from curve_panel import Preview
+        if Preview.proposed:
+            command.node=[];command.finish(cont=False);command=None;QtTest.QTest.qWait(250)
+            root=document.validate(doc);occ=root.Group[0];editing.edit((occ,));component_panel.show_panel().activate_assembly(owner,(occ,))
+        prototype=Preview(native,owner,records);form=prototype.form
+        form.setPalette(palette);form.setAutoFillBackground(True);form.setParent(None);form.show()
+        win=Gui.getMainWindow();win.showNormal();win.resize(1550,1100)
+        view=Gui.activeDocument().activeView();view.setAnimationEnabled(False);view.viewAxonometric();view.fitAll()
+        def capture(name,width=490):
+            form.setFixedWidth(width);form.layout().invalidate();QtWidgets.QApplication.processEvents();form.adjustSize();QtTest.QTest.qWait(150)
+            form.layout().activate();form.resize(width,form.sizeHint().height());QtTest.QTest.qWait(150)
+            img=form.grab().toImage().scaledToWidth(form.width(),QtCore.Qt.SmoothTransformation);img.setDevicePixelRatio(1);img.save(str(out/(name+'.png')));return img
+        panel=capture('panel')
+        view.saveImage(str(out/'viewport.png'),780,900,'White')
+        canvas=QtGui.QImage(1310,max(panel.height()+100,1000),QtGui.QImage.Format_RGB32);canvas.fill(QtGui.QColor('white'))
+        painter=QtGui.QPainter(canvas);painter.setPen(QtGui.QColor('#203040'));painter.setFont(QtGui.QFont('Segoe UI',13))
+        painter.drawText(20,30,'Proposed 3D Curve — shared native Qt controls' if prototype.proposed else 'Existing Draft B-Spline — native task panel')
+        painter.setFont(QtGui.QFont('Segoe UI',10));painter.drawText(20,57,'Same actual nonplanar Draft B-Spline fixture. Proposed controls are a presentation prototype, with no model/save callbacks.')
+        painter.drawImage(0,80,QtGui.QImage(str(out/'viewport.png')));painter.drawImage(800,80,panel);painter.end()
+        canvas.save(os.environ['PLUS_PREVIEW_IMAGE']);canvas.save(str(out/'overview.png'))
+        if prototype.proposed:
+            result['checks']=prototype.verify()
+            for case in ('coordinates','point-on-curve','missing-reference','empty'):
+                prototype.set_case(case);capture(case)
+            prototype.set_case('linked');capture('narrow',360)
+        assert abs(curve.Shape.Length-before)<1e-8
+        result.update(ok=True,proposed=prototype.proposed,unchanged_curve_length=before)
+    except BaseException:result['error']=traceback.format_exc()
+    (out/'result.json').write_text(json.dumps(result,indent=2))
+    if command:
+        try:command.node=[];command.finish(cont=False);QtTest.QTest.qWait(250)
+        except Exception:pass
+    if doc:
+        try:App.closeDocument(doc.Name)
+        except Exception:pass
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1500,run)

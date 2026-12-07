@@ -1,0 +1,41 @@
+{
+  "ok": true,
+  "presentation_prototype": true,
+  "shared_module_hashes": {
+    "task_panel/controls.py": "716a3d64ffbb099b48c61c5861ced0b4905f73cfb96e5cab07f995e17a034484",
+    "selection_list.py": "5b858aca42132d743d6b947224c299f6f4ae41830948e227ff66376f9fe06829",
+    "dimension_formula.py": "d2a442a99d9815b5b27609b5ab2517e8306cd510ff7f51e5abdd9fe777178c4c",
+    "quantity_fields.py": "68ef455a83aa313b9b8e3395cf8cad8cbbd90cf4fbe082c4e983569b10f722af",
+    "result_names.py": "1688be16e83f0957645ef115ef619645d6e49f335de6c71f3ce401fe3838f667"
+  },
+  "native_geometry": {
+    "valid": true,
+    "noncoplanar_determinant": 18680.0,
+    "max_point_distance_mm": 3.552713678800501e-15,
+    "draft_points_remain_coordinate_snapshots": true
+  },
+  "native_input_fields": {
+    "xValue": {
+      "visible": true,
+      "height": 28,
+      "width": 232
+    },
+    "yValue": {
+      "visible": false,
+      "height": 28,
+      "width": 233
+    },
+    "zValue": {
+      "visible": false,
+      "height": 28,
+      "width": 232
+    }
+  },
+  "existing_command": {
+    "name": "Draft_BSpline",
+    "class": "BSpline",
+    "native_form": ""
+  },
+  "proposed": false,
+  "unchanged_curve_length": 99.92192177156173
+}
