@@ -522,7 +522,8 @@ def show(feature=None):
     global _active
     if Gui.Control.activeDialog():
         raise ValueError('Finish the current task first')
-    _active = PlaneTask(feature)
+    from .construction_panels import PlanePanel
+    _active = PlanePanel(feature)
     Gui.Control.showDialog(_active)
     _active.update()
     from . import panel

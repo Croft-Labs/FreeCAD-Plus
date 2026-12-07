@@ -1,0 +1,29 @@
+{
+  "ok": true,
+  "cases": {
+    "Plane": {
+      "class": "PlaneTask",
+      "module": "freecad_plus.plane_task"
+    },
+    "Sketch placement": {
+      "class": "SketchPlacementTask",
+      "module": "freecad_plus.sketch_task"
+    },
+    "Projection": {
+      "class": "ProjectionTask",
+      "module": "freecad_plus.projection_task"
+    },
+    "Intersection": {
+      "class": "IntersectionTask",
+      "module": "freecad_plus.intersection_task"
+    },
+    "Linear pattern": {
+      "class": "PatternTask",
+      "module": "freecad_plus.sketch_pattern_task"
+    },
+    "Circular pattern": {
+      "class": "PatternTask",
+      "module": "freecad_plus.sketch_pattern_task"
+    }
+  }
+}

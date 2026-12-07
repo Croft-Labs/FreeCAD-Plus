@@ -130,6 +130,24 @@ editor. Boolean tolerance has no artificial geometry handle.
 
 ## Migration plan
 
+### Authorized construction/sketch batch — December 6, 2026
+
+The owner's later request explicitly includes Plane creation/editing, Sketch
+placement, Projection, Intersection and Sketch Linear/Circular Patterns. This
+supersedes the earlier secondary-only stop for this batch; it does not authorize
+other tools. `task_panel.session.PanelUI` composes existing shared controls,
+lifecycle, preview caching, resources and handles for these native hosts.
+`construction_panels`, `sketch_reference_panels` and `sketch_pattern_panel` retain
+the existing placement, projection/intersection and pattern services. Only the
+five selected command entry points opt in. Source selection persists through
+focus/native deselection; Remove, Clear and Shift-pick are explicit removal.
+Names apply to Plane/Sketch History features; sketch-internal groups retain their
+existing native identity and do not invent new History objects. New Sketch Done
+retains the native drawing handoff. Pattern's native handler retains picking and
+group editing while shared view-local layers supply its preview and highlights.
+[Scope and delivery evidence](evidence/construction-panels-20261206/README.md)
+records native checks, baseline limitations and installation separately.
+
 ### 1. Library foundation — current scope
 
 Create opt-in contracts/controllers and reuse existing controls. Register build

@@ -1,0 +1,35 @@
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\sketch_pattern_linked.py", line 115, in plan
+    for node in nodes:level(node)
+                      ^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\sketch_pattern_linked.py", line 113, in level
+    levels[node]=max((level(n)+1 for n in nodes[node]),default=0)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\sketch_pattern_linked.py", line 113, in <genexpr>
+    levels[node]=max((level(n)+1 for n in nodes[node]),default=0)
+                      ^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\sketch_pattern_linked.py", line 113, in level
+    levels[node]=max((level(n)+1 for n in nodes[node]),default=0)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\sketch_pattern_linked.py", line 113, in <genexpr>
+    levels[node]=max((level(n)+1 for n in nodes[node]),default=0)
+                      ^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\sketch_pattern_linked.py", line 111, in level
+    if node in visiting:raise ValueError('Circular dependency cycle: a dimension or pattern cannot drive the geometry it measures or copies.')
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<class 'ValueError'>: Circular dependency cycle: a dimension or pattern cannot drive the geometry it measures or copies.
+<Sketch> SketchObject.cpp(12063): cannot find subname ;g3;SKT;:H,E.Edge2
+<PropertyLinks> PropertyLinks.cpp(517): projection_wires#Projection.ExternalGeometry missing element reference projection_wires#Sketch ;g3;SKT;:H,E.Edge2
+<Sketch> SketchObject.cpp(12063): cannot find subname ;g3;SKT;:H,E.Edge2
+<Sketch> SketchObject.cpp(9594): Failed to project external geometry in projection_wires#Projection: Sketch.;g3;SKT;:H,E
+Invalid shape name ?Edge2
+<Sketch> SketchObject.cpp(9693): External geometry projection_wires#Projection.e2 missing reference: Sketch.;g3;SKT;:H,E
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\sketch_pattern_linked.py", line 90, in plan
+    raise ValueError('Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.')
+<class 'ValueError'>: Generated pattern curves cannot be independently constrained. Edit the source or make the pattern independent.
+FreeCAD Plus 2.0.0, Libs: 2.0.0R44227 +1110 (Git)
+(C) 2001-2026 FreeCAD contributors
+FreeCAD is free and open-source software licensed under the terms of LGPL2+ license.
+
+Migrating Start Workbench to Start command... done.

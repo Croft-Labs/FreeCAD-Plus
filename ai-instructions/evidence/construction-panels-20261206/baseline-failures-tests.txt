@@ -1,0 +1,171 @@
+test_external_source_and_occurrence_guards (TestComponentPlanes.TestComponentPlanes.test_external_source_and_occurrence_guards) ... ERROR
+test_external_placement_edit_is_source_owned (TestSketchPlacement.TestSketchPlacement.test_external_placement_edit_is_source_owned) ... ERROR
+test_cancel_and_deferred_numeric_task (TestComponentPlanes.TestComponentPlanes.test_cancel_and_deferred_numeric_task) ... FAIL
+test_command_opens_component_task_without_body (TestComponentPlanes.TestComponentPlanes.test_command_opens_component_task_without_body) ... ok
+test_edit_reuses_create_task_and_preserves_feature_identity (TestComponentPlanes.TestComponentPlanes.test_edit_reuses_create_task_and_preserves_feature_identity) ... ok
+test_infinite_datum_lines_have_finite_highlights_and_plane (TestComponentPlanes.TestComponentPlanes.test_infinite_datum_lines_have_finite_highlights_and_plane) ... ok
+test_origin_axis_toggle_and_delete_restore_defaults (TestComponentPlanes.TestComponentPlanes.test_origin_axis_toggle_and_delete_restore_defaults) ... FAIL
+test_preselection_toggle_delete_and_highlight_cleanup (TestComponentPlanes.TestComponentPlanes.test_preselection_toggle_delete_and_highlight_cleanup) ... FAIL
+test_real_picking_and_accept (TestComponentPlanes.TestComponentPlanes.test_real_picking_and_accept) ... FAIL
+test_task_cleans_up_when_document_closes (TestComponentPlanes.TestComponentPlanes.test_task_cleans_up_when_document_closes) ... ok
+test_typing_does_not_rebuild_move_preview (TestComponentPlanes.TestMoveNumericCommit.test_typing_does_not_rebuild_move_preview) ... FAIL
+test_native_command_preselection_cancel_and_drawing (TestSketchPlacement.TestSketchPlacement.test_native_command_preselection_cancel_and_drawing) ... ok
+test_offset_task_defers_typing_and_edits_same_sketch (TestSketchPlacement.TestSketchPlacement.test_offset_task_defers_typing_and_edits_same_sketch) ... FAIL
+test_picking_two_points_and_clear_defaults (TestSketchPlacement.TestSketchPlacement.test_picking_two_points_and_clear_defaults) ... ok
+test_task_apply_cancel_done (TestProjectionGroups.TestProjectionGroups.test_task_apply_cancel_done) ... ok
+test_task_gestures_labels_and_undo (TestProjectionGroups.TestProjectionGroups.test_task_gestures_labels_and_undo) ... ok
+test_apply_reset_done_commit_empty_close_and_cancel (TestPatternCorrections.TestPatternCompletion.test_apply_reset_done_commit_empty_close_and_cancel) ... FAIL
+test_invalid_entry_and_failed_done_preserve_pending_input (TestPatternCorrections.TestPatternCompletion.test_invalid_entry_and_failed_done_preserve_pending_input) ... FAIL
+test_partial_directions_helpers_hide_and_narrow_fields (TestPatternCorrections.TestPatternCompletion.test_partial_directions_helpers_hide_and_narrow_fields) ... ok
+test_list_reopens_populated_cancel_done_apply_and_undo (TestPatternEditing.TestPatternEditingTask.test_list_reopens_populated_cancel_done_apply_and_undo) ... ok
+test_viewport_icon_double_click (TestPatternEditing.TestPatternEditingTask.test_viewport_icon_double_click) ... FAIL
+test_component_pattern_projection_survives_edit_and_reload (TestLinkedSketchPattern.TestLinkedSketchPattern.test_component_pattern_projection_survives_edit_and_reload) ... ok
+test_allocation_failure_logs_trace_retains_inputs_and_allows_retry (TestSketchPattern.TestPatternTask.test_allocation_failure_logs_trace_retains_inputs_and_allows_retry) ... ok
+test_empty_sketch_and_component_presentations (TestSketchPattern.TestPatternTask.test_empty_sketch_and_component_presentations) ... ok
+test_preselection_grid_numeric_input_and_escape (TestSketchPattern.TestPatternTask.test_preselection_grid_numeric_input_and_escape) ... FAIL
+test_radial_and_angular_reference_and_cancel (TestSketchPattern.TestPatternTask.test_radial_and_angular_reference_and_cancel) ... FAIL
+test_radius_pick_invalid_reference_and_removal (TestSketchPattern.TestPatternTask.test_radius_pick_invalid_reference_and_removal) ... ok
+test_task_picks_apply_undo_done (TestSketchPattern.TestPatternTask.test_task_picks_apply_undo_done) ... ok
+
+======================================================================
+ERROR: test_external_source_and_occurrence_guards (TestComponentPlanes.TestComponentPlanes.test_external_source_and_occurrence_guards)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentPlanes.py", line 188, in test_external_source_and_occurrence_guards
+    external.import_file(self.doc,source)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\external.py", line 159, in import_file
+    root, target = prepare_import(doc, source)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\external.py", line 153, in prepare_import
+    naming.check_imports(doc, [target])
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\naming.py", line 78, in check_imports
+    _check([(part, part.Label, part.Document) for part in [*definitions, *incoming]], root.Document)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\naming.py", line 55, in _check
+    raise ValueError(f'Component name "{label}" conflicts with "{previous[1]}" in '
+ValueError: Component name "Part001" conflicts with "Part001" in PlaneAssembly.cadprt; the other component is in PlaneSource.cadprt. Names must be unique within this file and all imported files (PlaneAssembly.cadprt). Rename one component in its defining file.
+
+======================================================================
+ERROR: test_external_placement_edit_is_source_owned (TestSketchPlacement.TestSketchPlacement.test_external_placement_edit_is_source_owned)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestSketchPlacement.py", line 210, in test_external_placement_edit_is_source_owned
+    external.import_file(self.doc, source)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\external.py", line 159, in import_file
+    root, target = prepare_import(doc, source)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\external.py", line 153, in prepare_import
+    naming.check_imports(doc, [target])
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\naming.py", line 78, in check_imports
+    _check([(part, part.Label, part.Document) for part in [*definitions, *incoming]], root.Document)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\naming.py", line 55, in _check
+    raise ValueError(f'Component name "{label}" conflicts with "{previous[1]}" in '
+ValueError: Component name "Part001" conflicts with "Part001" in SketchAssembly.cadprt; the other component is in SketchSource.cadprt. Names must be unique within this file and all imported files (SketchAssembly.cadprt). Rename one component in its defining file.
+
+======================================================================
+FAIL: test_cancel_and_deferred_numeric_task (TestComponentPlanes.TestComponentPlanes.test_cancel_and_deferred_numeric_task)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentPlanes.py", line 87, in test_cancel_and_deferred_numeric_task
+    self.assertEqual(task.revisions,revision+1)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_origin_axis_toggle_and_delete_restore_defaults (TestComponentPlanes.TestComponentPlanes.test_origin_axis_toggle_and_delete_restore_defaults)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentPlanes.py", line 309, in test_origin_axis_toggle_and_delete_restore_defaults
+    self.assertEqual(task.origin_refs,expected)
+AssertionError: Lists differ: [(<Part::Feature>, 'Vertex1')] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+(<Part::Feature>, 'Vertex1')
+
+- [(<Part::Feature>, 'Vertex1')]
++ []
+
+======================================================================
+FAIL: test_preselection_toggle_delete_and_highlight_cleanup (TestComponentPlanes.TestComponentPlanes.test_preselection_toggle_delete_and_highlight_cleanup)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentPlanes.py", line 284, in test_preselection_toggle_delete_and_highlight_cleanup
+    self.assertEqual(len(task.refs),1)
+AssertionError: 2 != 1
+
+======================================================================
+FAIL: test_real_picking_and_accept (TestComponentPlanes.TestComponentPlanes.test_real_picking_and_accept)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentPlanes.py", line 106, in test_real_picking_and_accept
+    self.assertEqual(task.axis_refs,[(edge,'Edge1')])
+AssertionError: Lists differ: [] != [(<Part::Feature>, 'Edge1')]
+
+Second list contains 1 additional elements.
+First extra element 0:
+(<Part::Feature>, 'Edge1')
+
+- []
++ [(<Part::Feature>, 'Edge1')]
+
+======================================================================
+FAIL: test_typing_does_not_rebuild_move_preview (TestComponentPlanes.TestMoveNumericCommit.test_typing_does_not_rebuild_move_preview)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestComponentPlanes.py", line 444, in test_typing_does_not_rebuild_move_preview
+    self.assertEqual(update.call_count,0)
+AssertionError: 2 != 0
+
+======================================================================
+FAIL: test_offset_task_defers_typing_and_edits_same_sketch (TestSketchPlacement.TestSketchPlacement.test_offset_task_defers_typing_and_edits_same_sketch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestSketchPlacement.py", line 311, in test_offset_task_defers_typing_and_edits_same_sketch
+    self.assertFalse(task.offset.isHidden())
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_apply_reset_done_commit_empty_close_and_cancel (TestPatternCorrections.TestPatternCompletion.test_apply_reset_done_commit_empty_close_and_cancel)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestPatternCorrections.py", line 113, in test_apply_reset_done_commit_empty_close_and_cancel
+    self.assertEqual(self.p.items.count(),0);self.assertFalse(self.p.d1.reference.text())
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0
+
+======================================================================
+FAIL: test_invalid_entry_and_failed_done_preserve_pending_input (TestPatternCorrections.TestPatternCompletion.test_invalid_entry_and_failed_done_preserve_pending_input)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestPatternCorrections.py", line 131, in test_invalid_entry_and_failed_done_preserve_pending_input
+    self.assertIsNone(self.p._helper_node)
+AssertionError: <pivy.coin.SoSeparator; proxy of <Swig Object of type 'SoSeparator *' at 0x0000026F249F33C0> > is not None
+
+======================================================================
+FAIL: test_viewport_icon_double_click (TestPatternEditing.TestPatternEditingTask.test_viewport_icon_double_click)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestPatternEditing.py", line 312, in test_viewport_icon_double_click
+    self.assertIsNotNone(found,'Pattern icon must have a real viewport hover hit')
+AssertionError: unexpectedly None : Pattern icon must have a real viewport hover hit
+
+======================================================================
+FAIL: test_preselection_grid_numeric_input_and_escape (TestSketchPattern.TestPatternTask.test_preselection_grid_numeric_input_and_escape)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestSketchPattern.py", line 346, in test_preselection_grid_numeric_input_and_escape
+    self.assertEqual(spin.value(), 10)
+AssertionError: 12.0 != 10
+
+======================================================================
+FAIL: test_radial_and_angular_reference_and_cancel (TestSketchPattern.TestPatternTask.test_radial_and_angular_reference_and_cancel)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestSketchPattern.py", line 326, in test_radial_and_angular_reference_and_cancel
+    self.p.apply.click(); self.assertEqual(self.s.GeometryCount, 9, self.p.status.text())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 9 : Use Linked pattern or spacing constraints for linked dimensions; independent copies need a copied or entered value.
+
+----------------------------------------------------------------------
+Ran 28 tests in 190.159s
+
+FAILED (failures=11, errors=2)

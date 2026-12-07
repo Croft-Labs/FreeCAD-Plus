@@ -599,6 +599,7 @@ class PatternTask(PatternControls):
 def create(host, sketch, ids, group=''):
     layout = QtWidgets.QVBoxLayout(host)
     layout.setContentsMargins(0, 0, 0, 0)
-    panel = PatternTask(host, sketch, ids, group)
+    from .sketch_pattern_panel import PatternPanel
+    panel = PatternPanel(host, sketch, ids, group)
     layout.addWidget(panel)
     return panel

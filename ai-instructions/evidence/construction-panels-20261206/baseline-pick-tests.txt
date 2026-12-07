@@ -1,0 +1,6 @@
+test_intersection_native_viewport_pick (TestApprovedNative.TestApprovedNative.test_intersection_native_viewport_pick) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.779s
+
+OK

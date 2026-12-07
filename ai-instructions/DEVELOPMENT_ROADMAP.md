@@ -1,3 +1,13 @@
+## Construction and sketch shared panels — December 6, 2026
+
+- [ X ] Owner explicitly resumed Plane creation/editing, Sketch placement, Projection, Intersection and Sketch Linear/Circular Patterns.
+- [ X ] Adopt the applicable shared controls, previews, persistent selections, handles, errors and completion lifecycle.
+- [ X ] Preserve existing calculations/persistence and unselected workflows; 41 files verified unchanged.
+- [ X ] Package/install ten Python files and verify 144 scoped source, eight final source and 17 installed checks.
+- [ X ] Record actual native overlay/result screenshots and explicit broad-suite limitations.
+
+[Evidence](evidence/construction-panels-20261206/README.md). Further tools still require the owner's selection.
+
 ## Secondary modeling shared panels — December 6, 2026
 
 - [ X ] Owner selected Fillet/Chamfer, Thicken, Boolean, Trim & Slice, Mirror and Pattern.

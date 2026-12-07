@@ -1,0 +1,100 @@
+import os,sys,json,traceback,unittest,importlib
+from pathlib import Path
+sys.dont_write_bytecode=True
+import FreeCAD as App,FreeCADGui as Gui,Part
+from PySide6 import QtCore,QtWidgets,QtGui,QtTest
+out=Path(os.environ['CONSTRUCTION_OUT']);root=out.parent.parent
+import faulthandler
+fault=(out/'fault.txt').open('w');faulthandler.enable(file=fault)
+def run():
+    result={'ok':False}
+    try:
+        import freecad_plus
+        source=root/'FreeCAD-Plus/src/Mod/FreeCADPlus'
+        if os.environ.get('CONSTRUCTION_SOURCE')=='1':
+            freecad_plus.__path__.insert(0,str(source/'freecad_plus'))
+            import freecad_plus.task_panel
+            freecad_plus.task_panel.__path__.insert(0,str(source/'freecad_plus/task_panel'))
+        sys.path.insert(0,str(source if os.environ.get('CONSTRUCTION_SOURCE')=='1' else Path(freecad_plus.__file__).parent.parent))
+        os.environ['FREECADPLUS_TASK_PANEL_GUI_TESTS']='1'
+        from freecad_plus import document,editing,panel,modeling,ui_modes,plane_task,sketch_task,projection_task,intersection_task,sketch_pattern_task
+        for m in (plane_task,sketch_task,projection_task,intersection_task,sketch_pattern_task):importlib.reload(m)
+        Gui.activateWorkbench('PartDesignWorkbench');ui_modes.apply_modes()
+        win=Gui.getMainWindow();win.showNormal();win.resize(1500,1100);win.show()
+        if os.environ.get('CONSTRUCTION_TESTS'):
+            suite=unittest.TestSuite()
+            for name in os.environ['CONSTRUCTION_TESTS'].split(','):suite.addTests(unittest.defaultTestLoader.loadTestsFromName(name))
+            class ImmediateResult(unittest.TextTestResult):
+                def addFailure(self,test,error):
+                    super().addFailure(test,error);self.stream.write(self._exc_info_to_string(error,test));self.stream.flush()
+                def addError(self,test,error):
+                    super().addError(test,error);self.stream.write(self._exc_info_to_string(error,test));self.stream.flush()
+            with (out/'tests.txt').open('w',encoding='utf-8') as log:r=unittest.TextTestRunner(stream=log,verbosity=2,resultclass=ImmediateResult).run(suite)
+            result.update(ok=r.wasSuccessful(),tests=r.testsRun,failures=len(r.failures),errors=len(r.errors),skips=len(r.skipped))
+        if not os.environ.get('CONSTRUCTION_TESTS') or os.environ.get('CONSTRUCTION_CAPTURE_AFTER_TESTS')=='1':
+            result['cases']={}
+            for kind in ('Plane','Sketch placement','Projection','Intersection','Linear pattern','Circular pattern'):
+                doc=document.new_document('ConstructionFixture');part=document.validate(doc);owner=part.Definitions[0];occ=part.Group[0]
+                source=owner.newObject('Part::Feature','Source');source.Shape=Part.makeBox(20,15,10,App.Vector(0,0,-5))
+                from freecad_plus import sketch_placement
+                xy=next(o for o in owner.Origin.OriginFeatures if o.Role=='XY_Plane')
+                sketch=sketch_placement.save(doc,[(xy,'')]);sketch.addGeometry(Part.LineSegment(App.Vector(5,3,0),App.Vector(9,3,0)),False)
+                doc.recompute();editing.edit((occ,));panel.show_panel().activate_assembly(owner,(occ,));Gui.Selection.clearSelection()
+                if kind in ('Plane','Sketch placement'):
+                    task=plane_task.show() if kind=='Plane' else sketch_task.show(sketch)
+                    task.choose('XY Plane');task.offset.setValue(5);task.numeric_left();task.update()
+                    form=task.form
+                else:
+                    modeling._enter_editor(doc,owner,(occ,),sketch);QtTest.QTest.qWait(180)
+                    if kind=='Projection':
+                        Gui.runCommand('Sketcher_Projection');task=projection_task._active;task.addSelection(doc.Name,source.Name,'Edge9');form=task.form
+                    elif kind=='Intersection':
+                        task=intersection_task.show();task.addSelection(doc.Name,source.Name,'');form=task.form
+                    else:
+                        Gui.runCommand('Sketcher_Translate');QtTest.QTest.qWait(120);task=win.findChild(QtWidgets.QWidget,'SketchPatternPanel');form=task
+                        task.pick(0,0);task.activate_pick(task.d1.reference);task.pick(-1,0)
+                        if kind=='Circular pattern':task.mode.setCurrentIndex(1);task.activate_pick(task.center);task.pick(-1,1)
+                        task.sync()
+                QtTest.QTest.qWait(250);Gui.updateGui()
+                if hasattr(task,'shared'):
+                    task.render(force=True)
+                    assert not task.closed,kind+' closed during fixture setup'
+                    assert task.valid,kind+': '+str(task.shared.preview.error)
+                    assert task.shared.backend.input_count,kind+' input highlights missing: '+repr(task.backend.input_errors)
+                view=Gui.activeDocument().activeView();view.setAnimationEnabled(False)
+                if not kind.endswith('pattern'):view.viewAxonometric()
+                view.fitAll();QtTest.QTest.qWait(120);Gui.updateGui()
+                def capture(suffix=''):
+                    name=kind.replace(' ','-')+suffix;view.saveImage(str(out/(name+'-view.png')),850,900,'White')
+                    form.resize(540,form.sizeHint().height());form.layout().activate();panel_image=form.grab().toImage()
+                    canvas=QtGui.QImage(1450,max(1100,panel_image.height()+100),QtGui.QImage.Format_RGB32);canvas.fill(QtGui.QColor('white'))
+                    painter=QtGui.QPainter(canvas);painter.setPen(QtGui.QColor('#202a36'));painter.setFont(QtGui.QFont('Segoe UI',14));painter.drawText(20,30,out.name+' — '+kind+suffix)
+                    painter.setFont(QtGui.QFont('Segoe UI',10));painter.drawText(20,57,'Actual native viewport + complete Qt form, combined capture.')
+                    painter.drawImage(0,100,QtGui.QImage(str(out/(name+'-view.png'))));painter.drawImage(880,80,panel_image);painter.end();canvas.save(str(out/(name+'.png')))
+                capture()
+                if hasattr(task,'shared'):
+                    task.display.setCurrentIndex(1);task.render();QtTest.QTest.qWait(120);Gui.updateGui()
+                    assert task.valid and task.backend.input_count
+                    capture('-final-result')
+                result['cases'][kind]={'class':type(task).__name__,'module':type(task).__module__}
+                if kind.endswith('pattern'):task.notify('finish');QtTest.QTest.qWait(100)
+                else:task.reject();assert task.closed;QtTest.QTest.qWait(100)
+                if Gui.activeDocument().getInEdit():Gui.activeDocument().resetEdit();QtTest.QTest.qWait(100)
+                App.closeDocument(doc.Name);QtTest.QTest.qWait(100)
+            if not os.environ.get('CONSTRUCTION_TESTS'):result['ok']=True
+    except BaseException:result.update(ok=False,error=traceback.format_exc())
+    finally:
+        try:
+            for module in (plane_task,sketch_task,projection_task,intersection_task):
+                task=getattr(module,'_active',None)
+                if task:task.reject()
+            if Gui.activeDocument() and Gui.activeDocument().getInEdit():Gui.activeDocument().resetEdit()
+            Gui.Control.closeDialog()
+            for name in list(App.listDocuments()):App.closeDocument(name)
+        except Exception:result['cleanup_error']=traceback.format_exc()
+    (out/'result.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1200,run)
+
+
+

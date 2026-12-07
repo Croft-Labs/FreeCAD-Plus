@@ -1,0 +1,33 @@
+{
+  "ok": true,
+  "tests": 17,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "cases": {
+    "Plane": {
+      "class": "PlanePanel",
+      "module": "freecad_plus.construction_panels"
+    },
+    "Sketch placement": {
+      "class": "SketchPlacementPanel",
+      "module": "freecad_plus.construction_panels"
+    },
+    "Projection": {
+      "class": "ProjectionPanel",
+      "module": "freecad_plus.sketch_reference_panels"
+    },
+    "Intersection": {
+      "class": "IntersectionPanel",
+      "module": "freecad_plus.sketch_reference_panels"
+    },
+    "Linear pattern": {
+      "class": "PatternPanel",
+      "module": "freecad_plus.sketch_pattern_panel"
+    },
+    "Circular pattern": {
+      "class": "PatternPanel",
+      "module": "freecad_plus.sketch_pattern_panel"
+    }
+  }
+}

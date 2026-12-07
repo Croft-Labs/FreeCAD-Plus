@@ -1,0 +1,452 @@
+test_intersection_geometry_modes_apply_cancel (TestConstructionPanels.TestConstructionPanels.test_intersection_geometry_modes_apply_cancel) ... ok
+test_pattern_invalid_formula_and_reset_failure_are_atomic (TestConstructionPanels.TestConstructionPanels.test_pattern_invalid_formula_and_reset_failure_are_atomic) ... ok
+test_patterns_shared_formulas_modes_apply_no_duplicate (TestConstructionPanels.TestConstructionPanels.test_patterns_shared_formulas_modes_apply_no_duplicate) ... ok
+test_plane_preview_formula_apply_edit_and_undo (TestConstructionPanels.TestConstructionPanels.test_plane_preview_formula_apply_edit_and_undo) ... ok
+test_plane_selection_modes_failure_and_cache (TestConstructionPanels.TestConstructionPanels.test_plane_selection_modes_failure_and_cache) ... ok
+test_preview_handles_only_change_drafts (TestConstructionPanels.TestConstructionPanels.test_preview_handles_only_change_drafts) ... ok
+test_projection_native_parity_failure_apply_and_edit (TestConstructionPanels.TestConstructionPanels.test_projection_native_parity_failure_apply_and_edit) ... FAIL
+test_sketch_apply_stays_open_done_enters_native_drawing (TestConstructionPanels.TestConstructionPanels.test_sketch_apply_stays_open_done_enters_native_drawing) ... ok
+test_sketch_edit_keeps_geometry_identity_and_cancel (TestConstructionPanels.TestConstructionPanels.test_sketch_edit_keeps_geometry_identity_and_cancel) ... ok
+test_attached_sketch_recomputes_with_plane (TestComponentPlanes.TestComponentPlanes.test_attached_sketch_recomputes_with_plane) ... ok
+test_axis_origin_flip_and_clear (TestComponentPlanes.TestComponentPlanes.test_axis_origin_flip_and_clear) ... ok
+test_body_face_transforms_and_two_point_axis (TestComponentPlanes.TestComponentPlanes.test_body_face_transforms_and_two_point_axis) ... ok
+test_cancel_and_deferred_numeric_task (TestComponentPlanes.TestComponentPlanes.test_cancel_and_deferred_numeric_task) ... FAIL
+test_command_opens_component_task_without_body (TestComponentPlanes.TestComponentPlanes.test_command_opens_component_task_without_body) ... FAIL
+test_create_undo_recompute_save (TestComponentPlanes.TestComponentPlanes.test_create_undo_recompute_save) ... ok
+test_edit_reuses_create_task_and_preserves_feature_identity (TestComponentPlanes.TestComponentPlanes.test_edit_reuses_create_task_and_preserves_feature_identity) ... FAIL
+test_external_source_and_occurrence_guards (TestComponentPlanes.TestComponentPlanes.test_external_source_and_occurrence_guards) ... ERROR
+test_infinite_datum_lines_have_finite_highlights_and_plane (TestComponentPlanes.TestComponentPlanes.test_infinite_datum_lines_have_finite_highlights_and_plane) ... FAIL
+test_older_plane_defaults_without_mutation_on_open_or_cancel (TestComponentPlanes.TestComponentPlanes.test_older_plane_defaults_without_mutation_on_open_or_cancel) ... ok
+test_origin_axis_toggle_and_delete_restore_defaults (TestComponentPlanes.TestComponentPlanes.test_origin_axis_toggle_and_delete_restore_defaults) ... FAIL
+test_partial_input_and_invalid_geometry_have_actionable_guidance (TestComponentPlanes.TestComponentPlanes.test_partial_input_and_invalid_geometry_have_actionable_guidance) ... ok
+test_planar_face_line_point_two_lines (TestComponentPlanes.TestComponentPlanes.test_planar_face_line_point_two_lines) ... ok
+test_preselection_toggle_delete_and_highlight_cleanup (TestComponentPlanes.TestComponentPlanes.test_preselection_toggle_delete_and_highlight_cleanup) ... FAIL
+test_real_picking_and_accept (TestComponentPlanes.TestComponentPlanes.test_real_picking_and_accept) ... FAIL
+test_reject_degenerate_and_cycles (TestComponentPlanes.TestComponentPlanes.test_reject_degenerate_and_cycles) ... ok
+test_reverse_axis_combines_with_flip_and_explicit_y (TestComponentPlanes.TestComponentPlanes.test_reverse_axis_combines_with_flip_and_explicit_y) ... ok
+test_reverse_axis_persists_edits_undo_and_preserves_plane_footprint (TestComponentPlanes.TestComponentPlanes.test_reverse_axis_persists_edits_undo_and_preserves_plane_footprint) ... ok
+test_rotated_definition_projects_universal_origin (TestComponentPlanes.TestComponentPlanes.test_rotated_definition_projects_universal_origin) ... ok
+test_task_cleans_up_when_document_closes (TestComponentPlanes.TestComponentPlanes.test_task_cleans_up_when_document_closes) ... FAIL
+test_three_points_and_reference_updates (TestComponentPlanes.TestComponentPlanes.test_three_points_and_reference_updates) ... ok
+test_typing_does_not_rebuild_move_preview (TestComponentPlanes.TestMoveNumericCommit.test_typing_does_not_rebuild_move_preview) ... FAIL
+test_shared_editors_wait_for_focus_leave (TestComponentPlanes.TestNumericCommit.test_shared_editors_wait_for_focus_leave) ... ok
+test_attachment_editor_and_partdesign_entry_share_task (TestSketchPlacement.TestSketchPlacement.test_attachment_editor_and_partdesign_entry_share_task) ... ok
+test_downstream_extrude_recompute_and_cycle_rejection (TestSketchPlacement.TestSketchPlacement.test_downstream_extrude_recompute_and_cycle_rejection) ... ok
+test_external_placement_edit_is_source_owned (TestSketchPlacement.TestSketchPlacement.test_external_placement_edit_is_source_owned) ... ERROR
+test_face_defaults_part_local_and_degenerate_projection (TestSketchPlacement.TestSketchPlacement.test_face_defaults_part_local_and_degenerate_projection) ... ok
+test_inherited_plane_frame_and_associative_update (TestSketchPlacement.TestSketchPlacement.test_inherited_plane_frame_and_associative_update) ... ok
+test_missing_ambiguous_and_foreign_refs_are_atomic (TestSketchPlacement.TestSketchPlacement.test_missing_ambiguous_and_foreign_refs_are_atomic) ... ok
+test_native_command_preselection_cancel_and_drawing (TestSketchPlacement.TestSketchPlacement.test_native_command_preselection_cancel_and_drawing) ... FAIL
+test_offset_follows_rotated_plane_and_component (TestSketchPlacement.TestSketchPlacement.test_offset_follows_rotated_plane_and_component) ... ok
+test_offset_task_defers_typing_and_edits_same_sketch (TestSketchPlacement.TestSketchPlacement.test_offset_task_defers_typing_and_edits_same_sketch) ... FAIL
+test_old_managed_sketch_defaults_without_migration_on_cancel (TestSketchPlacement.TestSketchPlacement.test_old_managed_sketch_defaults_without_migration_on_cancel) ... ok
+test_origin_axis_flip_saved_edit_cancel_and_undo (TestSketchPlacement.TestSketchPlacement.test_origin_axis_flip_saved_edit_cancel_and_undo) ... ok
+test_picking_two_points_and_clear_defaults (TestSketchPlacement.TestSketchPlacement.test_picking_two_points_and_clear_defaults) ... FAIL
+test_placement_property_opens_shared_task (TestSketchPlacement.TestSketchPlacement.test_placement_property_opens_shared_task) ... ok
+test_signed_offset_face_point_override_and_flip (TestSketchPlacement.TestSketchPlacement.test_signed_offset_face_point_override_and_flip) ... ok
+test_target_body_frame_after_add (TestSketchPlacement.TestSketchPlacement.test_target_body_frame_after_add) ... ok
+test_delete_group_undo_redo (TestProjectionGroups.TestProjectionGroups.test_delete_group_undo_redo) ... ok
+test_dependency_guard_atomic (TestProjectionGroups.TestProjectionGroups.test_dependency_guard_atomic) ... ok
+test_duplicate_and_invalid_input_atomic (TestProjectionGroups.TestProjectionGroups.test_duplicate_and_invalid_input_atomic) ... ok
+test_grouped_lists_and_edit_cancel (TestProjectionGroups.TestProjectionGroups.test_grouped_lists_and_edit_cancel) ... ok
+test_native_constraints_delete (TestProjectionGroups.TestProjectionGroups.test_native_constraints_delete) ... ok
+test_native_elements_delete (TestProjectionGroups.TestProjectionGroups.test_native_elements_delete) ... ok
+test_native_marker_select_delete (TestProjectionGroups.TestProjectionGroups.test_native_marker_select_delete) ... ok
+test_point_and_face_sources (TestProjectionGroups.TestProjectionGroups.test_point_and_face_sources) ... ok
+test_reference_mode_release (TestProjectionGroups.TestProjectionGroups.test_reference_mode_release) ... ok
+test_release_identity_constraints_undo (TestProjectionGroups.TestProjectionGroups.test_release_identity_constraints_undo) ... ok
+test_remove_source_edit_retains_other_identities (TestProjectionGroups.TestProjectionGroups.test_remove_source_edit_retains_other_identities) ... ok
+test_save_reopen (TestProjectionGroups.TestProjectionGroups.test_save_reopen) ... ok
+test_source_update (TestProjectionGroups.TestProjectionGroups.test_source_update) ... ok
+test_sources_and_stable_members_on_edit (TestProjectionGroups.TestProjectionGroups.test_sources_and_stable_members_on_edit) ... ok
+test_task_apply_cancel_done (TestProjectionGroups.TestProjectionGroups.test_task_apply_cancel_done) ... FAIL
+test_task_gestures_labels_and_undo (TestProjectionGroups.TestProjectionGroups.test_task_gestures_labels_and_undo) ... FAIL
+test_visibility_and_source_recompute (TestProjectionGroups.TestProjectionGroups.test_visibility_and_source_recompute) ... ok
+test_apply_reset_done_commit_empty_close_and_cancel (TestPatternCorrections.TestPatternCompletion.test_apply_reset_done_commit_empty_close_and_cancel) ... FAIL
+test_invalid_entry_and_failed_done_preserve_pending_input (TestPatternCorrections.TestPatternCompletion.test_invalid_entry_and_failed_done_preserve_pending_input) ... FAIL
+test_partial_directions_helpers_hide_and_narrow_fields (TestPatternCorrections.TestPatternCompletion.test_partial_directions_helpers_hide_and_narrow_fields) ... FAIL
+test_equal_circle_line_arc_sizes_and_source_edits (TestPatternCorrections.TestPatternSizes.test_equal_circle_line_arc_sizes_and_source_edits) ... ok
+test_preview_helpers_match_committed_chains_without_mutations (TestPatternCorrections.TestPatternSizes.test_preview_helpers_match_committed_chains_without_mutations) ... ok
+test_projected_length_preserves_free_orientation (TestPatternCorrections.TestPatternSizes.test_projected_length_preserves_free_orientation) ... ok
+test_angular_radial_edit_and_mode_change (TestPatternEditing.TestPatternEditing.test_angular_radial_edit_and_mode_change) ... ok
+test_external_direction_recipe_roundtrip (TestPatternEditing.TestPatternEditing.test_external_direction_recipe_roundtrip) ... ok
+test_grid12_edit_timing (TestPatternEditing.TestPatternEditing.test_grid12_edit_timing) ... ok
+test_grid_counts_directions_identity_undo_and_save (TestPatternEditing.TestPatternEditing.test_grid_counts_directions_identity_undo_and_save) ... ok
+test_legacy_reversed_grid_and_expression_guard (TestPatternEditing.TestPatternEditing.test_legacy_reversed_grid_and_expression_guard) ... ok
+test_rebuild_failure_restores_existing_pattern (TestPatternEditing.TestPatternEditing.test_rebuild_failure_restores_existing_pattern) ... ok
+test_recover_older_grouped_linear_and_circular (TestPatternEditing.TestPatternEditing.test_recover_older_grouped_linear_and_circular) ... ok
+test_reference_and_other_pattern_survive_geometry_renumbering (TestPatternEditing.TestPatternEditing.test_reference_and_other_pattern_survive_geometry_renumbering) ... ok
+test_save_close_reopen_definition_and_visibility (TestPatternEditing.TestPatternEditing.test_save_close_reopen_definition_and_visibility) ... ok
+test_total_units_refresh_and_symmetric_negative_extents (TestPatternEditing.TestPatternEditing.test_total_units_refresh_and_symmetric_negative_extents) ... ok
+test_unrelated_geometry_and_constraint_dependency_rollback (TestPatternEditing.TestPatternEditing.test_unrelated_geometry_and_constraint_dependency_rollback) ... ok
+test_whole_sketch_extrusion_survives_count_edit (TestPatternEditing.TestPatternEditing.test_whole_sketch_extrusion_survives_count_edit) ... ok
+test_list_reopens_populated_cancel_done_apply_and_undo (TestPatternEditing.TestPatternEditingTask.test_list_reopens_populated_cancel_done_apply_and_undo) ... FAIL
+test_viewport_icon_double_click (TestPatternEditing.TestPatternEditingTask.test_viewport_icon_double_click) ... FAIL
+test_chained_patterns_update_in_dependency_order (TestLinkedSketchPattern.TestLinkedSketchPattern.test_chained_patterns_update_in_dependency_order) ... ok
+test_component_pattern_projection_survives_edit_and_reload (TestLinkedSketchPattern.TestLinkedSketchPattern.test_component_pattern_projection_survives_edit_and_reload) ... FAIL
+test_copies_have_no_constraints_or_unknowns_and_follow_source (TestLinkedSketchPattern.TestLinkedSketchPattern.test_copies_have_no_constraints_or_unknowns_and_follow_source) ... ok
+test_dialog_edit_preserves_live_link (TestLinkedSketchPattern.TestLinkedSketchPattern.test_dialog_edit_preserves_live_link) ... ok
+test_direction_reference_updates_and_circular_radial (TestLinkedSketchPattern.TestLinkedSketchPattern.test_direction_reference_updates_and_circular_radial) ... ok
+test_downstream_constraints_are_one_way_and_feedback_rejected (TestLinkedSketchPattern.TestLinkedSketchPattern.test_downstream_constraints_are_one_way_and_feedback_rejected) ... ok
+test_exact_arcs_splines_construction_and_grid_layouts (TestLinkedSketchPattern.TestLinkedSketchPattern.test_exact_arcs_splines_construction_and_grid_layouts) ... ok
+test_generated_geometry_tools_are_guarded_and_construction_follows_source (TestLinkedSketchPattern.TestLinkedSketchPattern.test_generated_geometry_tools_are_guarded_and_construction_follows_source) ... ok
+test_growth_does_not_add_constraints (TestLinkedSketchPattern.TestLinkedSketchPattern.test_growth_does_not_add_constraints) ... ok
+test_independent_preserves_positions_and_is_undoable (TestLinkedSketchPattern.TestLinkedSketchPattern.test_independent_preserves_positions_and_is_undoable) ... ok
+test_legacy_comparison_measurement (TestLinkedSketchPattern.TestLinkedSketchPattern.test_legacy_comparison_measurement) ... ok
+test_legacy_conversion_preserves_source_and_surviving_copies (TestLinkedSketchPattern.TestLinkedSketchPattern.test_legacy_conversion_preserves_source_and_surviving_copies) ... ok
+test_linked_layout_edits (TestLinkedSketchPattern.TestLinkedSketchPattern.test_linked_layout_edits) ... ok
+test_linked_legacy_round_trip_and_cancel_advanced (TestLinkedSketchPattern.TestLinkedSketchPattern.test_linked_legacy_round_trip_and_cancel_advanced) ... ok
+test_native_deletion_guards_and_group_undo (TestLinkedSketchPattern.TestLinkedSketchPattern.test_native_deletion_guards_and_group_undo) ... ok
+test_native_drag_source_updates_copies_without_accumulation (TestLinkedSketchPattern.TestLinkedSketchPattern.test_native_drag_source_updates_copies_without_accumulation) ... ok
+test_native_group_icon_opens_edit_and_detaches (TestLinkedSketchPattern.TestLinkedSketchPattern.test_native_group_icon_opens_edit_and_detaches) ... ok
+test_native_task_defaults_buttons_and_apply_reset (TestLinkedSketchPattern.TestLinkedSketchPattern.test_native_task_defaults_buttons_and_apply_reset) ... ok
+test_pattern_edit_updates_dependent_projection (TestLinkedSketchPattern.TestLinkedSketchPattern.test_pattern_edit_updates_dependent_projection) ... ok
+test_projection_keeps_curve_identity_when_pattern_wires_disconnect (TestLinkedSketchPattern.TestLinkedSketchPattern.test_projection_keeps_curve_identity_when_pattern_wires_disconnect) ... ok
+test_reference_dimensions_and_unrelated_geometry (TestLinkedSketchPattern.TestLinkedSketchPattern.test_reference_dimensions_and_unrelated_geometry) ... ok
+test_save_reopen_and_downstream_shape (TestLinkedSketchPattern.TestLinkedSketchPattern.test_save_reopen_and_downstream_shape) ... ok
+test_source_constraints_and_identity_preserved_on_edit (TestLinkedSketchPattern.TestLinkedSketchPattern.test_source_constraints_and_identity_preserved_on_edit) ... ok
+test_unused_reference_is_not_a_dependency (TestLinkedSketchPattern.TestLinkedSketchPattern.test_unused_reference_is_not_a_dependency) ... ok
+test_arbitrary_vector_and_two_points (TestSketchPattern.TestPatternGeometry.test_arbitrary_vector_and_two_points) ... ok
+test_arc_and_spline_dimensions (TestSketchPattern.TestPatternGeometry.test_arc_and_spline_dimensions) ... ok
+test_center_circle_and_invalid_inward_atomic (TestSketchPattern.TestPatternGeometry.test_center_circle_and_invalid_inward_atomic) ... ok
+test_circular_full_turn_and_angular_pitch (TestSketchPattern.TestPatternGeometry.test_circular_full_turn_and_angular_pitch) ... ok
+test_circular_radial_grid_and_size (TestSketchPattern.TestPatternGeometry.test_circular_radial_grid_and_size) ... ok
+test_closed_patterns_support_downstream_extrusion (TestSketchPattern.TestPatternGeometry.test_closed_patterns_support_downstream_extrusion) ... ok
+test_constraints_original_construction_and_undo (TestSketchPattern.TestPatternGeometry.test_constraints_original_construction_and_undo) ... ok
+test_dimension_failure_rolls_back (TestSketchPattern.TestPatternGeometry.test_dimension_failure_rolls_back) ... ok
+test_dimensioned_angular_radial_and_save_reopen (TestSketchPattern.TestPatternGeometry.test_dimensioned_angular_radial_and_save_reopen) ... ok
+test_dimensioned_clockwise_half_turn_and_origin_endpoint (TestSketchPattern.TestPatternGeometry.test_dimensioned_clockwise_half_turn_and_origin_endpoint) ... ok
+test_dimensioned_rectangle_and_fixed_source (TestSketchPattern.TestPatternGeometry.test_dimensioned_rectangle_and_fixed_source) ... ok
+test_dimensioned_rotation_tracks_source_and_radius (TestSketchPattern.TestPatternGeometry.test_dimensioned_rotation_tracks_source_and_radius) ... ok
+test_dimensioned_translation_tracks_source_without_fixing (TestSketchPattern.TestPatternGeometry.test_dimensioned_translation_tracks_source_without_fixing) ... ok
+test_extent_counts_pitch_total_reverse_symmetric (TestSketchPattern.TestPatternGeometry.test_extent_counts_pitch_total_reverse_symmetric) ... ok
+test_external_line_and_circle_references (TestSketchPattern.TestPatternGeometry.test_external_line_and_circle_references) ... ok
+test_four_independent_linear_extents (TestSketchPattern.TestPatternGeometry.test_four_independent_linear_extents) ... ok
+test_reference_angle_preserves_source_freedom (TestSketchPattern.TestPatternGeometry.test_reference_angle_preserves_source_freedom) ... ok
+test_allocation_failure_logs_trace_retains_inputs_and_allows_retry (TestSketchPattern.TestPatternTask.test_allocation_failure_logs_trace_retains_inputs_and_allows_retry) ... FAIL
+test_empty_sketch_and_component_presentations (TestSketchPattern.TestPatternTask.test_empty_sketch_and_component_presentations) ... FAIL
+test_preselection_grid_numeric_input_and_escape (TestSketchPattern.TestPatternTask.test_preselection_grid_numeric_input_and_escape) ... FAIL
+test_radial_and_angular_reference_and_cancel (TestSketchPattern.TestPatternTask.test_radial_and_angular_reference_and_cancel) ... FAIL
+test_radius_pick_invalid_reference_and_removal (TestSketchPattern.TestPatternTask.test_radius_pick_invalid_reference_and_removal) ... FAIL
+test_real_viewport_click_shift_axis_and_apply (TestSketchPattern.TestPatternTask.test_real_viewport_click_shift_axis_and_apply) ... ok
+test_task_picks_apply_undo_done (TestSketchPattern.TestPatternTask.test_task_picks_apply_undo_done) ... FAIL
+test_order_duplicate_and_shift_missing (TestTaskPanelLibrary.TestCollectors.test_order_duplicate_and_shift_missing) ... ok
+test_remove_and_clear (TestTaskPanelLibrary.TestCollectors.test_remove_and_clear) ... ok
+test_replacement_is_atomic (TestTaskPanelLibrary.TestCollectors.test_replacement_is_atomic) ... ok
+test_single_reference_replaces_and_only_matching_shift_clears (TestTaskPanelLibrary.TestCollectors.test_single_reference_replaces_and_only_matching_shift_clears) ... ok
+test_dimension_errors_aggregate_in_section_without_erasing_other_errors (TestTaskPanelLibrary.TestGuiControls.test_dimension_errors_aggregate_in_section_without_erasing_other_errors) ... ok
+test_dimension_reuses_formula_measure_variable_controls (TestTaskPanelLibrary.TestGuiControls.test_dimension_reuses_formula_measure_variable_controls) ... ok
+test_footer_binds_and_has_no_default_commit (TestTaskPanelLibrary.TestGuiControls.test_footer_binds_and_has_no_default_commit) ... ok
+test_formula_recovery_does_not_override_unrelated_button_validation (TestTaskPanelLibrary.TestGuiControls.test_formula_recovery_does_not_override_unrelated_button_validation) ... ok
+test_geometry_list_and_single_picker (TestTaskPanelLibrary.TestGuiControls.test_geometry_list_and_single_picker) ... ok
+test_preview_scheduler_coalesces_and_cancels (TestTaskPanelLibrary.TestGuiControls.test_preview_scheduler_coalesces_and_cancels) ... ok
+test_result_name_draft_survives_refresh (TestTaskPanelLibrary.TestGuiControls.test_result_name_draft_survives_refresh) ... ok
+test_section_errors_expand_and_fallback_and_clear (TestTaskPanelLibrary.TestGuiControls.test_section_errors_expand_and_fallback_and_clear) ... ok
+test_apply_then_cancel_keeps_committed_result (TestTaskPanelLibrary.TestLifecycle.test_apply_then_cancel_keeps_committed_result) ... ok
+test_busy_blocks_reentry_and_cancel (TestTaskPanelLibrary.TestLifecycle.test_busy_blocks_reentry_and_cancel) ... ok
+test_changed_context_blocks_commit_but_allows_cancel (TestTaskPanelLibrary.TestLifecycle.test_changed_context_blocks_commit_but_allows_cancel) ... ok
+test_deleted_input_while_checking_pending_is_reported (TestTaskPanelLibrary.TestLifecycle.test_deleted_input_while_checking_pending_is_reported) ... ok
+test_done_after_apply_does_not_create_another_result (TestTaskPanelLibrary.TestLifecycle.test_done_after_apply_does_not_create_another_result) ... ok
+test_done_applies_once_and_closes (TestTaskPanelLibrary.TestLifecycle.test_done_applies_once_and_closes) ... ok
+test_failed_kernel_keeps_inputs_and_recovers (TestTaskPanelLibrary.TestLifecycle.test_failed_kernel_keeps_inputs_and_recovers) ... ok
+test_invalid_fields_keep_inputs_and_section (TestTaskPanelLibrary.TestLifecycle.test_invalid_fields_keep_inputs_and_section) ... ok
+test_post_commit_reset_failure_never_duplicates_commit (TestTaskPanelLibrary.TestLifecycle.test_post_commit_reset_failure_never_duplicates_commit) ... ok
+test_warning_does_not_block_but_error_does (TestTaskPanelLibrary.TestLifecycle.test_warning_does_not_block_but_error_does) ... ok
+test_add_target_and_operation_edge_contrast (TestTaskPanelLibrary.TestPreviews.test_add_target_and_operation_edge_contrast) ... ok
+test_closed_preview_cannot_redraw (TestTaskPanelLibrary.TestPreviews.test_closed_preview_cannot_redraw) ... ok
+test_failure_clears_geometry_retains_inputs_and_caches_failure (TestTaskPanelLibrary.TestPreviews.test_failure_clears_geometry_retains_inputs_and_caches_failure) ... ok
+test_final_result_never_falls_back_to_tool (TestTaskPanelLibrary.TestPreviews.test_final_result_never_falls_back_to_tool) ... ok
+test_invalid_result_keeps_tool_only_in_overlay (TestTaskPanelLibrary.TestPreviews.test_invalid_result_keeps_tool_only_in_overlay) ... ok
+test_manual_update_discards_stale_result_until_refresh (TestTaskPanelLibrary.TestPreviews.test_manual_update_discards_stale_result_until_refresh) ... ok
+test_off_retains_highlights_without_evaluation (TestTaskPanelLibrary.TestPreviews.test_off_retains_highlights_without_evaluation) ... ok
+test_presentation_and_selection_updates_do_not_recompute (TestTaskPanelLibrary.TestPreviews.test_presentation_and_selection_updates_do_not_recompute) ... ok
+test_renderer_failure_still_refreshes_input_layer (TestTaskPanelLibrary.TestPreviews.test_renderer_failure_still_refreshes_input_layer) ... ok
+test_cleanup_attempts_all_resources_once_in_reverse_order (TestTaskPanelLibrary.TestResources.test_cleanup_attempts_all_resources_once_in_reverse_order) ... ok
+test_handle_respects_formula_lock_and_uses_red (TestTaskPanelLibrary.TestResources.test_handle_respects_formula_lock_and_uses_red) ... ok
+test_temporary_state_preserves_deliberate_changes (TestTaskPanelLibrary.TestResources.test_temporary_state_preserves_deliberate_changes) ... ok
+
+======================================================================
+ERROR: test_external_source_and_occurrence_guards (TestComponentPlanes.TestComponentPlanes.test_external_source_and_occurrence_guards)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestComponentPlanes.py", line 188, in test_external_source_and_occurrence_guards
+    external.import_file(self.doc,source)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\external.py", line 159, in import_file
+    root, target = prepare_import(doc, source)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\external.py", line 153, in prepare_import
+    naming.check_imports(doc, [target])
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\naming.py", line 78, in check_imports
+    _check([(part, part.Label, part.Document) for part in [*definitions, *incoming]], root.Document)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\naming.py", line 55, in _check
+    raise ValueError(f'Component name "{label}" conflicts with "{previous[1]}" in '
+ValueError: Component name "Part001" conflicts with "Part001" in PlaneAssembly.cadprt; the other component is in PlaneSource.cadprt. Names must be unique within this file and all imported files (PlaneAssembly.cadprt). Rename one component in its defining file.
+
+======================================================================
+ERROR: test_external_placement_edit_is_source_owned (TestSketchPlacement.TestSketchPlacement.test_external_placement_edit_is_source_owned)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestSketchPlacement.py", line 210, in test_external_placement_edit_is_source_owned
+    external.import_file(self.doc, source)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\external.py", line 159, in import_file
+    root, target = prepare_import(doc, source)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\external.py", line 153, in prepare_import
+    naming.check_imports(doc, [target])
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\naming.py", line 78, in check_imports
+    _check([(part, part.Label, part.Document) for part in [*definitions, *incoming]], root.Document)
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\naming.py", line 55, in _check
+    raise ValueError(f'Component name "{label}" conflicts with "{previous[1]}" in '
+ValueError: Component name "Part001" conflicts with "Part001" in SketchAssembly.cadprt; the other component is in SketchSource.cadprt. Names must be unique within this file and all imported files (SketchAssembly.cadprt). Rename one component in its defining file.
+
+======================================================================
+FAIL: test_projection_native_parity_failure_apply_and_edit (TestConstructionPanels.TestConstructionPanels.test_projection_native_parity_failure_apply_and_edit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestConstructionPanels.py", line 88, in test_projection_native_parity_failure_apply_and_edit
+    t.addSelection(self.doc.Name,self.source.Name,'Edge9');self.ready(t)
+                                                           ^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestConstructionPanels.py", line 31, in ready
+    def ready(self,t):self.settle();t.render(force=True);self.assertTrue(t.valid,self.messages(t))
+                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : 
+Object attribute '_ExternalGeoVersion' is read-only
+
+
+======================================================================
+FAIL: test_cancel_and_deferred_numeric_task (TestComponentPlanes.TestComponentPlanes.test_cancel_and_deferred_numeric_task)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestComponentPlanes.py", line 87, in test_cancel_and_deferred_numeric_task
+    self.assertEqual(task.revisions,revision+1)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_command_opens_component_task_without_body (TestComponentPlanes.TestComponentPlanes.test_command_opens_component_task_without_body)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestComponentPlanes.py", line 179, in test_command_opens_component_task_without_body
+    self.assertTrue(plane_task._active.valid,plane_task._active.status.text())
+AssertionError: False is not true : Choose a plane or planar face, or start with points or straight lines.
+
+======================================================================
+FAIL: test_edit_reuses_create_task_and_preserves_feature_identity (TestComponentPlanes.TestComponentPlanes.test_edit_reuses_create_task_and_preserves_feature_identity)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestComponentPlanes.py", line 136, in test_edit_reuses_create_task_and_preserves_feature_identity
+    self.assertIs(type(task),plane_task.PlaneTask)
+AssertionError: <class 'freecad_plus.construction_panels.PlanePanel'> is not <class 'freecad_plus.plane_task.PlaneTask'>
+
+======================================================================
+FAIL: test_infinite_datum_lines_have_finite_highlights_and_plane (TestComponentPlanes.TestComponentPlanes.test_infinite_datum_lines_have_finite_highlights_and_plane)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestComponentPlanes.py", line 388, in test_infinite_datum_lines_have_finite_highlights_and_plane
+    self.assertIsNotNone(task.highlights)
+AssertionError: unexpectedly None
+
+======================================================================
+FAIL: test_origin_axis_toggle_and_delete_restore_defaults (TestComponentPlanes.TestComponentPlanes.test_origin_axis_toggle_and_delete_restore_defaults)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestComponentPlanes.py", line 309, in test_origin_axis_toggle_and_delete_restore_defaults
+    self.assertEqual(task.origin_refs,expected)
+AssertionError: Lists differ: [(<Part::Feature>, 'Vertex1')] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+(<Part::Feature>, 'Vertex1')
+
+- [(<Part::Feature>, 'Vertex1')]
++ []
+
+======================================================================
+FAIL: test_preselection_toggle_delete_and_highlight_cleanup (TestComponentPlanes.TestComponentPlanes.test_preselection_toggle_delete_and_highlight_cleanup)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestComponentPlanes.py", line 280, in test_preselection_toggle_delete_and_highlight_cleanup
+    self.assertIsNotNone(task.highlights)
+AssertionError: unexpectedly None
+
+======================================================================
+FAIL: test_real_picking_and_accept (TestComponentPlanes.TestComponentPlanes.test_real_picking_and_accept)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestComponentPlanes.py", line 106, in test_real_picking_and_accept
+    self.assertEqual(task.axis_refs,[(edge,'Edge1')])
+AssertionError: Lists differ: [] != [(<Part::Feature>, 'Edge1')]
+
+Second list contains 1 additional elements.
+First extra element 0:
+(<Part::Feature>, 'Edge1')
+
+- []
++ [(<Part::Feature>, 'Edge1')]
+
+======================================================================
+FAIL: test_task_cleans_up_when_document_closes (TestComponentPlanes.TestComponentPlanes.test_task_cleans_up_when_document_closes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestComponentPlanes.py", line 243, in test_task_cleans_up_when_document_closes
+    self.assertIsNotNone(task.overlay)
+AssertionError: unexpectedly None
+
+======================================================================
+FAIL: test_typing_does_not_rebuild_move_preview (TestComponentPlanes.TestMoveNumericCommit.test_typing_does_not_rebuild_move_preview)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestComponentPlanes.py", line 444, in test_typing_does_not_rebuild_move_preview
+    self.assertEqual(update.call_count,0)
+AssertionError: 2 != 0
+
+======================================================================
+FAIL: test_native_command_preselection_cancel_and_drawing (TestSketchPlacement.TestSketchPlacement.test_native_command_preselection_cancel_and_drawing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestSketchPlacement.py", line 112, in test_native_command_preselection_cancel_and_drawing
+    self.assertEqual(task.origin_ref.text(), self.xy.Label + ' origin')
+AssertionError: '' != 'XY-plane001 origin'
++ XY-plane001 origin
+
+
+======================================================================
+FAIL: test_offset_task_defers_typing_and_edits_same_sketch (TestSketchPlacement.TestSketchPlacement.test_offset_task_defers_typing_and_edits_same_sketch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestSketchPlacement.py", line 320, in test_offset_task_defers_typing_and_edits_same_sketch
+    self.assertEqual(task.revisions,revision+1)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_picking_two_points_and_clear_defaults (TestSketchPlacement.TestSketchPlacement.test_picking_two_points_and_clear_defaults)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestSketchPlacement.py", line 166, in test_picking_two_points_and_clear_defaults
+    self.assertTrue(task.placement().Base.isEqual(App.Vector(4, 5, 0), 1e-7))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_task_apply_cancel_done (TestProjectionGroups.TestProjectionGroups.test_task_apply_cancel_done)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestProjectionGroups.py", line 101, in test_task_apply_cancel_done
+    self.assertEqual(task.sources.count(),0);self.assertEqual(len(projections.records(self.s)),1)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0
+
+======================================================================
+FAIL: test_task_gestures_labels_and_undo (TestProjectionGroups.TestProjectionGroups.test_task_gestures_labels_and_undo)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestProjectionGroups.py", line 207, in test_task_gestures_labels_and_undo
+    self.assertEqual(task.sources.count(),1);self.assertEqual(task.sources.item(0).text(),'Sketch.Edge1')
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Sketch.;g1;SKT.Edge1' != 'Sketch.Edge1'
+- Sketch.;g1;SKT.Edge1
+?        --------
++ Sketch.Edge1
+
+
+======================================================================
+FAIL: test_apply_reset_done_commit_empty_close_and_cancel (TestPatternCorrections.TestPatternCompletion.test_apply_reset_done_commit_empty_close_and_cancel)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestPatternCorrections.py", line 113, in test_apply_reset_done_commit_empty_close_and_cancel
+    self.assertEqual(self.p.items.count(),0);self.assertFalse(self.p.d1.reference.text())
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0
+
+======================================================================
+FAIL: test_invalid_entry_and_failed_done_preserve_pending_input (TestPatternCorrections.TestPatternCompletion.test_invalid_entry_and_failed_done_preserve_pending_input)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestPatternCorrections.py", line 133, in test_invalid_entry_and_failed_done_preserve_pending_input
+    self.assertTrue(self.p.apply.isEnabled())
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_partial_directions_helpers_hide_and_narrow_fields (TestPatternCorrections.TestPatternCompletion.test_partial_directions_helpers_hide_and_narrow_fields)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestPatternCorrections.py", line 81, in test_partial_directions_helpers_hide_and_narrow_fields
+    self.assertFalse(self.p.apply.isEnabled());self.assertEqual(len(self.p._preview),4)
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 4
+
+======================================================================
+FAIL: test_list_reopens_populated_cancel_done_apply_and_undo (TestPatternEditing.TestPatternEditingTask.test_list_reopens_populated_cancel_done_apply_and_undo)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestPatternEditing.py", line 254, in test_list_reopens_populated_cancel_done_apply_and_undo
+    self.assertEqual(len(self.p.get_preview()),14)
+AssertionError: 0 != 14
+
+======================================================================
+FAIL: test_viewport_icon_double_click (TestPatternEditing.TestPatternEditingTask.test_viewport_icon_double_click)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestPatternEditing.py", line 312, in test_viewport_icon_double_click
+    self.assertIsNotNone(found,'Pattern icon must have a real viewport hover hit')
+AssertionError: unexpectedly None : Pattern icon must have a real viewport hover hit
+
+======================================================================
+FAIL: test_component_pattern_projection_survives_edit_and_reload (TestLinkedSketchPattern.TestLinkedSketchPattern.test_component_pattern_projection_survives_edit_and_reload)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestLinkedSketchPattern.py", line 257, in test_component_pattern_projection_survives_edit_and_reload
+    self.assertEqual(len(target.Shape.Edges),4)
+AssertionError: 0 != 4
+
+======================================================================
+FAIL: test_allocation_failure_logs_trace_retains_inputs_and_allows_retry (TestSketchPattern.TestPatternTask.test_allocation_failure_logs_trace_retains_inputs_and_allows_retry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestSketchPattern.py", line 281, in test_allocation_failure_logs_trace_retains_inputs_and_allows_retry
+    self.assertIn('Not enough memory available', self.p.status.text())
+AssertionError: 'Not enough memory available' not found in 'Ready to create the pattern.'
+
+======================================================================
+FAIL: test_empty_sketch_and_component_presentations (TestSketchPattern.TestPatternTask.test_empty_sketch_and_component_presentations)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestSketchPattern.py", line 424, in test_empty_sketch_and_component_presentations
+    self.assertEqual(sum(not self.s.getConstruction(i) for i in range(self.s.GeometryCount)), 2, self.p.status.text())
+AssertionError: 1 != 2 : Ready to create the pattern.
+
+======================================================================
+FAIL: test_preselection_grid_numeric_input_and_escape (TestSketchPattern.TestPatternTask.test_preselection_grid_numeric_input_and_escape)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestSketchPattern.py", line 339, in test_preselection_grid_numeric_input_and_escape
+    self.assertEqual(len(self.p.get_preview()), 15)
+AssertionError: 0 != 15
+
+======================================================================
+FAIL: test_radial_and_angular_reference_and_cancel (TestSketchPattern.TestPatternTask.test_radial_and_angular_reference_and_cancel)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestSketchPattern.py", line 323, in test_radial_and_angular_reference_and_cancel
+    self.assertTrue(self.p.apply.isEnabled(), self.p.status.text())
+AssertionError: False is not true : 
+
+======================================================================
+FAIL: test_radius_pick_invalid_reference_and_removal (TestSketchPattern.TestPatternTask.test_radius_pick_invalid_reference_and_removal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestSketchPattern.py", line 362, in test_radius_pick_invalid_reference_and_removal
+    self.assertTrue(self.p.apply.isEnabled(), self.p.status.text())
+AssertionError: False is not true : Ready to create the pattern.
+
+======================================================================
+FAIL: test_task_picks_apply_undo_done (TestSketchPattern.TestPatternTask.test_task_picks_apply_undo_done)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestSketchPattern.py", line 300, in test_task_picks_apply_undo_done
+    self.p.d1.count.setValue(3); self.assertTrue(self.p.apply.isEnabled(), self.p.status.text())
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : Ready to create the pattern.
+
+----------------------------------------------------------------------
+Ran 166 tests in 357.605s
+
+FAILED (failures=27, errors=2)

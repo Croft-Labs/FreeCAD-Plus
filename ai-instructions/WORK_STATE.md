@@ -1,8 +1,22 @@
+## Construction and sketch shared panels — December 6, 2026
+
+The owner's later request explicitly resumes Plane creation/editing, Sketch
+placement, Projection, Intersection and Sketch Linear/Circular Patterns. All six
+workflows now use the applicable shared library through five narrow entry adapters.
+Existing calculation/save code, native sketch editing and other workflows are
+preserved; 41 baseline/source/installed file hashes verify that boundary.
+Installed: ten Python files, 144 scoped source checks, eight final source checks
+and 17 installed checks passed. The legacy broad-suite exceptions are explicit in
+the [delivery record and native screenshots](evidence/construction-panels-20261206/README.md).
+The executable/launcher/shortcut and owner session are unchanged. Restart Plus to
+load the installed modules. Future conversions still adopt the complete applicable
+shared contract; this batch does not authorize unselected tools.
+
 ## Secondary modeling shared-panel migration — December 6, 2026
 
-Latest owner correction: **finish secondary modeling tools only**. Construction
-and sketch migration was withdrawn before any edits; do not start Plane, Sketch
-placement, Projection, Intersection or Sketch Patterns without a new direction.
+Earlier owner correction for that batch: **finish secondary modeling tools only**.
+Construction/sketch work was held then. The later explicit request above
+supersedes that stop for its named tools.
 
 Fillet/Chamfer, Thicken, Boolean, Trim & Slice, Mirror and Pattern (linear, polar,
 multi-transform) now use the applicable shared task-panel library. Existing

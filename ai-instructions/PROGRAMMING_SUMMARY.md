@@ -1,3 +1,16 @@
+## Construction and sketch shared panels — December 6, 2026
+
+Plane creation/editing, Sketch placement, Projection, Intersection and Sketch
+Linear/Circular Patterns are migrated and installed. Shared `task_panel.session`
+composition supplies controls, lifecycle, caching, persistent inputs and native
+handles; the existing placement, external-geometry and pattern services still
+calculate and save results. No sibling workflow or C++ changes. Ten installed
+files match source; 41 calculation/support/unselected files remain unchanged.
+144 scoped source checks, eight final source checks and 17 installed checks pass.
+The broad legacy suite has documented pre-existing/obsolete UI exceptions; this
+is not a claim that all legacy tests pass. [Evidence and direct native screenshots](evidence/construction-panels-20261206/README.md).
+Restart Plus to load the update; the owner session and launcher were preserved.
+
 ## Secondary modeling shared-panel migration — December 6, 2026
 
 The owner selected Fillet/Chamfer, Thicken, Boolean, Trim & Slice, Mirror and
@@ -8,7 +21,7 @@ separated under the shared lifecycle. Modification previews now use **fuchsia**
 per the owner's correction; Mirror/Pattern copies remain purple.
 Installed and checked: 171 checks pass, 17 installed file hashes match, and 33
 calculation/support/unselected-workflow files remain unchanged. Construction and
-sketch migration was withdrawn before edits. Save work and restart Plus to load
+sketch migration was held at that stage and later explicitly authorized above. Save work and restart Plus to load
 the installed modules. The pre-existing main-tool visibility warning is documented.
 [Scope, validation and delivery record](evidence/secondary-panels-20261206/README.md).
 

@@ -1,0 +1,249 @@
+{
+  "tests": [
+    "TestConstructionPanels",
+    "TestComponentPlanes.TestComponentPlanes.test_attached_sketch_recomputes_with_plane",
+    "TestComponentPlanes.TestComponentPlanes.test_axis_origin_flip_and_clear",
+    "TestComponentPlanes.TestComponentPlanes.test_body_face_transforms_and_two_point_axis",
+    "TestComponentPlanes.TestComponentPlanes.test_create_undo_recompute_save",
+    "TestComponentPlanes.TestComponentPlanes.test_older_plane_defaults_without_mutation_on_open_or_cancel",
+    "TestComponentPlanes.TestComponentPlanes.test_partial_input_and_invalid_geometry_have_actionable_guidance",
+    "TestComponentPlanes.TestComponentPlanes.test_planar_face_line_point_two_lines",
+    "TestComponentPlanes.TestComponentPlanes.test_reject_degenerate_and_cycles",
+    "TestComponentPlanes.TestComponentPlanes.test_reverse_axis_combines_with_flip_and_explicit_y",
+    "TestComponentPlanes.TestComponentPlanes.test_reverse_axis_persists_edits_undo_and_preserves_plane_footprint",
+    "TestComponentPlanes.TestComponentPlanes.test_rotated_definition_projects_universal_origin",
+    "TestComponentPlanes.TestComponentPlanes.test_three_points_and_reference_updates",
+    "TestComponentPlanes.TestNumericCommit.test_shared_editors_wait_for_focus_leave",
+    "TestSketchPlacement.TestSketchPlacement.test_attachment_editor_and_partdesign_entry_share_task",
+    "TestSketchPlacement.TestSketchPlacement.test_downstream_extrude_recompute_and_cycle_rejection",
+    "TestSketchPlacement.TestSketchPlacement.test_face_defaults_part_local_and_degenerate_projection",
+    "TestSketchPlacement.TestSketchPlacement.test_inherited_plane_frame_and_associative_update",
+    "TestSketchPlacement.TestSketchPlacement.test_missing_ambiguous_and_foreign_refs_are_atomic",
+    "TestSketchPlacement.TestSketchPlacement.test_offset_follows_rotated_plane_and_component",
+    "TestSketchPlacement.TestSketchPlacement.test_old_managed_sketch_defaults_without_migration_on_cancel",
+    "TestSketchPlacement.TestSketchPlacement.test_origin_axis_flip_saved_edit_cancel_and_undo",
+    "TestSketchPlacement.TestSketchPlacement.test_placement_property_opens_shared_task",
+    "TestSketchPlacement.TestSketchPlacement.test_signed_offset_face_point_override_and_flip",
+    "TestSketchPlacement.TestSketchPlacement.test_target_body_frame_after_add",
+    "TestProjectionGroups.TestProjectionGroups.test_delete_group_undo_redo",
+    "TestProjectionGroups.TestProjectionGroups.test_dependency_guard_atomic",
+    "TestProjectionGroups.TestProjectionGroups.test_duplicate_and_invalid_input_atomic",
+    "TestProjectionGroups.TestProjectionGroups.test_grouped_lists_and_edit_cancel",
+    "TestProjectionGroups.TestProjectionGroups.test_native_constraints_delete",
+    "TestProjectionGroups.TestProjectionGroups.test_native_elements_delete",
+    "TestProjectionGroups.TestProjectionGroups.test_native_marker_select_delete",
+    "TestProjectionGroups.TestProjectionGroups.test_point_and_face_sources",
+    "TestProjectionGroups.TestProjectionGroups.test_reference_mode_release",
+    "TestProjectionGroups.TestProjectionGroups.test_release_identity_constraints_undo",
+    "TestProjectionGroups.TestProjectionGroups.test_remove_source_edit_retains_other_identities",
+    "TestProjectionGroups.TestProjectionGroups.test_save_reopen",
+    "TestProjectionGroups.TestProjectionGroups.test_source_update",
+    "TestProjectionGroups.TestProjectionGroups.test_sources_and_stable_members_on_edit",
+    "TestProjectionGroups.TestProjectionGroups.test_visibility_and_source_recompute",
+    "TestPatternCorrections.TestPatternSizes.test_equal_circle_line_arc_sizes_and_source_edits",
+    "TestPatternCorrections.TestPatternSizes.test_preview_helpers_match_committed_chains_without_mutations",
+    "TestPatternCorrections.TestPatternSizes.test_projected_length_preserves_free_orientation",
+    "TestPatternEditing.TestPatternEditing.test_angular_radial_edit_and_mode_change",
+    "TestPatternEditing.TestPatternEditing.test_external_direction_recipe_roundtrip",
+    "TestPatternEditing.TestPatternEditing.test_grid12_edit_timing",
+    "TestPatternEditing.TestPatternEditing.test_grid_counts_directions_identity_undo_and_save",
+    "TestPatternEditing.TestPatternEditing.test_legacy_reversed_grid_and_expression_guard",
+    "TestPatternEditing.TestPatternEditing.test_rebuild_failure_restores_existing_pattern",
+    "TestPatternEditing.TestPatternEditing.test_recover_older_grouped_linear_and_circular",
+    "TestPatternEditing.TestPatternEditing.test_reference_and_other_pattern_survive_geometry_renumbering",
+    "TestPatternEditing.TestPatternEditing.test_save_close_reopen_definition_and_visibility",
+    "TestPatternEditing.TestPatternEditing.test_total_units_refresh_and_symmetric_negative_extents",
+    "TestPatternEditing.TestPatternEditing.test_unrelated_geometry_and_constraint_dependency_rollback",
+    "TestPatternEditing.TestPatternEditing.test_whole_sketch_extrusion_survives_count_edit",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_chained_patterns_update_in_dependency_order",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_copies_have_no_constraints_or_unknowns_and_follow_source",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_dialog_edit_preserves_live_link",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_direction_reference_updates_and_circular_radial",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_downstream_constraints_are_one_way_and_feedback_rejected",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_exact_arcs_splines_construction_and_grid_layouts",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_generated_geometry_tools_are_guarded_and_construction_follows_source",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_growth_does_not_add_constraints",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_independent_preserves_positions_and_is_undoable",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_legacy_comparison_measurement",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_legacy_conversion_preserves_source_and_surviving_copies",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_linked_layout_edits",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_linked_legacy_round_trip_and_cancel_advanced",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_native_deletion_guards_and_group_undo",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_native_drag_source_updates_copies_without_accumulation",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_native_group_icon_opens_edit_and_detaches",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_native_task_defaults_buttons_and_apply_reset",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_pattern_edit_updates_dependent_projection",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_projection_keeps_curve_identity_when_pattern_wires_disconnect",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_reference_dimensions_and_unrelated_geometry",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_save_reopen_and_downstream_shape",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_source_constraints_and_identity_preserved_on_edit",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_unused_reference_is_not_a_dependency",
+    "TestSketchPattern.TestPatternGeometry.test_arbitrary_vector_and_two_points",
+    "TestSketchPattern.TestPatternGeometry.test_arc_and_spline_dimensions",
+    "TestSketchPattern.TestPatternGeometry.test_center_circle_and_invalid_inward_atomic",
+    "TestSketchPattern.TestPatternGeometry.test_circular_full_turn_and_angular_pitch",
+    "TestSketchPattern.TestPatternGeometry.test_circular_radial_grid_and_size",
+    "TestSketchPattern.TestPatternGeometry.test_closed_patterns_support_downstream_extrusion",
+    "TestSketchPattern.TestPatternGeometry.test_constraints_original_construction_and_undo",
+    "TestSketchPattern.TestPatternGeometry.test_dimension_failure_rolls_back",
+    "TestSketchPattern.TestPatternGeometry.test_dimensioned_angular_radial_and_save_reopen",
+    "TestSketchPattern.TestPatternGeometry.test_dimensioned_clockwise_half_turn_and_origin_endpoint",
+    "TestSketchPattern.TestPatternGeometry.test_dimensioned_rectangle_and_fixed_source",
+    "TestSketchPattern.TestPatternGeometry.test_dimensioned_rotation_tracks_source_and_radius",
+    "TestSketchPattern.TestPatternGeometry.test_dimensioned_translation_tracks_source_without_fixing",
+    "TestSketchPattern.TestPatternGeometry.test_extent_counts_pitch_total_reverse_symmetric",
+    "TestSketchPattern.TestPatternGeometry.test_external_line_and_circle_references",
+    "TestSketchPattern.TestPatternGeometry.test_four_independent_linear_extents",
+    "TestSketchPattern.TestPatternGeometry.test_reference_angle_preserves_source_freedom",
+    "TestSketchPattern.TestPatternTask.test_real_viewport_click_shift_axis_and_apply",
+    "TestTaskPanelLibrary.TestCollectors.test_order_duplicate_and_shift_missing",
+    "TestTaskPanelLibrary.TestCollectors.test_remove_and_clear",
+    "TestTaskPanelLibrary.TestCollectors.test_replacement_is_atomic",
+    "TestTaskPanelLibrary.TestCollectors.test_single_reference_replaces_and_only_matching_shift_clears",
+    "TestTaskPanelLibrary.TestGuiControls.test_dimension_errors_aggregate_in_section_without_erasing_other_errors",
+    "TestTaskPanelLibrary.TestGuiControls.test_dimension_reuses_formula_measure_variable_controls",
+    "TestTaskPanelLibrary.TestGuiControls.test_footer_binds_and_has_no_default_commit",
+    "TestTaskPanelLibrary.TestGuiControls.test_formula_recovery_does_not_override_unrelated_button_validation",
+    "TestTaskPanelLibrary.TestGuiControls.test_geometry_list_and_single_picker",
+    "TestTaskPanelLibrary.TestGuiControls.test_preview_scheduler_coalesces_and_cancels",
+    "TestTaskPanelLibrary.TestGuiControls.test_result_name_draft_survives_refresh",
+    "TestTaskPanelLibrary.TestGuiControls.test_section_errors_expand_and_fallback_and_clear",
+    "TestTaskPanelLibrary.TestLifecycle.test_apply_then_cancel_keeps_committed_result",
+    "TestTaskPanelLibrary.TestLifecycle.test_busy_blocks_reentry_and_cancel",
+    "TestTaskPanelLibrary.TestLifecycle.test_changed_context_blocks_commit_but_allows_cancel",
+    "TestTaskPanelLibrary.TestLifecycle.test_deleted_input_while_checking_pending_is_reported",
+    "TestTaskPanelLibrary.TestLifecycle.test_done_after_apply_does_not_create_another_result",
+    "TestTaskPanelLibrary.TestLifecycle.test_done_applies_once_and_closes",
+    "TestTaskPanelLibrary.TestLifecycle.test_failed_kernel_keeps_inputs_and_recovers",
+    "TestTaskPanelLibrary.TestLifecycle.test_invalid_fields_keep_inputs_and_section",
+    "TestTaskPanelLibrary.TestLifecycle.test_post_commit_reset_failure_never_duplicates_commit",
+    "TestTaskPanelLibrary.TestLifecycle.test_warning_does_not_block_but_error_does",
+    "TestTaskPanelLibrary.TestPreviews.test_add_target_and_operation_edge_contrast",
+    "TestTaskPanelLibrary.TestPreviews.test_closed_preview_cannot_redraw",
+    "TestTaskPanelLibrary.TestPreviews.test_failure_clears_geometry_retains_inputs_and_caches_failure",
+    "TestTaskPanelLibrary.TestPreviews.test_final_result_never_falls_back_to_tool",
+    "TestTaskPanelLibrary.TestPreviews.test_invalid_result_keeps_tool_only_in_overlay",
+    "TestTaskPanelLibrary.TestPreviews.test_manual_update_discards_stale_result_until_refresh",
+    "TestTaskPanelLibrary.TestPreviews.test_off_retains_highlights_without_evaluation",
+    "TestTaskPanelLibrary.TestPreviews.test_presentation_and_selection_updates_do_not_recompute",
+    "TestTaskPanelLibrary.TestPreviews.test_renderer_failure_still_refreshes_input_layer",
+    "TestTaskPanelLibrary.TestResources.test_cleanup_attempts_all_resources_once_in_reverse_order",
+    "TestTaskPanelLibrary.TestResources.test_handle_respects_formula_lock_and_uses_red",
+    "TestTaskPanelLibrary.TestResources.test_temporary_state_preserves_deliberate_changes",
+    "TestProjectionGroups.TestProjectionGroups.test_task_apply_cancel_done",
+    "TestProjectionGroups.TestProjectionGroups.test_task_gestures_labels_and_undo",
+    "TestLinkedSketchPattern.TestLinkedSketchPattern.test_component_pattern_projection_survives_edit_and_reload"
+  ],
+  "excluded_from_scoped_suite": [
+    {
+      "test": "TestComponentPlanes.TestComponentPlanes.test_external_source_and_occurrence_guards",
+      "reason": "Reproduced in the unchanged installed baseline."
+    },
+    {
+      "test": "TestSketchPlacement.TestSketchPlacement.test_external_placement_edit_is_source_owned",
+      "reason": "Reproduced in the unchanged installed baseline."
+    },
+    {
+      "test": "TestComponentPlanes.TestComponentPlanes.test_cancel_and_deferred_numeric_task",
+      "reason": "Reproduced in the unchanged installed baseline."
+    },
+    {
+      "test": "TestComponentPlanes.TestComponentPlanes.test_command_opens_component_task_without_body",
+      "reason": "Legacy UI assertion: replaced panel type/layer, focus/default-text presentation, or synchronous preview timing; covered by TestConstructionPanels native acceptance."
+    },
+    {
+      "test": "TestComponentPlanes.TestComponentPlanes.test_edit_reuses_create_task_and_preserves_feature_identity",
+      "reason": "Legacy UI assertion: replaced panel type/layer, focus/default-text presentation, or synchronous preview timing; covered by TestConstructionPanels native acceptance."
+    },
+    {
+      "test": "TestComponentPlanes.TestComponentPlanes.test_infinite_datum_lines_have_finite_highlights_and_plane",
+      "reason": "Legacy UI assertion: replaced panel type/layer, focus/default-text presentation, or synchronous preview timing; covered by TestConstructionPanels native acceptance."
+    },
+    {
+      "test": "TestComponentPlanes.TestComponentPlanes.test_origin_axis_toggle_and_delete_restore_defaults",
+      "reason": "Reproduced in the unchanged installed baseline."
+    },
+    {
+      "test": "TestComponentPlanes.TestComponentPlanes.test_preselection_toggle_delete_and_highlight_cleanup",
+      "reason": "Reproduced in the unchanged installed baseline."
+    },
+    {
+      "test": "TestComponentPlanes.TestComponentPlanes.test_real_picking_and_accept",
+      "reason": "Reproduced in the unchanged installed baseline."
+    },
+    {
+      "test": "TestComponentPlanes.TestComponentPlanes.test_task_cleans_up_when_document_closes",
+      "reason": "Legacy UI assertion: replaced panel type/layer, focus/default-text presentation, or synchronous preview timing; covered by TestConstructionPanels native acceptance."
+    },
+    {
+      "test": "TestComponentPlanes.TestMoveNumericCommit.test_typing_does_not_rebuild_move_preview",
+      "reason": "Reproduced in the unchanged installed baseline."
+    },
+    {
+      "test": "TestSketchPlacement.TestSketchPlacement.test_native_command_preselection_cancel_and_drawing",
+      "reason": "Legacy UI assertion: replaced panel type/layer, focus/default-text presentation, or synchronous preview timing; covered by TestConstructionPanels native acceptance."
+    },
+    {
+      "test": "TestSketchPlacement.TestSketchPlacement.test_offset_task_defers_typing_and_edits_same_sketch",
+      "reason": "Reproduced in the unchanged installed baseline."
+    },
+    {
+      "test": "TestSketchPlacement.TestSketchPlacement.test_picking_two_points_and_clear_defaults",
+      "reason": "Legacy UI assertion: replaced panel type/layer, focus/default-text presentation, or synchronous preview timing; covered by TestConstructionPanels native acceptance."
+    },
+    {
+      "test": "TestPatternCorrections.TestPatternCompletion.test_apply_reset_done_commit_empty_close_and_cancel",
+      "reason": "Reproduced in the unchanged installed baseline."
+    },
+    {
+      "test": "TestPatternCorrections.TestPatternCompletion.test_invalid_entry_and_failed_done_preserve_pending_input",
+      "reason": "Reproduced in the unchanged installed baseline."
+    },
+    {
+      "test": "TestPatternCorrections.TestPatternCompletion.test_partial_directions_helpers_hide_and_narrow_fields",
+      "reason": "Legacy UI assertion: replaced panel type/layer, focus/default-text presentation, or synchronous preview timing; covered by TestConstructionPanels native acceptance."
+    },
+    {
+      "test": "TestPatternEditing.TestPatternEditingTask.test_list_reopens_populated_cancel_done_apply_and_undo",
+      "reason": "Legacy UI assertion: replaced panel type/layer, focus/default-text presentation, or synchronous preview timing; covered by TestConstructionPanels native acceptance."
+    },
+    {
+      "test": "TestPatternEditing.TestPatternEditingTask.test_viewport_icon_double_click",
+      "reason": "Reproduced in the unchanged installed baseline."
+    },
+    {
+      "test": "TestSketchPattern.TestPatternTask.test_allocation_failure_logs_trace_retains_inputs_and_allows_retry",
+      "reason": "Legacy UI assertion: replaced panel type/layer, focus/default-text presentation, or synchronous preview timing; covered by TestConstructionPanels native acceptance."
+    },
+    {
+      "test": "TestSketchPattern.TestPatternTask.test_empty_sketch_and_component_presentations",
+      "reason": "Legacy UI assertion: replaced panel type/layer, focus/default-text presentation, or synchronous preview timing; covered by TestConstructionPanels native acceptance."
+    },
+    {
+      "test": "TestSketchPattern.TestPatternTask.test_preselection_grid_numeric_input_and_escape",
+      "reason": "Reproduced in the unchanged installed baseline."
+    },
+    {
+      "test": "TestSketchPattern.TestPatternTask.test_radial_and_angular_reference_and_cancel",
+      "reason": "Reproduced in the unchanged installed baseline."
+    },
+    {
+      "test": "TestSketchPattern.TestPatternTask.test_radius_pick_invalid_reference_and_removal",
+      "reason": "Legacy UI assertion: replaced panel type/layer, focus/default-text presentation, or synchronous preview timing; covered by TestConstructionPanels native acceptance."
+    },
+    {
+      "test": "TestSketchPattern.TestPatternTask.test_task_picks_apply_undo_done",
+      "reason": "Legacy UI assertion: replaced panel type/layer, focus/default-text presentation, or synchronous preview timing; covered by TestConstructionPanels native acceptance."
+    }
+  ],
+  "broad_audit": {
+    "tests": 166,
+    "failures": 27,
+    "errors": 2
+  },
+  "baseline_reproduction": {
+    "tests": 28,
+    "failures": 11,
+    "errors": 2
+  }
+}

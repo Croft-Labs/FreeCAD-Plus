@@ -1,0 +1,70 @@
+{
+  "target": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus",
+  "files": [
+    {
+      "file": "freecad_plus/plane_task.py",
+      "source_sha256": "a52d037187b0f92abc74f7216ea4c0bdaf3fced89edb52ee5143b4fc1f4103ea",
+      "previous_sha256": "ba2574f2777c77c2200a8dbf3d669d94c5670172b733fb5ca23157f6e1d0e94f",
+      "installed_sha256": "a52d037187b0f92abc74f7216ea4c0bdaf3fced89edb52ee5143b4fc1f4103ea"
+    },
+    {
+      "file": "freecad_plus/sketch_task.py",
+      "source_sha256": "da34009ef438fd121e4c44281a749820362f5201b30ea53929ff9efae6a51155",
+      "previous_sha256": "df0f3bc9ce94f6feb839cc0b07a71fcd6dd5b29fa54eaf0fa177eaa58749fc9f",
+      "installed_sha256": "da34009ef438fd121e4c44281a749820362f5201b30ea53929ff9efae6a51155"
+    },
+    {
+      "file": "freecad_plus/projection_task.py",
+      "source_sha256": "6e4fa2d547b179e5738c6ac4eb14e8ad0a2d651b01c11b6fbd8ffb972ececf01",
+      "previous_sha256": "de65208a181dba577420e288b7b2ff1c8fe3da15d2ef988cec4ea234a598692f",
+      "installed_sha256": "6e4fa2d547b179e5738c6ac4eb14e8ad0a2d651b01c11b6fbd8ffb972ececf01"
+    },
+    {
+      "file": "freecad_plus/intersection_task.py",
+      "source_sha256": "674a9e6e60046a21b467bb9cb40cdcb85890bfb0ec971e233128ed87e94735d8",
+      "previous_sha256": "e52a6f8a4db4ca9173043500ae31c68376877471d8725b08de2985e53d51833b",
+      "installed_sha256": "674a9e6e60046a21b467bb9cb40cdcb85890bfb0ec971e233128ed87e94735d8"
+    },
+    {
+      "file": "freecad_plus/sketch_pattern_task.py",
+      "source_sha256": "c3e2c2c1bc9358488381b5b8e8b48efed804273a66c7e6770c288611dd2fccdd",
+      "previous_sha256": "cf18593e56764330975fa36148f1530fc7df052e1b8d9f171705850585b417b7",
+      "installed_sha256": "c3e2c2c1bc9358488381b5b8e8b48efed804273a66c7e6770c288611dd2fccdd"
+    },
+    {
+      "file": "freecad_plus/construction_panels.py",
+      "source_sha256": "314b5984c172e6642611f0dc67a7eccd7e16a216f54d1d11a77f1782de9f35d5",
+      "previous_sha256": null,
+      "installed_sha256": "314b5984c172e6642611f0dc67a7eccd7e16a216f54d1d11a77f1782de9f35d5"
+    },
+    {
+      "file": "freecad_plus/sketch_reference_panels.py",
+      "source_sha256": "37871cb95eb1e3e2ec85cc0b74f91fa2d92e5859e2f7f31f135835ec0e075d70",
+      "previous_sha256": null,
+      "installed_sha256": "37871cb95eb1e3e2ec85cc0b74f91fa2d92e5859e2f7f31f135835ec0e075d70"
+    },
+    {
+      "file": "freecad_plus/sketch_pattern_panel.py",
+      "source_sha256": "dcbd5ac4e2ed7a93baf50ee5bb0ad8cb6dc94ea1c2e9e11c2fe92ec8050e2e80",
+      "previous_sha256": null,
+      "installed_sha256": "dcbd5ac4e2ed7a93baf50ee5bb0ad8cb6dc94ea1c2e9e11c2fe92ec8050e2e80"
+    },
+    {
+      "file": "freecad_plus/task_panel/session.py",
+      "source_sha256": "57d366a8a4675cd3497599d4ac1b66d2d47fd46f102e99d9d85d111821314b05",
+      "previous_sha256": null,
+      "installed_sha256": "57d366a8a4675cd3497599d4ac1b66d2d47fd46f102e99d9d85d111821314b05"
+    },
+    {
+      "file": "TestConstructionPanels.py",
+      "source_sha256": "e2816b7c905d7808b14e71f5379af1ae83f7cea0ce831819c539888fa7d9d348",
+      "previous_sha256": null,
+      "installed_sha256": "e2816b7c905d7808b14e71f5379af1ae83f7cea0ce831819c539888fa7d9d348"
+    }
+  ],
+  "preserved": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\bin\\FreeCAD.exe": "e4e069ac01443f1ea0c7ed19841292fd7ef56b6a553ca682f9ef2171d9661a1a",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\Launch FreeCAD Plus.bat": "93fc8ae0d07d4cc868f9322a36767b14f78a7fc099cbbb4d0b8d07121511330e",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  }
+}

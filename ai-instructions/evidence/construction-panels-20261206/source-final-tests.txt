@@ -1,0 +1,25 @@
+test_preview_handles_only_change_drafts (TestConstructionPanels.TestConstructionPanels.test_preview_handles_only_change_drafts) ... ok
+test_plane_selection_modes_failure_and_cache (TestConstructionPanels.TestConstructionPanels.test_plane_selection_modes_failure_and_cache) ... ok
+test_projection_native_parity_failure_apply_and_edit (TestConstructionPanels.TestConstructionPanels.test_projection_native_parity_failure_apply_and_edit) ... ok
+test_native_reference_preselection_and_failed_preview (TestConstructionPanels.TestConstructionPanels.test_native_reference_preselection_and_failed_preview) ... ok
+test_whole_intersection_updates_plane_and_source (TestApprovedNative.TestApprovedNative.test_whole_intersection_updates_plane_and_source) ... ok
+test_intersection_body_frame (TestApprovedNative.TestApprovedNative.test_intersection_body_frame) ... ok
+test_intersection_native_viewport_pick (TestApprovedNative.TestApprovedNative.test_intersection_native_viewport_pick) ... FAIL
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestApprovedNative.py", line 124, in test_intersection_native_viewport_pick
+    self.assertTrue(task.refs,task.status.text())
+AssertionError: [] is not true : 
+test_intersection_mixed_and_history_boundary (TestApprovedWorkflows.TestApprovedWorkflows.test_intersection_mixed_and_history_boundary) ... ok
+
+======================================================================
+FAIL: test_intersection_native_viewport_pick (TestApprovedNative.TestApprovedNative.test_intersection_native_viewport_pick)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestApprovedNative.py", line 124, in test_intersection_native_viewport_pick
+    self.assertTrue(task.refs,task.status.text())
+AssertionError: [] is not true : 
+
+----------------------------------------------------------------------
+Ran 8 tests in 21.775s
+
+FAILED (failures=1)

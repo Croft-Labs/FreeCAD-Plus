@@ -113,7 +113,8 @@ def show():
     host=next((w for w in dock.findChildren(QtWidgets.QWidget) if w.inherits('Gui::TaskView::TaskPanel')),None)
     if host is None:raise ValueError('The sketch task panel is unavailable')
     initial=task_selection.take_sketch_inputs(edit.Object)
-    task=IntersectionTask(edit.Object,host);_active=task;panel.begin_feature_task(task)
+    from .sketch_reference_panels import IntersectionPanel
+    task=IntersectionPanel(edit.Object,host);_active=task;panel.begin_feature_task(task)
     for doc,name,sub in initial:task.addSelection(doc,name,sub)
     return task
 

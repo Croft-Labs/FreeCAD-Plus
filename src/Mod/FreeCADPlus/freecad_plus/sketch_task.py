@@ -139,7 +139,8 @@ def show(feature=None):
         raise ValueError('Finish the current task first')
     if feature is not None and not sketch_placement.is_managed(feature):
         raise ValueError('This sketch uses native attachment settings')
-    _active = SketchPlacementTask(feature)
+    from .construction_panels import SketchPlacementPanel
+    _active = SketchPlacementPanel(feature)
     Gui.Control.showDialog(_active)
     _active.update()
     from . import panel

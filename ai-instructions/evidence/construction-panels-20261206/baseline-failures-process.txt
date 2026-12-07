@@ -1,0 +1,185 @@
+Sketch Pattern Apply failed:
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 530, in apply_pattern
+    else:pattern.apply(self.sketch, self.geometry_ids(), self.options(), self.lock.isChecked())
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern.py", line 763, in apply
+    save_definition(sketch,identity,ids,options,dimensions,instances,chain.helpers if chain else [])
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_edit.py", line 78, in save_definition
+    sketch.setExpression('Constraints[%d]'%index,source.Name+'.'+prop+'/'+str(divisor))
+                                                 ~~~~~~~~~~~~~~~^~~~~
+TypeError: can only concatenate str (not "NoneType") to str
+FreeCAD Plus 2.0.0, Libs: 2.0.0R44227 +1110 (Git)
+(C) 2001-2026 FreeCAD contributors
+FreeCAD is free and open-source software licensed under the terms of LGPL2+ license.
+
+Migrating Start Workbench to Start command... done.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 470, in sync
+    options=self.preview_options() if self.items.count() else None
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 440, in preview_options
+    options=self.options()
+            ^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 435, in options
+    center=self.references.get(self.center), d1=self.extent_options(self.d1),
+                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 425, in extent_options
+    values['units']=units({'value':extent.value,'value2':extent.value2})
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\quantity_fields.py", line 128, in units
+    return {**{key: field._unit for key, field in fields.items()}, **export(fields)}
+                                                                     ^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\quantity_links.py", line 70, in export
+    if controller:controller.prepare()
+                  ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\dimension_formula.py", line 197, in prepare
+    if not self.valid:raise ValueError(self.field._formula_error)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Property 'i' not found in 'i'
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 470, in sync
+    options=self.preview_options() if self.items.count() else None
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 440, in preview_options
+    options=self.options()
+            ^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 435, in options
+    center=self.references.get(self.center), d1=self.extent_options(self.d1),
+                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 425, in extent_options
+    values['units']=units({'value':extent.value,'value2':extent.value2})
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\quantity_fields.py", line 128, in units
+    return {**{key: field._unit for key, field in fields.items()}, **export(fields)}
+                                                                     ^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\quantity_links.py", line 70, in export
+    if controller:controller.prepare()
+                  ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\dimension_formula.py", line 197, in prepare
+    if not self.valid:raise ValueError(self.field._formula_error)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Expression can not evaluate to a value.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 470, in sync
+    options=self.preview_options() if self.items.count() else None
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 440, in preview_options
+    options=self.options()
+            ^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 435, in options
+    center=self.references.get(self.center), d1=self.extent_options(self.d1),
+                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 425, in extent_options
+    values['units']=units({'value':extent.value,'value2':extent.value2})
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\quantity_fields.py", line 128, in units
+    return {**{key: field._unit for key, field in fields.items()}, **export(fields)}
+                                                                     ^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\quantity_links.py", line 70, in export
+    if controller:controller.prepare()
+                  ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\dimension_formula.py", line 197, in prepare
+    if not self.valid:raise ValueError(self.field._formula_error)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Property 'inv' not found in 'inv'
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 470, in sync
+    options=self.preview_options() if self.items.count() else None
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 440, in preview_options
+    options=self.options()
+            ^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 435, in options
+    center=self.references.get(self.center), d1=self.extent_options(self.d1),
+                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 425, in extent_options
+    values['units']=units({'value':extent.value,'value2':extent.value2})
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\quantity_fields.py", line 128, in units
+    return {**{key: field._unit for key, field in fields.items()}, **export(fields)}
+                                                                     ^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\quantity_links.py", line 70, in export
+    if controller:controller.prepare()
+                  ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\dimension_formula.py", line 197, in prepare
+    if not self.valid:raise ValueError(self.field._formula_error)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Property 'inva' not found in 'inva'
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 470, in sync
+    options=self.preview_options() if self.items.count() else None
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 440, in preview_options
+    options=self.options()
+            ^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 435, in options
+    center=self.references.get(self.center), d1=self.extent_options(self.d1),
+                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 425, in extent_options
+    values['units']=units({'value':extent.value,'value2':extent.value2})
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\quantity_fields.py", line 128, in units
+    return {**{key: field._unit for key, field in fields.items()}, **export(fields)}
+                                                                     ^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\quantity_links.py", line 70, in export
+    if controller:controller.prepare()
+                  ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\dimension_formula.py", line 197, in prepare
+    if not self.valid:raise ValueError(self.field._formula_error)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Property 'inval' not found in 'inval'
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 470, in sync
+    options=self.preview_options() if self.items.count() else None
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 440, in preview_options
+    options=self.options()
+            ^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 435, in options
+    center=self.references.get(self.center), d1=self.extent_options(self.d1),
+                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 425, in extent_options
+    values['units']=units({'value':extent.value,'value2':extent.value2})
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\quantity_fields.py", line 128, in units
+    return {**{key: field._unit for key, field in fields.items()}, **export(fields)}
+                                                                     ^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\quantity_links.py", line 70, in export
+    if controller:controller.prepare()
+                  ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\dimension_formula.py", line 197, in prepare
+    if not self.valid:raise ValueError(self.field._formula_error)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Property 'invali' not found in 'invali'
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 470, in sync
+    options=self.preview_options() if self.items.count() else None
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 440, in preview_options
+    options=self.options()
+            ^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 435, in options
+    center=self.references.get(self.center), d1=self.extent_options(self.d1),
+                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 425, in extent_options
+    values['units']=units({'value':extent.value,'value2':extent.value2})
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\quantity_fields.py", line 128, in units
+    return {**{key: field._unit for key, field in fields.items()}, **export(fields)}
+                                                                     ^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\quantity_links.py", line 70, in export
+    if controller:controller.prepare()
+                  ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\dimension_formula.py", line 197, in prepare
+    if not self.valid:raise ValueError(self.field._formula_error)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Property 'invalid' not found in 'invalid'
+Sketch Pattern Apply failed:
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern_task.py", line 530, in apply_pattern
+    else:pattern.apply(self.sketch, self.geometry_ids(), self.options(), self.lock.isChecked())
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\sketch_pattern.py", line 723, in apply
+    raise ValueError('Use Linked pattern or spacing constraints for linked dimensions; independent copies need a copied or entered value.')
+ValueError: Use Linked pattern or spacing constraints for linked dimensions; independent copies need a copied or entered value.
