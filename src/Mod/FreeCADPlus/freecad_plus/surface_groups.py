@@ -150,28 +150,154 @@ def adjacent(owner, selected, candidates, distance, progress=lambda n,total:None
     return found
 
 
+def _source_shells(group):
+    """Retained native shells are stronger evidence than geometric contact."""
+    sources = {}
+    memberships = []
+    for obj, sub in group.refs:
+        if obj not in sources:
+            shape = obj.Shape
+            sources[obj] = (shape.Faces, [s.Faces for s in shape.Shells if s.isValid()])
+        source_faces, shells = sources[obj]
+        face = source_faces[int(sub[4:]) - 1]
+        found = [i for i, shell in enumerate(shells) if any(face.isSame(f) for f in shell)]
+        memberships.append((obj, found[0]) if len(found) == 1 else None)
+    return memberships
+
+
+def _aligned_boundaries(first, second, distance):
+    """Full-edge candidate filter; native sewing must still verify the face pair.
+
+    Minimum distance alone accepts crossing edges and point contact. Compare
+    lengths, bounds and samples in BOTH directions instead. Partial/segmented
+    matches are deliberately left for manual review, not extrapolated.
+    """
+    a, b = first.BoundBox, second.BoundBox
+    epsilon = distance + 1e-9
+    if abs(first.Length - second.Length) > 2 * epsilon:
+        return False
+    if any(abs(getattr(a, axis) - getattr(b, axis)) > epsilon
+           for axis in ('XMin', 'YMin', 'ZMin', 'XMax', 'YMax', 'ZMax')):
+        return False
+    if first.isSame(second):
+        return True
+    return all(Part.Vertex(point).distToShape(target)[0] <= epsilon
+               for source, target in ((first, second), (second, first))
+               for point in source.discretize(Number=9))
+
+
 def suggest(owner, group, distance, progress=lambda n,total:None):
-    """Connected candidate sets, never declared part/body identities or auto-confirmed."""
-    if not math.isfinite(distance) or distance<0:raise ValueError('Use a finite nonnegative edge distance.')
-    shapes=faces(owner,group);boxes=[s.BoundBox for s in shapes]
-    edges=[Part.makeCompound(s.Edges) for s in shapes];parents=list(range(len(shapes)))
+    """Conservative automatic groups, with unresolved contacts left for review.
+
+    Preserve source shells. For loose faces, require a native-sewable, full-edge
+    match with a unique mate on both sides. Never choose between competing mates,
+    merge overlapping faces, or infer body identity from tangency or normals.
+    All output memberships remain unconfirmed; this never changes source BReps.
+    """
+    if not math.isfinite(distance) or distance < 0:
+        raise ValueError('Use a finite nonnegative edge distance.')
+    shapes = faces(owner, group)
+    shells = _source_shells(group)
+    boxes = [s.BoundBox for s in shapes]
+    edges = [[e for e in s.Edges if e.Length > 1e-9 and not e.isSeam(s)] for s in shapes]
+    parents = list(range(len(shapes)))
+    reasons = {}
+
     def root(i):
-        while parents[i]!=i:parents[i]=parents[parents[i]];i=parents[i]
+        while parents[i] != i:
+            parents[i] = parents[parents[i]]
+            i = parents[i]
         return i
-    order=sorted(range(len(shapes)),key=lambda i:boxes[i].XMin)
-    for k,i in enumerate(order):
-        progress(k,len(shapes));a=boxes[i]
-        for j in order[k+1:]:
-            b=boxes[j]
-            if b.XMin-a.XMax>distance:break
-            if a.YMin-b.YMax>distance or b.YMin-a.YMax>distance or a.ZMin-b.ZMax>distance or b.ZMin-a.ZMax>distance:continue
-            if root(i)!=root(j) and edges[i].distToShape(edges[j])[0]<=distance+1e-9:parents[root(j)]=root(i)
-    clusters={}
-    for i in range(len(shapes)):clusters.setdefault(root(i),[]).append(i)
-    result=[]
-    for cluster in clusters.values():
-        result.append(Group(f'Group {len(result)+1:02}',[group.refs[i] for i in cluster],
-                            True,False,None,[group.guards[i] for i in cluster]))
+
+    def join(i, j):
+        parents[root(j)] = root(i)
+
+    declared = {}
+    for i, shell in enumerate(shells):
+        if shell is not None:
+            if shell in declared:
+                join(declared[shell], i)
+            else:
+                declared[shell] = i
+
+    # Keep known shell membership intact. Only infer among remaining loose faces.
+    order = sorted((i for i in range(len(shapes)) if shells[i] is None),
+                   key=lambda i: boxes[i].XMin)
+    mates = {}
+    blocked = set()
+    kernel_tolerance = max(distance, 1e-7)
+    for k, i in enumerate(order):
+        progress(k, max(len(order), 1) * 2)
+        a = boxes[i]
+        for offset, j in enumerate(order[k+1:]):
+            # Dense contacts can take time even within a single sweep position.
+            if offset % 16 == 0:
+                progress(k, max(len(order), 1) * 2)
+            b = boxes[j]
+            if b.XMin - a.XMax > distance + 1e-9:
+                break
+            if (a.YMin - b.YMax > distance or b.YMin - a.YMax > distance or
+                    a.ZMin - b.ZMax > distance or b.ZMin - a.ZMax > distance):
+                continue
+            try:
+                matches = [(ei, ej) for ei, e in enumerate(edges[i])
+                           for ej, f in enumerate(edges[j]) if _aligned_boundaries(e, f, distance)]
+                if not matches:
+                    continue
+                # Coincident contact faces belong to potentially different parts.
+                # Neither normal direction nor a shared boundary resolves ownership.
+                overlap = shapes[i].common(shapes[j], distance).Area
+                if overlap > max(1e-12, min(shapes[i].Area, shapes[j].Area) * 1e-8):
+                    blocked.update((i, j))
+                    reasons[i] = reasons[j] = 'overlapping surfaces'
+                    continue
+                sew([shapes[i], shapes[j]], kernel_tolerance)
+                for ei, ej in matches:
+                    left, right = (i, ei), (j, ej)
+                    mates.setdefault(left, set()).add(right)
+                    mates.setdefault(right, set()).add(left)
+            except Exception:
+                # A failed native classification is uncertainty, never permission
+                # to combine surfaces using a weaker proximity-only heuristic.
+                blocked.update((i, j))
+                reasons.setdefault(i, 'boundary review')
+                reasons.setdefault(j, 'boundary review')
+
+    for left, choices in mates.items():
+        if len(choices) != 1:
+            reasons.setdefault(left[0], 'competing edges')
+            for right in choices:
+                reasons.setdefault(right[0], 'competing edges')
+            continue
+        right = next(iter(choices))
+        if len(mates[right]) == 1 and left[0] not in blocked and right[0] not in blocked:
+            join(left[0], right[0])
+
+    clusters = {}
+    for i in range(len(shapes)):
+        clusters.setdefault(root(i), []).append(i)
+    checked = []
+    for number, cluster in enumerate(clusters.values()):
+        progress(len(order) + number, max(len(order) + len(clusters), 1))
+        if len(cluster) > 1 and shells[cluster[0]] is None:
+            try:
+                sew([shapes[i] for i in cluster], kernel_tolerance)
+            except Exception:
+                # Pairwise connections need not make a globally manifold shell.
+                for i in cluster:
+                    reasons.setdefault(i, 'shell review')
+                    checked.append([i])
+                continue
+        checked.append(cluster)
+    result = []
+    for cluster in checked:
+        reasons_here = sorted({reasons[i] for i in cluster if i in reasons})
+        name = f'Group {len(result)+1:02}'
+        if reasons_here:
+            name += ' — review: ' + ', '.join(reasons_here)
+        result.append(Group(name, [group.refs[i] for i in cluster], True, False, None,
+                            [group.guards[i] for i in cluster]))
+    progress(1, 1)
     return result
 
 

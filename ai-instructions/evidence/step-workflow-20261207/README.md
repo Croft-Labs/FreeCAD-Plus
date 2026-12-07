@@ -1,5 +1,9 @@
 # Three-tier STEP workflow — implemented and installed December 7, 2026
 
+The later [aligned-edge automatic grouping update](../step-auto-group-20261207/README.md)
+supersedes the initial Find groups minimum-distance heuristic described here.
+It retains this delivered task layout, source references and sewing workflow.
+
 The owner requested implementation, preservation of STEP structure, expandable
 and visible/hidden groups, isolation, nearby-edge discovery, surface move/copy,
 and a separate sewing/solid tier. The expanded screens were explicitly approved

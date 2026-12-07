@@ -2,6 +2,13 @@
 
 ## Status and scope — December 7, 2026
 
+Later owner request strengthens automatic grouping at aligned edges. Find groups
+now preserves known shells and uses mutually unique, native-sewable full-boundary
+matches for loose faces. Tangent contact alone never decides membership; coincident
+surfaces and competing matches remain for review. [Algorithm and verification](evidence/step-auto-group-20261207/README.md).
+Partial/segmented-edge recovery and original intent lost from the file remain
+explicit limits; every inferred group still requires confirmation.
+
 Latest owner approval: **“Approve these screens and implement.”** The expanded
 three-tier workflow is implemented and installed: preserve STEP product hierarchy
 and shared instances; organize surfaces with expandable/visible groups, isolation,

@@ -1,3 +1,14 @@
+## Automatic surface grouping strengthened — December 7, 2026
+
+Find groups now uses aligned full boundaries, retained shell identity and native
+sewing checks. Coincident contact faces and competing edge matches remain for
+review instead of silently merging touching parts. The two-file update preserves
+the existing approved controls and requires a restart of the same Plus app.
+96 source and 96 installed checks pass; installed native bearing/wheel captures
+verify both loose-face ambiguity and retained-shell grouping. 302 other runtime
+files remain unchanged; source geometry and the owner session are preserved.
+[Tests, examples, installation and boundaries](evidence/step-auto-group-20261207/README.md).
+
 ## Three-tier STEP workflow delivered — December 7, 2026
 
 Approved implementation is installed: preserve STEP products/instances, organize

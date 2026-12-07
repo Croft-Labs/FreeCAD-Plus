@@ -1,0 +1,46 @@
+import os, json, traceback
+from pathlib import Path
+import FreeCAD as App, FreeCADGui as Gui, Part
+from PySide6 import QtCore, QtWidgets, QtTest
+from freecad_plus import document, editing, surface_groups as sg, surface_group_task as ui
+out = Path(os.environ['PLUS_TEST_DIR'])
+
+def run():
+    try:
+        results = {}
+        for retained in (False, True):
+            mode = 'retained-shells' if retained else 'loose-surfaces'
+            doc = document.new_document('WheelBearing')
+            owner = document.validate(doc).Definitions[0]
+            owner.Label = 'Wheel and bearing'
+            editing.edit((document.validate(doc).Group[0],))
+            wheel = Part.makeCylinder(5,3).cut(Part.makeCylinder(2,3))
+            bearing = Part.makeCylinder(2,3).cut(Part.makeCylinder(1,3))
+            source = owner.newObject('Part::Feature','Source')
+            source.Label = 'Imported surfaces'
+            source.Shape = Part.makeCompound([wheel.Shells[0],bearing.Shells[0]] if retained else
+                                             [f.copy() for s in (wheel,bearing) for f in s.Faces])
+            source.ViewObject.ShapeAppearance = [App.Material(DiffuseColor=(.35,.65,.85))]*4 + [App.Material(DiffuseColor=(.9,.65,.2))]*4
+            doc.recompute()
+            original = source.Shape.exportBrepToString()
+            view = Gui.activeDocument().activeView(); view.viewAxonometric(); view.fitAll()
+            task = ui.show(); task.find_groups()
+            counts = sorted(len(g.refs) for g in task.groups if g.refs)
+            assert counts == ([4,4] if retained else [1,1,3,3]), counts
+            assert not any(g.confirmed for g in task.groups)
+            for g in task.groups:
+                assert len({int(sub[4:]) <= 4 for _,sub in g.refs}) <= 1
+            task.form.resize(950,1020); QtTest.QTest.qWait(200)
+            task.form.grab().save(str(out/(mode+'.png')))
+            view.fitAll(); view.saveImage(str(out/(mode+'-geometry.png')),1100,750,'Current')
+            assert task.apply(); task.reject()
+            assert source.Shape.exportBrepToString() == original
+            document.save_document(doc,out/(mode+'.cadprt'))
+            results[mode] = dict(face_counts=counts, all_unconfirmed=True, sources_preserved=True)
+            App.closeDocument(doc.Name)
+        (out/'result.json').write_text(json.dumps(dict(ok=True, installed=True, scenarios=results)))
+    except BaseException:
+        (out/'runner-error.txt').write_text(traceback.format_exc())
+    finally:
+        QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1500,run)

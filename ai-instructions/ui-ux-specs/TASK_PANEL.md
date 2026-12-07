@@ -10,6 +10,15 @@ all groups and Restore view. Viewport click adds a face; Shift-click removes it.
 Inferred or changed memberships require confirmation. Grouping is scoped to the
 active source part and is applied before entering sewing.
 
+**Find groups algorithm refinement, December 7:** retain source shell memberships;
+for loose faces, propose groups from aligned full boundaries with a unique mate
+on each side and native sewing validation. Do not merge based on point contact,
+tangency or merely close edges. Mark overlapping surfaces/competing edges in group
+names for membership review, retaining every input once in the suggestions.
+Known distinct shells remain separate. Partial-edge matches remain manual.
+The existing controls and confirmation workflow are unchanged.
+[Bearing/wheel example and native checks](../evidence/step-auto-group-20261207/README.md).
+
 The third tier selects confirmed groups, output type, joining tolerance and
 per-group result names. Preview native geometry and highlight open boundaries.
 Solid output requires a closed, valid positive-volume result; do not fill gaps,

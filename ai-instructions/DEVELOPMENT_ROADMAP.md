@@ -28,6 +28,9 @@ outside the bounded first release.
   move/copy and explicit membership confirmation within the active source part.
 - [ X ] Separate third-tier native sewing/solid preview and atomic per-group output;
   verify tolerance binding, topology, History editing, Undo and persistence.
+- [ X ] Strengthen Find groups: preserve retained shells, require mutually unique
+  aligned full edges and native sewing validation; leave overlapping/contact faces
+  and competing mates for review. [Automatic grouping evidence](evidence/step-auto-group-20261207/README.md).
 - [ X ] 86 source/installed checks; real STEP twelve-group/eight-solid workflow
   and independent reopen after source-file removal.
 - [   ] Cross-part surface recovery, mixed solid/surface compound extraction and

@@ -1,0 +1,24 @@
+import os,sys,json,unittest,traceback,importlib
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui
+from PySide6 import QtCore,QtWidgets
+out=Path(os.environ['PLUS_TEST_DIR'])
+def run():
+    try:
+        if os.environ['STEP_INSTALLED']=='0':
+            source=Path('C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus')
+            sys.path.insert(0,str(source))
+            import freecad_plus
+            freecad_plus.__path__.insert(0,str(source/'freecad_plus'))
+            from freecad_plus import shape_import,shape_import_task,editing,surface_groups
+            importlib.reload(surface_groups);importlib.reload(editing);importlib.reload(shape_import);importlib.reload(shape_import_task);shape_import.install()
+        from freecad_plus import surface_group_task
+        surface_group_task.install()
+        suite=unittest.defaultTestLoader.loadTestsFromName('TestSurfaceGroups')
+        if os.environ['STEP_REGRESSIONS']=='1':
+            for name in ('TestShapeImport','TestMeshImport','TestFileWorkflows'):suite.addTests(unittest.defaultTestLoader.loadTestsFromName(name))
+        with (out/'tests.txt').open('w') as log:result=unittest.TextTestRunner(stream=log,verbosity=2).run(suite)
+        (out/'result.json').write_text(json.dumps(dict(ok=result.wasSuccessful(),tests=result.testsRun,failures=len(result.failures),errors=len(result.errors))))
+    except BaseException:(out/'runner-error.txt').write_text(traceback.format_exc())
+    finally:QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1500,run)

@@ -95,6 +95,108 @@ class TestSurfaceGroups(unittest.TestCase):
         self.assertEqual(len(result),12);self.assertEqual([len(g.refs) for g in result],[26]*12)
         self.assertFalse(any(g.confirmed for g in result));self.assertEqual(len(draft.refs),312)
 
+    def auto_fixture(self, shapes, tolerance=.001, *, keep_shells=False):
+        original = [f.copy() for shape in shapes for f in shape.Faces]
+        self.source.Shape = Part.makeCompound(shapes if keep_shells else original)
+        self.doc.recompute()
+        before = self.source.Shape.exportBrepToString()
+        draft = self.draft()[0]
+        result = sg.suggest(self.owner, draft, tolerance)
+        self.assertEqual(before, self.source.Shape.exportBrepToString())
+        self.assertEqual(sorted(sg.key(r) for g in result for r in g.refs),
+                         sorted(sg.key(r) for r in draft.refs))
+        self.assertFalse(any(g.confirmed for g in result))
+        return result
+
+    def assert_no_cross_body_group(self, result, first_count):
+        for group in result:
+            sides = {int(sub[4:]) <= first_count for _, sub in group.refs}
+            self.assertEqual(len(sides), 1, group.name)
+
+    def test_auto_disjoint_closed_boxes_and_point_contact(self):
+        for point in (App.Vector(10,0,0), App.Vector(2,3,4)):
+            result = self.auto_fixture([Part.makeBox(2,3,4), Part.makeBox(2,3,4,point)])
+            self.assertEqual(sorted(len(g.refs) for g in result), [6,6])
+            self.assert_no_cross_body_group(result, 6)
+
+    def test_auto_edge_contact_does_not_merge_two_boxes(self):
+        result = self.auto_fixture([Part.makeBox(2,3,4), Part.makeBox(2,3,4,App.Vector(2,3,0))])
+        self.assertEqual(sorted(len(g.refs) for g in result), [6,6])
+        self.assert_no_cross_body_group(result, 6)
+        self.assertTrue(all('competing edges' in g.name for g in result))
+
+    def test_auto_face_contact_leaves_duplicate_faces_for_review(self):
+        result = self.auto_fixture([Part.makeBox(2,3,4), Part.makeBox(2,3,4,App.Vector(2,0,0))])
+        self.assertEqual(sorted(len(g.refs) for g in result), [1,1,5,5])
+        self.assert_no_cross_body_group(result, 6)
+        self.assertEqual(sum('overlapping surfaces' in g.name for g in result), 2)
+
+    def test_auto_tangent_cylinders_do_not_merge(self):
+        result = self.auto_fixture([Part.makeCylinder(2,4), Part.makeCylinder(2,4,App.Vector(4,0,0))])
+        self.assertEqual(sorted(len(g.refs) for g in result), [3,3])
+        self.assert_no_cross_body_group(result, 3)
+
+    def test_auto_bearing_and_wheel_contact_is_ambiguous(self):
+        wheel = Part.makeCylinder(5,3).cut(Part.makeCylinder(2,3))
+        bearing = Part.makeCylinder(2,3).cut(Part.makeCylinder(1,3))
+        result = self.auto_fixture([wheel, bearing])
+        self.assert_no_cross_body_group(result, len(wheel.Faces))
+        self.assertEqual(sorted(len(g.refs) for g in result), [1,1,3,3])
+        self.assertEqual(sum('overlapping surfaces' in g.name for g in result), 2)
+
+    def test_auto_preserves_declared_contacting_shells(self):
+        wheel = Part.makeCylinder(5,3).cut(Part.makeCylinder(2,3))
+        bearing = Part.makeCylinder(2,3).cut(Part.makeCylinder(1,3))
+        result = self.auto_fixture([wheel.Shells[0], bearing.Shells[0]], keep_shells=True)
+        self.assertEqual([len(g.refs) for g in result], [4,4])
+        self.assert_no_cross_body_group(result, 4)
+        for group in result:
+            self.assertTrue(sg.sew(sg.faces(self.owner, group), .001, True).isValid())
+
+    def test_auto_crossing_partial_and_near_parallel_edges_stay_separate(self):
+        base = Part.makePlane(2,2)
+        # Point crossing, a short edge on a long one, and overlapping parallel sheets.
+        for other in (Part.makePlane(2,2,App.Vector(1,-1,0)),
+                      Part.makePlane(1,1,App.Vector(2,0,0)),
+                      Part.makePlane(2,2,App.Vector(0,0,.0005))):
+            result = self.auto_fixture([base, other])
+            self.assertEqual([len(g.refs) for g in result], [1,1])
+
+    def test_auto_matching_curved_edges_and_small_gap(self):
+        cylinder = Part.makeCylinder(2,4)
+        result = self.auto_fixture([cylinder])
+        self.assertEqual([len(g.refs) for g in result], [3])
+        tiles = [Part.makePlane(1,1), Part.makePlane(1,1,App.Vector(1.0005,0,0))]
+        self.assertEqual([len(g.refs) for g in self.auto_fixture(tiles,.001)], [2])
+        self.assertEqual([len(g.refs) for g in self.auto_fixture(tiles,.00001)], [1,1])
+
+    def test_auto_three_way_boundary_remains_unassigned(self):
+        faces = [Part.makePlane(1,1), Part.makePlane(1,1,App.Vector(0,-1,0))]
+        third = Part.makePlane(1,1)
+        third.rotate(App.Vector(), App.Vector(1,0,0), 90)
+        result = self.auto_fixture(faces + [third])
+        self.assertEqual([len(g.refs) for g in result], [1,1,1])
+        self.assertTrue(all('competing edges' in g.name for g in result))
+
+    def test_auto_task_cancel_and_accepted_groups_reopen(self):
+        wheel = Part.makeCylinder(5,3).cut(Part.makeCylinder(2,3))
+        bearing = Part.makeCylinder(2,3).cut(Part.makeCylinder(1,3))
+        self.source.Shape = Part.makeCompound([f.copy() for s in (wheel,bearing) for f in s.Faces])
+        self.doc.recompute()
+        task = ui.show(); task.find_groups()
+        self.assertEqual(sorted(len(g.refs) for g in task.groups), [0,1,1,3,3])
+        task.reject()
+        self.assertFalse(any(sg.is_group(o) for o in self.doc.Objects))
+        self.assertTrue(self.source.Visibility)
+        task = ui.show(); task.find_groups(); self.assertTrue(task.apply()); task.reject()
+        path = self.out/'automatic-groups.cadprt'
+        document.save_document(self.doc,path); App.closeDocument(self.doc.Name)
+        self.doc = document.open_document(path)
+        self.owner = document.validate(self.doc).Definitions[0]
+        reopened = sg.load(self.owner)
+        self.assertEqual(sorted(len(g.refs) for g in reopened), [0,1,1,3,3])
+        self.assertFalse(any(g.confirmed for g in reopened))
+
     def test_batch_failure_atomic_and_unconfirmed_blocked(self):
         draft=self.draft();draft.append(sg.Group('Open',draft[0].refs[:-1],True,True,None,draft[0].guards[:-1]))
         sg.save(self.owner,draft);before=set(self.doc.Objects)

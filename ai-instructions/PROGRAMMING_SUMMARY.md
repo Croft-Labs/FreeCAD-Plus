@@ -1,3 +1,15 @@
+## Aligned-edge automatic grouping — December 7, 2026
+
+The existing Find groups action now preserves native shell membership and groups
+loose faces through mutually unique aligned boundaries verified by native sewing.
+Point/tangent contact is insufficient; overlapping surfaces and competing edge
+mates remain review cases. The bearing/wheel fixture preserves two known shells
+or separates ambiguous loose contact faces. All proposals remain unconfirmed.
+96 source and 96 installed checks pass; the two-file update is installed with
+302 unrelated runtime files preserved. Restart the existing app to load it.
+[Algorithm, limits and native verification](evidence/step-auto-group-20261207/README.md).
+This supersedes the initial minimum-edge-distance grouping heuristic below.
+
 ## Three-tier STEP workflow installed — December 7, 2026
 
 Owner approved the expanded screens and implementation. STEP intake now retains
