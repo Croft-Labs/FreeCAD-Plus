@@ -1,0 +1,70 @@
+[
+  {
+    "file": ".gitattributes",
+    "sha256": "1de82737d233c3f8039e70fde523ef3685cd4ff58b13b6ad484264ad51fe2445"
+  },
+  {
+    "file": "binding-audit.json",
+    "sha256": "efef6f1a076f413223cb350aa23573caeb6a0dbcb584718699c135cabb0920dd"
+  },
+  {
+    "file": "current-coons-sheet.brep",
+    "sha256": "9d5306aa4dc803f4ed0a0e31a144928dcf57a566c3960179a2bb698f8b957b1d"
+  },
+  {
+    "file": "geometry-comparison.png",
+    "sha256": "df016f4ee9ed73f4c569226d253bde5f747d619da2926333ebf178cef4d55397"
+  },
+  {
+    "file": "IMPLEMENTATION.md",
+    "sha256": "b03e951309f1b7574a55b940cbc4c4b6cc53cf9e06a648d7d15cc3f1bf82e6ca"
+  },
+  {
+    "file": "input-network.brep",
+    "sha256": "44aa0ad66fb48f049541eaa25f4bd3986db4cdb5e489e3d1d7a585bd7ca55635"
+  },
+  {
+    "file": "mixed-sketch-3d-sheet.brep",
+    "sha256": "cbdc164223669817b4ab07dd9122b555cb65794e7f08f5b42c4b8a59f917881c"
+  },
+  {
+    "file": "network_experiment.py",
+    "sha256": "25e25992f4644dd0b08b7048e58ffa7aaf5c47f69bc2893f94229d6bd88ac92e"
+  },
+  {
+    "file": "optional-filling-binding-fix.patch",
+    "sha256": "2686d4daa62b2e42aef0276b0425d19f93efa25a7bcb92dc67d191f3d03bdcec"
+  },
+  {
+    "file": "prepare_binding_patch.py",
+    "sha256": "de78a798f1bdb048540e9343c18dfd4e73190f6249ca163d9f08ed4300dff65f"
+  },
+  {
+    "file": "probe.py",
+    "sha256": "634c3bf5d9d000cb81e47e16b4b91546dfdbc48a740ecb4ead457d34ce907521"
+  },
+  {
+    "file": "process.log",
+    "sha256": "fb31e1d4d3ad4fb2dd45014c6b3752fd65a035f5ed9e54f716abba558ade9adc"
+  },
+  {
+    "file": "README.md",
+    "sha256": "d0bbdbb1aaddc1e64ce07afa10fef21e1155b9f02a85c200cfab70d93624ca75"
+  },
+  {
+    "file": "results.json",
+    "sha256": "ebec5e58b61a505b225715a00d31a7d5d81890d3273b9429b20d9f040a5c3613"
+  },
+  {
+    "file": "run_probe.py",
+    "sha256": "8dddc84fc7da35dd3a4b39655f6c3db490d44aba8c1dac52dbdd598882afea8b"
+  },
+  {
+    "file": "smooth-rational-solid.brep",
+    "sha256": "86f468d5b00caa762cb3745d8c20f6c66c95da6d769fdced2ec1c4b9d158cccd"
+  },
+  {
+    "file": "smooth-sheet.brep",
+    "sha256": "ad33b2354df17575b52d7263a06c10070a9dd0a430b66ce8e9795e9a15d64c87"
+  }
+]

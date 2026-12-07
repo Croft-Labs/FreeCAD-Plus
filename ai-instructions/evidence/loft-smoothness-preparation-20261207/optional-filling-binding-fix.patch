@@ -1,0 +1,22 @@
+--- a/src/Mod/Part/App/AppPartPy.cpp
++++ b/src/Mod/Part/App/AppPartPy.cpp
+@@ -1219,7 +1219,9 @@
+                 "O|O!OOIIIOddddIIs",
+                 kwd_list,
+                 &obj,
++                &(TopoShapePy::Type),
+                 &pySurface,
++                &supports,
+                 &orders,
+                 &params.degree,
+                 &params.ptsoncurve,
+@@ -1304,7 +1306,9 @@
+                 "O|O!OOIIIOddddIIs",
+                 kwd_list,
+                 &obj,
++                &(TopoShapePy::Type),
+                 &pySurface,
++                &supports,
+                 &orders,
+                 &params.degree,
+                 &params.ptsoncurve,

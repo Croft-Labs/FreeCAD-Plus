@@ -1,0 +1,9 @@
+# Preserve native OCCT fixtures byte-for-byte, including format whitespace.
+*.brep binary
+*.png binary
+*.patch -text
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.log text eol=lf
+.gitattributes text eol=lf

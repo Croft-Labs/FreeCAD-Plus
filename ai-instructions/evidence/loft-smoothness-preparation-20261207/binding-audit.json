@@ -1,0 +1,14 @@
+{
+  "baseline": "ed78ee09a6056e42eef5f8ee83d56e0c891369f6",
+  "source": "src/Mod/Part/App/AppPartPy.cpp",
+  "affected_functions": [
+    "Module::makeFilledSurface",
+    "Module::makeFilledFace"
+  ],
+  "finding": "O! lacks its type descriptor; supports lacks its output slot in both parser calls.",
+  "patch_applies_to_baseline_index": true,
+  "applied": false,
+  "compiled": false,
+  "runtime_validated": false,
+  "required_for_network_experiment": false
+}
