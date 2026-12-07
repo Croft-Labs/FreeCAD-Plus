@@ -26,6 +26,10 @@ outside the bounded first release.
   The historical Part_ImportStep command is not registered in this build;
   third-party routes and other format qualification remain outside this audit.
 - [   ] IMP-06–08: qualify remaining formats in the planned batches.
+- [ X ] Restore visible three-stage intake navigation and direct surface-review
+  handoff; explain solid-only imports and correct the idle native busy cursor.
+  111 source/installed checks, including real menu-to-solid creation, pass.
+  [Diagnosis and delivery](evidence/step-handoff-20261207/README.md).
 - [ X ] Prepare Sew surfaces / Solid body utility previews and backend findings.
 - [ X ] Revise proposal for STEP-declared structure plus many surface/body groups.
 - [ X ] Preserve native STEP product hierarchy/shared instances; keep ordinary

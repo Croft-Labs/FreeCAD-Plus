@@ -1,0 +1,43 @@
+{
+  "definitions": 1,
+  "objects": 1,
+  "roots": 1,
+  "entities": {
+    "PRODUCT": 1,
+    "NEXT_ASSEMBLY_USAGE_OCCURRENCE": 0,
+    "MANIFOLD_SOLID_BREP": 2,
+    "SHELL_BASED_SURFACE_MODEL": 0,
+    "CLOSED_SHELL": 2,
+    "OPEN_SHELL": 0
+  },
+  "geometry": [
+    {
+      "type": "Compound",
+      "faces": 12,
+      "shells": 2,
+      "solids": 2,
+      "valid": true
+    }
+  ],
+  "stages": [
+    "1 \u00b7 Structure",
+    "2 \u00b7 Groups",
+    "3 \u00b7 Sew / Solid"
+  ],
+  "groups_explanation": "2 existing solids are preserved in their source structure. No loose surface objects are available for surface grouping. Solid compounds remain intact; this surface organizer does not split them into parts.",
+  "sewing_explanation": "No sewing is needed for existing solids. There are no loose surface groups to process. Use Done or Apply to finish importing the source structure.",
+  "eligible_parts": 0,
+  "eligible_faces": 0,
+  "organizer_enabled": false,
+  "imported_geometry": [
+    {
+      "type": "Compound",
+      "faces": 12,
+      "shells": 2,
+      "solids": 2,
+      "valid": true
+    }
+  ],
+  "source_unchanged": true,
+  "ok": true
+}

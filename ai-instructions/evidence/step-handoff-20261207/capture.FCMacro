@@ -1,0 +1,61 @@
+"""Read-only source-file diagnosis; all documents and output use an isolated profile."""
+import os,json,traceback,hashlib,re,collections,sys,importlib
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui,ImportGui,Part
+from PySide6 import QtCore,QtWidgets
+from freecad_plus import document,editing,shape_import,surface_groups
+from freecad_plus.shape_import_task import Review
+out=Path(os.environ['PLUS_TEST_DIR'])
+def counts(shape):
+    return dict(type=shape.ShapeType,faces=len(shape.Faces),shells=len(shape.Shells),
+                solids=len(shape.Solids),valid=shape.isValid())
+def run():
+    plan=None
+    try:
+        global Review
+        if os.environ['STEP_INSTALLED']=='0':
+            source=Path('C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus')
+            sys.path.insert(0,str(source))
+            import freecad_plus
+            freecad_plus.__path__.insert(0,str(source/'freecad_plus'))
+            from freecad_plus import shape_import_task
+            importlib.reload(shape_import_task);Review=shape_import_task.Review
+        if os.environ['STEP_USERFILE']:
+            file=Path(os.environ['STEP_USERFILE'])
+        else:
+            fixture=App.newDocument('Synthetic');obj=fixture.addObject('Part::Feature','SolidBundle')
+            obj.Shape=Part.makeCompound([Part.makeBox(2,3,4),Part.makeBox(1,2,3,App.Vector(6,0,0))])
+            file=out/'solid-bundle.step';ImportGui.export([obj],str(file));App.closeDocument(fixture.Name)
+        digest=hashlib.sha256(file.read_bytes()).hexdigest()
+        entities=collections.Counter(re.findall(r'=\s*([A-Z][A-Z_0-9]*)\s*\(',file.read_text(errors='replace')))
+        doc=document.new_document('ImportDiagnostic');editing.edit((document.validate(doc).Group[0],))
+        reader=getattr(ImportGui.insert,'_native_reader',ImportGui.insert)
+        plan=shape_import.Plan(file,doc,reader)
+        report=dict(definitions=len(plan.components),objects=len(plan.nodes),roots=len(plan.roots),
+                    entities={k:entities[k] for k in ('PRODUCT','NEXT_ASSEMBLY_USAGE_OCCURRENCE','MANIFOLD_SOLID_BREP','SHELL_BASED_SURFACE_MODEL','CLOSED_SHELL','OPEN_SHELL')},
+                    geometry=[counts(o.Shape) for o in plan.shapes])
+        review=Review(plan);review.show();QtWidgets.QApplication.processEvents()
+        review.grab().save(str(out/'before-apply.png'))
+        for i in range(review.tabs.count()):
+            review.tabs.setCurrentIndex(i);QtWidgets.QApplication.processEvents()
+            review.grab().save(str(out/f'stage-{i+1}.png'))
+        report['stages']=[review.tabs.tabText(i) for i in range(review.tabs.count())]
+        report['groups_explanation']=review.group_note.text()
+        report['sewing_explanation']=review.sew_note.text()
+        assert review.controller.apply(),str(review.controller.issues)
+        parts=[p for p in document.validate(doc).Definitions if surface_groups.inventory(p)]
+        report['eligible_parts']=len(parts)
+        report['eligible_faces']=sum(len(surface_groups.inventory(p)) for p in parts)
+        report['organizer_enabled']=review.organize.isEnabled()
+        report['imported_geometry']=[counts(o.Shape) for o in doc.Objects if getattr(o,'ImportSource','')]
+        review.grab().save(str(out/'after-apply.png'))
+        review.controller.done();review.deleteLater()
+        report['source_unchanged']=hashlib.sha256(file.read_bytes()).hexdigest()==digest
+        report['ok']=True
+        (out/'result.json').write_text(json.dumps(report,indent=2))
+    except BaseException:(out/'runner-error.txt').write_text(traceback.format_exc())
+    finally:
+        if plan:plan.close()
+        for name in reversed(list(App.listDocuments())):App.closeDocument(name)
+        QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1500,run)

@@ -10,6 +10,17 @@ all groups and Restore view. Viewport click adds a face; Shift-click removes it.
 Inferred or changed memberships require confirmation. Grouping is scoped to the
 active source part and is applied before entering sewing.
 
+**Import handoff correction, December 7:** show all three stage tabs in the
+initial CAD review, with geometry counts and explicit guidance when no loose
+surface objects are eligible. Existing solid compounds remain intact and need
+no sewing. Import and review surfaces applies the staged import and opens the
+organizer for its source part; multiple eligible imported parts require selection.
+Do not offer unrelated existing parts as destinations for that handoff. The
+review is idle while waiting for input and must show the normal pointer, even
+inside a native Open/Import command. This restores the already-approved stage
+navigation and direct import-to-review action, rather than a new workflow approval.
+[Diagnosis, prior approval and verification](../evidence/step-handoff-20261207/README.md).
+
 **Find groups algorithm refinement, December 7:** retain source shell memberships;
 for loose faces, propose groups from aligned full boundaries with a unique mate
 on each side and native sewing validation. Do not merge based on point contact,

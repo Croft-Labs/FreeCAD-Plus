@@ -1,3 +1,14 @@
+## STEP review stages and idle cursor corrected — December 7, 2026
+
+The import review now exposes all three approved stages, topology counts and
+solid-only guidance. Import and review surfaces applies once and opens Groups
+for the imported source part. Native Import's false busy cursor is corrected;
+the reported file reproduced an idle, responsive review rather than a hang.
+111 source and 111 installed checks pass, including menu-to-grouping-to-solid
+creation. Two scripts are installed; 306 other runtime files are preserved.
+Restart the existing app. Solid compounds remain intact; sewing is for loose
+surfaces. [Diagnosis, screenshots and verification](evidence/step-handoff-20261207/README.md).
+
 ## STEP entry-point routing repaired — December 7, 2026
 
 File Import's STEP with colors, plain Part imports, Open, direct reader aliases

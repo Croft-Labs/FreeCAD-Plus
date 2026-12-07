@@ -1,3 +1,12 @@
+## STEP review handoff and cursor correction — December 7, 2026
+
+Visible stage navigation and direct import-to-surface-review now match the
+approved workflow. Solid-only sources explain why no sewing is required.
+The reported spinning cursor reproduced as an idle review with a native cursor
+override; normal pointer and actual mouse response are verified after repair.
+111 source/installed checks pass; two scripts delivered with 306 other runtime
+files preserved. Restart Plus. [Evidence](evidence/step-handoff-20261207/README.md).
+
 ## STEP menu/reader routing repair — December 7, 2026
 
 The reported File Import > STEP with colors bypass now routes ahead of native

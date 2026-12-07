@@ -1,0 +1,38 @@
+{
+  "ok": true,
+  "samples": [
+    {
+      "elapsed": 3.797,
+      "cpu": 5.766,
+      "cursor": "ArrowCursor"
+    },
+    {
+      "elapsed": 4.062,
+      "cpu": 5.875,
+      "cursor": "ArrowCursor"
+    },
+    {
+      "elapsed": 4.375,
+      "cpu": 5.875,
+      "cursor": "ArrowCursor"
+    },
+    {
+      "elapsed": 4.687,
+      "cpu": 5.891,
+      "cursor": "ArrowCursor"
+    },
+    {
+      "elapsed": 5.0,
+      "cpu": 5.906,
+      "cursor": "ArrowCursor"
+    },
+    {
+      "elapsed": 5.312,
+      "cpu": 5.906,
+      "cursor": "ArrowCursor"
+    }
+  ],
+  "cancel_click_worked": true,
+  "cursor_after": null,
+  "source_unchanged": true
+}

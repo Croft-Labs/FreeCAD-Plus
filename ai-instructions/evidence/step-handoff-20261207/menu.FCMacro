@@ -1,0 +1,54 @@
+"""Probe real native menu cursor and event-loop responsiveness without owner state."""
+import os,json,time,traceback,hashlib,sys,importlib
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui
+from PySide6 import QtCore,QtWidgets,QtTest
+out=Path(os.environ['PLUS_TEST_DIR'])
+
+def run():
+    try:
+        if os.environ['STEP_INSTALLED']=='0':
+            source=Path('C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus')
+            sys.path.insert(0,str(source))
+            import freecad_plus
+            freecad_plus.__path__.insert(0,str(source/'freecad_plus'))
+            from freecad_plus import shape_import_task
+            importlib.reload(shape_import_task)
+        from freecad_plus import document,editing
+        from freecad_plus.shape_import_task import Review
+        file=Path(os.environ['STEP_USERFILE']);digest=hashlib.sha256(file.read_bytes()).hexdigest()
+        QtWidgets.QApplication.setAttribute(QtCore.Qt.AA_DontUseNativeDialogs,True)
+        doc=document.new_document('MenuDiagnostic');editing.edit((document.validate(doc).Group[0],))
+        start=time.monotonic();cpu=time.process_time();samples=[];errors=[];timer=QtCore.QTimer()
+        def handle():
+            modal=QtWidgets.QApplication.activeModalWidget()
+            try:
+                if isinstance(modal,QtWidgets.QFileDialog):
+                    modal.selectNameFilter('STEP with colors (*.step *.STEP *.stp *.STP)')
+                    modal.findChild(QtWidgets.QLineEdit,'fileNameEdit').setText(str(file));modal.accept()
+                elif isinstance(modal,Review):
+                    cursor=QtWidgets.QApplication.overrideCursor()
+                    samples.append(dict(elapsed=round(time.monotonic()-start,3),cpu=round(time.process_time()-cpu,3),
+                                        cursor=cursor.shape().name if cursor else None))
+                    if len(samples)==1:modal.grab().save(str(out/'menu-review.png'))
+                    if len(samples)==6:
+                        # Real input, rather than calling the controller directly.
+                        button=next(b for b in modal.findChildren(QtWidgets.QPushButton) if b.text()=='Cancel')
+                        QtTest.QTest.mouseClick(button,QtCore.Qt.LeftButton)
+                    if len(samples)>7:raise AssertionError('Cancel input did not dismiss review')
+            except BaseException:
+                errors.append(traceback.format_exc())
+                if modal:modal.reject()
+        timer.timeout.connect(handle);timer.start(300)
+        try:Gui.runCommand('Std_Import')
+        finally:timer.stop()
+        cursor=QtWidgets.QApplication.overrideCursor()
+        assert len(samples)==6 and not errors,(samples,errors)
+        assert hashlib.sha256(file.read_bytes()).hexdigest()==digest
+        (out/'result.json').write_text(json.dumps(dict(ok=True,samples=samples,cancel_click_worked=True,
+            cursor_after=cursor.shape().name if cursor else None,source_unchanged=True),indent=2))
+    except BaseException:(out/'runner-error.txt').write_text(traceback.format_exc())
+    finally:
+        for name in reversed(list(App.listDocuments())):App.closeDocument(name)
+        QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1500,run)

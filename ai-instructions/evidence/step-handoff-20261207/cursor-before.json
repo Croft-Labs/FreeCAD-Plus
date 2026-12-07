@@ -1,0 +1,38 @@
+{
+  "ok": true,
+  "samples": [
+    {
+      "elapsed": 3.375,
+      "cpu": 5.844,
+      "cursor": "WaitCursor"
+    },
+    {
+      "elapsed": 3.438,
+      "cpu": 5.906,
+      "cursor": "WaitCursor"
+    },
+    {
+      "elapsed": 3.75,
+      "cpu": 5.969,
+      "cursor": "WaitCursor"
+    },
+    {
+      "elapsed": 4.063,
+      "cpu": 5.969,
+      "cursor": "WaitCursor"
+    },
+    {
+      "elapsed": 4.375,
+      "cpu": 5.969,
+      "cursor": "WaitCursor"
+    },
+    {
+      "elapsed": 4.688,
+      "cpu": 5.969,
+      "cursor": "WaitCursor"
+    }
+  ],
+  "cancel_click_worked": true,
+  "cursor_after": null,
+  "source_unchanged": true
+}

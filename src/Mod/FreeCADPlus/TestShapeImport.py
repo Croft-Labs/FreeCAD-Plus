@@ -46,6 +46,107 @@ class TestShapeImport(unittest.TestCase):
     def snapshot(self):
         return tuple((o.Name, o.ID) for o in self.doc.Objects), self.doc.UndoCount
 
+    def test_solid_compound_explains_all_three_stages_without_splitting(self):
+        from freecad_plus.shape_import_task import Review
+        def reader(filename, name):
+            obj = App.getDocument(name).addObject('Part::Feature', 'SolidBundle')
+            obj.Shape = Part.makeCompound([Part.makeBox(2,3,4), Part.makeBox(1,2,3,App.Vector(6,0,0))])
+        dialog = Review(self.plan(reader))
+        try:
+            self.assertEqual(dialog.tabs.count(), 3)
+            for i in range(3): self.assertTrue(dialog.tabs.isTabEnabled(i))
+            self.assertEqual(dialog.solid_count, 2)
+            self.assertEqual(dialog.surface_count, 0)
+            self.assertIn('No sewing is needed', dialog.sew_note.text())
+            self.assertFalse(dialog.organize.isEnabled())
+            self.assertTrue(dialog.controller.apply())
+            shapes = [o.Shape for o in self.doc.Objects if getattr(o,'ImportSource','')]
+            self.assertEqual(len(shapes), 1)
+            self.assertEqual(len(shapes[0].Solids), 2)
+            self.assertAlmostEqual(shapes[0].Volume, 30)
+            self.assertEqual(dialog.imported_parts, [])
+            self.assertIn('Import complete', dialog.sew_note.text())
+        finally: dialog.controller.cancel(); dialog.deleteLater()
+
+    def test_review_idle_cursor_balances_native_busy_cursor(self):
+        from freecad_plus.shape_import_task import Review
+        dialog = Review(self.plan()); seen=[]
+        QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
+        try:
+            def cancel():
+                seen.append(QtWidgets.QApplication.overrideCursor().shape())
+                dialog.controller.cancel()
+            QtCore.QTimer.singleShot(30, cancel)
+            dialog.exec()
+            self.assertEqual(seen, [QtCore.Qt.ArrowCursor])
+            self.assertEqual(QtWidgets.QApplication.overrideCursor().shape(), QtCore.Qt.WaitCursor)
+        finally:
+            QtWidgets.QApplication.restoreOverrideCursor()
+            dialog.controller.cancel(); dialog.deleteLater()
+
+    def test_import_and_organize_opens_current_surface_part_only(self):
+        from freecad_plus.shape_import_task import Review
+        from freecad_plus import surface_group_task
+        def reader(filename, name):
+            obj = App.getDocument(name).addObject('Part::Feature','LooseSurfaces')
+            obj.Shape = Part.makeCompound([Part.makePlane(2,3),Part.makePlane(2,3,App.Vector(0,0,4))])
+        # An unrelated eligible part must not trigger a chooser or receive this handoff.
+        prior = self.plan(reader)
+        old = prior.commit()[0].LinkedObject; prior.close()
+        dialog = Review(self.plan(reader)); before=self.doc.UndoCount
+        try:
+            self.assertTrue(dialog.organize.isEnabled())
+            self.assertIn('Import and review', dialog.organize.text())
+            with patch.object(surface_group_task,'show') as show, patch.object(QtWidgets.QInputDialog,'getItem') as chooser:
+                dialog.organize_surfaces(); QtTest.QTest.qWait(50)
+                show.assert_called_once(); chooser.assert_not_called()
+            self.assertTrue(dialog.controller.closed)
+            self.assertEqual(len(dialog.imported_parts), 1)
+            self.assertNotEqual(dialog.imported_parts[0], old)
+            self.assertEqual(editing.context_path(self.doc)[0], dialog.imported_parts[0])
+            self.assertEqual(self.doc.UndoCount, before+1)
+        finally: dialog.controller.cancel(); dialog.deleteLater()
+
+    def test_failed_import_stays_in_review_before_organizer(self):
+        from freecad_plus.shape_import_task import Review
+        from freecad_plus import surface_group_task
+        dialog = Review(self.plan())
+        try:
+            with patch.object(dialog.plan,'commit',side_effect=ValueError('Import failed')), patch.object(surface_group_task,'show') as show:
+                dialog.organize_surfaces(); QtTest.QTest.qWait(20)
+                show.assert_not_called()
+            self.assertTrue(dialog.pending)
+            self.assertFalse(dialog.controller.closed)
+            self.assertIn('Import failed',str(dialog.controller.issues))
+        finally: dialog.controller.cancel(); dialog.deleteLater()
+
+    def test_native_menu_handoff_reaches_groups_then_creates_solid(self):
+        import ImportGui
+        from freecad_plus import surface_group_task
+        fixture=App.newDocument('SurfaceFixture')
+        obj=fixture.addObject('Part::Feature','Surfaces')
+        obj.Shape=Part.makeCompound([f.copy() for f in Part.makeBox(2,3,4).Faces])
+        ImportGui.export([obj],str(self.file));App.closeDocument(fixture.Name)
+        App.setActiveDocument(self.doc.Name)
+        try:
+            self.exercise_native_step_command(lambda:Gui.runCommand('Std_Import'),
+                'STEP with colors (*.step *.STEP *.stp *.STP)',
+                lambda dlg:QtTest.QTest.mouseClick(dlg.organize,QtCore.Qt.LeftButton))
+            task=surface_group_task._active
+            self.assertIsNotNone(Gui.Control.activeDialog())
+            self.assertEqual(task.tabs.currentIndex(),1)
+            self.assertEqual(sum(len(g.refs) for g in task.groups),6)
+            task.tree.setCurrentItem(task.tree.topLevelItem(0));task.confirm()
+            task.continue_sewing();self.assertEqual(task.tabs.currentIndex(),2)
+            task.solid.setChecked(True);task.process.topLevelItem(0).setCheckState(0,QtCore.Qt.Checked)
+            task.render(force=True);self.assertTrue(task.valid)
+            self.assertTrue(task.apply(),str(task.shared.controller.issues))
+            self.assertEqual(len(task.results),1)
+            self.assertAlmostEqual(task.results[0].Shape.Volume,24)
+            task.form.grab().save(str(self.out/'sewing.png'))
+        finally:
+            if Gui.Control.activeDialog():surface_group_task._active.reject()
+
     def plan(self, reader=None):
         return shape_import.Plan(self.file, self.doc, reader or self.reader)
 
@@ -325,6 +426,8 @@ class TestShapeImport(unittest.TestCase):
                 modal.findChild(QtWidgets.QLineEdit,'fileNameEdit').setText(str(self.file));modal.accept()
             elif isinstance(modal,Review):
                 seen.append('review');modal.grab().save(str(self.out/'routed-review.png'))
+                cursor=QtWidgets.QApplication.overrideCursor()
+                seen.append(('cursor',cursor.shape() if cursor else None))
                 if on_review:on_review(modal)
                 else:modal.controller.cancel()
             elif isinstance(modal,QtWidgets.QDialog) and 'TaskImportStep' in modal.metaObject().className():
@@ -334,6 +437,7 @@ class TestShapeImport(unittest.TestCase):
         try:action()
         finally:timer.stop();QtWidgets.QApplication.setAttribute(QtCore.Qt.AA_DontUseNativeDialogs,previous)
         self.assertEqual(seen.count('review'),1,seen);self.assertNotIn('native-options',seen)
+        self.assertIn(('cursor',QtCore.Qt.ArrowCursor),seen)
         if on_review is None:
             self.assertEqual(self.snapshot()[0],before[0]);self.assertEqual(set(App.listDocuments()),docs)
         QtTest.QTest.qWait(80)
