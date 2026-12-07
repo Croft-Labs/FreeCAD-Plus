@@ -1,3 +1,10 @@
+## Loft profile/curve workflow preview — December 6, 2026
+
+Prepared [current/proposed native panel captures and selection states](evidence/loft-profiles-preview-20261206/README.md)
+for the owner's two-listbox Loft workflow. Seven presentation checks pass; this
+is not geometry/backend integration. Review pending, no production or installed
+Loft changes. Guide curves remain outside this proposal.
+
 ## Sketch operation header — December 6, 2026
 
 The owner approved implementation of the native header/Done and idle-only Exit

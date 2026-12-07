@@ -1,3 +1,10 @@
+## Loft profile/curve workflow preview — December 6, 2026
+
+The owner's two-listbox Loft request has a [native-widget presentation preview](evidence/loft-profiles-preview-20261206/README.md).
+Ordered profiles retain at least two entries; the second list edits the active
+profile's curves. Solid/open-sheet/error states are shown. Guide curves are
+deferred. Awaiting review; production Loft, calculations and installation unchanged.
+
 ## Sketch operation header — December 6, 2026
 
 Owner requested an operation title plus Done (formerly Cancel) for sketch tools

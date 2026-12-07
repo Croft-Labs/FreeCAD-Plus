@@ -1,0 +1,28 @@
+{
+  "ok": true,
+  "presentation_prototype": true,
+  "calculations_unchanged": true,
+  "proposed": false,
+  "original_geometry": [
+    [
+      "Lower",
+      4,
+      0
+    ],
+    [
+      "Middle",
+      4,
+      0
+    ],
+    [
+      "Upper",
+      4,
+      0
+    ]
+  ],
+  "unchanged_loft": [
+    6937.182248459036,
+    2789.4254499155277,
+    6
+  ]
+}
