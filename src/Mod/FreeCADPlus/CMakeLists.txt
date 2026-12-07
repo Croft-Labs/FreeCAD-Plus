@@ -20,6 +20,9 @@ set(FreeCADPlusTaskPanel_SRCS
 )
 set(FreeCADPlus_SRCS
     ${FreeCADPlusTaskPanel_SRCS}
+    freecad_plus/curve3d.py
+    freecad_plus/curve3d_task.py
+    TestCurve3D.py
     TestRemainingPanels.py
     TestTaskPanelLibrary.py
     TestExtrudePanel.py

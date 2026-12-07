@@ -152,7 +152,7 @@ def save(doc, refs, origin_refs=(), axis_refs=(), axis='X', flipped=False, featu
     refs, origin_refs, axis_refs = validate(definition, refs, origin_refs, axis_refs, axis, flipped, feature, offset, normal_to_line)
     with document.transaction(definition.Document, 'Edit sketch placement' if feature else 'Create sketch'):
         if feature is None:
-            feature = definition.newObject('Sketcher::SketchObject', 'Sketch')
+            feature = definition.newObject('Sketcher::SketchObject', 'Sketch001')
         result_names.assign(feature,result_name)
         configure(feature, refs, origin_refs, axis_refs, axis, flipped, offset, normal_to_line, quantity_units)
         definition.Document.recompute()

@@ -254,7 +254,7 @@ void CmdSketcherNewSketch::activated(int iMsg)
         }
 
         // create Sketch on Face
-        std::string FeatName = getUniqueObjectName("Sketch");
+        std::string FeatName = getUniqueObjectName("Sketch001");
 
         openCommand(QT_TRANSLATE_NOOP("Command", "Create a new sketch on a face"));
         doCommand(Doc,
@@ -303,7 +303,7 @@ void CmdSketcherNewSketch::activated(int iMsg)
             return;
         }
 
-        std::string FeatName = getUniqueObjectName("Sketch");
+        std::string FeatName = getUniqueObjectName("Sketch001");
 
         openCommand(QT_TRANSLATE_NOOP("Command", "Create a new sketch"));
         if (groupSelected) {
@@ -1073,7 +1073,7 @@ void CmdSketcherMergeSketches::activated(int iMsg)
     App::Document* doc = App::GetApplication().getActiveDocument();
 
     // create Sketch
-    std::string FeatName = getUniqueObjectName("Sketch");
+    std::string FeatName = getUniqueObjectName("Sketch001");
 
     openCommand(QT_TRANSLATE_NOOP("Command", "Merge sketches"));
     doCommand(

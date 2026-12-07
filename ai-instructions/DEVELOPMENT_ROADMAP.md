@@ -1,3 +1,16 @@
+## Unified 3D Curve and first-object numbering — December 7, 2026
+
+- [ X ] Owner-approved radio-method panel and Straight/Smooth options.
+- [ X ] Through Points, From Two Sketches, and Sketch + Depth in the shared workflow.
+- [ X ] Associative source slots, quantities, transactions, editing and persistence.
+- [ X ] Start default sketch/3D curve names at 001; preserve existing names and other types.
+- [ X ] Native build, scoped installation, 27 installed checks, independent reopen and six output captures.
+
+Current input boundaries and delivery evidence are recorded in the
+[implementation record](evidence/curve3d-implementation-20261207/README.md).
+Multi-edge sketch contours, closed depth laws, automatic corner rounding and
+guided Loft integration remain outside this first increment.
+
 ## Shared panel keyboard controls — December 7, 2026
 
 - [ X ] Approved native keyboard preview: Tab/Shift+Tab navigation and Enter-to-Done.

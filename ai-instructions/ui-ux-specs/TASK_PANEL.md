@@ -572,6 +572,45 @@ Deliberately leaving a field commits once; manual preview still waits for Update
 preview. Defer any editor wrapping until genuine focus-out. Cancel retains its
 existing rollback behavior. See [focus repair evidence](../evidence/preview-focus-20261128/README.md).
 
+## 3D Curve — approved December 7, 2026
+
+One **3D Curve** tool has a radio-button list at the top: **Through Points**,
+**From Two Sketches**, **Sketch + Depth**, in that order. Selecting a method
+changes the input sections and retains that method's unfinished inputs within
+the open task. Naming, preview, errors, and Done/Apply/Cancel use the shared
+task-panel library. Straight segments and Smooth curve are available for each
+method. Preserve Classic rendering and unrelated operations.
+
+Through Points accepts ordered linked vertices, positions along edges, and XYZ
+coordinate points. Linked coordinates are read-only; coordinate values use the
+common quantity/formula tools. It has explicit Add/Remove/Clear and Up/Down,
+optional closure, and native spline parameterization for smooth output.
+
+From Two Sketches has two sketch-curve pickers, projection along their sketch
+normals, and selection of a result branch when several are present. Sketch +
+Depth has a base sketch curve and depth points defined by a position/depth or
+linked 3D vertex. Depth is signed along the sketch normal. A linked depth point
+must project onto the base curve. Do not call this method Sketch + Height.
+
+Straight sketch-derived output is a tolerance-controlled approximation; it must
+not silently claim exact coincidence with curved sketch inputs. Smooth output
+retains the sketch-defined geometry and must report unsupported corners. Missing
+references retain the draft and identify the correction needed. These reusable
+curve features remain separate from Loft. Guided Loft integration is a later task.
+
+Owner approved the [updated three-method screenshots](../evidence/curve3d-methods-preview-20261207/README.md)
+directly in chat. [Implementation and current input limits](../evidence/curve3d-implementation-20261207/README.md)
+are recorded separately from this owner-intent contract.
+
+## Number the first default object — December 7, 2026
+
+Owner rule: the first default object of a type starts with suffix **001**.
+Implement this now for **sketches and 3D curves only**; other types will be
+updated later. Examples: Sketch001, Sketch002; 3D Curve001, 3D Curve002. Do not
+start with an unsuffixed Sketch or 3D Curve. Keep existing saved names, identities,
+references, and explicitly entered custom names intact. Apply the rule to default
+name generation and actual new-object allocation, not only task-panel display.
+
 ## Result names in Preview — approved November 28, 2026
 
 Every operation that adds a feature to component History exposes an editable result

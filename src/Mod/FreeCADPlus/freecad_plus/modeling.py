@@ -25,7 +25,7 @@ def new_sketch(doc):
     """Create a component-owned sketch without requiring or creating a Body."""
     definition, path = _context(doc)
     with document.transaction(definition.Document, 'Create feature-centered sketch'):
-        sketch = definition.newObject('Sketcher::SketchObject', 'Sketch')
+        sketch = definition.newObject('Sketcher::SketchObject', 'Sketch001')
     editing._restore(doc, definition, path)
     return sketch
 
@@ -160,7 +160,7 @@ def begin_sketch(placement=None, map_mode='Deactivated', support=None):
     geometry.require_modeling_inputs(definition)
     transaction_id = App.setActiveTransaction('Create a new sketch')
     try:
-        sketch = definition.newObject('Sketcher::SketchObject', 'Sketch')
+        sketch = definition.newObject('Sketcher::SketchObject', 'Sketch001')
         if placement is not None:
             sketch.Placement = placement
         if support is not None:

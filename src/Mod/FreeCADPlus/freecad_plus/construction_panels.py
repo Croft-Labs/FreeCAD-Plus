@@ -175,7 +175,7 @@ class PlacementPanel:
                 if self.finish_drawing and self.feature is None:
                     token=App.setActiveTransaction('Create a new sketch')
                     try:
-                        self.result=self.definition.newObject('Sketcher::SketchObject','Sketch');result_names.assign(self.result,self.names.value())
+                        self.result=self.definition.newObject('Sketcher::SketchObject','Sketch001');result_names.assign(self.result,self.names.value())
                         sketch_placement.configure(self.result,*args,offset=self.committed_offset,normal_to_line=self.normal_to_line,quantity_units=units({'SketchPlaneOffset':self.offset}))
                         self.source_doc.recompute()
                         if 'Invalid' in self.result.State:raise ValueError('The sketch could not be recomputed')

@@ -1,0 +1,29 @@
+{
+  "points-smooth": {
+    "valid": true,
+    "edges": 1
+  },
+  "points-straight": {
+    "valid": true,
+    "edges": 3
+  },
+  "two-sketches-smooth": {
+    "valid": true,
+    "edges": 1
+  },
+  "two-sketches-straight": {
+    "valid": true,
+    "edges": 16
+  },
+  "depth-smooth": {
+    "valid": true,
+    "edges": 1
+  },
+  "depth-straight": {
+    "valid": true,
+    "edges": 16
+  },
+  "native_sketch_first_name": "Sketch001",
+  "native_partdesign_first_name": "Sketch001",
+  "ok": true
+}

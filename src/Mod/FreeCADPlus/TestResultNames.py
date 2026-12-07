@@ -36,7 +36,7 @@ class TestResultNames(unittest.TestCase):
         for seed in ('Extrude','Revolve','Loft','Thicken','Plane','Sketch'):
             for i in range(2):
                 expected=result_names.defaults(self.owner,[seed])[0]
-                obj=self.owner.newObject('Part::Feature',seed)
+                obj=self.owner.newObject('Part::Feature',seed+'001' if seed=='Sketch' else seed)
                 self.assertEqual(expected,obj.Label)
 
     def test_extrude_name_undo_edit_cancel_and_save(self):

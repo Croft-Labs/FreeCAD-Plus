@@ -1,3 +1,18 @@
+## Unified 3D Curve and 001 naming — December 7, 2026
+
+Implemented and installed the approved shared panel with Through Points, From
+Two Sketches, and Sketch + Depth radio methods; Straight/Smooth output; linked
+references; quantity/formula tools; edit/Apply/Done/Cancel; and native previews.
+27 focused installed tests pass, plus independent reopen of all three methods.
+Six native output states were captured and inspected. Native Sketcher and
+PartDesign command checks both produce Sketch001 as the first sketch.
+Other types and existing saved names retain their behavior. CMake native GUI
+targets and script packaging passed; 14 scoped installed files match source/build,
+with 270 unrelated Python modules/executable/launcher files preserved. Guided
+Loft remains separate and unimplemented. Input limits, the unrelated exploratory
+Boolean test failure, rollback location and direct screenshots are in the
+[implementation record](evidence/curve3d-implementation-20261207/README.md).
+
 ## Shared panel keyboard controls — December 7, 2026
 
 Approved keyboard update is implemented and installed: Tab/Shift+Tab traverse

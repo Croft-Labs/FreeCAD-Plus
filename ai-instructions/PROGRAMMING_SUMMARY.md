@@ -1,3 +1,12 @@
+## Unified 3D Curve and first-object numbering — December 7, 2026
+
+Owner-approved 3D Curve uses top method radios for Through Points, From Two
+Sketches, and Sketch + Depth, with Straight/Smooth output and shared task controls.
+The installed feature supports linked sources, quantities/formulas, editing,
+Undo and persistence. New default sketches and 3D curves begin at 001; other
+types and existing names are unchanged. 27 focused installed checks pass.
+[Scope, input limits, native evidence, installation and screenshots](evidence/curve3d-implementation-20261207/README.md).
+
 ## Shared panel keyboard controls — December 7, 2026
 
 `task_panel.controls.CompletionButtons` now owns scoped Tab/Shift+Tab navigation

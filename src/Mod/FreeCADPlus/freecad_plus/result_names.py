@@ -34,7 +34,8 @@ def defaults(owner, bases, *, style='native', exclude=()):
             name = base;index = 2
             while name in used:name = base + f' ({index})';index += 1
         else:
-            name = base;index = 1
+            numbered = base in ('Sketch', '3D Curve')
+            name = base + '001' if numbered else base;index = 2 if numbered else 1
             while name in used:name = base + f'{index:03d}';index += 1
         used.add(name);result.append(name)
     return result

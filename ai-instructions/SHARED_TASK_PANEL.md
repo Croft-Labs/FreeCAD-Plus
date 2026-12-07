@@ -51,6 +51,13 @@ authorize a solver rewrite or migration of an unselected sibling.
 
 ## Library organization
 
+The December 7 owner-approved **3D Curve** task uses `task_panel.session.PanelUI`
+for all three methods. `curve3d_task` owns only method inputs/picking, curve
+evaluation and atomic save; shared controls own expressions, preview layers,
+completion/keyboard behavior, and cleanup. `curve3d` supplies the new associative
+curve feature without changing Draft's existing B-Spline command or Loft.
+See [implementation and acceptance](evidence/curve3d-implementation-20261207/README.md).
+
 Embedded full sketch workflows also register their lifetime with
 `task_panel.session.register_sketch_workflow(form)` and add its returned cleanup
 to their resource scope. This coordinates the native sketch header: no duplicate

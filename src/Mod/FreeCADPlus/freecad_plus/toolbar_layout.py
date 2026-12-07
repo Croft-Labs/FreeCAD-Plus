@@ -42,6 +42,7 @@ MODELING = (
         ('Shell', 'medium', ('PartDesign_Thickness',)),
     )),
     ('Surface', (
+        ('3D Curve', 'medium', ('FreeCADPlus_Curve3D',)),
         ('Thicken', 'large', ('Plus_Thicken',)),
         ('Filling', 'small', ('Surface_Filling',)),
         ('Fill Boundary Curves', 'small', ('Surface_GeomFillSurface',)),

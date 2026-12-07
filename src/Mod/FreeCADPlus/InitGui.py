@@ -24,6 +24,8 @@ from freecad_plus import sweep_task
 sweep_task.install()
 from freecad_plus import helix_task
 helix_task.install()
+from freecad_plus import curve3d_task
+curve3d_task.install()
 from freecad_plus import dressup_task
 dressup_task.install()
 from freecad_plus import boolean_task

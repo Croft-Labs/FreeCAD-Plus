@@ -1,0 +1,29 @@
+import os,sys,json,traceback,unittest,importlib
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui
+from PySide6 import QtCore,QtWidgets
+sys.dont_write_bytecode=True
+out=Path(os.environ['PLUS_TEST_DIR'])
+def run():
+    try:
+        src='C:/Users/dgium/Documents/__Apps/FreeCAD/FreeCAD-Plus/src/Mod/FreeCADPlus'
+        if os.environ.get('CURVE_SOURCE')=='1':
+            sys.path.insert(0,src)
+            import freecad_plus
+            freecad_plus.__path__.insert(0,src+'/freecad_plus')
+            for name in ('result_names','modeling','sketch_placement','sketch_task','construction_panels','curve3d','curve3d_task'):
+                mod=importlib.import_module('freecad_plus.'+name);importlib.reload(mod)
+        import TestCurve3D
+        if os.environ.get('CURVE_REOPEN')=='1':
+            TestCurve3D.verify_reopen(out);result=dict(ok=True,reopen=True)
+        else:
+            suite=unittest.defaultTestLoader.loadTestsFromTestCase(TestCurve3D.TestCurve3D)
+            if os.environ.get('CURVE_REGRESSIONS')=='1':
+                for name in ('TestResultNames.TestResultNames.test_default_preview_matches_native_allocation','TestResultNames.TestResultNames.test_plane_and_sketch_name_fields','TestResultNames.TestResultNames.test_extrude_name_undo_edit_cancel_and_save','TestConstructionPanels.TestConstructionPanels.test_sketch_apply_stays_open_done_enters_native_drawing','TestConstructionPanels.TestConstructionPanels.test_sketch_edit_keeps_geometry_identity_and_cancel','TestConstructionPanels.TestConstructionPanels.test_plane_preview_formula_apply_edit_and_undo'):
+                    suite.addTests(unittest.defaultTestLoader.loadTestsFromName(name))
+            with (out/'tests.txt').open('w') as log:r=unittest.TextTestRunner(stream=log,verbosity=2).run(suite)
+            result=dict(ok=r.wasSuccessful(),tests=r.testsRun,failures=len(r.failures),errors=len(r.errors))
+        (out/('reopen.json' if os.environ.get('CURVE_REOPEN')=='1' else 'tests.json')).write_text(json.dumps(result))
+    except BaseException:(out/'runner-error.txt').write_text(traceback.format_exc())
+    QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1500,run)

@@ -91,7 +91,7 @@ class SketchPlacementTask(plane_task.PlaneTask):
             else:
                 # Native drawing owns completion of the new-sketch transaction.
                 transaction_id = App.setActiveTransaction('Create a new sketch')
-                self.result = self.definition.newObject('Sketcher::SketchObject', 'Sketch')
+                self.result = self.definition.newObject('Sketcher::SketchObject', 'Sketch001')
                 result_names.assign(self.result,name)
                 sketch_placement.configure(self.result, *args, offset=self.committed_offset,
                                            normal_to_line=self.normal_to_line, quantity_units=units({'SketchPlaneOffset':self.offset}))

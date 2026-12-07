@@ -1,0 +1,32 @@
+test_coordinate_expression_recompute (TestCurve3D.TestCurve3D.test_coordinate_expression_recompute) ... ok
+test_custom_names_and_existing_names_preserved (TestCurve3D.TestCurve3D.test_custom_names_and_existing_names_preserved) ... ok
+test_deleted_source_retains_reference_slots_and_recovers (TestCurve3D.TestCurve3D.test_deleted_source_retains_reference_slots_and_recovers) ... ok
+test_depth_preserves_footprint_and_depth_stations (TestCurve3D.TestCurve3D.test_depth_preserves_footprint_and_depth_stations) ... ok
+test_depth_straight_and_signed_depth (TestCurve3D.TestCurve3D.test_depth_straight_and_signed_depth) ... ok
+test_duplicates_and_missing_references_rejected (TestCurve3D.TestCurve3D.test_duplicates_and_missing_references_rejected) ... ok
+test_linked_depth_and_transformed_sketch (TestCurve3D.TestCurve3D.test_linked_depth_and_transformed_sketch) ... ok
+test_linked_points_recompute_and_undo (TestCurve3D.TestCurve3D.test_linked_points_recompute_and_undo) ... ok
+test_missing_end_depth_and_cycle_rejected (TestCurve3D.TestCurve3D.test_missing_end_depth_and_cycle_rejected) ... ok
+test_panel_failure_keeps_draft_and_prevents_creation (TestCurve3D.TestCurve3D.test_panel_failure_keeps_draft_and_prevents_creation) ... ok
+test_panel_formula_metadata_survives_row_switch_and_edit (TestCurve3D.TestCurve3D.test_panel_formula_metadata_survives_row_switch_and_edit) ... ok
+test_panel_linked_picking_and_manual_preview (TestCurve3D.TestCurve3D.test_panel_linked_picking_and_manual_preview) ... ok
+test_panel_radio_selection_apply_cancel_and_edit (TestCurve3D.TestCurve3D.test_panel_radio_selection_apply_cancel_and_edit) ... ok
+test_panel_sketch_methods_create_and_edit (TestCurve3D.TestCurve3D.test_panel_sketch_methods_create_and_edit) ... ok
+test_parallel_sketches_rejected (TestCurve3D.TestCurve3D.test_parallel_sketches_rejected) ... ok
+test_point_on_curve_uses_arc_length_and_orientation (TestCurve3D.TestCurve3D.test_point_on_curve_uses_arc_length_and_orientation) ... ok
+test_preselection_and_cleanup (TestCurve3D.TestCurve3D.test_preselection_and_cleanup) ... ok
+test_save_reopen_all_methods_and_names (TestCurve3D.TestCurve3D.test_save_reopen_all_methods_and_names) ... ok
+test_shared_enter_completes_curve (TestCurve3D.TestCurve3D.test_shared_enter_completes_curve) ... ok
+test_through_points_and_straight (TestCurve3D.TestCurve3D.test_through_points_and_straight) ... ok
+test_two_sketches_and_segment_bound (TestCurve3D.TestCurve3D.test_two_sketches_and_segment_bound) ... ok
+test_default_preview_matches_native_allocation (TestResultNames.TestResultNames.test_default_preview_matches_native_allocation) ... ok
+test_plane_and_sketch_name_fields (TestResultNames.TestResultNames.test_plane_and_sketch_name_fields) ... ok
+test_extrude_name_undo_edit_cancel_and_save (TestResultNames.TestResultNames.test_extrude_name_undo_edit_cancel_and_save) ... ok
+test_sketch_apply_stays_open_done_enters_native_drawing (TestConstructionPanels.TestConstructionPanels.test_sketch_apply_stays_open_done_enters_native_drawing) ... ok
+test_sketch_edit_keeps_geometry_identity_and_cancel (TestConstructionPanels.TestConstructionPanels.test_sketch_edit_keeps_geometry_identity_and_cancel) ... ok
+test_plane_preview_formula_apply_edit_and_undo (TestConstructionPanels.TestConstructionPanels.test_plane_preview_formula_apply_edit_and_undo) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 27.540s
+
+OK

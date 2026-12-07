@@ -245,7 +245,7 @@ def new_sketch(doc):
     with transaction(definition.Document, "Create component sketch"):
         bodies = [obj for obj in definition.Group if obj.TypeId == "PartDesign::Body"]
         body = bodies[-1] if bodies else definition.newObject("PartDesign::Body", "Body")
-        sketch = body.newObject("Sketcher::SketchObject", "Sketch")
+        sketch = body.newObject("Sketcher::SketchObject", "Sketch001")
     _restore(doc, definition, occurrence)
     return sketch
 

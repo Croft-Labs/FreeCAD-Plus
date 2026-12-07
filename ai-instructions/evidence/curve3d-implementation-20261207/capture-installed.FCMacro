@@ -1,0 +1,64 @@
+import os,json,traceback
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui,Part
+from PySide6 import QtCore,QtGui,QtWidgets,QtTest
+from freecad_plus import curve3d,curve3d_task,document
+import TestCurve3D
+out=Path(os.environ['PLUS_TEST_DIR'])
+def run():
+    report={}
+    try:
+        assert 'FreeCADPlus_Curve3D' in Gui.listCommands()
+        for method in range(3):
+            test=TestCurve3D.TestCurve3D();test.setUp()
+            refs,cfg=([],test.points()) if method==0 else test.pair() if method==1 else test.depth(True)
+            if method==0:
+                refs=[]
+                for i,row in enumerate(cfg['points']):
+                    p=App.Vector(*row['xyz']);source=test.owner.newObject('Part::Feature','Profile');source.Shape=Part.makePolygon([p,p+App.Vector(16,0,0),p+App.Vector(16,12,0),p+App.Vector(0,12,0),p]);refs.append((source,'Vertex1'));cfg['points'][i]=dict(kind='Linked vertex',source=i)
+                test.doc.recompute()
+            obj=curve3d.save(test.doc,refs,cfg);task=curve3d_task.show(obj)
+            (task.stations if method==2 else task.points).setCurrentRow(1)
+            for smooth in (True,False):
+                (task.smooth if smooth else task.straight).click();task.render(force=True)
+                assert task.valid,task.status.text()
+                Gui.getMainWindow().showNormal();Gui.getMainWindow().resize(1550,1100)
+                view=Gui.activeDocument().activeView();view.setAnimationEnabled(False);view.viewAxonometric();view.fitAll();QtTest.QTest.qWait(250);Gui.updateGui()
+                task.form.setFixedWidth(490);task.form.adjustSize();QtTest.QTest.qWait(150)
+                panel=task.form.grab().toImage().scaledToWidth(task.form.width(),QtCore.Qt.SmoothTransformation);panel.setDevicePixelRatio(1)
+                name=('points','two-sketches','depth')[method]+('-smooth' if smooth else '-straight')
+                panel.save(str(out/(name+'-panel.png')))
+                view.saveImage(str(out/(name+'-viewport.png')),780,900,'White')
+                canvas=QtGui.QImage(1310,max(1000,panel.height()+85),QtGui.QImage.Format_RGB32);canvas.fill(QtGui.QColor('white'));p=QtGui.QPainter(canvas)
+                p.setPen(QtGui.QColor('#203040'));p.setFont(QtGui.QFont('Segoe UI',13));p.drawText(20,30,'Installed 3D Curve: '+curve3d.METHODS[method]+' / '+('Smooth curve' if smooth else 'Straight segments'))
+                p.drawImage(0,70,QtGui.QImage(str(out/(name+'-viewport.png'))));p.drawImage(800,70,panel);p.end();canvas.save(str(out/(name+'.png')))
+                report[name]=dict(valid=task.valid,edges=len(task.shared.preview.geometry.result.Edges))
+            task.reject();test.tearDown()
+        Gui.activateWorkbench('SketcherWorkbench')
+        doc=App.newDocument('NativeNumbering');source=doc.addObject('Part::Feature','Box');source.Shape=Part.makeBox(10,10,10);doc.recompute()
+        Gui.Selection.clearSelection();Gui.Selection.addSelection(source,'Face6')
+        def attachment_choice():
+            for widget in QtWidgets.QApplication.topLevelWidgets():
+                if isinstance(widget,QtWidgets.QInputDialog) and widget.isVisible():widget.accept()
+        QtCore.QTimer.singleShot(250,attachment_choice)
+        Gui.runCommand('Sketcher_NewSketch');QtTest.QTest.qWait(200)
+        sketches=[o for o in doc.Objects if o.isDerivedFrom('Sketcher::SketchObject')]
+        assert len(sketches)==1 and sketches[0].Name=='Sketch001' and sketches[0].Label=='Sketch001'
+        report['native_sketch_first_name']=sketches[0].Label
+        if Gui.activeDocument().getInEdit():Gui.activeDocument().resetEdit()
+        if App.getActiveTransaction():App.closeActiveTransaction()
+        App.closeDocument(doc.Name)
+        Gui.activateWorkbench('PartDesignWorkbench');doc=App.newDocument('NativeBodyNumbering')
+        body=doc.addObject('PartDesign::Body','Body');source=body.newObject('PartDesign::Feature','Box');source.Shape=Part.makeBox(10,10,10);doc.recompute()
+        Gui.activeDocument().activeView().setActiveObject('pdbody',body);Gui.Selection.clearSelection();Gui.Selection.addSelection(source,'Face6')
+        QtCore.QTimer.singleShot(250,attachment_choice);Gui.runCommand('PartDesign_NewSketch');QtTest.QTest.qWait(200)
+        sketches=[o for o in doc.Objects if o.isDerivedFrom('Sketcher::SketchObject')]
+        assert len(sketches)==1 and sketches[0].Name=='Sketch001' and sketches[0].Label=='Sketch001'
+        report['native_partdesign_first_name']=sketches[0].Label
+        if Gui.activeDocument().getInEdit():Gui.activeDocument().resetEdit()
+        if App.getActiveTransaction():App.closeActiveTransaction()
+        App.closeDocument(doc.Name)
+        report['ok']=True
+    except BaseException:report.update(ok=False,error=traceback.format_exc())
+    (out/'capture.json').write_text(json.dumps(report,indent=2));QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1500,run)

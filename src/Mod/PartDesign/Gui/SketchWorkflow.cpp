@@ -248,7 +248,7 @@ public:
     {
         // create Sketch on Face or Plane
         App::Document* appdocument = guidocument->getDocument();
-        std::string FeatName = appdocument->getUniqueObjectName("Sketch");
+        std::string FeatName = appdocument->getUniqueObjectName("Sketch001");
 
         guidocument->openCommand(QT_TRANSLATE_NOOP("Command", "Sketch on Face"));
         FCMD_OBJ_CMD(activeBody, "newObject('Sketcher::SketchObject','" << FeatName << "')");
@@ -584,7 +584,7 @@ private:
 
         // Create sketch
         App::Document* doc = activeBody->getDocument();
-        std::string FeatName = doc->getUniqueObjectName("Sketch");
+        std::string FeatName = doc->getUniqueObjectName("Sketch001");
         FCMD_OBJ_CMD(activeBody, "newObject('Sketcher::SketchObject','" << FeatName << "')");
         auto sketch = doc->getObject(FeatName.c_str());
 
@@ -754,7 +754,7 @@ private:
         if (features.empty()) {
             return;
         }
-        std::string FeatName = documentOfBody->getUniqueObjectName("Sketch");
+        std::string FeatName = documentOfBody->getUniqueObjectName("Sketch001");
         auto* plane = static_cast<App::Plane*>(features.front());
         auto* lcs = plane->getLCS();
 
