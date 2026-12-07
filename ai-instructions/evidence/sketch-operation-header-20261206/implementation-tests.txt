@@ -1,0 +1,15 @@
+test_embedded_lifetime_tokens_and_rapid_switch (TestSketchOperationHeader.TestSketchOperationHeader.test_embedded_lifetime_tokens_and_rapid_switch) ... ok
+test_full_native_and_embedded_workflows (TestSketchOperationHeader.TestSketchOperationHeader.test_full_native_and_embedded_workflows) ... ok
+test_idle_exit_and_document_close (TestSketchOperationHeader.TestSketchOperationHeader.test_idle_exit_and_document_close) ... ok
+test_simple_geometry_and_constraint_handlers (TestSketchOperationHeader.TestSketchOperationHeader.test_simple_geometry_and_constraint_handlers) ... ok
+test_unfinished_rectangle_done_matches_escape (TestSketchOperationHeader.TestSketchOperationHeader.test_unfinished_rectangle_done_matches_escape) ... ok
+test_projection_native_parity_failure_apply_and_edit (TestConstructionPanels.TestConstructionPanels.test_projection_native_parity_failure_apply_and_edit) ... ok
+test_intersection_geometry_modes_apply_cancel (TestConstructionPanels.TestConstructionPanels.test_intersection_geometry_modes_apply_cancel) ... ok
+test_done_partial_rectangle_matches_one_escape (TestDesignInteractions.TestSketchTaskButtons.test_done_partial_rectangle_matches_one_escape) ... ok
+test_escape_preference_and_rapid_tool_exit (TestDesignInteractions.TestSketchTaskButtons.test_escape_preference_and_rapid_tool_exit) ... ok
+test_exit_and_done_geometry_and_constraint_in_both_modes (TestDesignInteractions.TestSketchTaskButtons.test_exit_and_done_geometry_and_constraint_in_both_modes) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 63.906s
+
+OK

@@ -1,9 +1,11 @@
-## Sketch operation header preview — December 6, 2026
+## Sketch operation header — December 6, 2026
 
-Four native-widget states prepared for the owner's new header/Done and idle-only
-Exit Sketch request. [Review record](evidence/sketch-operation-header-20261206/README.md).
-Production implementation, full lifecycle tests and installation are pending
-preview approval under the standing preview-first rule. No application changes.
+The owner approved implementation of the native header/Done and idle-only Exit
+Sketch preview. Implemented and installed the native module and narrow embedded
+workflow registration. Ten candidate and ten installed tests pass. Five scoped
+files are installed; 144 other Python modules, executable, launcher and shortcut
+retain their previous hashes. Restart Plus to load the update; owner session preserved.
+[Implementation record](evidence/sketch-operation-header-20261206/implementation.md).
 
 ## Handle audit — December 6, 2026
 
@@ -15,7 +17,7 @@ dimension placement, independent controls, signed arrows, native on-top picking
 and camera sizing. [Delivery evidence](evidence/handle-fixes-20261206/README.md).
 Eight installed files match source; 24 calculation/support modules and the
 executable/launcher/shortcut are unchanged. Restart Plus to load this update.
-The separate sketch-header preview above remains pending.
+The separate sketch-header change is recorded above.
 
 ## Construction and sketch shared panels — December 6, 2026
 

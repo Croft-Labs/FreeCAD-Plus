@@ -1,11 +1,14 @@
-## Sketch operation header preview — December 6, 2026
+## Sketch operation header — December 6, 2026
 
 Owner requested an operation title plus Done (formerly Cancel) for sketch tools
 without full workflows, and Exit Sketch only when no operation is active.
-[Native-widget preview and integration boundary](evidence/sketch-operation-header-20261206/README.md)
-are ready for review. Not implemented/installed; automatic native and embedded
-operation lifecycle integration remains pending. The separately authorized
-handle corrections below are installed.
+The owner approved the [native-widget preview](evidence/sketch-operation-header-20261206/README.md).
+Native handler titles, Done, idle-only Exit Sketch and embedded full-workflow
+lifecycle registration are implemented and installed. Existing calculations,
+rendering and Escape semantics are unchanged. Ten candidate and ten installed
+checks pass, including 25 simple-tool cases and partial-drawing Escape parity.
+Restart Plus to load the update; the running owner session is preserved.
+[Implementation evidence and installed captures](evidence/sketch-operation-header-20261206/implementation.md).
 
 ## Handle audit — December 6, 2026
 

@@ -130,6 +130,9 @@ public:
 
 class DrawSketchHandlerCarbonCopy: public DrawSketchHandler
 {
+protected:
+    QString getToolWidgetText() const override { return tr("Carbon copy"); }
+
     Q_DECLARE_TR_FUNCTIONS(SketcherGui::DrawSketchHandlerCarbonCopy)
 
 public:

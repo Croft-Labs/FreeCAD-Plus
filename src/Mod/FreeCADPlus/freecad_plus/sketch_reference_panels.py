@@ -10,7 +10,7 @@ from .intersection_task import IntersectionTask
 from .selection_list import reference_key
 from .task_panel import GeometryPreview,Operation,Issue,ValidationFailure
 from .task_panel.controls import Section
-from .task_panel.session import PanelUI
+from .task_panel.session import PanelUI,register_sketch_workflow
 
 
 class ReferencePanel:
@@ -31,6 +31,7 @@ class ReferencePanel:
             elif item.layout():item.layout().setParent(None);section.body.addLayout(item.layout())
         root.addWidget(section)
         self.shared=PanelUI(self,self.form,{'Sources':section})
+        self.shared.resources.add(register_sketch_workflow(self.form))
         picker=self.shared.picker('sources',self.sources,'Selected sources',describe=lambda r:r[0].Label+('.'+Part.splitSubname(r[1])[2] if r[1] else ''),reference_key=reference_key)
         self.sources=picker.field;self.sources.setMinimumHeight(100)
         self.visible=self.shared.visible;self.automatic=self.shared.automatic;self.display=self.shared.display

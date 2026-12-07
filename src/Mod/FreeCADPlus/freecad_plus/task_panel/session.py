@@ -13,6 +13,28 @@ from .native_preview import branch
 from .standalone import replace_widget
 
 
+def register_sketch_workflow(form):
+    """Keep native sketch exit controls hidden for this embedded full workflow.
+
+    Tokens keep delayed destruction of an old panel from clearing a newer one.
+    The native dialog owns the controls; closing the document is safe in either order.
+    """
+    import FreeCADGui as Gui
+    from shiboken6 import isValid
+    box=Gui.getMainWindow().findChild(QtWidgets.QDialogButtonBox,'SketchOperationControls')
+    if box is None:return lambda:None
+    token=str(id(form))
+    tokens=list(box.property('SketchEmbeddedOperations') or [])
+    tokens.append(token);box.setProperty('SketchEmbeddedOperations',tokens)
+    def close(*args):
+        if isValid(box):
+            current=list(box.property('SketchEmbeddedOperations') or [])
+            if token in current:
+                current.remove(token);box.setProperty('SketchEmbeddedOperations',current)
+    form.destroyed.connect(close)
+    return close
+
+
 def sectionize(form, group, title=None):
     """Preserve original field/layout objects and their signals."""
     section=Section(title or group.title())

@@ -44,6 +44,9 @@ extern GeometryCreationMode geometryCreationMode;  // defined in CommandCreateGe
 
 class DrawSketchHandlerArcOfHyperbola: public DrawSketchHandler
 {
+protected:
+    QString getToolWidgetText() const override { return tr("Arc of hyperbola"); }
+
     Q_DECLARE_TR_FUNCTIONS(SketcherGui::DrawSketchHandlerArcOfHyperbola)
 
 public:

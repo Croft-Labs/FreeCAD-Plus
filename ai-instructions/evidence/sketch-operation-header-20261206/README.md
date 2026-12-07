@@ -5,10 +5,11 @@ operation name at the top with **Done**, replacing the former **Cancel** label.
 **Exit Sketch is hidden during every active operation**, and appears only when
 no operation is active. Full workflows retain their own completion controls.
 
-Status: native-widget presentation prototype ready for review. **Not implemented
-or installed in production.** The earlier no-approval waiver concerned the shared
-panel migration; this new workflow request is under the standing preview-first
-rule. Review ID `076e5deb23f3`, fingerprint
+Status: the owner explicitly approved this preview with “implement.” The native
+header and embedded-workflow lifecycle integration are implemented and installed.
+Ten candidate and ten installed checks pass. See
+[implementation and verification](implementation.md). The original preview is
+retained below as historical evidence. Review ID `076e5deb23f3`, fingerprint
 `7b52a1e0cbb6e1224a93626e0284d51662da674a995a19e17438c6bac1a2a0fb`.
 No approval state was written on the owner's behalf.
 
@@ -56,4 +57,5 @@ The initial render session was invalidated by embedded Python generating
 bytecode, and the fresh review passed exact-file scope and freshness checks.
 The prototype and renderer live in
 `C:/Users/dgium/Documents/__Apps/FreeCAD/sketch-operation-header-preview`.
-The production repository is untouched except for this review record and index.
+At the preview stage, the production repository was untouched except for this
+review record and index. The subsequent implementation is recorded separately.

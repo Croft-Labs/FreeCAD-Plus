@@ -17,6 +17,14 @@ explicitly authorized migration; see [implementation and installed checks](evide
 
 ## Library organization
 
+Embedded full sketch workflows also register their lifetime with
+`task_panel.session.register_sketch_workflow(form)` and add its returned cleanup
+to their resource scope. This coordinates the native sketch header: no duplicate
+top Done and no Exit Sketch while the embedded operation is active. Independent
+tokens and the form-destruction fallback prevent stale cleanup from exposing Exit
+Sketch during a newer operation. Native handler workflows use their existing
+handler lifecycle. See the [approved header implementation](evidence/sketch-operation-header-20261206/implementation.md).
+
 Package: `src/Mod/FreeCADPlus/freecad_plus/task_panel/`.
 
 | Module | Shared responsibility | Operation adapter responsibility |

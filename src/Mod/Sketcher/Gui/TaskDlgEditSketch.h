@@ -26,6 +26,7 @@
 #include <boost/signals2.hpp>
 
 #include <Gui/TaskView/TaskDialog.h>
+#include <QLabel>
 
 #include "TaskSketcherConstraints.h"
 #include "TaskSketcherElements.h"
@@ -84,6 +85,7 @@ protected:
     void slotRedoDocument(const App::Document&);
 
 private:
+    bool eventFilter(QObject* watched, QEvent* event) override;
     void slotToolChanged(const std::string& toolname);
     void updateCancelButton();
     void cancelCurrentAction();
@@ -99,6 +101,9 @@ protected:
 private:
     Connection connectionToolSettings;
     QPointer<QPushButton> cancelButton;
+    QPointer<QPushButton> exitButton;
+    QPointer<QLabel> operationTitle;
+    QPointer<QDialogButtonBox> operationControls;
     bool hasToolFooter = false;
     std::vector<std::pair<QWidget*, bool>> symmetryPanelVisibility;
 };

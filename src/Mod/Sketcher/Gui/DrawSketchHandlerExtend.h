@@ -88,6 +88,9 @@ protected:
 
 class DrawSketchHandlerExtend: public DrawSketchHandler
 {
+protected:
+    QString getToolWidgetText() const override { return tr("Extend edge"); }
+
     Q_DECLARE_TR_FUNCTIONS(SketcherGui::DrawSketchHandlerExtend)
 
 public:

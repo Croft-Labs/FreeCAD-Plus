@@ -258,6 +258,8 @@ private:
         }
     }
 
+    QString getToolWidgetText() const override { return intersection ? tr("Intersection") : tr("Projection"); }
+
     std::string getToolName() const override
     {
         return collectOnly && !intersection ? "DSH_Projection" : "DSH_None";

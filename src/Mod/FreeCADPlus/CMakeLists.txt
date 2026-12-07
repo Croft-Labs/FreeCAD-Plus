@@ -21,6 +21,7 @@ set(FreeCADPlus_SRCS
     TestSecondaryPanels.py
     TestOperationHandles.py
     TestConstructionPanels.py
+    TestSketchOperationHeader.py
     freecad_plus/construction_panels.py
     freecad_plus/sketch_reference_panels.py
     freecad_plus/sketch_pattern_panel.py
@@ -414,6 +415,7 @@ install(FILES TestOperationHandles.py DESTINATION Mod/FreeCADPlus)
 install(FILES freecad_plus/secondary_panels.py freecad_plus/secondary_shape_panels.py DESTINATION Mod/FreeCADPlus/freecad_plus)
 install(FILES freecad_plus/construction_panels.py freecad_plus/sketch_reference_panels.py freecad_plus/sketch_pattern_panel.py freecad_plus/projection_task.py DESTINATION Mod/FreeCADPlus/freecad_plus)
 install(FILES TestConstructionPanels.py DESTINATION Mod/FreeCADPlus)
+install(FILES TestSketchOperationHeader.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestApprovedNative.py TestApprovedWorkflows.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestMeshSettings.py TestActivePartBookmark.py DESTINATION Mod/FreeCADPlus)
 install(FILES freecad_plus/sketch_pattern_linked.py DESTINATION Mod/FreeCADPlus/freecad_plus)

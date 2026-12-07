@@ -82,6 +82,9 @@ public:
 
 class DrawSketchHandlerTrimming: public DrawSketchHandler
 {
+protected:
+    QString getToolWidgetText() const override { return tr("Trim edge"); }
+
     Q_DECLARE_TR_FUNCTIONS(SketcherGui::DrawSketchHandlerTrimming)
 
 public:

@@ -65,6 +65,9 @@ using DrawSketchHandlerSlotBase = DrawSketchControllableHandler<DSHSlotControlle
 
 class DrawSketchHandlerSlot: public DrawSketchHandlerSlotBase
 {
+protected:
+    QString getToolWidgetText() const override { return tr("Slot"); }
+
     Q_DECLARE_TR_FUNCTIONS(SketcherGui::DrawSketchHandlerSlot)
 
     friend DSHSlotController;

@@ -94,6 +94,9 @@ public:
 
 class DrawSketchHandlerSplitting: public DrawSketchHandler
 {
+protected:
+    QString getToolWidgetText() const override { return tr("Split edge"); }
+
     Q_DECLARE_TR_FUNCTIONS(SketcherGui::DrawSketchHandlerSplitting)
 
 public:

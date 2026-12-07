@@ -27,6 +27,8 @@
 #include <Gui/MDIView.h>
 #include <QPushButton>
 #include <QTimer>
+#include <QBoxLayout>
+#include <QEvent>
 #include <Inventor/events/SoKeyboardEvent.h>
 
 #include "TaskDlgEditSketch.h"
@@ -136,23 +138,67 @@ void TaskDlgEditSketch::slotToolChanged(const std::string& toolname)
 
 void TaskDlgEditSketch::modifyStandardButtons(QDialogButtonBox* box)
 {
+    operationControls = box;
+    box->setObjectName(QStringLiteral("SketchOperationControls"));
+    box->installEventFilter(this);
     if (auto* close = box->button(QDialogButtonBox::Close)) {
+        exitButton = close;
         close->setText(tr("Exit Sketch"));
     }
-    cancelButton = box->addButton(tr("Cancel"), QDialogButtonBox::ActionRole);
+    cancelButton = box->addButton(tr("Done"), QDialogButtonBox::ActionRole);
     cancelButton->setObjectName(QStringLiteral("SketchCancelAction"));
-    cancelButton->setToolTip(tr("Cancel the current sketch action (Escape)"));
+    cancelButton->setToolTip(tr("Finish the current sketch operation (Escape)"));
     connect(cancelButton, &QPushButton::clicked, this, &TaskDlgEditSketch::cancelCurrentAction);
+    operationTitle = new QLabel(box);
+    operationTitle->setObjectName(QStringLiteral("SketchActiveOperationTitle"));
+    operationTitle->setWordWrap(true);
+    auto font = operationTitle->font();
+    font.setBold(true);
+    operationTitle->setFont(font);
+    if (auto* layout = qobject_cast<QBoxLayout*>(box->layout())) {
+        layout->insertWidget(0, operationTitle, 1);
+    }
     updateCancelButton();
+}
+
+bool TaskDlgEditSketch::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == operationControls && event->type() == QEvent::DynamicPropertyChange) {
+        updateCancelButton();
+    }
+    if (watched == operationControls && event->type() == QEvent::LayoutRequest
+        && operationTitle && operationControls->layout()->indexOf(operationTitle) < 0) {
+        QTimer::singleShot(0, this, &TaskDlgEditSketch::updateCancelButton);
+    }
+    return TaskDialog::eventFilter(watched, event);
 }
 
 void TaskDlgEditSketch::updateCancelButton()
 {
-    if (cancelButton) {
-        cancelButton->setVisible(
-            !hasToolFooter && sketchView && sketchView->getSketchMode() == ViewProviderSketch::STATUS_SKETCH_UseHandler
-        );
+    if (!operationControls || !cancelButton || !operationTitle) {
+        return;
     }
+    const bool nativeActive = sketchView
+        && sketchView->getSketchMode() == ViewProviderSketch::STATUS_SKETCH_UseHandler;
+    const bool embeddedActive = !operationControls->property("SketchEmbeddedOperations").toStringList().isEmpty();
+    const bool fullWorkflow = embeddedActive || (nativeActive && hasToolFooter);
+    const bool simpleOperation = nativeActive && !fullWorkflow;
+    const QString title = simpleOperation ? sketchView->toolManager.getToolWidgetText() : QString();
+    operationTitle->setText(title);
+    operationTitle->setMinimumWidth(simpleOperation ? std::min(260, operationTitle->fontMetrics().horizontalAdvance(title) + 12) : 0);
+    cancelButton->setVisible(simpleOperation);
+    if (exitButton) {
+        exitButton->setVisible(!nativeActive && !embeddedActive);
+    }
+    operationControls->setVisible(!fullWorkflow);
+    // QDialogButtonBox rebuilds its layout when standard buttons are shown/hidden.
+    // Restore the custom title after that rebuild, including deferred relayouts.
+    if (auto* layout = qobject_cast<QBoxLayout*>(operationControls->layout())) {
+        if (layout->indexOf(operationTitle) < 0) {
+            layout->insertWidget(0, operationTitle, 1);
+        }
+    }
+    operationTitle->setVisible(simpleOperation);
 }
 
 void TaskDlgEditSketch::cancelCurrentAction()

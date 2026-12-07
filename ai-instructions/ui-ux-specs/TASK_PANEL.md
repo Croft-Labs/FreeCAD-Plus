@@ -865,6 +865,12 @@ See [implementation evidence](../evidence/extrude-sheet-20261123/README.md).
 
 ### Sketch Exit and action Cancel — November 23, 2026
 
+The December 6 approved header update supersedes the button labels/visibility
+below: simple active operations show their name and **Done** (same native Escape
+callback); full workflows keep their own controls. **Exit Sketch is hidden for
+every active operation**, including embedded workflows, and shown only when idle.
+See [implementation](../evidence/sketch-operation-header-20261206/implementation.md).
+
 Owner requests **Exit Sketch** replacing the sketch editor's Close button, plus an
 adjacent **Cancel** while geometry creation, constraint application or another sketch
 action is active. Cancel follows native Escape semantics for that action and keeps

@@ -1043,6 +1043,12 @@ protected:
 
 class DrawSketchHandlerGenConstraint: public DrawSketchHandler
 {
+protected:
+    QString getToolWidgetText() const override
+    {
+        return QCoreApplication::translate(cmd->className(), cmd->getMenuText()).remove(QLatin1Char('&'));
+    }
+
 public:
     // Helper constants for all hint texts
     static constexpr const char* PICK_EDGE_OR_FIRST_POINT = "%1 pick edge or first point";
@@ -1778,6 +1784,9 @@ public:
 
 class DrawSketchHandlerDimension : public DrawSketchHandler
 {
+protected:
+    QString getToolWidgetText() const override { return tr("Dimension"); }
+
 public:
     // Helper constants for hint texts
     static constexpr const char* PICK_EDGE = "%1 pick edge";

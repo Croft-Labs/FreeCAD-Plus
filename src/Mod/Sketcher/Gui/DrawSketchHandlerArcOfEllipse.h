@@ -44,6 +44,9 @@ extern GeometryCreationMode geometryCreationMode;  // defined in CommandCreateGe
 
 class DrawSketchHandlerArcOfEllipse: public DrawSketchHandler
 {
+protected:
+    QString getToolWidgetText() const override { return tr("Arc of ellipse"); }
+
     Q_DECLARE_TR_FUNCTIONS(SketcherGui::DrawSketchHandlerArcOfEllipse)
 
 public:

@@ -1189,6 +1189,16 @@ static const char* cursor_createcopy[] = {"32 32 3 1",
 
 class DrawSketchHandlerCopy: public DrawSketchHandler
 {
+protected:
+    QString getToolWidgetText() const override
+    {
+        switch (Op) {
+        case SketcherCopy::Clone: return tr("Clone geometry");
+        case SketcherCopy::Move: return tr("Move geometry");
+        default: return tr("Copy geometry");
+        }
+    }
+
 public:
     DrawSketchHandlerCopy(string geoidlist, int origingeoid, Sketcher::PointPos originpos,
                           int nelements, SketcherCopy::Op op)
@@ -1763,6 +1773,9 @@ static const char* cursor_createrectangulararray[] = {"32 32 3 1",
 
 class DrawSketchHandlerRectangularArray: public DrawSketchHandler
 {
+protected:
+    QString getToolWidgetText() const override { return tr("Rectangular array"); }
+
 public:
     DrawSketchHandlerRectangularArray(string geoidlist, int origingeoid,
                                       Sketcher::PointPos originpos, int nelements, bool clone,

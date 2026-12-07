@@ -1,5 +1,16 @@
 # FreeCAD Plus UI and UX specification index
 
+## Sketch operation completion header — December 6, 2026
+
+Owner approved the native preview for implementation: simple active sketch tools
+show their operation name and **Done** at the top of Tasks. Done replaces the
+former Cancel label and retains exactly its native Escape behavior, including
+resetting an unfinished drawing step when that is the tool's existing behavior.
+Full workflows retain their own completion controls without a duplicate top Done.
+**Exit Sketch is visible only when no operation is active**, including embedded
+Projection/Intersection workflows. This supersedes earlier sketch Cancel/Exit
+visibility descriptions; it does not authorize geometry, solver or rendering changes.
+
 ## Dimension handle corrections — December 6, 2026
 
 The owner authorized the corrections identified in the

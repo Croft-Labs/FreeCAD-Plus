@@ -814,6 +814,9 @@ bool CmdSketcherCompModifyKnotMultiplicity::isActive()
 
 class DrawSketchHandlerBSplineInsertKnot: public DrawSketchHandler
 {
+protected:
+    QString getToolWidgetText() const override { return tr("Insert B-spline knot"); }
+
 public:
     DrawSketchHandlerBSplineInsertKnot(Sketcher::SketchObject* _Obj, int _GeoId)
         : Obj(_Obj)

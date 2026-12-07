@@ -518,7 +518,7 @@ class TestSketchTaskButtons(unittest.TestCase):
                    if box.isVisible() and box.button(QtWidgets.QDialogButtonBox.Close))
         return box.button(QtWidgets.QDialogButtonBox.Close), box.findChild(QtWidgets.QPushButton, 'SketchCancelAction')
 
-    def test_exit_and_cancel_geometry_and_constraint_in_both_modes(self):
+    def test_exit_and_done_geometry_and_constraint_in_both_modes(self):
         from freecad_plus import ui_modes
         toolbar_mode = self.prefs.GetInt('ToolbarUIMode', 0)
         try:
@@ -531,19 +531,26 @@ class TestSketchTaskButtons(unittest.TestCase):
                 editing.edit_feature(self.doc, sketch); settle()
                 close, cancel = self.buttons()
                 self.assertEqual(close.text(), 'Exit Sketch')
+                self.assertEqual(cancel.text(), 'Done')
+                self.assertTrue(close.isVisible())
                 self.assertFalse(cancel.isVisible())
                 self.assertEqual(self.panel.tabs.currentIndex(), 2)
                 before = (sketch.GeometryCount, sketch.ConstraintCount)
                 for command in ('Sketcher_CreateRectangle', 'Sketcher_ConstrainHorizontal'):
                     Gui.Selection.clearSelection(); Gui.runCommand(command); settle()
                     self.assertTrue(cancel.isVisible(), command)
+                    self.assertFalse(close.isVisible(), command)
                     QtTest.QTest.mouseClick(cancel, QtCore.Qt.LeftButton); settle()
                     self.assertEqual(Gui.activeDocument().getInEdit().Object, sketch)
                     self.assertFalse(cancel.isVisible(), command)
+                    self.assertTrue(close.isVisible(), command)
                     self.assertEqual((sketch.GeometryCount, sketch.ConstraintCount), before)
-                # Exit also works while a tool is active and retains finished geometry.
+                # Finish the operation before Exit Sketch becomes available.
                 Gui.runCommand('Sketcher_CreateCircle'); settle()
                 self.assertTrue(cancel.isVisible())
+                self.assertFalse(close.isVisible())
+                QtTest.QTest.mouseClick(cancel, QtCore.Qt.LeftButton); settle()
+                self.assertTrue(close.isVisible())
                 QtTest.QTest.mouseClick(close, QtCore.Qt.LeftButton); settle()
                 self.assertIsNone(Gui.activeDocument().getInEdit())
                 self.assertEqual((sketch.GeometryCount, sketch.ConstraintCount), before)
@@ -553,7 +560,7 @@ class TestSketchTaskButtons(unittest.TestCase):
         finally:
             self.prefs.SetInt('ToolbarUIMode', toolbar_mode); ui_modes.apply_modes()
 
-    def test_cancel_partial_rectangle_matches_one_escape(self):
+    def test_done_partial_rectangle_matches_one_escape(self):
         sketch = self.circle(); editing.edit_feature(self.doc, sketch); settle()
         view = Gui.activeDocument().activeView(); view.setAnimationEnabled(False); view.viewTop()
         view.getCameraNode().height.setValue(80); settle()
@@ -563,9 +570,8 @@ class TestSketchTaskButtons(unittest.TestCase):
         results = []
         for use_button in (False, True):
             Gui.Selection.clearSelection(); Gui.runCommand('Sketcher_CreateRectangle'); settle()
-            point = view.getPointOnScreen(App.Vector(-15, -10, 0))
-            ratio = widget.devicePixelRatioF()
-            position = QtCore.QPoint(round(point[0]/ratio), widget.height()-1-round(point[1]/ratio))
+            from TestOperationHandles import viewport_point
+            position = viewport_point(view, App.Vector(-15, -10, 0))
             QtTest.QTest.mouseMove(widget, position); QtTest.QTest.mouseClick(widget, QtCore.Qt.LeftButton, pos=position)
             settle()
             if use_button:
@@ -599,7 +605,7 @@ class TestSketchTaskButtons(unittest.TestCase):
                 self.assertEqual(Gui.activeDocument().getInEdit() is None, leave)
                 if not leave:
                     # Close before the queued active-tool visibility callback runs.
-                    Gui.runCommand('Sketcher_CreateCircle'); close.click(); settle()
+                    Gui.runCommand('Sketcher_CreateCircle'); Gui.activeDocument().resetEdit(); settle()
                     self.assertIsNone(Gui.activeDocument().getInEdit())
                 App.closeActiveTransaction()
         finally:

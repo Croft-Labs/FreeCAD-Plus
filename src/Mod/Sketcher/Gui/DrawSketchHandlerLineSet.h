@@ -49,6 +49,9 @@ extern GeometryCreationMode geometryCreationMode;  // defined in CommandCreateGe
 
 class DrawSketchHandlerLineSet: public DrawSketchHandler
 {
+protected:
+    QString getToolWidgetText() const override { return tr("Polyline"); }
+
     Q_DECLARE_TR_FUNCTIONS(SketcherGui::DrawSketchHandlerLineSet)
 
 public:
