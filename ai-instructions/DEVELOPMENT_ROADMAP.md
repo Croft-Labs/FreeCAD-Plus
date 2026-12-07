@@ -1,3 +1,15 @@
+## File import rework — design prepared December 7, 2026
+
+- [ X ] Diagnose the logged import ownership failure and whole-panel blanking path.
+- [ X ] Prepare STEP workflow, isolated Qt proposals, format inventory and acceptance plan.
+- [   ] Review/authorize implementation; reproduce STEP failure in an isolated native profile.
+- [   ] IMP-02–05: resilient History, guarded intake, STEP mapping and complete native checks.
+- [   ] IMP-06–08: qualify remaining formats in the planned batches.
+
+[Import rework plan and direct preview evidence](IMPORT_REWORK_PLAN.md).
+Design/preparation only; no import fix is implemented or installed. Concurrent
+feature work remains separate. Stable IMP work items and exit gates live in the plan.
+
 ## Unified 3D Curve and first-object numbering — December 7, 2026
 
 - [ X ] Owner-approved radio-method panel and Straight/Smooth options.

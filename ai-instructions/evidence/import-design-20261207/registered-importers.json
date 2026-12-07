@@ -1,0 +1,282 @@
+{
+  "kind": "static source registration inventory; conditional entries may be unavailable at runtime",
+  "baseline": "96af07def7c2af9766debe00ccb327b58d232c25",
+  "registrations": [
+    {
+      "source": "src/Gui/FreeCADGuiInit.py",
+      "line": 442,
+      "filter": "Inventor V2.1 (*.iv *.IV)",
+      "reader": "FreeCADGui"
+    },
+    {
+      "source": "src/Gui/FreeCADGuiInit.py",
+      "line": 443,
+      "filter": "VRML V2.0 (*.wrl *.WRL *.vrml *.VRML *.wrz *.WRZ *.wrl.gz *.WRL.GZ)",
+      "reader": "FreeCADGui"
+    },
+    {
+      "source": "src/Gui/FreeCADGuiInit.py",
+      "line": 446,
+      "filter": "Python (*.py *.FCMacro *.FCScript *.fcmacro *.fcscript)",
+      "reader": "FreeCADGui"
+    },
+    {
+      "source": "src/Mod/Assembly/Init.py",
+      "line": 36,
+      "filter": "Assembly Format (*.asmt *.ASMT)",
+      "reader": "AssemblyImport"
+    },
+    {
+      "source": "src/Mod/BIM/Init.py",
+      "line": 29,
+      "filter": "Industry Foundation Classes (*.ifc)",
+      "reader": "nativeifc.ifc_import"
+    },
+    {
+      "source": "src/Mod/BIM/Init.py",
+      "line": 31,
+      "filter": "Wavefront OBJ - Arch module (*.obj *.OBJ)",
+      "reader": "importers.importOBJ"
+    },
+    {
+      "source": "src/Mod/BIM/Init.py",
+      "line": 35,
+      "filter": "Collada (*.dae *.DAE)",
+      "reader": "importers.importDAE"
+    },
+    {
+      "source": "src/Mod/BIM/Init.py",
+      "line": 37,
+      "filter": "3D Studio mesh (*.3ds *.3DS)",
+      "reader": "importers.import3DS"
+    },
+    {
+      "source": "src/Mod/BIM/Init.py",
+      "line": 38,
+      "filter": "SweetHome3D (*.sh3d)",
+      "reader": "importers.importSH3D"
+    },
+    {
+      "source": "src/Mod/BIM/Init.py",
+      "line": 39,
+      "filter": "Shapefile (*.shp *.SHP)",
+      "reader": "importers.importSHP"
+    },
+    {
+      "source": "src/Mod/CAM/InitGui.py",
+      "line": 397,
+      "filter": "GCode (*.nc *.NC *.gc *.GC *.ncc *.NCC *.ngc *.NGC *.cnc *.CNC *.tap *.TAP *.gcode *.GCODE)",
+      "reader": "PathGui"
+    },
+    {
+      "source": "src/Mod/Draft/Init.py",
+      "line": 28,
+      "filter": "Autodesk DXF 2D (*.dxf *.DXF)",
+      "reader": "importDXF"
+    },
+    {
+      "source": "src/Mod/Draft/Init.py",
+      "line": 29,
+      "filter": "SVG as geometry (*.svg *.SVG)",
+      "reader": "importSVG"
+    },
+    {
+      "source": "src/Mod/Draft/Init.py",
+      "line": 30,
+      "filter": "Open CAD Format (*.oca *.gcad *.OCA *.GCAD)",
+      "reader": "importOCA"
+    },
+    {
+      "source": "src/Mod/Draft/Init.py",
+      "line": 31,
+      "filter": "Common airfoil data (*.dat *.DAT)",
+      "reader": "importAirfoilDAT"
+    },
+    {
+      "source": "src/Mod/Draft/Init.py",
+      "line": 35,
+      "filter": "Autodesk DWG 2D (*.dwg *.DWG)",
+      "reader": "importDWG"
+    },
+    {
+      "source": "src/Mod/Fem/Init.py",
+      "line": 65,
+      "filter": "FEM mesh formats (*.bdf *.BDF *.dat *.DAT *.inp *.INP *.med *.MED *.unv *.UNV *.vtk *.VTK *.vtu *.VTU *.pvtu *.PVTU *.z88 *.Z88)",
+      "reader": "Fem"
+    },
+    {
+      "source": "src/Mod/Fem/Init.py",
+      "line": 73,
+      "filter": "FEM result CalculiX (*.frd *.FRD)",
+      "reader": "feminout.importCcxFrdResults"
+    },
+    {
+      "source": "src/Mod/Fem/Init.py",
+      "line": 75,
+      "filter": "FEM mesh Fenics (*.xml *.XML *.xdmf *.XDMF)",
+      "reader": "feminout.importFenicsMesh"
+    },
+    {
+      "source": "src/Mod/Fem/Init.py",
+      "line": 78,
+      "filter": "FEM mesh YAML/JSON (*.meshyaml *.MESHYAML *.meshjson *.MESHJSON *.yaml *.YAML *.json *.JSON)",
+      "reader": "feminout.importYamlJsonMesh"
+    },
+    {
+      "source": "src/Mod/Fem/Init.py",
+      "line": 87,
+      "filter": "FEM mesh Z88 (*.txt *.TXT)",
+      "reader": "feminout.importZ88Mesh"
+    },
+    {
+      "source": "src/Mod/Fem/Init.py",
+      "line": 90,
+      "filter": "FEM result Z88 displacements (*.txt *.TXT)",
+      "reader": "feminout.importZ88O2Results"
+    },
+    {
+      "source": "src/Mod/Fem/Init.py",
+      "line": 93,
+      "filter": "FEM result VTK (*.vtk *.VTK *.vtu *.VTU *.pvtu *.PVTU *.vtm *.VTM, *.pvd)",
+      "reader": "feminout.importVTKResults"
+    },
+    {
+      "source": "src/Mod/FreeCADPlus/Init.py",
+      "line": 6,
+      "filter": "FreeCAD Plus document (*.cadprt)",
+      "reader": "freecad_plus.document_import"
+    },
+    {
+      "source": "src/Mod/Idf/Init.py",
+      "line": 33,
+      "filter": "IDF emn file File Type (*.emn *.EMN)",
+      "reader": "Idf"
+    },
+    {
+      "source": "src/Mod/Import/Init.py",
+      "line": 34,
+      "filter": "PLMXML files (*.plmxml *.PLMXML)",
+      "reader": "PlmXmlParser"
+    },
+    {
+      "source": "src/Mod/Import/Init.py",
+      "line": 35,
+      "filter": "STEPZ Zip File Type (*.stpZ *.stpz *.STPZ)",
+      "reader": "stepZ"
+    },
+    {
+      "source": "src/Mod/Import/Init.py",
+      "line": 36,
+      "filter": "glTF (*.gltf *.GLTF *.glb *.GLB)",
+      "reader": "ImportGui"
+    },
+    {
+      "source": "src/Mod/JtReader/Init.py",
+      "line": 7,
+      "filter": "JtOpen (*.jt)",
+      "reader": "JtReader"
+    },
+    {
+      "source": "src/Mod/Material/Init.py",
+      "line": 27,
+      "filter": "FreeCAD Material Card (*.FCMat)",
+      "reader": "importFCMat"
+    },
+    {
+      "source": "src/Mod/Mesh/Init.py",
+      "line": 9,
+      "filter": "STL Mesh (*.stl *.STL *.ast *.AST)",
+      "reader": "Mesh"
+    },
+    {
+      "source": "src/Mod/Mesh/Init.py",
+      "line": 10,
+      "filter": "Binary Mesh (*.bms *.BMS)",
+      "reader": "Mesh"
+    },
+    {
+      "source": "src/Mod/Mesh/Init.py",
+      "line": 11,
+      "filter": "Alias Mesh (*.obj *.OBJ)",
+      "reader": "Mesh"
+    },
+    {
+      "source": "src/Mod/Mesh/Init.py",
+      "line": 12,
+      "filter": "Object File Format Mesh (*.off *.OFF)",
+      "reader": "Mesh"
+    },
+    {
+      "source": "src/Mod/Mesh/Init.py",
+      "line": 13,
+      "filter": "Stanford Triangle Mesh (*.ply *.PLY)",
+      "reader": "Mesh"
+    },
+    {
+      "source": "src/Mod/Mesh/Init.py",
+      "line": 14,
+      "filter": "Simple Model Format (*.smf *.SMF)",
+      "reader": "Mesh"
+    },
+    {
+      "source": "src/Mod/Mesh/Init.py",
+      "line": 15,
+      "filter": "3D Manufacturing Format (*.3mf *.3MF)",
+      "reader": "Mesh"
+    },
+    {
+      "source": "src/Mod/OpenSCAD/Init.py",
+      "line": 31,
+      "filter": "OpenSCAD CSG Format (*.csg *.CSG)",
+      "reader": "importCSG"
+    },
+    {
+      "source": "src/Mod/OpenSCAD/Init.py",
+      "line": 39,
+      "filter": "OpenSCAD Format (*.scad *.SCAD)",
+      "reader": "importCSG"
+    },
+    {
+      "source": "src/Mod/OpenSCAD/InitGui.py",
+      "line": 98,
+      "filter": "OpenSCAD Format (*.scad *.SCAD)",
+      "reader": "importCSG"
+    },
+    {
+      "source": "src/Mod/Part/Init.py",
+      "line": 30,
+      "filter": "BREP format (*.brep *.BREP *.brp *.BRP)",
+      "reader": "Part"
+    },
+    {
+      "source": "src/Mod/Part/Init.py",
+      "line": 32,
+      "filter": "IGES format (*.iges *.IGES *.igs *.IGS)",
+      "reader": "Part"
+    },
+    {
+      "source": "src/Mod/Part/Init.py",
+      "line": 34,
+      "filter": "STEP with colors (*.step *.STEP *.stp *.STP)",
+      "reader": "Import"
+    },
+    {
+      "source": "src/Mod/Points/Init.py",
+      "line": 29,
+      "filter": "Point formats (*.asc *.ASC *.pcd *.PCD *.ply *.PLY *.e57 *.E57)",
+      "reader": "Points"
+    },
+    {
+      "source": "src/Mod/Spreadsheet/Init.py",
+      "line": 40,
+      "filter": "Excel spreadsheet (*.xlsx *.XLSX)",
+      "reader": "importXLSX"
+    },
+    {
+      "source": "src/Mod/Spreadsheet/InitGui.py",
+      "line": 54,
+      "filter": "Spreadsheet formats (*.csv *.CSV)",
+      "reader": "SpreadsheetGui"
+    }
+  ]
+}
