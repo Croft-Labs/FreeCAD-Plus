@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "solids": 56,
+  "fade_checks": 56,
+  "active_appearance_checks": 56,
+  "actual_viewport_clicks": 56,
+  "correct_parts_rows": 56,
+  "correct_assembly_rows": 56,
+  "face_opacity_reference_checks": 3,
+  "max_mean_face_pixel_error": 0.0,
+  "source_unchanged": true,
+  "materials_preserved": true,
+  "visibility_preserved": true,
+  "identities_preserved": true,
+  "undo_preserved": true,
+  "whole_assembly_mouse_pick": true
+}

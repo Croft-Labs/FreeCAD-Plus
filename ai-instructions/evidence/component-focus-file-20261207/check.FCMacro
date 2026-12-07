@@ -1,0 +1,202 @@
+"""Actual STEP geometry, native framebuffers, real mouse picks; no simulated rows."""
+import os, json, time, hashlib, traceback
+import numpy as np
+from pathlib import Path
+import FreeCAD as App, FreeCADGui as Gui, ImportGui
+from PySide6 import QtCore, QtGui, QtWidgets, QtTest, QtOpenGLWidgets
+from TestComponentFading import capture
+from freecad_plus import document, editing, hierarchy, panel, assembly_ui, shape_import
+from freecad_plus.shape_import_task import Review
+out=Path(os.environ['PLUS_TEST_DIR']);report={'ok':False};started=time.monotonic()
+
+def progress(message):
+    with (out/'progress.txt').open('a') as f:f.write(f'{time.monotonic()-started:.1f}s {message}\n')
+
+def settle():
+    Gui.updateGui();QtTest.QTest.qWait(80)
+
+def frame(view,name):
+    Gui.Selection.clearSelection();Gui.Selection.clearPreselection()
+    QtTest.QTest.mouseMove(view.graphicsView().viewport(),QtCore.QPoint(2,2))
+    return capture(view,out/(name+'.png'),prepare=False)[0]
+
+def evidence(view,widget,name):
+    # QWidget.grab() cannot reliably capture this native OpenGL child. Read
+    # its real framebuffer, and capture the Qt tree panes separately.
+    viewport=capture(view,out/(name+'-viewport.png'),prepare=False)[0]
+    panes=[]
+    for tab,title in ((0,'Parts'),(1,'Assembly')):
+        widget.tabs.setCurrentIndex(tab);settle()
+        pane=widget.grab().toImage();pane.setDevicePixelRatio(1)
+        panes.append((title,pane.copy(0,0,pane.width(),min(pane.height(),650))))
+    canvas=QtGui.QImage(1720,1180,QtGui.QImage.Format_RGB32);canvas.fill(QtGui.QColor('#edf0f4'))
+    painter=QtGui.QPainter(canvas);painter.setPen(QtGui.QColor('#243044'))
+    font=QtGui.QFont('Segoe UI',16);font.setBold(True);painter.setFont(font)
+    painter.drawText(20,32,'Actual native viewport and Components tabs after a mouse click')
+    painter.drawImage(20,55,viewport.scaled(1090,1090,QtCore.Qt.KeepAspectRatio,QtCore.Qt.SmoothTransformation))
+    for y,(title,pane) in zip((70,625),panes):
+        painter.drawText(1130,y,title)
+        painter.drawImage(1130,y+15,pane.scaled(570,510,QtCore.Qt.KeepAspectRatio,QtCore.Qt.SmoothTransformation))
+    painter.end();assert canvas.save(str(out/(name+'.png')))
+
+def difference(a,b):
+    # Sample the full framebuffer, excluding viewport furniture at the edges.
+    def pixels(image):
+        return np.frombuffer(image.constBits(),dtype=np.uint8).reshape(image.height(),image.bytesPerLine())[:,:image.width()*4].reshape(image.height(),image.width(),4)[40:-40:4,40:-40:4,:3].astype(np.int16)
+    delta=np.abs(pixels(a)-pixels(b)).max(axis=2)
+    return dict(mean=float(delta.mean()),changed=int((delta>4).sum()))
+
+def face_difference(a,b,normal):
+    def rgb(image):
+        return np.frombuffer(image.constBits(),dtype=np.uint8).reshape(image.height(),image.bytesPerLine())[:,:image.width()*4].reshape(image.height(),image.width(),4)[:,:,:3].astype(np.int16)
+    n=rgb(normal);aa=rgb(a);bb=rgb(b)
+    mask=np.max(np.abs(n-n[10,10]),axis=2)>30
+    # Material transparency affects faces; the native contextual fade also
+    # fades edge lines. Compare face interiors, away from lines/silhouettes.
+    for image in (n,aa,bb):
+        for axis in (0,1):
+            for offset in (-6,-3,3,6):mask &= np.max(np.abs(image-np.roll(image,offset,axis)),axis=2)<10
+    mask[:40]=False;mask[-40:]=False;mask[:,:40]=False;mask[:,-40:]=False
+    delta=np.max(np.abs(aa-bb),axis=2)[mask]
+    assert len(delta)>100,len(delta)
+    return dict(mean=float(delta.mean()),maximum=int(delta.max()),pixels=int(len(delta)))
+
+def run():
+    try:
+        source_file=Path(os.environ['STEP_USERFILE']);digest=hashlib.sha256(source_file.read_bytes()).hexdigest()
+        win=Gui.getMainWindow();win.hide();win.showNormal();win.resize(1450,980)
+        Gui.activateWorkbench('PartDesignWorkbench');settle()
+        doc=document.new_document('ImportedFocusCheck');root=document.validate(doc)
+        outer=root.Group[0];editing.edit((outer,))
+        progress('Reading STEP into native import review')
+        plan=shape_import.Plan(source_file,doc,getattr(ImportGui.insert,'_native_reader',ImportGui.insert))
+        dialog=Review(plan);dialog.solid_parts.setChecked(True);dialog.show();settle()
+        assert len(dialog.part_preview)==56,len(dialog.part_preview)
+        assert dialog.controller.apply(),str(dialog.controller.issues)
+        created=dialog.created[0]
+        dialog.controller.done();dialog.deleteLater();settle()
+        source=next(o for o in doc.Objects if getattr(o,'ImportSolidsSeparated',False))
+        owner=source.getParentGeoFeatureGroup();links=[o for o in owner.Group if o.TypeId=='App::Link']
+        assert len(links)==56 and len(source.Shape.Solids)==56 and not source.Visibility
+        features=[next(o for o in link.LinkedObject.Group if getattr(o,'ImportOriginalObject','')) for link in links]
+        paths=[(outer,created,link) for link in links]
+        widget=panel.show_panel();widget.setMinimumWidth(390);widget.refresh();settle()
+        widget.activate_assembly(owner,(outer,created));assembly_ui.set_all(widget,False)
+        view=Gui.activeDocument().activeView();view.setAnimationEnabled(False);view.viewAxonometric();view.fitAll();settle()
+        full_camera=view.getCamera()
+        authored=[[(tuple(m.DiffuseColor),m.Transparency) for m in f.ViewObject.ShapeAppearance] for f in features]
+        vis={o.Name:o.Visibility for o in doc.Objects if hasattr(o,'Visibility')};undo=doc.UndoCount
+        ids=[(o.Name,o.ID) for o in doc.Objects]
+        editing.edit((outer,created));settle();whole_normal=frame(view,'assembly-normal')
+        editing.edit(paths[0]);settle();whole_active=frame(view,'assembly-first-active')
+        report['whole_assembly_fade']=difference(whole_normal,whole_active)
+        assert report['whole_assembly_fade']['changed']>100
+        report['solids']=56;report['checks']=[]
+        progress('Imported 56 child parts; beginning all-part activation and viewport click checks')
+        for index,(link,feature,path) in enumerate(zip(links,features,paths)):
+            if index<int(os.environ.get('FOCUS_START','0')):continue
+            others=[hierarchy.subname(p) for p in paths if p!=path]
+            # Show one actual solid at a time so thin/overlapping/internal solids
+            # can be clicked unambiguously; no geometry or saved visibility edits.
+            editing.edit((outer,created));settle();view.setComponentHiddenPaths(root,others)
+            shape=root.getSubObject(hierarchy.subname(path)+feature.Name+'.')
+            bb=shape.BoundBox;size=max(bb.XLength,bb.YLength,bb.ZLength,1)
+            camera=view.getCameraOrientation();position=bb.Center+camera.multVec(App.Vector(0,0,size*4))
+            coin=view.getCameraNode();coin.position.setValue(*position);coin.height.setValue(size*1.7)
+            settle();normal=frame(view,'part-normal')
+            other_active=paths[0] if index else paths[1]
+            editing.edit(other_active);settle();view.setComponentHiddenPaths(root,others)
+            # Native hiding replaces its scene wrapper. Refresh the previously
+            # established fade path after this test-only viewport filter.
+            view.setComponentFade(root,hierarchy.subname(other_active))
+            faded=frame(view,'part-faded');fade_diff=difference(normal,faded)
+            assert fade_diff['changed']>10,(index,'no visible fade',fade_diff)
+            # Independent material reference: compare native fade to a genuine
+            # 75%-transparent material on this same solid, then restore it.
+            opacity_diff=None
+            if index in (0,27,55):
+                editing.edit((outer,created));settle();view.setComponentHiddenPaths(root,others)
+                materials=feature.ViewObject.ShapeAppearance
+                reference=feature.ViewObject.ShapeAppearance
+                for material in reference:material.Transparency=max(.75,material.Transparency)
+                feature.ViewObject.ShapeAppearance=reference;settle();view.setComponentHiddenPaths(root,others)
+                expected=frame(view,'part-reference75')
+                feature.ViewObject.ShapeAppearance=materials;settle();view.setComponentHiddenPaths(root,others)
+                opacity_diff=face_difference(faded,expected,normal)
+                assert opacity_diff['mean']<2,(index,'75% face reference',opacity_diff)
+            # Activate through the panel's actual Edit action, not its renderer.
+            row=next(i.data(0,panel._ROLE) for i in widget._maps[1].values()
+                if i.data(0,panel._ROLE).path==tuple(panel.identity(o) for o in path))
+            widget.edit_row(row);settle();view.setComponentHiddenPaths(root,others)
+            active=frame(view,'part-active');active_diff=difference(normal,active)
+            assert active_diff['mean']<.5,(index,'active appearance differs',active_diff)
+            assert editing.context_path(doc)[0]==link.LinkedObject
+            # Select a ray-confirmed native point via an actual Qt mouse click.
+            viewport=view.graphicsView().viewport();ratio=viewport.devicePixelRatioF()
+            width=round(viewport.width()*ratio);height=round(viewport.height()*ratio)
+            point=None
+            # A coarse screen grid misses very thin rods. Project actual shape
+            # locations first, then verify the hit with the native picker.
+            candidates=[bb.Center]+[f.CenterOfMass for f in shape.Faces]+[v.Point for v in shape.Vertexes]
+            for candidate in candidates:
+                pixel=view.getPointOnScreen(candidate);x,y=round(pixel[0]),round(pixel[1])
+                if not (0<=x<width and 0<=y<height):continue
+                info=view.getObjectInfo((x,y),3)
+                if info and info.get('Object')==feature.Name:
+                    point=QtCore.QPoint(round(x/ratio),viewport.height()-1-round(y/ratio));break
+            for gy in range(1,20):
+                if point is not None:break
+                for gx in range(1,20):
+                    x=round(width*gx/20);y=round(height*gy/20);info=view.getObjectInfo((x,y),0)
+                    if info and info.get('Object')==feature.Name and info.get('Component','').startswith('Face'):
+                        point=QtCore.QPoint(round(x/ratio),viewport.height()-1-round(y/ratio));break
+                if point is not None:break
+            assert point is not None,(index,'no face pick candidate')
+            widget.tabs.setCurrentIndex(index%2);settle()
+            before=(editing.context_path(doc),widget.tabs.currentIndex(),doc.UndoCount)
+            QtTest.QTest.mouseClick(viewport,QtCore.Qt.LeftButton,QtCore.Qt.NoModifier,point);settle()
+            selected=[[i.data(0,panel._ROLE) for i in t.selectedItems()] for t in widget.trees[:2]]
+            assert [r.ref for r in selected[0]]==[panel.identity(link.LinkedObject)],(index,'Parts highlight',selected)
+            assert [r.path for r in selected[1]]==[tuple(panel.identity(o) for o in path)],(index,'Assembly highlight',selected)
+            assert before==(editing.context_path(doc),widget.tabs.currentIndex(),doc.UndoCount)
+            assert len(Gui.Selection.getSelectionEx('',0))==1
+            report['checks'].append(dict(solid=index+1,fade=fade_diff,reference75=opacity_diff,active=active_diff,
+                                        mouse_pick=True,parts=True,assembly=True))
+            if index in (0,27,55):
+                evidence(view,widget,f'solid{index+1:02}')
+            Gui.Selection.clearSelection();settle()
+            assert all(not t.selectedItems() for t in widget.trees[:2])
+            progress(f'Part {index+1}/56 checked fading, active appearance and both-tab mouse selection')
+        assert authored==[[(tuple(m.DiffuseColor),m.Transparency) for m in f.ViewObject.ShapeAppearance] for f in features]
+        assert vis=={o.Name:o.Visibility for o in doc.Objects if hasattr(o,'Visibility')}
+        assert undo==doc.UndoCount and ids==[(o.Name,o.ID) for o in doc.Objects]
+        view.setComponentHiddenPaths();view.setCamera(full_camera);editing.edit(paths[0]);settle()
+        frame(view,'assembly-first-active-final')
+        viewport=view.graphicsView().viewport();ratio=viewport.devicePixelRatioF();picked=None
+        by_name={f.Name:i for i,f in enumerate(features)}
+        for gy in range(1,20):
+            for gx in range(1,20):
+                x=round(viewport.width()*ratio*gx/20);y=round(viewport.height()*ratio*gy/20)
+                info=view.getObjectInfo((x,y),0)
+                if info and info.get('Object') in by_name and info.get('Component','').startswith('Face'):
+                    picked=by_name[info['Object']]
+                    QtTest.QTest.mouseClick(viewport,QtCore.Qt.LeftButton,QtCore.Qt.NoModifier,
+                        QtCore.QPoint(round(x/ratio),viewport.height()-1-round(y/ratio)));settle();break
+            if picked is not None:break
+        assert picked is not None
+        assert [i.data(0,panel._ROLE).ref for i in widget.trees[0].selectedItems()]==[panel.identity(links[picked].LinkedObject)]
+        assert [i.data(0,panel._ROLE).path for i in widget.trees[1].selectedItems()]==[tuple(panel.identity(o) for o in paths[picked])]
+        assert editing.context_path(doc)[0]==links[0].LinkedObject
+        evidence(view,widget,'whole-selection')
+        report['whole_assembly_mouse_pick']=True
+        editing.edit((outer,created));settle();frame(view,'assembly-restored')
+        assert hashlib.sha256(source_file.read_bytes()).hexdigest()==digest
+        report.update(ok=True,source_unchanged=True,materials_preserved=True,visibility_preserved=True,
+                      identities_preserved=True,undo_preserved=True,elapsed=round(time.monotonic()-started,3))
+    except BaseException:
+        report['error']=traceback.format_exc();progress(report['error'])
+    finally:
+        (out/'result.json').write_text(json.dumps(report,indent=2))
+        for name in list(App.listDocuments()):App.closeDocument(name)
+        QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1800,run)

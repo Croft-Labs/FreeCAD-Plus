@@ -121,6 +121,43 @@ class TestComponentFading(unittest.TestCase):
         for x in (0,25):self.near(sample(self.view,restored,x),sample(self.view,normal,x))
         self.assertEqual(self.face.ViewObject.Transparency,authored);self.assertEqual(self.doc.UndoCount,undo)
 
+    def test_nested_link_cache_refresh_keeps_exact_active_occurrence(self):
+        from pivy import coin
+        # Three nested links reproduce imported child solids. Touching shapes
+        # during fade setup rebuilds their linked snapshots; an audited SoPath
+        # used to truncate to the shared ancestor and exempt every sibling.
+        wrapper=hierarchy.create_definition(self.doc,'Nested assembly')
+        middle=hierarchy.add_instance(wrapper,self.parent)
+        self.first.setLink(wrapper);self.second.setLink(wrapper)
+        self.doc.recompute();editing.edit_file(self.doc);fixtures.settle()
+        self.view.viewTop();self.view.fitAll()
+        normal=self.frame('nested_normal');background=self.background()
+        authored=self.face.ViewObject.Transparency;undo=self.doc.UndoCount
+        for name,outer,active_x,other_x in (('second',self.second,25,0),('first',self.first,0,25)):
+            editing.edit((outer,middle,self.nested));fixtures.settle()
+            faded=self.frame('nested_'+name)
+            self.near(sample(self.view,faded,active_x),sample(self.view,normal,active_x))
+            self.near(sample(self.view,faded,other_x),tuple(.25*a+.75*b for a,b in
+                zip(sample(self.view,normal,other_x),sample(self.view,background,other_x))))
+            # Deterministically reproduce Coin's linked-cache remove/reinsert:
+            # the final graph is identical, but audited paths get shortened.
+            native=coin.SoPath()
+            self.root.ViewObject.getDetailPath(hierarchy.subname((outer,middle,self.nested)),native,True)
+            full=coin.cast(native,'SoFullPath');parent=full.getNode(2)
+            child=full.getNode(3);index=full.getIndex(3);child.ref()
+            try:
+                parent.removeChild(index);parent.insertChild(child,index)
+            finally:child.unref()
+            rebuilt=self.frame('nested_'+name+'_rebuilt')
+            for x in (0,25):self.near(sample(self.view,rebuilt,x),sample(self.view,faded,x))
+            self.doc.recompute();fixtures.settle()
+            refreshed=self.frame('nested_'+name+'_refreshed')
+            for x in (0,25):self.near(sample(self.view,refreshed,x),sample(self.view,faded,x))
+        editing.edit_file(self.doc);fixtures.settle();restored=self.frame('nested_restored')
+        for x in (0,25):self.near(sample(self.view,restored,x),sample(self.view,normal,x))
+        self.assertEqual(self.face.ViewObject.Transparency,authored)
+        self.assertEqual(self.doc.UndoCount,undo)
+
     def test_independent_views_authored_transparency_and_cleanup(self):
         self.face.ViewObject.Transparency=90;fixtures.settle();normal=self.frame('authored90')
         editing.edit((self.second,));fixtures.settle();faded=self.frame('authored90_edit')

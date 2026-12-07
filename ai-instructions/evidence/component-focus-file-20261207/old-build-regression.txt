@@ -1,0 +1,17 @@
+test_nested_link_cache_refresh_keeps_exact_active_occurrence (TestComponentFading.TestComponentFading.test_nested_link_cache_refresh_keeps_exact_active_occurrence) ... FAIL
+
+======================================================================
+FAIL: test_nested_link_cache_refresh_keeps_exact_active_occurrence (TestComponentFading.TestComponentFading.test_nested_link_cache_refresh_keeps_exact_active_occurrence)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\component-focus07\runtime\Mod\FreeCADPlus\TestComponentFading.py", line 152, in test_nested_link_cache_refresh_keeps_exact_active_occurrence
+    for x in (0,25):self.near(sample(self.view,rebuilt,x),sample(self.view,faded,x))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\validation\component-focus07\runtime\Mod\FreeCADPlus\TestComponentFading.py", line 84, in near
+    self.assertLessEqual(max(abs(a-b) for a,b in zip(actual,expected)),tolerance,(actual,expected))
+AssertionError: 118 not less than or equal to 4 : ((189, 45, 27), (71, 35, 30))
+
+----------------------------------------------------------------------
+Ran 1 test in 3.333s
+
+FAILED (failures=1)

@@ -1,3 +1,12 @@
+## Actual 56-solid STEP focus validation — delivered December 7, 2026
+
+The owner's file exposed native cache invalidation truncating the active part's
+scene path to its ancestor. Exact node/index retention fixes the resulting fade
+bypass. All 56 solids pass fading, active appearance and actual viewport-click
+checks in the installed app; both tree selections match each part. Ten focused
+regressions pass. Two files installed, 296 protected files unchanged. Restart Plus.
+[Real-file verification and native correction](evidence/component-focus-file-20261207/README.md).
+
 ## Active-part focus and viewport selection — delivered December 7, 2026
 
 Approved implementation extends view-only 75% fading to isolated assembly edits;

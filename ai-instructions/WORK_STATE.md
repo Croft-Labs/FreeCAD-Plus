@@ -1,3 +1,13 @@
+## Actual STEP focus follow-up — delivered December 7, 2026
+
+The 56-solid owner file exposed a nested linked-cache path truncation missed by
+the earlier checks. Native correction is built and installed with rollback.
+All 56 installed real-file activation/fade/mouse-pick checks pass, along with
+ten focused staged regressions. Source STEP, materials, visibility, identities
+and Undo remain unchanged. Two payloads delivered; 296 protected files unchanged.
+Owner session remains open; restart Plus. Private screenshots stay local.
+[Root cause, receipts and delivery](evidence/component-focus-file-20261207/README.md).
+
 ## Active-part fade and viewport component selection — December 7, 2026
 
 Owner approved the direct preview. Installed: native view-local fade now includes

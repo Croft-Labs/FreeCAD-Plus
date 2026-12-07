@@ -7,6 +7,10 @@
 - [ X ] Verify repeated/imported/nested components, lifecycle and preservation;
   install and check the existing Plus app. 122 targeted installed checks pass.
   [Delivery and native screenshot](evidence/component-focus-20261207/README.md).
+- [ X ] Verify the actual 56-solid owner STEP file; correct native cache refresh
+  truncating the active occurrence to an ancestor. All 56 installed fade/activation/
+  viewport-click checks and ten focused regressions pass; source stays unchanged.
+  [Real-file correction and evidence](evidence/component-focus-file-20261207/README.md).
 
 ## Guided Loft implementation — December 7, 2026
 

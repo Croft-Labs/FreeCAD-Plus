@@ -931,7 +931,7 @@ public:
     SoBaseColor* basecolor {nullptr};
     SoTempPath* postprocpath {nullptr};
     SoPath* highlightPath {nullptr};
-    SoPath* componentEditPath {nullptr};
+    std::vector<std::pair<SoNode*, int>> componentEditPath;
     SoNode* componentScope {nullptr};
     SoSeparator* componentMaterialKey {nullptr};
     SoSeparator* localRoot {nullptr};
@@ -1128,8 +1128,8 @@ void SoBoxSelectionRenderAction::constructorCommon()
 
 SoBoxSelectionRenderAction::~SoBoxSelectionRenderAction()
 {
-    if (PRIVATE(this)->componentEditPath) {
-        PRIVATE(this)->componentEditPath->unref();
+    for (const auto& entry : PRIVATE(this)->componentEditPath) {
+        entry.first->unref();
     }
     PRIVATE(this)->componentMaterialKey->unref();
     // clear highlighting node
@@ -1146,12 +1146,25 @@ SoBoxSelectionRenderAction::~SoBoxSelectionRenderAction()
     delete PRIVATE(this);
 }
 
+// Cache invalidation can temporarily remove/reinsert linked snapshot children.
+// An audited SoPath truncates at that removal and would silently promote the
+// active occurrence to an ancestor assembly. Keep the exact nodes and indexes
+// until the next explicit context refresh, retaining each node explicitly.
 void SoBoxSelectionRenderAction::setComponentEditPath(SoPath* path, SoNode* scope)
 {
     auto& previous = PRIVATE(this)->componentEditPath;
-    if ((!previous && !path) || (previous && path && *previous == *path
-                                && PRIVATE(this)->componentScope == scope)) {
+    std::vector<std::pair<SoNode*, int>> retained;
+    if (path) {
+        auto full = static_cast<SoFullPath*>(path);
+        for (int i = 0; i < full->getLength(); ++i) {
+            retained.emplace_back(full->getNode(i), full->getIndex(i));
+        }
+    }
+    if (previous == retained && PRIVATE(this)->componentScope == scope) {
         return;
+    }
+    for (const auto& entry : retained) {
+        entry.first->ref();
     }
     // Invalidate pre-existing opaque caches once when the edit context changes.
     // Faded draws below invalidate their open caches, without changing scene fields.
@@ -1162,17 +1175,18 @@ void SoBoxSelectionRenderAction::setComponentEditPath(SoPath* path, SoNode* scop
     if (auto root = scope ? scope : PRIVATE(this)->componentScope) {
         search.apply(root);
         const auto& paths = search.getPaths();
+        SoNodeList shapes;
         for (int i = 0; i < paths.getLength(); ++i) {
-            paths[i]->getTail()->touch();
+            shapes.append(paths[i]->getTail());
+        }
+        for (int i = 0; i < shapes.getLength(); ++i) {
+            shapes[i]->touch();
         }
     }
-    if (path) {
-        path->ref();
+    for (const auto& entry : previous) {
+        entry.first->unref();
     }
-    if (previous) {
-        previous->unref();
-    }
-    previous = path;
+    previous = std::move(retained);
     PRIVATE(this)->componentScope = scope;
     setAbortCallback(path ? componentTraversal : nullptr, path ? this : nullptr);
 }
@@ -1195,20 +1209,20 @@ SoGLRenderAction::AbortCode SoBoxSelectionRenderAction::componentTraversal(void*
     if (!node->isOfType(SoShape::getClassTypeId())) {
         return CONTINUE;
     }
-    auto active = static_cast<SoFullPath*>(PRIVATE(render)->componentEditPath);
+    const auto& active = PRIVATE(render)->componentEditPath;
     bool inScope = false;
     bool inActive = false;
-    if (active) {
+    if (!active.empty()) {
         for (int i = 0; i < current->getLength(); ++i) {
             inScope = inScope || current->getNode(i) == PRIVATE(render)->componentScope;
-            if (current->getNode(i) != active->getHead()
-                || current->getLength() - i < active->getLength()) {
+            if (current->getNode(i) != active.front().first
+                || current->getLength() - i < static_cast<int>(active.size())) {
                 continue;
             }
             inActive = true;
-            for (int j = 1; j < active->getLength(); ++j) {
-                if (current->getNode(i + j) != active->getNode(j)
-                    || current->getIndex(i + j) != active->getIndex(j)) {
+            for (int j = 1; j < static_cast<int>(active.size()); ++j) {
+                if (current->getNode(i + j) != active[j].first
+                    || current->getIndex(i + j) != active[j].second) {
                     inActive = false;
                     break;
                 }
@@ -1218,7 +1232,7 @@ SoGLRenderAction::AbortCode SoBoxSelectionRenderAction::componentTraversal(void*
             }
         }
     }
-    if (!active || !inScope) {
+    if (active.empty() || !inScope) {
         return CONTINUE;
     }
     const int count = SoLazyElement::getInstance(state)->getNumTransparencies();
