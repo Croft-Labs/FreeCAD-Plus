@@ -1,5 +1,13 @@
 # Implementation contract: internal smoothness first
 
+## Phase 2 status — current preparation
+
+The [Phase 2 report](PHASE2.md) updates this initial contract. S1 now has a working exact compatibility layer for ordered single-curve networks, including orientation, trimming, closed seam relocation and rational cubic parameter composition. S2/S3 now have a coupled closed construction, bounded rational denominator handling and a native shell/solid builder. The earlier closed-strip failure is resolved on the qualified fixtures; it is no longer the blocking defect described in the initial plan below.
+
+Native tests cover nonuniform/reversed open inputs, asymmetric closed profiles with displaced seams, all three saved 3D Curve methods (From Two Sketches only with explicit bounded approximation), and an actual Sketcher/saved-Through-Points closed solid. Independent BRep audits check 352 shared side seams across three solids. The original nine checks still pass.
+
+Remaining work is production qualification and S4/S5 integration: general wire/edge adapters, broader adversarial/model-scale tests, topology identity and downstream references, cancellation/performance, the explicit approximation policy, dependency packaging, persistence, undo/recompute and approved panel UI. Fixed-grid regularity screens are not a proof for all possible inputs. Initial limitations and proposed tasks below are retained as context; use Phase 2 for the current evidence and limits. No production source or installed application has changed.
+
 ## Scope and behavior
 
 Introduce an opt-in Smooth mode for guided Loft that guarantees tangent-plane agreement across its internal profile/guide seams within a documented angular tolerance. Position mode retains the existing result. This first feature does not impose tangency to external faces, change source sketches/3D curves, remove intended corners, or add G2 curvature continuity.

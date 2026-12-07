@@ -1,0 +1,179 @@
+{
+  "ok": true,
+  "production_integrated": false,
+  "gui_started": false,
+  "baseline": "ed78ee09a6056e42eef5f8ee83d56e0c891369f6",
+  "baseline_solver_sha256": "af57113ef42bbbd6df757d7d2ab4a454b5cc08973566543c59d46e8917497919",
+  "runtime": {
+    "freecad": [
+      "2",
+      "0",
+      "0",
+      "44227 +1110 (Git)",
+      "https://github.com/Croft-Labs/FreeCAD-Plus codex/freecad-1.1.4-baseline",
+      "2026/11/30 01:10:43",
+      "codex/freecad-1.1.4-baseline",
+      "9433dd0e35679f4ac2effa92639eeadc428cdef4"
+    ],
+    "occt": "7.8.1"
+  },
+  "checks": {
+    "compatible_network": {
+      "max_sampled_curve_error_mm": 8.884559321017418e-15,
+      "max_split_seam_angle_deg": 5.534573518296978e-14,
+      "min_sampled_jacobian": 400.0425623324561,
+      "degrees": [
+        3,
+        3
+      ],
+      "poles": [
+        7,
+        7
+      ],
+      "native_bop_check": true,
+      "current_coons_max_seam_angle_deg": 10.388085209261572,
+      "passed": true,
+      "seconds": 0.01600000000325963
+    },
+    "nonuniform_network": {
+      "max_sampled_curve_error_mm": 1.0805156823142815e-14,
+      "max_split_seam_angle_deg": 3.1339870211739346e-13,
+      "min_sampled_jacobian": 400.0425623324556,
+      "degrees": [
+        3,
+        3
+      ],
+      "poles": [
+        11,
+        11
+      ],
+      "native_bop_check": true,
+      "passed": true,
+      "seconds": 0.031000000017229468
+    },
+    "rigid_transform": {
+      "max_transform_error_mm": 5.90221124448794e-14,
+      "passed": true,
+      "seconds": 0.0
+    },
+    "rational_solid": {
+      "max_sampled_curve_error_mm": 8.070336330495141e-15,
+      "max_around_guides_angle_deg": 6.20660551609266e-14,
+      "max_across_profiles_angle_deg": 1.3546882859280106e-13,
+      "volume_mm3": 8092.742675627827,
+      "solid_bop_check": true,
+      "fuse_cut": true,
+      "brep_reopen": true,
+      "passed": true,
+      "seconds": 0.125
+    },
+    "closed_strip_limitation": {
+      "max_sampled_curve_error_mm": 8.070336330495141e-15,
+      "max_around_guides_angle_deg": 1.7315807327098183,
+      "max_across_profiles_angle_deg": 2.105931936258423e-13,
+      "expected_rejection": "Independent smooth strips do not guarantee G1 around every guide. A global periodic/coupled solve is required.",
+      "passed": true,
+      "seconds": 0.0
+    },
+    "negative_cases": {
+      "rejections": [
+        {
+          "case": "parameter_mismatch",
+          "reason": "Intersection parameters are not compatible; reparameterization is required."
+        },
+        {
+          "case": "invalid_order",
+          "reason": "Use strictly ordered normalized intersection parameters."
+        },
+        {
+          "case": "c0_curve",
+          "reason": "C0 input needs a declared crease or a separately verified smoothing step."
+        }
+      ],
+      "passed": true,
+      "seconds": 0.0
+    },
+    "native_3d_curve_audit": {
+      "source": "ai-instructions/evidence/curve3d-implementation-20261207/curve-examples.cadprt",
+      "archive_sha256": "ad84a64a3c98260dfbda2fc9b2cacb2f724f3a0881a8953d4f38ffb99a46a880",
+      "curves": [
+        {
+          "name": "Curve3D001",
+          "method": "Through Points",
+          "smooth": true,
+          "edges": 1,
+          "splines": [
+            {
+              "degree": 3,
+              "poles": 6,
+              "min_knot_continuity": 2,
+              "tested_internal_knots": 2,
+              "total_internal_knots": 2,
+              "max_sampled_knot_tangent_angle_deg": 2.3168436154376584e-14
+            }
+          ]
+        },
+        {
+          "name": "Curve3D002",
+          "method": "From Two Sketches",
+          "smooth": true,
+          "edges": 1,
+          "splines": [
+            {
+              "degree": 1,
+              "poles": 2833,
+              "min_knot_continuity": 0,
+              "tested_internal_knots": 101,
+              "total_internal_knots": 2831,
+              "max_sampled_knot_tangent_angle_deg": 0.07978464466945269
+            }
+          ]
+        },
+        {
+          "name": "Curve3D003",
+          "method": "Sketch + Depth",
+          "smooth": true,
+          "edges": 1,
+          "splines": [
+            {
+              "degree": 4,
+              "poles": 9,
+              "min_knot_continuity": 0,
+              "tested_internal_knots": 1,
+              "total_internal_knots": 1,
+              "max_sampled_knot_tangent_angle_deg": 3.962687994440229e-14
+            }
+          ]
+        }
+      ],
+      "scope": "Saved native source-geometry audit, not integrated feature recompute.",
+      "passed": true,
+      "seconds": 0.10999999998603016
+    },
+    "mixed_sketch_3d": {
+      "max_sampled_curve_error_mm": 3.256115871121665e-14,
+      "max_split_seam_angle_deg": 5.398752966358509e-13,
+      "min_sampled_jacobian": 1157.309733873014,
+      "degrees": [
+        1,
+        3
+      ],
+      "poles": [
+        2,
+        8
+      ],
+      "native_bop_check": true,
+      "profile_source": "Four native Sketcher line profiles",
+      "guide_source": "Saved Through Points 3D curve and translated copy",
+      "feature_integration": false,
+      "passed": true,
+      "seconds": 0.1720000000204891
+    },
+    "geometry_plot": {
+      "file": "geometry-comparison.png",
+      "kind": "Scientific plot of native B-spline surfaces, not a UI screenshot",
+      "passed": true,
+      "seconds": 0.8589999999967404
+    }
+  }
+}

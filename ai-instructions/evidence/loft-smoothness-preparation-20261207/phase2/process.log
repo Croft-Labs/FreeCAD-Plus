@@ -1,0 +1,8 @@
+open_parameter_alignment PASS
+closed_radial_regression PASS
+closed_asymmetric_reversed_shifted PASS
+saved_3d_curve_compatibility PASS
+structured_rejections PASS
+explicit_segmented_curve_approximation PASS
+approximation_limits_and_line PASS
+native_sketch_and_saved_3d_closed_solid PASS

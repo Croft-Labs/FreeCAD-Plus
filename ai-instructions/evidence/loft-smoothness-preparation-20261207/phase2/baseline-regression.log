@@ -1,0 +1,9 @@
+compatible_network PASS
+nonuniform_network PASS
+rigid_transform PASS
+rational_solid PASS
+closed_strip_limitation PASS
+negative_cases PASS
+native_3d_curve_audit PASS
+mixed_sketch_3d PASS
+geometry_plot PASS

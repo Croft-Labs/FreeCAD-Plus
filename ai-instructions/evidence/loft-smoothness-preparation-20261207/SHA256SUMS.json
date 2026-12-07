@@ -1,15 +1,31 @@
 [
   {
     "file": ".gitattributes",
-    "sha256": "1de82737d233c3f8039e70fde523ef3685cd4ff58b13b6ad484264ad51fe2445"
+    "sha256": "7be8f426673c3ea3e83c807b7f765ae8a299e027cf245b5681e8b2b64f02e00e"
+  },
+  {
+    "file": "advanced_probe.py",
+    "sha256": "9640f741ba3bee0ed61d7b9a0ae0fd6bf010619b260c02ee22f36481227de3f9"
   },
   {
     "file": "binding-audit.json",
     "sha256": "efef6f1a076f413223cb350aa23573caeb6a0dbcb584718699c135cabb0920dd"
   },
   {
+    "file": "closed_network.py",
+    "sha256": "9ef8b6f9b11acf5ab98feeca8028265f1917cbbdd10a2e321d014f7ecf05850c"
+  },
+  {
     "file": "current-coons-sheet.brep",
     "sha256": "9d5306aa4dc803f4ed0a0e31a144928dcf57a566c3960179a2bb698f8b957b1d"
+  },
+  {
+    "file": "curve_compatibility.py",
+    "sha256": "22ce92533073cca9a216a136ac62c402f775eae4601b123ffb6c1fda294e6f7b"
+  },
+  {
+    "file": "exact_splines.py",
+    "sha256": "b66bb03206f71bca4a31bb8483c5242eced9ca3d81871ac3f57c0e52542ea5a7"
   },
   {
     "file": "geometry-comparison.png",
@@ -17,7 +33,7 @@
   },
   {
     "file": "IMPLEMENTATION.md",
-    "sha256": "b03e951309f1b7574a55b940cbc4c4b6cc53cf9e06a648d7d15cc3f1bf82e6ca"
+    "sha256": "212a5cdc19294fc38c08e0507ef2a5fe118e743db3f9771141a655d0245e218e"
   },
   {
     "file": "input-network.brep",
@@ -36,6 +52,42 @@
     "sha256": "2686d4daa62b2e42aef0276b0425d19f93efa25a7bcb92dc67d191f3d03bdcec"
   },
   {
+    "file": "phase2/baseline-regression.json",
+    "sha256": "aa21dcae5e4335b47497da58424b60a38b4805153e9c6afe3e43be8316daf17b"
+  },
+  {
+    "file": "phase2/baseline-regression.log",
+    "sha256": "fb31e1d4d3ad4fb2dd45014c6b3752fd65a035f5ed9e54f716abba558ade9adc"
+  },
+  {
+    "file": "phase2/closed-smoothness-comparison.png",
+    "sha256": "d4dd12394bc0ec4686450f0a8bed5e808187318ae2ab7c8762a424f4039ac9b9"
+  },
+  {
+    "file": "phase2/independent-review.json",
+    "sha256": "7d62a581a64fa0c737b1758086a5f6d8bdbf972189fc340579ff7ac8bcc3e55b"
+  },
+  {
+    "file": "phase2/independent-review.log",
+    "sha256": "429805db57cd08ff9b0b2018205b958b82dd11ddde426f2307fddee2f86791de"
+  },
+  {
+    "file": "phase2/native-geometry.zip",
+    "sha256": "7779e326f3fbf260fc2de8820989e5ca86dd56c10828f56822803ae90ceacf43"
+  },
+  {
+    "file": "phase2/process.log",
+    "sha256": "64fd3de01217cded7f45cee40509146585de714997d2386a89d204b08c77bd2f"
+  },
+  {
+    "file": "phase2/results.json",
+    "sha256": "1e5b727f231bb756cadb667b4a38685f17e9cf0bfeb264283256495cc5409fed"
+  },
+  {
+    "file": "PHASE2.md",
+    "sha256": "3f2fb70410e54d03510e5b49213fded880be39cd75da9ad0f2de5bc9d2466acc"
+  },
+  {
     "file": "prepare_binding_patch.py",
     "sha256": "de78a798f1bdb048540e9343c18dfd4e73190f6249ca163d9f08ed4300dff65f"
   },
@@ -49,15 +101,23 @@
   },
   {
     "file": "README.md",
-    "sha256": "d0bbdbb1aaddc1e64ce07afa10fef21e1155b9f02a85c200cfab70d93624ca75"
+    "sha256": "206ea69308ccfb21df3f41e50084dfbbd011f3420baf5b824d3ac373280c454a"
   },
   {
     "file": "results.json",
     "sha256": "ebec5e58b61a505b225715a00d31a7d5d81890d3273b9429b20d9f040a5c3613"
   },
   {
+    "file": "review_probe.py",
+    "sha256": "86d05715b10432b7868aa21ccb3df33edd73a29022ede3d1a9bdc52b7ce612f0"
+  },
+  {
     "file": "run_probe.py",
-    "sha256": "8dddc84fc7da35dd3a4b39655f6c3db490d44aba8c1dac52dbdd598882afea8b"
+    "sha256": "023e397b8e97927b469c211e0d66e8e45b08b21e4751e0fe1a3502ea7296c4f7"
+  },
+  {
+    "file": "segmented_curve_fit.py",
+    "sha256": "4939fc2698c3a6ef67648ec66946474109c357a56e916c85af6e41aa987210f0"
   },
   {
     "file": "smooth-rational-solid.brep",

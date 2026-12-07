@@ -5,10 +5,11 @@ from pathlib import Path
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--app',required=True);parser.add_argument('--out',required=True)
+    parser.add_argument('--probe',choices=['probe.py','advanced_probe.py','review_probe.py'],default='probe.py')
     args=parser.parse_args();app=Path(args.app).resolve();out=Path(args.out).resolve();out.mkdir(parents=True,exist_ok=True)
     import msvcrt
     lock=(out/'runner.lock').open('a+b');lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
-    script=Path(__file__).with_name('probe.py');profile=out/'profile';profile.mkdir(exist_ok=True)
+    script=Path(__file__).with_name(args.probe);profile=out/'profile';profile.mkdir(exist_ok=True)
     env=dict(os.environ,SMOOTH_APP=str(app),SMOOTH_OUT=str(out),PYTHONDONTWRITEBYTECODE='1',
              FREECAD_USER_HOME=str(profile),FREECAD_USER_DATA=str(profile/'data'),FREECAD_USER_TEMP=str(profile),
              OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',MPLCONFIGDIR=str(profile/'matplotlib'))

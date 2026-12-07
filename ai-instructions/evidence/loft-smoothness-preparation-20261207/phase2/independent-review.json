@@ -1,0 +1,47 @@
+{
+  "ok": true,
+  "independent_native_reopen": true,
+  "gui_started": false,
+  "checks": {
+    "closed-radial-solid.brep": {
+      "file": "closed-radial-solid.brep",
+      "volume_mm3": 8103.203551268319,
+      "faces": 26,
+      "shared_side_seams": 42,
+      "max_sampled_oriented_normal_angle_deg": 7.8158046296744e-13,
+      "max_surface_projection_error_mm": 2.3515771187863035e-14,
+      "native_bop_check": true,
+      "passed": true,
+      "seconds": 0.34399999998277053
+    },
+    "closed-asymmetric-solid.brep": {
+      "file": "closed-asymmetric-solid.brep",
+      "volume_mm3": 7878.967689724203,
+      "faces": 132,
+      "shared_side_seams": 247,
+      "max_sampled_oriented_normal_angle_deg": 4.545292894757366e-10,
+      "max_surface_projection_error_mm": 7.326260710023746e-14,
+      "native_bop_check": true,
+      "passed": true,
+      "seconds": 5.23399999999674
+    },
+    "sketch-saved-3d-closed-solid.brep": {
+      "file": "sketch-saved-3d-closed-solid.brep",
+      "volume_mm3": 13193.707734873771,
+      "faces": 37,
+      "shared_side_seams": 63,
+      "max_sampled_oriented_normal_angle_deg": 1.743576265307268e-11,
+      "max_surface_projection_error_mm": 1.0065420871246021e-13,
+      "native_bop_check": true,
+      "passed": true,
+      "seconds": 0.5160000000032596
+    },
+    "closed_comparison_plot": {
+      "file": "closed-smoothness-comparison.png",
+      "earlier_max_angle_deg": 1.7334410151584863,
+      "kind": "Scientific rendering and measured native seam chart",
+      "passed": true,
+      "seconds": 0.9529999999795109
+    }
+  }
+}

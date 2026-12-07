@@ -1,0 +1,287 @@
+{
+  "ok": true,
+  "production_integrated": false,
+  "gui_started": false,
+  "baseline": "ed78ee09a6056e42eef5f8ee83d56e0c891369f6",
+  "runtime": {
+    "freecad": [
+      "2",
+      "0",
+      "0",
+      "44227 +1110 (Git)",
+      "https://github.com/Croft-Labs/FreeCAD-Plus codex/freecad-1.1.4-baseline",
+      "2026/11/30 01:10:43",
+      "codex/freecad-1.1.4-baseline",
+      "9433dd0e35679f4ac2effa92639eeadc428cdef4"
+    ],
+    "occt": "7.8.1"
+  },
+  "checks": {
+    "open_parameter_alignment": {
+      "max_sampled_curve_error_mm": 2.8484956465235944e-14,
+      "max_all_internal_seam_angle_deg": 4.805162239508251e-11,
+      "max_wraparound_angle_deg": 0.0,
+      "min_sampled_jacobian": 293.58082097027466,
+      "degrees": [
+        9,
+        9
+      ],
+      "poles": [
+        73,
+        73
+      ],
+      "native_bop_check": true,
+      "native_faces": 64,
+      "closed": false,
+      "max_native_crossing_gap_mm": 2.220446049250313e-16,
+      "max_sampled_reparameterization_error_mm": 2.8650638312069753e-14,
+      "automatic_orientation": true,
+      "exact_composition": true,
+      "source_curves_modified": false,
+      "crossing_grid": {
+        "u": [
+          0.0,
+          0.42722531234977207,
+          1.0
+        ],
+        "v": [
+          0.0,
+          0.446500478946601,
+          1.0
+        ]
+      },
+      "passed": true,
+      "seconds": 0.5160000000032596
+    },
+    "closed_radial_regression": {
+      "max_sampled_curve_error_mm": 1.7852165294699933e-14,
+      "max_all_internal_seam_angle_deg": 1.0213719487605747e-12,
+      "max_wraparound_angle_deg": 1.736447803718613e-13,
+      "min_sampled_jacobian": 1044.4137111317546,
+      "degrees": [
+        9,
+        9
+      ],
+      "poles": [
+        55,
+        37
+      ],
+      "native_bop_check": true,
+      "native_faces": 24,
+      "closed": true,
+      "max_native_crossing_gap_mm": 7.349658597560452e-15,
+      "max_sampled_reparameterization_error_mm": 1.591302455776226e-14,
+      "automatic_orientation": true,
+      "exact_composition": true,
+      "source_curves_modified": false,
+      "valid_closed_solid": true,
+      "fuse_cut": true,
+      "brep_reopen": true,
+      "volume_mm3": 8103.203551268318,
+      "displaced_seam": false,
+      "nonuniform_native_parameters": false,
+      "passed": true,
+      "seconds": 0.9220000000204891
+    },
+    "closed_asymmetric_reversed_shifted": {
+      "max_sampled_curve_error_mm": 2.3399119043886214e-14,
+      "max_all_internal_seam_angle_deg": 3.419334152735881e-10,
+      "max_wraparound_angle_deg": 1.0099390259472972e-11,
+      "min_sampled_jacobian": 626.5016753286295,
+      "degrees": [
+        21,
+        9
+      ],
+      "poles": [
+        274,
+        91
+      ],
+      "native_bop_check": true,
+      "native_faces": 130,
+      "closed": true,
+      "max_native_crossing_gap_mm": 3.972054645195637e-15,
+      "max_sampled_reparameterization_error_mm": 1.7495085916501026e-14,
+      "automatic_orientation": true,
+      "exact_composition": true,
+      "source_curves_modified": false,
+      "valid_closed_solid": true,
+      "fuse_cut": true,
+      "brep_reopen": true,
+      "volume_mm3": 7878.9676897242025,
+      "displaced_seam": true,
+      "nonuniform_native_parameters": true,
+      "passed": true,
+      "seconds": 14.98399999999674
+    },
+    "saved_3d_curve_compatibility": {
+      "curves": [
+        {
+          "max_sampled_curve_error_mm": 5.5948190961969225e-14,
+          "max_all_internal_seam_angle_deg": 1.0746830827217532e-12,
+          "max_wraparound_angle_deg": 0.0,
+          "min_sampled_jacobian": 1653.3564145742419,
+          "degrees": [
+            3,
+            9
+          ],
+          "poles": [
+            4,
+            37
+          ],
+          "native_bop_check": true,
+          "native_faces": 4,
+          "closed": false,
+          "max_native_crossing_gap_mm": 7.105427357601002e-15,
+          "max_sampled_reparameterization_error_mm": 4.14314051144892e-14,
+          "automatic_orientation": true,
+          "exact_composition": true,
+          "source_curves_modified": false,
+          "method": "Through Points",
+          "rejected": false,
+          "max_composition_error_mm": 4.281720149348427e-14
+        },
+        {
+          "method": "From Two Sketches",
+          "rejected": true,
+          "reason": "Source has more than 128 spans; smooth/repair its geometry explicitly."
+        },
+        {
+          "max_sampled_curve_error_mm": 5.997670987815032e-14,
+          "max_all_internal_seam_angle_deg": 1.443620949708479e-11,
+          "max_wraparound_angle_deg": 0.0,
+          "min_sampled_jacobian": 442.2725976520411,
+          "degrees": [
+            3,
+            15
+          ],
+          "poles": [
+            4,
+            46
+          ],
+          "native_bop_check": true,
+          "native_faces": 3,
+          "closed": false,
+          "max_native_crossing_gap_mm": 1.2306961192854808e-14,
+          "max_sampled_reparameterization_error_mm": 3.8428474007872526e-14,
+          "automatic_orientation": true,
+          "exact_composition": true,
+          "source_curves_modified": false,
+          "method": "Sketch + Depth",
+          "rejected": false,
+          "max_composition_error_mm": 1.9459014222361976e-14
+        }
+      ],
+      "source_feature_recompute": false,
+      "passed": true,
+      "seconds": 0.34399999998277053
+    },
+    "structured_rejections": {
+      "rejections": [
+        {
+          "case": "missing_intersection",
+          "reason": "Profile 1 and guide 2 do not intersect."
+        },
+        {
+          "case": "misordered_guides",
+          "reason": "Profile 1: crossings are misordered or repeated."
+        },
+        {
+          "case": "repeated_crossing",
+          "reason": "Repeated, misordered or nearly coincident crossings."
+        },
+        {
+          "case": "real_kink",
+          "reason": "Curve has a kink, reversed tangent or singularity near parameter 0.5."
+        },
+        {
+          "case": "degree_budget",
+          "reason": "Exact parameter composition exceeds degree limit 25."
+        }
+      ],
+      "passed": true,
+      "seconds": 0.0
+    },
+    "explicit_segmented_curve_approximation": {
+      "approximation": true,
+      "explicitly_requested_tolerance_mm": 0.001,
+      "control_hull_error_bound_mm": 0.0007001169768357699,
+      "numerical_allowance_mm": 4e-11,
+      "source_segments": 2832,
+      "output_spans": 31,
+      "required_crossings": 4,
+      "iterations": 29,
+      "min_derivative_magnitude": 31.206009999390112,
+      "source_modified": false,
+      "max_dense_sampled_error_mm": 0.0004294406670864962,
+      "max_required_crossing_error_mm": 3.552713678800501e-15,
+      "surface": {
+        "max_sampled_curve_error_mm": 5.880787539512812e-14,
+        "max_all_internal_seam_angle_deg": 1.5661566298784081e-09,
+        "max_wraparound_angle_deg": 0.0,
+        "min_sampled_jacobian": 382.387302502034,
+        "degrees": [
+          3,
+          9
+        ],
+        "poles": [
+          4,
+          280
+        ],
+        "native_bop_check": true,
+        "native_faces": 31,
+        "closed": false,
+        "max_native_crossing_gap_mm": 0.0,
+        "max_sampled_reparameterization_error_mm": 5.826883674891095e-14,
+        "automatic_orientation": true,
+        "exact_composition": true,
+        "source_curves_modified": false
+      },
+      "passed": true,
+      "seconds": 5.0
+    },
+    "approximation_limits_and_line": {
+      "straight_line_preserved": true,
+      "rejections": [
+        {
+          "case": "missing_tolerance",
+          "reason": "Approximation requires an explicit positive positional tolerance."
+        },
+        {
+          "case": "insufficient_budget",
+          "reason": "Cannot meet the requested error bound within the approximation span budget."
+        }
+      ],
+      "passed": true,
+      "seconds": 0.28100000001722947
+    },
+    "native_sketch_and_saved_3d_closed_solid": {
+      "max_sampled_curve_error_mm": 9.731128560589992e-14,
+      "max_all_internal_seam_angle_deg": 1.9141867352206803e-11,
+      "max_wraparound_angle_deg": 1.948609200925123e-12,
+      "min_sampled_jacobian": 2044.9530719785178,
+      "degrees": [
+        9,
+        9
+      ],
+      "poles": [
+        64,
+        46
+      ],
+      "native_bop_check": true,
+      "native_faces": 35,
+      "closed": true,
+      "max_native_crossing_gap_mm": 8.702335715267317e-15,
+      "max_sampled_reparameterization_error_mm": 3.776586443654626e-14,
+      "automatic_orientation": true,
+      "exact_composition": true,
+      "source_curves_modified": false,
+      "native_sketch_profiles": 4,
+      "saved_through_points_guides": 4,
+      "valid_closed_solid": true,
+      "volume_mm3": 13193.707734873771,
+      "feature_integration": false,
+      "passed": true,
+      "seconds": 1.125
+    }
+  }
+}

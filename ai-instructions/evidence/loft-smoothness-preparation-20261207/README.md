@@ -2,9 +2,23 @@
 
 This is isolated backend preparation for **internal tangent continuity (G1)** in a Loft with guide curves. It is not an installed feature, a UI preview, or tangency to neighboring faces. Nothing here is imported by the application or added to its packaging.
 
+## Latest: curve compatibility and closed-profile smoothness
+
+The owner authorized further isolated work after the initial preparation. [Phase 2 results and remaining gates](PHASE2.md) supersede the initial prototype restrictions below where explicitly stated. The new path automatically aligns crossings, reverses curves, relocates a closed profile's seam, and exactly reparameterizes supported rational curves. A coupled closed network resolves the earlier 1.73-degree seam failure and passes harder asymmetric and mixed Sketcher/saved-3D-curve solid cases.
+
+The saved Through Points and Sketch + Depth examples now work in the exact path. A **separate, explicit approximation** path also handles the segmented From Two Sketches example, preserving mandatory crossings with a computed error bound below the requested tolerance. It never edits the source feature or silently activates approximation.
+
+Eight advanced check groups, three independent native solid/seam audits, the scientific comparison render, and the original nine baseline checks pass. These are geometry/preparation checks; no installed feature, persistence or GUI integration is claimed.
+
+[Direct scientific comparison](phase2/closed-smoothness-comparison.png) · [Advanced results](phase2/results.json) · [Independent native audit](phase2/independent-review.json)
+
 The preparation lives on `codex/loft-smoothness-preparation`, starting at `ed78ee09a6056e42eef5f8ee83d56e0c891369f6`, in an independent sparse clone. The concurrent import/History implementation retains its own checkout, branch, index, GUI and build. Only this evidence directory is changed here. The clone shares immutable Git objects, not a working tree or index. Do not merge this branch while the other implementation is still landing; review and port the useful pieces afterward.
 
-## What is ready
+## Phase 1 baseline retained for comparison
+
+The following sections describe the initial experiment. See Phase 2 above for current capability and limitations.
+
+### What was ready in Phase 1
 
 - `network_experiment.py`: working native rational B-spline surface construction for prepared, compatible curve networks, using a homogeneous Gordon sum across the whole network.
 - `probe.py` and `run_probe.py`: bounded headless native checks, including actual Sketcher profiles and geometry from the saved Through Points 3D curve example. No FreeCADGui import, installed module edits, or native build.
