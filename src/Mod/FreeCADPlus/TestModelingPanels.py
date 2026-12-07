@@ -131,7 +131,8 @@ class ModelingPanelTests(unittest.TestCase):
         self.assertEqual(task.refs,[original[1],original[0],original[2]])
         with pick_intent(True):task.addSelection(self.doc.Name,original[0][0].Name,'')
         self.assertNotIn(original[0],task.refs)
-        task.pickers['profile'].clear();self.assertEqual(task.refs,[])
+        task.remove_profile();self.assertEqual(len(task.refs),2)  # Loft retains at least two profile rows.
+        task.select_curves(False);self.assertEqual(task.profile_rows[task.profiles.currentRow()]['curves'],[])
         task=self.open('Sweep');path=task.links['path:0'][0];task.activate_picker('path')
         with pick_intent(True):task.addSelection(self.doc.Name,path.Name,'Edge1')
         from freecad_plus import sweep

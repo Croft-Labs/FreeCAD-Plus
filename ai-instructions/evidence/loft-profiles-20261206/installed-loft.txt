@@ -1,0 +1,13 @@
+test_actual_list_clicks_add_dialog_and_pending_rows (TestLoftProfiles.LoftProfileTests.test_actual_list_clicks_add_dialog_and_pending_rows) ... ok
+test_branching_and_source_membership (TestLoftProfiles.LoftProfileTests.test_branching_and_source_membership) ... ok
+test_grouped_edit_undo_source_recompute_and_cancel (TestLoftProfiles.LoftProfileTests.test_grouped_edit_undo_source_recompute_and_cancel) ... ok
+test_legacy_holes_not_reinterpreted_on_edit (TestLoftProfiles.LoftProfileTests.test_legacy_holes_not_reinterpreted_on_edit) ... ok
+test_multiple_profile_groups_from_one_source (TestLoftProfiles.LoftProfileTests.test_multiple_profile_groups_from_one_source) ... ok
+test_reorder_minimum_and_viewport_selection (TestLoftProfiles.LoftProfileTests.test_reorder_minimum_and_viewport_selection) ... ok
+test_subsets_closure_connectivity_and_failure_highlight (TestLoftProfiles.LoftProfileTests.test_subsets_closure_connectivity_and_failure_highlight) ... ok
+test_whole_contour_parity_and_grouped_persistence (TestLoftProfiles.LoftProfileTests.test_whole_contour_parity_and_grouped_persistence) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 17.528s
+
+OK

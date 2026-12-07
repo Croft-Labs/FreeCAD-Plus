@@ -1,9 +1,15 @@
-## Loft profile/curve workflow preview — December 6, 2026
+## Loft profile/curve workflow — December 6, 2026
 
-Prepared [current/proposed native panel captures and selection states](evidence/loft-profiles-preview-20261206/README.md)
-for the owner's two-listbox Loft workflow. Seven presentation checks pass; this
-is not geometry/backend integration. Review pending, no production or installed
-Loft changes. Guide curves remain outside this proposal.
+Owner approved implementing, testing and installing the reviewed two-listbox
+workflow. Ordered Profiles retain at least two rows; Profile curves keeps each
+row's selected connected contour. Solids require closure; sheets permit open
+contours. Native solid/sheet calculations, shared rendering and other workflows
+are preserved. Grouped linked inputs are the necessary persistence adaptation;
+existing whole-profile Lofts retain their original interpretation. Guide curves
+remain deferred. [Validation and installed screenshots](evidence/loft-profiles-20261206/README.md).
+All 38 installed Loft/main-modeling checks pass. Seven scoped Python files are
+installed; 144 other Python modules and the native binaries/launcher/shortcut
+retain their hashes. Restart Plus to load the change; the owner session is preserved.
 
 ## Sketch operation header — December 6, 2026
 

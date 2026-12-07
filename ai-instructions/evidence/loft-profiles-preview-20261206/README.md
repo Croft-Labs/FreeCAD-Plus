@@ -1,7 +1,9 @@
 # Loft profiles and curves — presentation preview, December 6, 2026
 
-Status: preview only, awaiting the owner's review. No production source,
-installed application, Loft evaluator, saved feature or owner document changed.
+Historical preview record: the owner subsequently approved implementation,
+testing and installation. See the [delivered implementation](../loft-profiles-20261206/README.md).
+The captures below were preview-only; no production source, installed application,
+Loft evaluator, saved feature or owner document changed during their preparation.
 
 The owner requested two coordinated lists: ordered profiles with Add/Remove and
 reordering, never fewer than two; selecting a profile exposes its individual

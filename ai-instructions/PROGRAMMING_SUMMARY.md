@@ -1,9 +1,11 @@
-## Loft profile/curve workflow preview — December 6, 2026
+## Loft profile/curve workflow — December 6, 2026
 
-The owner's two-listbox Loft request has a [native-widget presentation preview](evidence/loft-profiles-preview-20261206/README.md).
-Ordered profiles retain at least two entries; the second list edits the active
-profile's curves. Solid/open-sheet/error states are shown. Guide curves are
-deferred. Awaiting review; production Loft, calculations and installation unchanged.
+The owner approved the two-listbox [native-widget preview](evidence/loft-profiles-preview-20261206/README.md).
+`freecad_plus/loft_panel.py` adapts the shared panel to ordered profile rows and
+per-profile curve checkboxes. `loft_profiles.py` validates grouped contours and
+stores native linked curve references; `loft.py` feeds those wires into its existing
+solid/sheet solvers. Legacy whole-profile recipes retain their interpretation.
+Guide curves remain deferred. [Implementation and installation evidence](evidence/loft-profiles-20261206/README.md).
 
 ## Sketch operation header — December 6, 2026
 

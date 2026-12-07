@@ -1,5 +1,27 @@
 # Task panel
 
+## Loft profiles and curves — owner approved December 6, 2026
+
+Use two coordinated lists. **Profiles** holds the ordered sources, with Add
+profile, Remove, Up/Down and drag reordering. Keep at least two rows; an empty
+new task contains two unfilled rows and cannot commit until they are populated.
+Remove is disabled at two. Add profile offers eligible component sources;
+viewport/History picks also collect sources. Clicking a profile shows its curves
+in **Profile curves**, with independent checkboxes, Select all and Clear.
+Keep each row's curve selection when switching or moving rows. Within the active
+curve collector, viewport picks add curves and Shift-click removes them.
+Selected curves must form one connected non-branching contour. Solid output
+requires closed profiles; Sheet permits open profiles. Keep native vertex-endpoint
+support. Route selection/contour errors to the applicable section and retain
+selected geometry highlights on failure and loss of focus.
+
+Preserve operation/output choices, Loft options, result naming, preview controls,
+Done/Apply/Cancel, shared colors/rendering, calculations and other workflows.
+Apply resets to two empty profile rows; Done after Apply closes without creating
+another feature. Existing saved whole-profile recipes, including profiles with
+holes, keep their interpretation until the user edits their curve selections.
+Guide curves are explicitly deferred.
+
 ## Main modeling migration — December 6, 2026
 
 Owner subsequently selected Revolve, Pipe, Loft, Sweep and Helix and explicitly

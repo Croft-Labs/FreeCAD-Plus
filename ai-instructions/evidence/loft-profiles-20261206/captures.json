@@ -1,0 +1,31 @@
+{
+  "solid-overlay": {
+    "valid": true,
+    "input_count": 12,
+    "status": "Result preview \u00b7 one solid.",
+    "error": "None"
+  },
+  "open-solid-error": {
+    "valid": false,
+    "input_count": 11,
+    "status": "",
+    "error": "Profile 2: Solid Loft requires closed sections. Choose Sheet for open curves."
+  },
+  "open-sheet-overlay": {
+    "valid": true,
+    "input_count": 9,
+    "status": "Sheet preview \u00b7 no thickness.",
+    "error": "None"
+  },
+  "sheet-final-result": {
+    "valid": true,
+    "input_count": 9,
+    "status": "Sheet preview \u00b7 no thickness.",
+    "error": "None"
+  },
+  "loaded_modules": {
+    "freecad_plus.loft_panel": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\loft_panel.py",
+    "freecad_plus.loft_profiles": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\loft_profiles.py",
+    "freecad_plus.loft": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus\\freecad_plus\\loft.py"
+  }
+}

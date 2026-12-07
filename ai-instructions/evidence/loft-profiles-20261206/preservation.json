@@ -1,0 +1,14 @@
+{
+  "baseline": "24e4ab5369fb83db4da51c68cf28e85b68adcc1c",
+  "loft_kernel_and_boolean_body_unchanged": true,
+  "kernel_sha256": "8ec23fed7a9929a34163285b5a210b6a6c0a21033a62a5b62460344eec645b96",
+  "other_modeling_panel_classes_unchanged": true,
+  "unchanged_source_dependencies": [
+    "extrusion.py",
+    "loft_task.py",
+    "task_panel/modeling.py",
+    "task_panel/native_preview.py",
+    "task_panel/lifecycle.py",
+    "task_panel/controls.py"
+  ]
+}

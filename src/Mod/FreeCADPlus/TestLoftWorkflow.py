@@ -160,7 +160,8 @@ class TestLoftWorkflow(unittest.TestCase):
         refs=self.sections(sheet=True);first=self.solid()
         task=loft_task.show();task.modes['Add'].click();self.assertEqual(task.links['target'][0],first)
         task.pick='profile';task.addSelection(self.doc.Name,refs[0][0].Name,'')
-        self.assertEqual(task.refs,[])
+        # Keep an open profile in the collector so its curves can be edited or Sheet chosen.
+        self.assertEqual(task.refs,[refs[0]]);task.render();self.assertFalse(task.valid)
         task.outputs['Sheet'].click()
         for obj,_ in refs:task.addSelection(self.doc.Name,obj.Name,'')
         task.render();self.assertTrue(task.valid);self.assertEqual(task.refs,refs)

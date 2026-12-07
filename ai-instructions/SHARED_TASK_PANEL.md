@@ -243,6 +243,14 @@ Foundation verification: [test and packaging evidence](evidence/task-panel-libra
 
 ## Main modeling adapters — December 6, 2026
 
+The owner's subsequently approved Loft two-list workflow uses `LoftProfiles`
+in `loft_panel.py` for its operation-specific ordered groups and curve checkboxes.
+It retains shared Sections, SectionErrors, SelectionList, preview/cache/lifecycle,
+result naming and completion controls. `loft_profiles.py` supplies grouped native
+LinkSub references and contour admission. `loft.py` passes the resulting wires to
+its existing kernels; no shared renderer or other operation is changed.
+Unmodified legacy whole-profile recipes retain their original evaluation path.
+
 The owner authorized this batch and waived preview approvals. `ModelingPanel`
 provides lifecycle, collectors, formula registration, section errors, cache,
 resource/context ownership and native layers. Extrude supplies only layout and

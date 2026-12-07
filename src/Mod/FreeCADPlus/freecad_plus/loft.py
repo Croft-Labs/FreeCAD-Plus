@@ -2,14 +2,14 @@
 """Ordered component Loft sections, native solid/sheet kernels and shared persistence."""
 import sys
 import Part
-from . import document, extrusion, modeling, planes
+from . import document, extrusion, modeling, planes, loft_profiles
 
 NAME = 'Loft'
 VERSION = 'PlusLoftVersion'
 PREFIX = 'Loft_'
 ERROR = 'LoftError'
 LINKS = {'target': 'Target'}
-DEFAULTS = dict(output='Solid', operation='New Solid', ruled=False, closed=False, refine=True)
+DEFAULTS = dict(output='Solid', operation='New Solid', ruled=False, closed=False, refine=True, profile_sizes='')
 InvalidResult = extrusion.InvalidResult
 owner = extrusion.owner
 
@@ -23,7 +23,12 @@ def settings(feature):
 
 
 def references(feature):
-    return {'target': planes.flatten(feature.Target)[0]} if feature.Target else {}
+    links = {'target': planes.flatten(feature.Target)[0]} if feature.Target else {}
+    links.update(loft_profiles.stored_links(feature))
+    return links
+
+
+store_links = loft_profiles.store_links
 
 
 def profile_reference(ref):
@@ -40,12 +45,12 @@ def profile_reference(ref):
     return obj, sub
 
 
-def section_shapes(definition, ref, output):
+def section_shapes(definition, ref, output, selected=None):
     obj, sub = ref
     if (not obj.isDerivedFrom('Part::Feature') or obj.TypeId.startswith('Part::Datum')
             or obj.TypeId in ('PartDesign::Plane', 'PartDesign::Line', 'PartDesign::Point')):
         raise ValueError('Select a sketch, profile face, curves or a vertex endpoint.')
-    shape = planes.shape(definition, ref)
+    shape = planes.shape(definition, ref) if selected is None else loft_profiles.contour(definition,ref,selected)
     if shape.ShapeType == 'Vertex':return [shape]
     if shape.Solids or (shape.Faces and shape.ShapeType != 'Face'):
         raise ValueError('Select a section face or curves, not an entire solid or sheet.')
@@ -67,8 +72,12 @@ def section_shapes(definition, ref, output):
     return wires
 
 
-def validate_profiles(definition, refs, output='Solid'):
-    for ref in refs:section_shapes(definition, ref, output)
+def validate_profiles(definition, refs, output='Solid', groups=None):
+    for index,ref in enumerate(refs):
+        try:section_shapes(definition, ref, output, groups[index] if groups is not None else None)
+        except ValueError as error:
+            if groups is None:raise
+            raise loft_profiles.ProfileError(index,str(error)) from error
 
 
 def validate(definition, refs, links, values, feature=None, *, stored=False):
@@ -80,15 +89,19 @@ def validate(definition, refs, links, values, feature=None, *, stored=False):
         if any(obj == definition or document.owned_path(definition, obj) is None for obj, _ in items):
             raise ValueError('Loft references must belong to their component.')
         return items
-    refs = [profile_reference(ref) for ref in canonical(refs)]
+    grouped = bool(v['profile_sizes'])
+    refs = [profile_reference(canonical([ref])[0]) for ref in refs] if grouped else [profile_reference(ref) for ref in canonical(refs)]
     if len(refs) < 2:raise ValueError('Select at least two section profiles in loft order.')
-    if len(set(refs)) != len(refs):raise ValueError('Use each section once; use Closed to return to the first section.')
+    if not grouped and len(set(refs)) != len(refs):raise ValueError('Use each section once; use Closed to return to the first section.')
     if feature is not None and (not is_loft(feature) or owner(feature) != definition):
         raise ValueError('Edit a Loft owned by this component.')
-    validate_profiles(definition, refs, v['output'])
+    links = {key: canonical([ref])[0] for key, ref in links.items() if key in LINKS or (grouped and key.startswith(loft_profiles.CURVE_KEY))}
+    groups = loft_profiles.groups(refs,links,v['profile_sizes'])
+    if groups is not None and len({frozenset(group) for group in groups})!=len(groups):
+        raise ValueError('Use each profile contour once; use Closed to return to the first profile.')
+    validate_profiles(definition, refs, v['output'],groups)
     if v['output'] == 'Sheet':v['operation'] = 'New Solid'
-    links = {key: canonical([ref])[0] for key, ref in links.items() if key in LINKS}
-    if v['operation'] == 'New Solid':links.clear()
+    if v['operation'] == 'New Solid':links.pop('target',None)
     else:
         target = links.get('target', (None, ''))[0]
         if target is None:raise ValueError('Select the target solid before selecting sections.')
@@ -104,7 +117,8 @@ def validate(definition, refs, links, values, feature=None, *, stored=False):
 
 def evaluate(definition, refs, links, values, feature=None, *, stored=False):
     refs, links, v = validate(definition, refs, links, values, feature, stored=stored)
-    sections = [section_shapes(definition, ref, v['output']) for ref in refs]
+    groups = loft_profiles.groups(refs,links,v['profile_sizes'])
+    sections = [section_shapes(definition, ref, v['output'],groups[i] if groups is not None else None) for i,ref in enumerate(refs)]
     count = len(sections[0])
     if any(len(section) != count for section in sections):
         raise ValueError('Sections must have the same number of wires or vertices.')

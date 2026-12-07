@@ -1,3 +1,13 @@
+## Loft profiles and curves — December 6, 2026
+
+- [ X ] Implement the owner-approved ordered Profiles / Profile curves lists, minimum two rows, reorder, per-profile subsets and connected/closed validation.
+- [ X ] Retain shared rendering/lifecycle and native solid/sheet calculations; adapt only grouped inputs and their linked persistence.
+- [ X ] Preserve legacy whole-profile recipes and verify editing, Undo/Redo, source recompute and save/reopen.
+- [ X ] Install the scoped Python files; all 38 installed Loft/main-modeling regression checks pass.
+- [ ] Guide curves — explicitly deferred by the owner.
+
+[Implementation and installed evidence](evidence/loft-profiles-20261206/README.md).
+
 ## Handle audit — December 6, 2026
 
 - [ X ] Audit modified-operation direction, placement, signed drag updates and existing legacy controls in installed Plus and unchanged FreeCAD.

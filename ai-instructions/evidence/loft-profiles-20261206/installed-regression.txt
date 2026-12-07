@@ -1,0 +1,43 @@
+test_actual_list_clicks_add_dialog_and_pending_rows (TestLoftProfiles.LoftProfileTests.test_actual_list_clicks_add_dialog_and_pending_rows) ... ok
+test_branching_and_source_membership (TestLoftProfiles.LoftProfileTests.test_branching_and_source_membership) ... ok
+test_grouped_edit_undo_source_recompute_and_cancel (TestLoftProfiles.LoftProfileTests.test_grouped_edit_undo_source_recompute_and_cancel) ... ok
+test_legacy_holes_not_reinterpreted_on_edit (TestLoftProfiles.LoftProfileTests.test_legacy_holes_not_reinterpreted_on_edit) ... ok
+test_multiple_profile_groups_from_one_source (TestLoftProfiles.LoftProfileTests.test_multiple_profile_groups_from_one_source) ... ok
+test_reorder_minimum_and_viewport_selection (TestLoftProfiles.LoftProfileTests.test_reorder_minimum_and_viewport_selection) ... ok
+test_subsets_closure_connectivity_and_failure_highlight (TestLoftProfiles.LoftProfileTests.test_subsets_closure_connectivity_and_failure_highlight) ... ok
+test_whole_contour_parity_and_grouped_persistence (TestLoftProfiles.LoftProfileTests.test_whole_contour_parity_and_grouped_persistence) ... ok
+test_add_subtract_invalid_contact_and_active_body_independence (TestLoftWorkflow.TestLoftWorkflow.test_add_subtract_invalid_contact_and_active_body_independence) ... ok
+test_boolean_edit_preserves_target_identity_and_other_solid (TestLoftWorkflow.TestLoftWorkflow.test_boolean_edit_preserves_target_identity_and_other_solid) ... ok
+test_classic_and_plus_task_entries_for_multiple_sections (TestLoftWorkflow.TestLoftWorkflow.test_classic_and_plus_task_entries_for_multiple_sections) ... ok
+test_closed_sheet_sequence (TestLoftWorkflow.TestLoftWorkflow.test_closed_sheet_sequence) ... ok
+test_external_component_recompute_outside_edit_context (TestLoftWorkflow.TestLoftWorkflow.test_external_component_recompute_outside_edit_context) ... ok
+test_hidden_target_valid_invalid_colors_and_cancel (TestLoftWorkflow.TestLoftWorkflow.test_hidden_target_valid_invalid_colors_and_cancel) ... ok
+test_invalid_input_and_later_reference_are_atomic (TestLoftWorkflow.TestLoftWorkflow.test_invalid_input_and_later_reference_are_atomic) ... ok
+test_native_and_plus_command_dispatch_no_active_body (TestLoftWorkflow.TestLoftWorkflow.test_native_and_plus_command_dispatch_no_active_body) ... ok
+test_open_and_closed_sheet_profiles (TestLoftWorkflow.TestLoftWorkflow.test_open_and_closed_sheet_profiles) ... ok
+test_other_component_sources_and_targets_rejected (TestLoftWorkflow.TestLoftWorkflow.test_other_component_sources_and_targets_rejected) ... ok
+test_planar_face_sections_and_vertex_endpoint (TestLoftWorkflow.TestLoftWorkflow.test_planar_face_sections_and_vertex_endpoint) ... ok
+test_profile_reference_retains_section_order_same_object (TestLoftWorkflow.TestLoftWorkflow.test_profile_reference_retains_section_order_same_object) ... ok
+test_save_edit_undo_recompute_and_reopen (TestLoftWorkflow.TestLoftWorkflow.test_save_edit_undo_recompute_and_reopen) ... ok
+test_section_picking_error_recovery_and_sole_target (TestLoftWorkflow.TestLoftWorkflow.test_section_picking_error_recovery_and_sole_target) ... ok
+test_solid_ruled_holes_and_read_only_preview (TestLoftWorkflow.TestLoftWorkflow.test_solid_ruled_holes_and_read_only_preview) ... ok
+test_task_output_order_edit_cancel_and_manual_preview (TestLoftWorkflow.TestLoftWorkflow.test_task_output_order_edit_cancel_and_manual_preview) ... ok
+test_transformed_target_and_downstream_face_reference (TestLoftWorkflow.TestLoftWorkflow.test_transformed_target_and_downstream_face_reference) ... ok
+test_actual_helix_viewport_handle (TestModelingPanels.ModelingPanelTests.test_actual_helix_viewport_handle) ... ok
+test_actual_revolve_viewport_handle (TestModelingPanels.ModelingPanelTests.test_actual_revolve_viewport_handle) ... ok
+test_apply_repeat_cancel_undo_redo_and_names (TestModelingPanels.ModelingPanelTests.test_apply_repeat_cancel_undo_redo_and_names) ... ok
+test_document_close_cleanup_and_source_appearance (TestModelingPanels.ModelingPanelTests.test_document_close_cleanup_and_source_appearance) ... ok
+test_done_after_apply_does_not_duplicate (TestModelingPanels.ModelingPanelTests.test_done_after_apply_does_not_duplicate) ... ok
+test_failure_retains_inputs_and_has_no_final_fallback (TestModelingPanels.ModelingPanelTests.test_failure_retains_inputs_and_has_no_final_fallback) ... ok
+test_focus_preview_modes_cache_and_manual (TestModelingPanels.ModelingPanelTests.test_focus_preview_modes_cache_and_manual) ... ok
+test_formula_errors_units_and_locked_handles (TestModelingPanels.ModelingPanelTests.test_formula_errors_units_and_locked_handles) ... ok
+test_four_panels_preserve_evaluator_and_fields (TestModelingPanels.ModelingPanelTests.test_four_panels_preserve_evaluator_and_fields) ... ok
+test_handles_write_drafts_and_scale (TestModelingPanels.ModelingPanelTests.test_handles_write_drafts_and_scale) ... ok
+test_hidden_add_target_and_invalid_tool_overlay (TestModelingPanels.ModelingPanelTests.test_hidden_add_target_and_invalid_tool_overlay) ... ok
+test_in_place_edit_cancel_and_reopen (TestModelingPanels.ModelingPanelTests.test_in_place_edit_cancel_and_reopen) ... ok
+test_ordered_sections_and_sweep_path_collectors (TestModelingPanels.ModelingPanelTests.test_ordered_sections_and_sweep_path_collectors) ... ok
+
+----------------------------------------------------------------------
+Ran 38 tests in 124.406s
+
+OK
