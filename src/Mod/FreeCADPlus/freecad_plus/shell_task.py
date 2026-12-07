@@ -12,6 +12,9 @@ from . import editing, extrude_task, hierarchy, modeling, planes, shell, task_vi
 from .plane_task import label, number
 from .selection_list import SelectionList
 from .task_status import TaskStatus
+from .task_panel.controls import PreviewScheduler
+from .task_panel.native_preview import LinearHandle
+from .task_panel.handle_geometry import edge_frame
 
 
 class ShellTask(extrude_task.ExtrudeTask):
@@ -29,6 +32,9 @@ class ShellTask(extrude_task.ExtrudeTask):
         self.scene = self.view.getSceneGraph()
         self.overlay = self.target_overlay = self.tool_preview = self.profile_highlight = None
         self.hidden = self.showing_result = self.closed = self.ready = self.valid = False
+        self.document_closing = False
+        self.handles = []
+        self.scheduler = PreviewScheduler(self.render, self)
         self.hidden_objects = []
         self.refs = []
         self.links = {}
@@ -203,6 +209,34 @@ class ShellTask(extrude_task.ExtrudeTask):
             if self.refs:self.status.setError(str(exc))
             else:self.status.setText('Select faces to remove from one solid.')
         self.set_ok(self.valid); self.refresh_target()
+        self.update_handles()
+
+    def handle_editable(self):
+        ref=getattr(self.thickness,'_quantity_reference',None) or {}
+        linked=bool(ref) and ('expression' not in ref or bool(ref['expression']))
+        controller=getattr(self.thickness,'_formula_controller',None)
+        return not linked and not getattr(self.thickness,'_pending_measurement',None) and (
+            controller is None or controller.valid and not controller.dirty)
+
+    def drag_thickness(self,value):
+        if not self.handle_editable():return
+        self.thickness.setValue(max(self.thickness.minimum(),min(self.thickness.maximum(),value)))
+        self.value=self.thickness.value();self.scheduler.request()
+
+    def update_handles(self):
+        if any(handle.dragging for handle in self.handles):return
+        for handle in self.handles:handle.close()
+        self.handles=[]
+        if not self.valid or not self.visible.isChecked() or not self.handle_editable():return
+        face=planes.shape(self.owner,self.refs[0])
+        for edge in face.Edges:
+            try:point,direction=edge_frame(edge,face)
+            except (ValueError,RuntimeError):continue
+            if not self.reverse.isChecked():direction=-direction
+            position=(self.world.multVec(point+direction*self.value),self.world.Rotation.multVec(direction))
+            self.handles=[LinearHandle(self,read=lambda:self.value,write=self.drag_thickness,
+                editable=self.handle_editable,position=lambda:position)]
+            break
 
     def refresh_visibility(self):
         if self.hidden:self.hide_results(self.hidden_objects)
@@ -223,6 +257,10 @@ class ShellTask(extrude_task.ExtrudeTask):
 
     def reject(self, document_closing=False):
         if self.closed:return True
+        self.document_closing=document_closing
+        self.scheduler.close()
+        for handle in self.handles:handle.close()
+        self.handles=[]
         self.closed = True
         if extrude_task._active is self:extrude_task._active = None
         QtWidgets.QApplication.instance().removeEventFilter(self)

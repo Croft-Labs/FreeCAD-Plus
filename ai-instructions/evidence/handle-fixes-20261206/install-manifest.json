@@ -1,0 +1,180 @@
+{
+  "target": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\Mod\\FreeCADPlus",
+  "files": [
+    {
+      "file": "freecad_plus/secondary_panels.py",
+      "source_sha256": "84c21ec40d11b4d8273db01bcd76863e9d4e6afbdf3e1af6133385889cf6eb5a",
+      "previous_sha256": "a21b02ccac44a64deff7114c5acab69a338cc6e0b83f637242d4f5485ce3315d",
+      "installed_sha256": "84c21ec40d11b4d8273db01bcd76863e9d4e6afbdf3e1af6133385889cf6eb5a"
+    },
+    {
+      "file": "freecad_plus/extrude_panel.py",
+      "source_sha256": "7846e5fc00eacd1c8005dbd4090fbbc84426f0d53c4f005599fa315a4f402d08",
+      "previous_sha256": "8940cf6fb17a8793733747d2450749c1b2c5ececb18474c6e8d7ea2a48ae9a8a",
+      "installed_sha256": "7846e5fc00eacd1c8005dbd4090fbbc84426f0d53c4f005599fa315a4f402d08"
+    },
+    {
+      "file": "freecad_plus/shell_task.py",
+      "source_sha256": "9e4dc07719e378ecd67db9cb805d8574742b3b415492e4fb6a41eb2077127ad9",
+      "previous_sha256": "69b9a915b7ed4d7090668cff2b2444665de1631a7b7121e757dee1542977980c",
+      "installed_sha256": "9e4dc07719e378ecd67db9cb805d8574742b3b415492e4fb6a41eb2077127ad9"
+    },
+    {
+      "file": "freecad_plus/task_panel/native_preview.py",
+      "source_sha256": "634255827d243c1014b1df59ea19c110f08ce354cc901896d68f058f4b3930de",
+      "previous_sha256": "74eb1a686a53d4cafc42f919d11dfa06a8d670f36af87e5b7ed187dfadacbe69",
+      "installed_sha256": "634255827d243c1014b1df59ea19c110f08ce354cc901896d68f058f4b3930de"
+    },
+    {
+      "file": "freecad_plus/task_panel/handle_geometry.py",
+      "source_sha256": "fa58150b77f62435cc47c1d9ac05baf946bc868f7f46733ff1e54064b0915465",
+      "previous_sha256": null,
+      "installed_sha256": "fa58150b77f62435cc47c1d9ac05baf946bc868f7f46733ff1e54064b0915465"
+    },
+    {
+      "file": "TestOperationHandles.py",
+      "source_sha256": "b4c8df76dd5c3568fab677b77c7096d2c4b7bebf62940961eda0ac3252a39c67",
+      "previous_sha256": null,
+      "installed_sha256": "b4c8df76dd5c3568fab677b77c7096d2c4b7bebf62940961eda0ac3252a39c67"
+    },
+    {
+      "file": "TestExtrudePanel.py",
+      "source_sha256": "da16a44ce9d4e543208b279561e5e21cc03ff61e9e7e1f4603004d6d4bd6c304",
+      "previous_sha256": "d437c68a079ddc8522a6857e84647796dd29f3839c30e916b2ccdfb18137f058",
+      "installed_sha256": "da16a44ce9d4e543208b279561e5e21cc03ff61e9e7e1f4603004d6d4bd6c304"
+    },
+    {
+      "file": "TestModelingPanels.py",
+      "source_sha256": "0638756dec5b6157c82f92b7d37f9fcd19c7dbbae2f4ef71b6d3a5ce29a182c9",
+      "previous_sha256": "b51849077455cf2b80259de06e74ea4fd58af7170b3493d5c140f7bfb1c846dc",
+      "installed_sha256": "0638756dec5b6157c82f92b7d37f9fcd19c7dbbae2f4ef71b6d3a5ce29a182c9"
+    }
+  ],
+  "unchanged": [
+    {
+      "file": "freecad_plus/extrusion.py",
+      "source_sha256": "63287fdcbcb303bc5de60968edb02f266b76edc69cd235bf2e307b646ab7bb5a",
+      "installed_sha256": "63287fdcbcb303bc5de60968edb02f266b76edc69cd235bf2e307b646ab7bb5a"
+    },
+    {
+      "file": "freecad_plus/dressup.py",
+      "source_sha256": "0956410bc2e890b15d9d86d7a773dcacf19ed2d85320a47720c3bb26e257f691",
+      "installed_sha256": "0956410bc2e890b15d9d86d7a773dcacf19ed2d85320a47720c3bb26e257f691"
+    },
+    {
+      "file": "freecad_plus/fillet_continuation.py",
+      "source_sha256": "9aa62823c3b3b2aec6155add61a7b05fa52a53c40baffe4679a4e4e4e94168a9",
+      "installed_sha256": "9aa62823c3b3b2aec6155add61a7b05fa52a53c40baffe4679a4e4e4e94168a9"
+    },
+    {
+      "file": "freecad_plus/shell.py",
+      "source_sha256": "a7a00d1103e166b3aef02a68796f9902cba16b454e8e2486dd5c0e3abd3d503b",
+      "installed_sha256": "a7a00d1103e166b3aef02a68796f9902cba16b454e8e2486dd5c0e3abd3d503b"
+    },
+    {
+      "file": "freecad_plus/modeling.py",
+      "source_sha256": "8580b7812019dc82ab7fc67379f45345ad388ebe7994c13573c2b0e238fbc5c9",
+      "installed_sha256": "8580b7812019dc82ab7fc67379f45345ad388ebe7994c13573c2b0e238fbc5c9"
+    },
+    {
+      "file": "freecad_plus/revolution.py",
+      "source_sha256": "a5253ebc0ea42a973ffea9e6d38702a9e56ed2cf32db28038d92299c48f7aad5",
+      "installed_sha256": "a5253ebc0ea42a973ffea9e6d38702a9e56ed2cf32db28038d92299c48f7aad5"
+    },
+    {
+      "file": "freecad_plus/helix.py",
+      "source_sha256": "e94be1d6db7b2d8a1a05649cd036b8740ff0944048ee0346e7005d217ec48910",
+      "installed_sha256": "e94be1d6db7b2d8a1a05649cd036b8740ff0944048ee0346e7005d217ec48910"
+    },
+    {
+      "file": "freecad_plus/sweep.py",
+      "source_sha256": "4565e745c0595e37f684f87106cee1a5ab584cdee7f1af765c5143495b35f2ac",
+      "installed_sha256": "4565e745c0595e37f684f87106cee1a5ab584cdee7f1af765c5143495b35f2ac"
+    },
+    {
+      "file": "freecad_plus/loft.py",
+      "source_sha256": "79a0cc430e8a524b40222b181db898079374afc1c421be95ff282a79693430a2",
+      "installed_sha256": "79a0cc430e8a524b40222b181db898079374afc1c421be95ff282a79693430a2"
+    },
+    {
+      "file": "freecad_plus/transforms.py",
+      "source_sha256": "a9df7753b4396fcff19331c042940b72edeb85dc01bb2b01d7a48ed14c5f8fc8",
+      "installed_sha256": "a9df7753b4396fcff19331c042940b72edeb85dc01bb2b01d7a48ed14c5f8fc8"
+    },
+    {
+      "file": "freecad_plus/trim_body.py",
+      "source_sha256": "889c155e800738f0b75db522168cd2554108d86ad6cfec7027cefeeb9e395d2f",
+      "installed_sha256": "889c155e800738f0b75db522168cd2554108d86ad6cfec7027cefeeb9e395d2f"
+    },
+    {
+      "file": "freecad_plus/thicken.py",
+      "source_sha256": "da5dff17fba5e423d201ef167defb9cc5a653652a03bd9006d7be384402cc6bf",
+      "installed_sha256": "da5dff17fba5e423d201ef167defb9cc5a653652a03bd9006d7be384402cc6bf"
+    },
+    {
+      "file": "freecad_plus/boolean.py",
+      "source_sha256": "76cafd60c5fb5132c520b56614429d21d1e2104431a4f13f2780530afbad4ded",
+      "installed_sha256": "76cafd60c5fb5132c520b56614429d21d1e2104431a4f13f2780530afbad4ded"
+    },
+    {
+      "file": "freecad_plus/planes.py",
+      "source_sha256": "d00e67e0d0fe7e8eb0c492e68ad9d221f7509120cb20a8f27d909594c4c99d23",
+      "installed_sha256": "d00e67e0d0fe7e8eb0c492e68ad9d221f7509120cb20a8f27d909594c4c99d23"
+    },
+    {
+      "file": "freecad_plus/sketch_pattern.py",
+      "source_sha256": "b2c80f15abac7a3fc63117b5bcf104ce293b12a1c4b8510448a99c63664fefaf",
+      "installed_sha256": "b2c80f15abac7a3fc63117b5bcf104ce293b12a1c4b8510448a99c63664fefaf"
+    },
+    {
+      "file": "freecad_plus/sketch_pattern_linked.py",
+      "source_sha256": "a19bac9443ae3a0ef8ca2344f93d78a2a24503aba4cdae7a2a090724005c9e3c",
+      "installed_sha256": "a19bac9443ae3a0ef8ca2344f93d78a2a24503aba4cdae7a2a090724005c9e3c"
+    },
+    {
+      "file": "freecad_plus/movement.py",
+      "source_sha256": "57289414ce0be63d7198681a88afe3b81c4e9cdacf7a0e3e7b95ebc4b90a2a29",
+      "installed_sha256": "57289414ce0be63d7198681a88afe3b81c4e9cdacf7a0e3e7b95ebc4b90a2a29"
+    },
+    {
+      "file": "freecad_plus/movement_math.py",
+      "source_sha256": "02d26a741a111cd12e349e24cd49c1c6cfb498e7c1afe4356324519908646e5a",
+      "installed_sha256": "02d26a741a111cd12e349e24cd49c1c6cfb498e7c1afe4356324519908646e5a"
+    },
+    {
+      "file": "freecad_plus/movement_handles.py",
+      "source_sha256": "663b27c5281bc66a08cb8ac5a2148f47bb9de34710c2f6e5964ddf6f264d96fe",
+      "installed_sha256": "663b27c5281bc66a08cb8ac5a2148f47bb9de34710c2f6e5964ddf6f264d96fe"
+    },
+    {
+      "file": "freecad_plus/modeling_panels.py",
+      "source_sha256": "6522b39ff58fc3ac9d461923641d21be748cd7a9a7a6d750aa45bc5c7595165a",
+      "installed_sha256": "6522b39ff58fc3ac9d461923641d21be748cd7a9a7a6d750aa45bc5c7595165a"
+    },
+    {
+      "file": "freecad_plus/secondary_shape_panels.py",
+      "source_sha256": "2e142c76881463c8759d19ef3d118d75b529160c806cfe6e3ec7c1a33d5d92b4",
+      "installed_sha256": "2e142c76881463c8759d19ef3d118d75b529160c806cfe6e3ec7c1a33d5d92b4"
+    },
+    {
+      "file": "freecad_plus/sketch_pattern_panel.py",
+      "source_sha256": "dcbd5ac4e2ed7a93baf50ee5bb0ad8cb6dc94ea1c2e9e11c2fe92ec8050e2e80",
+      "installed_sha256": "dcbd5ac4e2ed7a93baf50ee5bb0ad8cb6dc94ea1c2e9e11c2fe92ec8050e2e80"
+    },
+    {
+      "file": "freecad_plus/construction_panels.py",
+      "source_sha256": "314b5984c172e6642611f0dc67a7eccd7e16a216f54d1d11a77f1782de9f35d5",
+      "installed_sha256": "314b5984c172e6642611f0dc67a7eccd7e16a216f54d1d11a77f1782de9f35d5"
+    },
+    {
+      "file": "freecad_plus/sketch_reference_panels.py",
+      "source_sha256": "37871cb95eb1e3e2ec85cc0b74f91fa2d92e5859e2f7f31f135835ec0e075d70",
+      "installed_sha256": "37871cb95eb1e3e2ec85cc0b74f91fa2d92e5859e2f7f31f135835ec0e075d70"
+    }
+  ],
+  "preserved": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\bin\\FreeCAD.exe": "e4e069ac01443f1ea0c7ed19841292fd7ef56b6a553ca682f9ef2171d9661a1a",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\Launch FreeCAD Plus.bat": "93fc8ae0d07d4cc868f9322a36767b14f78a7fc099cbbb4d0b8d07121511330e",
+    "C:\\Users\\dgium\\Desktop\\FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  }
+}

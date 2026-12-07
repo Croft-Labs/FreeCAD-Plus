@@ -3,6 +3,7 @@
 import math
 import FreeCAD as App
 from pivy import coin
+from PySide6 import QtCore
 from .handles import DimensionHandle
 from .resources import ResourceScope
 
@@ -50,15 +51,19 @@ class LinearHandle:
     """A real native one-axis dragger bound to a shared dimension controller."""
     def __init__(self, task, *, read, write, editable, position, scale=1.):
         self.task = task; self.position = position; self.scale = scale
+        self.visual_sign = 1 if scale > 0 else -1
+        self.visual_scales = []
         self.closed = False; self.dragging = False; self.ignore = False
         self.resources = ResourceScope()
         self.node = coin.SoAnnotation(); self.transform = coin.SoTransform(); self.node.addChild(self.transform)
+        pick = coin.SoPickStyle(); pick.style = coin.SoPickStyle.SHAPE_ON_TOP; self.node.addChild(pick)
         self.dragger = coin.SoTranslate1Dragger(); self.node.addChild(self.dragger)
         for name in ('translator', 'translatorActive'):
             visual = coin.SoSeparator()
             light = coin.SoLightModel(); light.model = coin.SoLightModel.BASE_COLOR; visual.addChild(light)
             material = coin.SoMaterial(); material.diffuseColor = (1., 0., 0.); material.setOverride(True); visual.addChild(material)
-            orient = coin.SoRotation(); orient.rotation = tuple(App.Rotation(App.Vector(0,1,0),App.Vector(1,0,0)).Q); visual.addChild(orient)
+            sizing = coin.SoScale(); visual.addChild(sizing); self.visual_scales.append(sizing)
+            orient = coin.SoRotation(); orient.rotation = tuple(App.Rotation(App.Vector(0,1,0),App.Vector(self.visual_sign,0,0)).Q); visual.addChild(orient)
             rod = coin.SoCylinder(); rod.radius = .3; rod.height = 5; visual.addChild(rod)
             tip = coin.SoTranslation(); tip.translation = (0,3.5,0); visual.addChild(tip)
             cone = coin.SoCone(); cone.bottomRadius = 1.; cone.height = 2.; visual.addChild(cone)
@@ -76,6 +81,46 @@ class LinearHandle:
         task.scene.addChild(self.node)
         self.resources.add(lambda: task.scene.removeChild(self.node) if task.scene.findChild(self.node)>=0 else None)
         self.binding.refresh()
+        # Scale only the graphic, never the dragger coordinates or numeric mapping.
+        # A task-owned timer handles both camera zoom and viewport resize, including
+        # camera replacement. No document/view preferences or global sensors change.
+        self.sizing_timer = QtCore.QTimer()
+        self.sizing_timer.setInterval(100)
+        self.sizing_timer.timeout.connect(self.resize_visual)
+        self.sizing_timer.start()
+        self.resources.add(self.sizing_timer.deleteLater)
+        self.resources.add(self.sizing_timer.stop)
+        self.resize_visual()
+
+    def resize_visual(self):
+        if self.closed or self.task.document_closing:return
+        camera = self.task.view.getCameraOrientation()  # GUI view remains the owner.
+        node = self.task.view.getCameraNode()
+        viewport = self.task.view.graphicsView().viewport()
+        height = max(1, viewport.height())
+        if node.isOfType(coin.SoOrthographicCamera.getClassTypeId()):
+            span = node.height.getValue()
+        else:
+            eye = App.Vector(*node.position.getValue().getValue())
+            forward = camera.multVec(App.Vector(0,0,-1))
+            depth = abs((self.position()[0]-eye).dot(forward))
+            span = 2 * depth * math.tan(node.heightAngle.getValue()/2)
+        # Coin expands the rendered view volume for portrait ADJUST_CAMERA views.
+        # camera.height alone (and FreeCAD's getPointOnScreen helper) omits this.
+        if node.viewportMapping.getValue()==coin.SoCamera.ADJUST_CAMERA:
+            span *= max(1.,height/max(1,viewport.width()))
+        units = max(1e-9, span/height)
+        if abs(getattr(self,'units_per_pixel',0)-units) <= units*1e-5:return
+        self.units_per_pixel = units
+        factor = self.units_per_pixel * 7  # 7 model graphic units per 49 logical pixels.
+        for sizing in self.visual_scales:
+            if abs(sizing.scaleFactor.getValue()[0]-factor) > factor*1e-5:
+                sizing.scaleFactor = (factor,factor,factor)
+        for coords in getattr(self,'arcs',()):
+            sweep = min(1.2, 30*self.units_per_pixel/self.radius)
+            points = [(self.radius*math.cos(a),self.radius*math.sin(a),0)
+                      for a in [self.visual_sign*sweep*(i/24-1) for i in range(25)]]
+            coords.point.setValues(0,len(points),points)
 
     def draw(self, position, value, color, enabled):
         if self.dragging:return
@@ -88,7 +133,7 @@ class LinearHandle:
         finally:self.ignore = False
 
     def start(self, *args):
-        if self.closed or self.ignore:return
+        if self.closed or self.ignore or not self.binding.editable():return
         self.dragging = True; self.start_value = self.binding.read()
 
     def move(self, *args):
@@ -113,8 +158,11 @@ class AngularHandle(LinearHandle):
     """Native rotation dragger; angular changes write the existing degree field draft."""
     def __init__(self,task,*,read,write,editable,position,radius,scale=1.):
         self.task=task;self.position=position;self.scale=scale;self.radius=radius
+        self.visual_sign=1 if scale>0 else -1
+        self.visual_scales=[];self.arcs=[]
         self.closed=False;self.dragging=False;self.ignore=False;self.resources=ResourceScope()
         self.node=coin.SoAnnotation();self.transform=coin.SoTransform();self.node.addChild(self.transform)
+        pick=coin.SoPickStyle();pick.style=coin.SoPickStyle.SHAPE_ON_TOP;self.node.addChild(pick)
         self.dragger=coin.SoRotateDiscDragger();self.node.addChild(self.dragger)
         for name in ('rotator','rotatorActive'):
             visual=coin.SoSeparator();light=coin.SoLightModel();light.model=coin.SoLightModel.BASE_COLOR;visual.addChild(light)
@@ -125,7 +173,10 @@ class AngularHandle(LinearHandle):
             points=[(radius*math.cos(a),radius*math.sin(a),0) for a in [(-.6+i*.025) for i in range(25)]]
             coords.point.setValues(0,len(points),points);visual.addChild(coords)
             line=coin.SoLineSet();line.numVertices=len(points);visual.addChild(line)
+            self.arcs.append(coords)
             tip=coin.SoTranslation();tip.translation=(radius,0,0);visual.addChild(tip)
+            sizing=coin.SoScale();visual.addChild(sizing);self.visual_scales.append(sizing)
+            orient=coin.SoRotation();orient.rotation=tuple(App.Rotation(App.Vector(0,1,0),App.Vector(0,self.visual_sign,0)).Q);visual.addChild(orient)
             cone=coin.SoCone();cone.bottomRadius=.7;cone.height=2;visual.addChild(cone)
             self.dragger.setPart(name,visual)
         self.connect(read,write,editable,position)

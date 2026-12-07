@@ -4,8 +4,8 @@ Owner requested an operation title plus Done (formerly Cancel) for sketch tools
 without full workflows, and Exit Sketch only when no operation is active.
 [Native-widget preview and integration boundary](evidence/sketch-operation-header-20261206/README.md)
 are ready for review. Not implemented/installed; automatic native and embedded
-operation lifecycle integration remains pending. Handle audit corrections below
-remain pending independently.
+operation lifecycle integration remains pending. The separately authorized
+handle corrections below are installed.
 
 ## Handle audit — December 6, 2026
 
@@ -13,8 +13,13 @@ Owner-requested audit of modified-operation handles found dress-up direction and
 curved-edge placement errors, missing Chamfer secondary/taper-angle Extrude
 controls, missing all-edge dress-up handles, reversed angular/sketch-pattern
 arrow signs, and an earlier Shell conversion's missing thickness handle.
-The installed tools are unchanged; corrections remain pending.
-[Findings, native runtime checks and unchanged stock FreeCAD comparison](evidence/handle-audit-20261206/README.md).
+The owner subsequently authorized all audit corrections. Face-aware dress-up
+placement, independent Chamfer and taper controls, Shell thickness, signed arrow
+visuals, on-top picking and camera sizing are implemented and installed. Existing
+calculations and BRep preview rendering are preserved. Eight installed files
+match source; 24 evaluator/support modules and the executable/launcher/shortcut
+remain unchanged. [Correction checks and installed screenshots](evidence/handle-fixes-20261206/README.md).
+Restart Plus to load the update. The original [audit and unchanged stock FreeCAD comparison](evidence/handle-audit-20261206/README.md) remain historical evidence.
 
 ## Construction and sketch shared panels — December 6, 2026
 

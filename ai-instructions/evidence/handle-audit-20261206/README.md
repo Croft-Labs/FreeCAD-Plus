@@ -1,5 +1,9 @@
 # Modified-operation handle audit — December 6, 2026
 
+**Follow-up:** the owner subsequently authorized all fixes in this audit.
+They are implemented and installed; see the [correction evidence and screenshots](../handle-fixes-20261206/README.md).
+The report below preserves the original pre-correction findings and baseline.
+
 The owner reported that the migrated Fillet arrow points outward, and asked for
 the same behavior check across modified operations. One handle for one dimension
 is explicitly acceptable. This delivery is an **audit**: no application source,

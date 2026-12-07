@@ -9,9 +9,13 @@ preview approval under the standing preview-first rule. No application changes.
 
 Completed the owner's requested behavior audit using the installed Plus package
 and separate unchanged FreeCAD 1.1.4. Confirmed defects and preservation evidence
-are in the [handle audit](evidence/handle-audit-20261206/README.md). No application
-source or installed module was changed. Handle corrections remain pending; do
-not treat earlier migration acceptance as direction/control-count certification.
+are in the [handle audit](evidence/handle-audit-20261206/README.md). The owner's later
+implementation request authorizes the corrections now installed: face-aware
+dimension placement, independent controls, signed arrows, native on-top picking
+and camera sizing. [Delivery evidence](evidence/handle-fixes-20261206/README.md).
+Eight installed files match source; 24 calculation/support modules and the
+executable/launcher/shortcut are unchanged. Restart Plus to load this update.
+The separate sketch-header preview above remains pending.
 
 ## Construction and sketch shared panels — December 6, 2026
 

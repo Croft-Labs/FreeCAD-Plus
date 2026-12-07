@@ -1,9 +1,10 @@
 ## Handle audit — December 6, 2026
 
 - [ X ] Audit modified-operation direction, placement, signed drag updates and existing legacy controls in installed Plus and unchanged FreeCAD.
-- [ ] Correct the confirmed dress-up placement/direction, missing independent controls and reversed-arrow presentation findings, with focused regression checks.
+- [ X ] Correct the confirmed dress-up placement/direction, missing independent controls and reversed-arrow presentation findings, with focused regression checks.
+- [ X ] Restore Shell thickness, add camera-sized shared graphics and native on-top picking, and install the scoped Python update without changing evaluators.
 
-[Audit and pending corrections](evidence/handle-audit-20261206/README.md). This is an audit delivery; the installation is unchanged.
+[Original audit](evidence/handle-audit-20261206/README.md) and [installed correction evidence](evidence/handle-fixes-20261206/README.md).
 
 ## Construction and sketch shared panels — December 6, 2026
 

@@ -1,0 +1,19 @@
+test_actual_fillet_mouse_drag_increases_radius_inward (TestOperationHandles.OperationHandleTests.test_actual_fillet_mouse_drag_increases_radius_inward) ... ok
+test_camera_sizing_and_callback_cleanup (TestOperationHandles.OperationHandleTests.test_camera_sizing_and_callback_cleanup) ... ok
+test_chamfer_independent_controls_flip_and_angle (TestOperationHandles.OperationHandleTests.test_chamfer_independent_controls_flip_and_angle) ... ok
+test_continued_fillet_uses_profile_owner_in_either_selection_order (TestOperationHandles.OperationHandleTests.test_continued_fillet_uses_profile_owner_in_either_selection_order) ... ok
+test_curved_concave_and_nonorthogonal_geometry (TestOperationHandles.OperationHandleTests.test_curved_concave_and_nonorthogonal_geometry) ... ok
+test_dressup_face_direction_placement_and_all_edges (TestOperationHandles.OperationHandleTests.test_dressup_face_direction_placement_and_all_edges) ... ok
+test_extrude_length_and_taper_each_side (TestOperationHandles.OperationHandleTests.test_extrude_length_and_taper_each_side) ... ok
+test_revolve_and_body_pattern_signed_arrows (TestOperationHandles.OperationHandleTests.test_revolve_and_body_pattern_signed_arrows) ... ok
+test_shell_thickness_direction_draft_lock_and_cleanup (TestOperationHandles.OperationHandleTests.test_shell_thickness_direction_draft_lock_and_cleanup) ... ok
+test_sketch_linear_circular_radial_signed_arrows (TestOperationHandles.OperationHandleTests.test_sketch_linear_circular_radial_signed_arrows) ... ok
+test_taper_arrow_agrees_with_existing_kernel_positive_angle (TestOperationHandles.OperationHandleTests.test_taper_arrow_agrees_with_existing_kernel_positive_angle) ... ok
+test_actual_viewport_handle_drag (TestExtrudePanel.ExtrudePanelTests.test_actual_viewport_handle_drag) ... ok
+test_actual_revolve_viewport_handle (TestModelingPanels.ModelingPanelTests.test_actual_revolve_viewport_handle) ... ok
+test_actual_helix_viewport_handle (TestModelingPanels.ModelingPanelTests.test_actual_helix_viewport_handle) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 52.758s
+
+OK

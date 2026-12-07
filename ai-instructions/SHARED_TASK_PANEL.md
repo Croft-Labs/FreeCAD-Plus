@@ -200,6 +200,24 @@ native verification, packaging, installation and owner acceptance separately.
 
 ## Validation
 
+### Dimension handles — audited correction contract, December 6, 2026
+
+The owner authorized all corrections in the handle audit. A single control is
+acceptable for a single dimension; independently editable dimensions retain
+separate controls. Face-aware dress-up controls originate on actual curves and
+track the dimension, including non-right-angle setbacks and the controlling
+ridge of an existing collinear fillet continuation. Use-all-edges resolves a
+representative eligible edge without changing saved selection.
+
+The arrow must indicate increasing the controlled value even when the adapter
+uses a negative drag scale. Camera-dependent sizing and native on-top picking
+belong to the shared handle graphic; they must not rescale numeric dragging,
+change camera preferences, hide source geometry or change BRep preview colors.
+Taper and Shell thickness controls use the established evaluator conventions.
+Formula/measurement locks, draft-only writes and explicit callback/timer cleanup
+apply to every handle. The read-only `handle_geometry` helper must never modify
+solver inputs. Regression coverage lives in `TestOperationHandles.py`.
+
 `TestTaskPanelLibrary.py` runs core contract tests with standard Python and
 `src/Mod/FreeCADPlus` on `PYTHONPATH`. GUI cases require a disposable FreeCAD GUI
 host and `FREECADPLUS_TASK_PANEL_GUI_TESTS=1`; they use real Qt and existing
@@ -220,7 +238,7 @@ Foundation verification: [test and packaging evidence](evidence/task-panel-libra
 The owner authorized this batch and waived preview approvals. `ModelingPanel`
 provides lifecycle, collectors, formula registration, section errors, cache,
 resource/context ownership and native layers. Extrude supplies only layout and
-linear-handle positioning. `modeling_panels` supplies Revolve layout/axis guide/
+length/taper-handle positioning. `modeling_panels` supplies Revolve layout/axis guide/
 angular handles, Loft ordered sections/vertex inputs, Sweep ordered path and
 auxiliary collectors, and Helix dimension-handle positioning. No evaluator,
 feature proxy/schema or backend transaction implementation changes.

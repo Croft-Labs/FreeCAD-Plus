@@ -188,12 +188,15 @@ class ModelingPanelTests(unittest.TestCase):
             field=task.end1['length'];center,axis,radial=handle.position()
             points=[center+App.Rotation(axis,angle).multVec(radial)*handle.radius for angle in (0,4,8,12,16,20)]
         else:
-            field=task.dimensions['height'];point,axis=handle.position();points=[point+axis*(3.5+i) for i in range(6)]
+            field=task.dimensions['height'];point,axis=handle.position();handle.resize_visual()
+            tip=3.5*handle.visual_scales[0].scaleFactor.getValue()[0]
+            points=[point+axis*(tip+i) for i in range(6)]
         before=task.values[field]
         def screen(point):
-            p=view.getPointOnScreen(point);ratio=widget.devicePixelRatioF()
-            return QtCore.QPoint(round(p[0]/ratio),widget.height()-1-round(p[1]/ratio))
+            from TestOperationHandles import viewport_point
+            return viewport_point(view,point)
         positions=[screen(point) for point in points];self.assertTrue(widget.rect().contains(positions[0]))
+        win.raise_();win.activateWindow();widget.setFocus();QtGui.QCursor.setPos(widget.mapToGlobal(positions[0]));self.settle()
         hover=QtGui.QMouseEvent(QtCore.QEvent.MouseMove,QtCore.QPointF(positions[0]),QtCore.QPointF(widget.mapToGlobal(positions[0])),
                                QtCore.Qt.NoButton,QtCore.Qt.NoButton,QtCore.Qt.NoModifier)
         QtWidgets.QApplication.sendEvent(widget,hover);self.settle()

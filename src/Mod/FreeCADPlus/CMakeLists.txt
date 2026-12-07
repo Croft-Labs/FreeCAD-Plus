@@ -6,6 +6,7 @@ set(FreeCADPlusTaskPanel_SRCS
     freecad_plus/task_panel/resources.py
     freecad_plus/task_panel/preview.py
     freecad_plus/task_panel/handles.py
+    freecad_plus/task_panel/handle_geometry.py
     freecad_plus/task_panel/controls.py
     freecad_plus/task_panel/native_preview.py
     freecad_plus/task_panel/modeling.py
@@ -18,6 +19,7 @@ set(FreeCADPlus_SRCS
     TestExtrudePanel.py
     TestModelingPanels.py
     TestSecondaryPanels.py
+    TestOperationHandles.py
     TestConstructionPanels.py
     freecad_plus/construction_panels.py
     freecad_plus/sketch_reference_panels.py
@@ -408,6 +410,7 @@ install(FILES
     freecad_plus/trim_task.py
     DESTINATION Mod/FreeCADPlus/freecad_plus)
 install(FILES TestShapeTransforms.py TestPatternAppearance.py TestSecondaryPanels.py DESTINATION Mod/FreeCADPlus)
+install(FILES TestOperationHandles.py DESTINATION Mod/FreeCADPlus)
 install(FILES freecad_plus/secondary_panels.py freecad_plus/secondary_shape_panels.py DESTINATION Mod/FreeCADPlus/freecad_plus)
 install(FILES freecad_plus/construction_panels.py freecad_plus/sketch_reference_panels.py freecad_plus/sketch_pattern_panel.py freecad_plus/projection_task.py DESTINATION Mod/FreeCADPlus/freecad_plus)
 install(FILES TestConstructionPanels.py DESTINATION Mod/FreeCADPlus)

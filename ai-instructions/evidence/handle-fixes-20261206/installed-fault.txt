@@ -1,0 +1,881 @@
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 44 in open
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 144 in test_extrude_length_and_taper_each_side
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 46 in refresh
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 146 in test_extrude_length_and_taper_each_side
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 46 in refresh
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 149 in test_extrude_length_and_taper_each_side
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 54 in assert_backend
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 149 in test_extrude_length_and_taper_each_side
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 46 in refresh
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 146 in test_extrude_length_and_taper_each_side
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 46 in refresh
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 149 in test_extrude_length_and_taper_each_side
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 54 in assert_backend
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 149 in test_extrude_length_and_taper_each_side
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 46 in refresh
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 146 in test_extrude_length_and_taper_each_side
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 46 in refresh
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 149 in test_extrude_length_and_taper_each_side
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 54 in assert_backend
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 149 in test_extrude_length_and_taper_each_side
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 46 in refresh
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 146 in test_extrude_length_and_taper_each_side
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 46 in refresh
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 149 in test_extrude_length_and_taper_each_side
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 54 in assert_backend
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 149 in test_extrude_length_and_taper_each_side
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 46 in refresh
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 151 in test_extrude_length_and_taper_each_side
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 46 in refresh
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 154 in test_extrude_length_and_taper_each_side
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 54 in assert_backend
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 154 in test_extrude_length_and_taper_each_side
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\revolution.py", line 145 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\modeling_panels.py", line 21 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 48 in open
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 158 in test_revolve_and_body_pattern_signed_arrows
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\revolution.py", line 145 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\modeling_panels.py", line 21 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 46 in refresh
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 161 in test_revolve_and_body_pattern_signed_arrows
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\revolution.py", line 145 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\modeling_panels.py", line 21 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 46 in refresh
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 161 in test_revolve_and_body_pattern_signed_arrows
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\revolution.py", line 145 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\modeling_panels.py", line 21 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 46 in refresh
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 161 in test_revolve_and_body_pattern_signed_arrows
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\revolution.py", line 145 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\modeling_panels.py", line 21 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 46 in refresh
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 161 in test_revolve_and_body_pattern_signed_arrows
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 44 in open
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 172 in test_taper_arrow_agrees_with_existing_kernel_positive_angle
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 46 in refresh
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 177 in test_taper_arrow_agrees_with_existing_kernel_positive_angle
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 46 in refresh
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 180 in test_taper_arrow_agrees_with_existing_kernel_positive_angle
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 46 in refresh
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 177 in test_taper_arrow_agrees_with_existing_kernel_positive_angle
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 46 in refresh
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestOperationHandles.py", line 180 in test_taper_arrow_agrees_with_existing_kernel_positive_angle
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 44 in open
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 175 in test_actual_viewport_handle_drag
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\controls.py", line 308 in _run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 35 in settle
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 198 in test_actual_viewport_handle_drag
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\revolution.py", line 145 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\modeling_panels.py", line 21 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 48 in open
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 176 in viewport_drag
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 219 in test_actual_revolve_viewport_handle
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\revolution.py", line 145 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\modeling_panels.py", line 21 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\controls.py", line 308 in _run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 19 in settle
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 217 in viewport_drag
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 219 in test_actual_revolve_viewport_handle
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\helix.py", line 123 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\modeling_panels.py", line 21 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 48 in open
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 176 in viewport_drag
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 220 in test_actual_helix_viewport_handle
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\helix.py", line 123 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\modeling_panels.py", line 21 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\controls.py", line 308 in _run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 19 in settle
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 217 in viewport_drag
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 220 in test_actual_helix_viewport_handle
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 44 in open
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 62 in test_new_add_subtract_preserve_evaluator
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 66 in test_new_add_subtract_preserve_evaluator
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 54 in assert_backend
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 67 in test_new_add_subtract_preserve_evaluator
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 66 in test_new_add_subtract_preserve_evaluator
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 54 in assert_backend
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 67 in test_new_add_subtract_preserve_evaluator
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 66 in test_new_add_subtract_preserve_evaluator
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 54 in assert_backend
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 67 in test_new_add_subtract_preserve_evaluator
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 44 in open
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 202 in test_source_appearance_and_cleanup
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 203 in test_source_appearance_and_cleanup
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\extrusion.py", line 422 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 44 in open
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestExtrudePanel.py", line 220 in test_document_close_releases_task
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\revolution.py", line 145 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\modeling_panels.py", line 21 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 48 in open
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 62 in test_four_panels_preserve_evaluator_and_fields
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\revolution.py", line 145 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 63 in test_four_panels_preserve_evaluator_and_fields
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\loft.py", line 119 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\modeling_panels.py", line 21 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 48 in open
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 62 in test_four_panels_preserve_evaluator_and_fields
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\loft.py", line 119 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 63 in test_four_panels_preserve_evaluator_and_fields
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\helix.py", line 123 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 299 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\modeling_panels.py", line 21 in evaluate_preview
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\preview.py", line 104 in update
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 313 in _render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\task_panel\modeling.py", line 305 in render
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 48 in open
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 62 in test_four_panels_preserve_evaluator_and_fields
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run
+Windows fatal exception: access violation
+
+Current thread 0x00005d50 (most recent call first):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\feature_visibility.py", line 150 in slotChangedObject
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\freecad_plus\helix.py", line 123 in evaluate
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\Mod\FreeCADPlus\TestModelingPanels.py", line 63 in test_four_panels_preserve_evaluator_and_fields
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\app\bin\Lib\unittest\runner.py", line 240 in run
+  File "C:/Users/dgium/Documents/__Apps/FreeCAD/construction-panel-validation/run.FCMacro", line 32 in run

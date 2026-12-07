@@ -1,0 +1,251 @@
+FreeCAD Plus 2.0.0, Libs: 2.0.0R44227 +1110 (Git)
+(C) 2001-2026 FreeCAD contributors
+FreeCAD is free and open-source software licensed under the terms of LGPL2+ license.
+
+Migrating Start Workbench to Start command... done.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Evaluation: BRep_API: command not done
+Evaluation: BRep_API: command not done
+Evaluation: BRep_API: command not done
+Evaluation: BRep_API: command not done
+Evaluation: BRep_API: command not done
+Evaluation: BRep_API: command not done
+Map entry 0 is empty. Source-to-piece correspondence information is probably incomplete.Map entry 0 is empty. Source-to-piece correspondence information is probably incomplete.Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\freecad_plus\variable_ui.py", line 126, in grow
+    width=max(100,self.viewport().width()-8);metrics=self.fontMetrics()
+                  ^^^^^^^^^^^^^^^
+RuntimeError: Internal C++ object (Formula) already deleted.

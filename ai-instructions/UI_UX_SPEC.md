@@ -1,5 +1,18 @@
 # FreeCAD Plus UI and UX specification index
 
+## Dimension handle corrections — December 6, 2026
+
+The owner authorized the corrections identified in the
+[modified-operation handle audit](evidence/handle-audit-20261206/README.md).
+Keep one red handle for a single dimension when appropriate, with separate
+controls for independent dimensions. The arrow indicates increasing the value,
+including reversed and second-side operations. Dress-up placement follows the
+selected curve and adjoining faces; all-edge mode still has a dimension handle.
+Restore Chamfer's independent distance/angle, Extrude's applicable taper controls,
+and Shell thickness control. Keep controls legible and pickable over the solid
+while zooming. Preserve the existing operation calculations, source appearance,
+preview colors and unrelated workflow behavior.
+
 ## Limited change scope — December 6, 2026
 
 The owner clarified that Plus changes must be limited to the explicitly requested

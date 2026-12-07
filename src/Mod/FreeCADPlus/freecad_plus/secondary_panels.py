@@ -3,6 +3,7 @@
 import FreeCAD as App
 import FreeCADGui as Gui
 import Part
+import math
 from contextlib import contextmanager
 from PySide6 import QtCore
 from . import planes, boolean
@@ -11,7 +12,8 @@ from .thicken_task import ThickenTask
 from .boolean_task import BooleanTask
 from .task_panel import GeometryPreview, Issue, Operation
 from .task_panel.modeling import ModelingPanel,visible_sources
-from .task_panel.native_preview import LinearHandle
+from .task_panel.native_preview import LinearHandle, AngularHandle
+from .task_panel.handle_geometry import dressup_frame
 
 
 class SecondaryPanel(ModelingPanel):
@@ -111,16 +113,41 @@ class DressUpPanel(SecondaryPanel,DressUpTask):
         with self.native_evaluation():return super().commit()
 
     def create_handles(self):
-        if not self.refs:return ()
-        shape=planes.shape(self.owner,self.refs[0])
-        if not shape.Edges:return ()
-        edge=shape.Edges[0];point=edge.CenterOfMass
+        if not self.links:return ()
         source=planes.shape(self.owner,self.links['target'])
-        direction=point-source.CenterOfMass
-        if direction.Length<1e-7:return ()
-        direction.normalize()
-        field=self.dimensions['radius' if self.kinds['Fillet'].isChecked() else 'distance']
-        return self.linear_handle(field,point,direction)
+        names=[sub for _,sub in self.refs]
+        if (self.kinds['Fillet'].isChecked() and not self.all_edges.isChecked() and names
+                and self.settings()['continuation']=='CollinearProfile1'
+                and all(name.startswith('Edge') for name in names)):
+            # Use the same profile-owning ridge as the accepted continuation recipe,
+            # even when its short neighbour was clicked first. Read-only topology;
+            # neither the references nor the evaluator's selection are changed.
+            from . import fillet_continuation
+            ridges=[fillet_continuation._ridge(source,edge) for edge in source.Edges]
+            anchors=[name for name in names if len(fillet_continuation._chain(source,int(name[4:])-1,ridges))>1]
+            if anchors:names=anchors+[name for name in names if name not in anchors]
+        point,first,second=dressup_frame(source,names,self.all_edges.isChecked())
+        if self.kinds['Fillet'].isChecked():
+            field=self.dimensions['radius']
+            scale=1/math.tan(first.getAngle(second)/2)
+            return self.linear_handle(field,point+first*self.values[field]*scale,first,scale)
+        if self.flip.isChecked():first,second=second,first
+        field=self.dimensions['distance'];distance=self.values[field]
+        handles=list(self.linear_handle(field,point+first*distance,first))
+        if self.chamfer.currentText()=='Two distances':
+            field=self.dimensions['distance2']
+            handles.extend(self.linear_handle(field,point+second*self.values[field],second))
+        elif self.chamfer.currentText()=='Distance and angle':
+            field=self.dimensions['angle']
+            if self.handle_editable(field):
+                axis=-first.cross(second).normalize()
+                ray=App.Rotation(axis,self.values[field]).multVec(-first)
+                center=self.world.multVec(point+first*distance)
+                axis=self.world.Rotation.multVec(axis);ray=self.world.Rotation.multVec(ray)
+                handles.append(AngularHandle(self,read=lambda:self.values[field],
+                    write=lambda value:self.drag_dimension(field,value),editable=lambda:self.handle_editable(field),
+                    position=lambda:(center,axis,ray),radius=max(distance,1.)))
+        return handles
 
     def reset_after_apply(self):
         with QtCore.QSignalBlocker(self.all_edges):self.all_edges.setChecked(False)

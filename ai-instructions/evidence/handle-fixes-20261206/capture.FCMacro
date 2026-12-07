@@ -1,0 +1,65 @@
+import os,sys,json,traceback
+from pathlib import Path
+sys.dont_write_bytecode=True
+import FreeCAD as App,FreeCADGui as Gui
+from PySide6 import QtCore,QtWidgets,QtTest
+root=Path(os.environ['HANDLE_FIXES_ROOT']);out=root/'captures';out.mkdir(exist_ok=True)
+def run():
+    result={'ok':False,'cases':[]}
+    try:
+        import freecad_plus
+        sys.path.insert(0,str(Path(freecad_plus.__file__).parent.parent))
+        os.environ['FREECADPLUS_TASK_PANEL_GUI_TESTS']='1'
+        from TestSecondaryPanels import SecondaryPanelTests
+        from TestExtrudePanel import ExtrudePanelTests
+        from TestModelingPanels import ModelingPanelTests
+        from TestConstructionPanels import TestConstructionPanels
+        import Part
+        def capture(name,t):
+            if hasattr(t,'shared'):t.render(force=True);handles=t.shared.handles
+            else:t.render();handles=t.handles if hasattr(t,'handles') else t.backend.handles
+            assert t.valid,name
+            view=Gui.activeDocument().activeView();view.setAnimationEnabled(False);view.viewAxonometric();view.fitAll()
+            QtTest.QTest.qWait(180);Gui.updateGui()
+            view.saveImage(str(out/(name+'.png')),1100,800,'White')
+            form=t.form
+            if isinstance(form,list):form=t.main
+            form.grab().save(str(out/(name+'-panel.png')))
+            result['cases'].append(dict(name=name,handles=len(handles),position=[[list(v) for v in h.position()] for h in handles],
+                visual_sign=[h.visual_sign for h in handles],scale=[h.scale for h in handles]))
+        for cls in (SecondaryPanelTests,ExtrudePanelTests,ModelingPanelTests,TestConstructionPanels):
+            f=cls();f.setUp()
+            try:
+                if cls is SecondaryPanelTests:
+                    t=f.open('Fillet');capture('Fillet-inward',t)
+                    f.base.Shape=Part.makeCylinder(10,20);f.doc.recompute()
+                    index=next(i+1 for i,e in enumerate(f.base.Shape.Edges) if isinstance(e.Curve,Part.Circle))
+                    t.refs=[(f.base,'Edge'+str(index))];capture('Fillet-circular-rim',t)
+                    t=f.open('Chamfer');t.chamfer.setCurrentIndex(1);capture('Chamfer-two-distances',t)
+                    t.chamfer.setCurrentIndex(2);capture('Chamfer-distance-angle',t)
+                    t.reject();Gui.Selection.clearSelection();Gui.Selection.addSelection(f.base,'Face6')
+                    from freecad_plus import shell_task
+                    t=f.task=shell_task.show();capture('Shell-thickness',t)
+                    t=f.open('Polar pattern');step=t.form.steps[0];step.reverse.setChecked(True);step.value.setValue(180)
+                    capture('Polar-pattern-reversed',t)
+                elif cls is ExtrudePanelTests:
+                    t=f.open();t.sides.setCurrentText('Two sides');t.taper.setValue(5);t.values[t.taper]=5
+                    t.taper2.setValue(3);t.values[t.taper2]=3;capture('Extrude-two-sided-taper',t)
+                elif cls is ModelingPanelTests:
+                    t=f.open('Revolve');t.reverse.setChecked(True);capture('Revolve-reversed',t)
+                else:
+                    t=f.pattern_task();t.d1.extent.setCurrentIndex(1);capture('Sketch-linear-two-directions',t)
+                    t.shared.controller.cancel();f.settle()
+                    t=f.pattern_task(True);t.angular.reverse.setChecked(True);capture('Sketch-circular-reversed',t)
+                    t.shared.controller.cancel();f.settle()
+            finally:f.tearDown()
+        result['ok']=True
+    except Exception:result['error']=traceback.format_exc()
+    finally:
+        try:
+            Gui.Control.closeDialog()
+            for name in list(App.listDocuments()):App.closeDocument(name)
+        except Exception:pass
+        (out/'result.json').write_text(json.dumps(result,indent=2))
+        QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1200,run)

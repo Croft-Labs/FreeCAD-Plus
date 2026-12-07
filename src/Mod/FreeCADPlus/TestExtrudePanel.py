@@ -147,7 +147,7 @@ class ExtrudePanelTests(unittest.TestCase):
         self.assertEqual(task.result.QuantityPresentationUnits['Extrude_length'],'in')
 
     def test_native_handle_changes_dimension_without_document_write(self):
-        task=self.open();self.assertEqual(len(task.backend.handles),1)
+        task=self.open();self.assertEqual(len(task.backend.handles),2)  # Length and independent taper.
         handle=task.backend.handles[0];before=len(self.doc.Objects);value=task.values[task.end1['length']]
         handle.start();handle.dragger.translation=(3,0,0);handle.move();handle.finish();self.settle()
         self.assertAlmostEqual(task.values[task.end1['length']],value+3)
@@ -177,16 +177,18 @@ class ExtrudePanelTests(unittest.TestCase):
         widget=view.graphicsView().viewport();handle=task.backend.handles[0]
         point,axis=handle.position();before=task.values[task.end1['length']];count=len(self.doc.Objects)
         def screen(point):
-            pixel=view.getPointOnScreen(point);ratio=widget.devicePixelRatioF()
-            return QtCore.QPoint(round(pixel[0]/ratio),widget.height()-1-round(pixel[1]/ratio))
-        first,last=screen(point+axis*3.5),screen(point+axis*8.5)
+            from TestOperationHandles import viewport_point
+            return viewport_point(view,point)
+        handle.resize_visual();tip=3.5*handle.visual_scales[0].scaleFactor.getValue()[0]
+        first,last=screen(point+axis*tip),screen(point+axis*(tip+5))
         self.assertTrue(widget.rect().contains(first))
+        win.raise_();win.activateWindow();widget.setFocus();QtGui.QCursor.setPos(widget.mapToGlobal(first));self.settle()
         hover=QtGui.QMouseEvent(QtCore.QEvent.MouseMove,QtCore.QPointF(first),QtCore.QPointF(widget.mapToGlobal(first)),
                                QtCore.Qt.NoButton,QtCore.Qt.NoButton,QtCore.Qt.NoModifier)
         QtWidgets.QApplication.sendEvent(widget,hover);self.settle()
         QtTest.QTest.mousePress(widget,QtCore.Qt.LeftButton,QtCore.Qt.NoModifier,first);self.settle()
         try:
-            self.assertTrue(handle.dragging,'The viewport must grab the native arrow.')
+            self.assertTrue(handle.dragging,'The viewport must grab the native arrow; editable='+str(handle.binding.editable()))
             for step in range(1,6):
                 pos=first+(last-first)*(step/5)
                 event=QtGui.QMouseEvent(QtCore.QEvent.MouseMove,QtCore.QPointF(pos),QtCore.QPointF(widget.mapToGlobal(pos)),

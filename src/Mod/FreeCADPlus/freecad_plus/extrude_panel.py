@@ -6,6 +6,8 @@ from . import planes
 from .extrude_task import ExtrudeTask
 from .task_panel.modeling import ModelingPanel, SourceDisplay, NativePreview
 from .task_panel.native_preview import LinearHandle
+from .task_panel.native_preview import AngularHandle
+from .task_panel.handle_geometry import edge_frame
 
 
 class ExtrudePanel(ModelingPanel, ExtrudeTask):
@@ -50,8 +52,28 @@ class ExtrudePanel(ModelingPanel, ExtrudeTask):
             worldpoint = task.world.multVec(point); worldaxis = task.world.Rotation.multVec(direction)
             factor = abs(normal.dot(axis)) if normal is not None and task.measure.currentIndex()==1 else 1.
             scale = (0.5 if task.sides.currentText()=='Symmetric' else 1.)/factor
-            if not task.handle_editable(field):continue
-            handles.append(LinearHandle(task, read=lambda f=field:task.values[f],
-                write=lambda value,f=field:task.drag_dimension(f,value), editable=lambda f=field:task.handle_editable(f),
-                position=lambda p=worldpoint,a=worldaxis:(p,a), scale=scale))
+            if task.handle_editable(field):
+                handles.append(LinearHandle(task, read=lambda f=field:task.values[f],
+                    write=lambda value,f=field:task.drag_dimension(f,value), editable=lambda f=field:task.handle_editable(f),
+                    position=lambda p=worldpoint,a=worldaxis:(p,a), scale=scale))
+            field=task.taper2 if second else task.taper
+            if task.handle_editable(field):
+                # Separate angle control at a cap boundary, with positive rotation
+                # leaning outward for the kernel's positive taper convention. It
+                # never changes length mapping or the taper calculation.
+                try:
+                    profile,_,_=task.engine.profile_shape(task.owner,task.refs)
+                    face=profile.Faces[0]
+                    _,inward=edge_frame(face.OuterWire.Edges[0],face)
+                except (ValueError,RuntimeError):
+                    continue  # Open/nonplanar sheet profiles do not support taper.
+                angular_axis=direction.cross(-inward).normalize()
+                radial=App.Rotation(angular_axis,task.values[field]).multVec(direction)
+                anchor=min(cap,key=lambda p:p.dot(inward))
+                center=task.world.multVec(anchor)
+                angular_axis=task.world.Rotation.multVec(angular_axis)
+                radial=task.world.Rotation.multVec(radial)
+                handles.append(AngularHandle(task,read=lambda f=field:task.values[f],
+                    write=lambda value,f=field:task.drag_dimension(f,value),editable=lambda f=field:task.handle_editable(f),
+                    position=lambda p=center,a=angular_axis,r=radial:(p,a,r),radius=max(1.,shape.BoundBox.DiagonalLength*.12)))
         return handles
