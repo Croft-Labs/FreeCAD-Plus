@@ -1,4 +1,20 @@
-## STEP structure and body recovery — revised proposal December 7, 2026
+## Three-tier STEP workflow installed — December 7, 2026
+
+Owner approved the expanded screens and implementation. STEP intake now retains
+source products, hierarchy and shared instances without making ordinary surface
+leaves into separate parts. Surface groups provide expand/collapse, visibility,
+isolation, adjacent-edge search, move/copy and confirmed membership. A separate
+Sew / Solid tier previews and creates independent native results per group.
+History editing returns to the organizer/result task. Grouping is within the
+active source part; it does not reorganize assembly definitions.
+
+86 source and 86 installed checks pass. A real STEP workflow saved twelve groups
+and eight solids, then reopened independently after removing the STEP source.
+The Part tolerance binding and nine scripts are installed; restart the existing
+app to load them. [Screens, usage, verification and boundaries](evidence/step-workflow-20261207/README.md).
+This delivery supersedes the proposal-only status below.
+
+## STEP structure and body recovery — historical proposal December 7, 2026
 
 Owner clarified two tiers: preserve declared STEP assemblies/parts, then organize
 loose surfaces into independently reviewable body groups. Preserve known membership;

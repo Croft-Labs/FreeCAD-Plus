@@ -1,0 +1,286 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+import os,json,unittest
+from pathlib import Path
+from unittest.mock import patch
+import FreeCAD as App, FreeCADGui as Gui, Part
+from PySide6 import QtCore,QtTest,QtWidgets,QtGui
+from freecad_plus import document,editing,surface_groups as sg,surface_group_task as ui,shape_import
+
+
+class TestSurfaceGroups(unittest.TestCase):
+    def setUp(self):
+        if 'PLUS_TEST_DIR' not in os.environ:self.skipTest('Use the isolated profile runner')
+        self.out=Path(os.environ['PLUS_TEST_DIR'])/self._testMethodName;self.out.mkdir(exist_ok=True)
+        self.before=set(App.listDocuments());self.doc=document.new_document('SurfaceTest')
+        self.owner=document.validate(self.doc).Definitions[0];self.path=(document.validate(self.doc).Group[0],)
+        editing.edit(self.path)
+        with document.transaction(self.doc,'Source surfaces'):
+            self.source=self.owner.newObject('Part::Feature','Source')
+            self.source.Shape=Part.makeCompound([face.copy() for face in Part.makeBox(2,3,4).Faces])
+        self.doc.recompute()
+    def tearDown(self):
+        if ui._active and not ui._active.closed:ui._active.reject()
+        Gui.Selection.clearSelection()
+        if App.getActiveTransaction():App.closeActiveTransaction(True)
+        for name in reversed(list(App.listDocuments())):
+            if name not in self.before:App.closeDocument(name)
+        QtTest.QTest.qWait(50)
+    def draft(self):return sg.load(self.owner)
+    def accepted(self):
+        groups=self.draft();groups[0].confirmed=True;sg.save(self.owner,groups);return groups
+
+    def test_source_unchanged_and_membership_move_copy(self):
+        initial=self.source.Shape.exportBrepToString();draft=self.draft();source=draft[0]
+        other=sg.Group('Other');draft.append(other)
+        sg.transfer(draft,source,other,[0,1],copy=True)
+        self.assertEqual([len(g.refs) for g in draft],[6,2])
+        sg.transfer(draft,source,other,[0,1]);self.assertEqual([len(g.refs) for g in draft],[4,2])
+        sg.save(self.owner,draft);document.validate(self.doc)
+        self.assertEqual(initial,self.source.Shape.exportBrepToString())
+        self.assertEqual(self.source.getParentGeoFeatureGroup(),self.owner)
+        self.assertFalse(self.source.Visibility)
+        self.doc.undo();self.assertFalse(any(sg.is_group(o) for o in self.doc.Objects))
+        self.doc.redo();self.assertEqual([len(g.refs) for g in sg.load(self.owner)],[4,2])
+
+    def test_missing_source_and_changed_face_do_not_rebind(self):
+        accepted=self.accepted();obj=accepted[0].obj
+        self.source.Shape=Part.makeCompound([f.copy() for f in Part.makeBox(3,4,5).Faces]);self.doc.recompute()
+        self.assertTrue(obj.SurfaceError);self.assertTrue(obj.Shape.isNull())
+        with self.assertRaisesRegex(ValueError,'changed'):sg.faces(self.owner,accepted[0])
+        self.doc.removeObject(self.source.Name);self.doc.recompute()
+        self.assertTrue(obj.SurfaceError);self.assertEqual(len(sg.references(obj)),6)
+
+    def test_sew_solid_and_downstream_undo(self):
+        accepted=self.accepted();before=self.doc.UndoCount
+        result=sg.create_results(self.owner,accepted,.001,True,names=['Closed housing'])[0]
+        self.assertEqual(result.getParentGeoFeatureGroup().TypeId,'PartDesign::Body')
+        self.assertEqual(result.Label,'Closed housing');self.assertAlmostEqual(result.Shape.Volume,24)
+        self.assertTrue(result.Shape.isValid());self.assertEqual(self.doc.UndoCount,before+1)
+        self.assertAlmostEqual(result.Shape.cut(Part.makeBox(1,3,4)).Volume,12)
+        name=result.Name;self.doc.undo();self.assertIsNone(self.doc.getObject(name))
+        self.doc.redo();self.assertAlmostEqual(self.doc.getObject(name).Shape.Volume,24)
+        document.validate(self.doc)
+
+    def test_tolerance_binding_controls_actual_gap(self):
+        faces=[f.copy() for f in Part.makeBox(2,3,4).Faces]
+        faces[-1].translate(App.Vector(0,0,.0005))
+        with self.assertRaises(ValueError):sg.sew(faces,.000001,True)
+        result=sg.sew(faces,.001,True)
+        self.assertTrue(result.isValid());self.assertGreater(result.Volume,23.99)
+
+    def test_open_disconnected_duplicates_and_nonmanifold(self):
+        faces=[f.copy() for f in self.source.Shape.Faces]
+        sheet=sg.sew(faces[:-1],.001,False);self.assertFalse(sheet.isClosed())
+        with self.assertRaises(ValueError):sg.sew(faces[:-1],.001,True)
+        with self.assertRaises(ValueError):sg.sew(faces+[Part.makePlane(1,1,App.Vector(10,10,10))],.001,False)
+        with self.assertRaises(ValueError):sg.sew(faces+[faces[0]],.001,True)
+        with self.assertRaises(ValueError):sg.sew(faces,0,True)
+
+    def test_adjacent_edge_distance_includes_hidden_members(self):
+        with document.transaction(self.doc,'Near source'):
+            nearby=self.owner.newObject('Part::Feature','Nearby')
+            nearby.Shape=Part.makeCompound([Part.makePlane(1,1,App.Vector(2.04,0,0)),Part.makePlane(1,1,App.Vector(20,0,0))])
+            nearby.Visibility=False
+        refs=[(self.source,'Face5')]
+        candidates=[(nearby,'Face1'),(nearby,'Face2')]
+        result=sg.adjacent(self.owner,refs,candidates,.1)
+        self.assertEqual([r for r,_ in result],[candidates[0]])
+        self.assertFalse(sg.adjacent(self.owner,refs,candidates,.01))
+        self.assertFalse(nearby.Visibility)
+
+    def test_312_surfaces_produce_12_unconfirmed_groups(self):
+        self.source.Shape=Part.makeCompound([Part.makePlane(1,1,App.Vector(group*10,row,0)) for group in range(12) for row in range(26)])
+        self.doc.recompute();draft=self.draft()[0]
+        result=sg.suggest(self.owner,draft,.001)
+        self.assertEqual(len(result),12);self.assertEqual([len(g.refs) for g in result],[26]*12)
+        self.assertFalse(any(g.confirmed for g in result));self.assertEqual(len(draft.refs),312)
+
+    def test_batch_failure_atomic_and_unconfirmed_blocked(self):
+        draft=self.draft();draft.append(sg.Group('Open',draft[0].refs[:-1],True,True,None,draft[0].guards[:-1]))
+        sg.save(self.owner,draft);before=set(self.doc.Objects)
+        with self.assertRaises(ValueError):sg.create_results(self.owner,draft,.001,True)
+        self.assertEqual(set(self.doc.Objects),before)
+        draft[0].confirmed=True;sg.save(self.owner,draft)
+        with self.assertRaises(ValueError):sg.create_results(self.owner,draft,.001,True)
+        self.assertEqual(set(self.doc.Objects),before)
+
+    def test_reopen_membership_and_result_without_source_file(self):
+        accepted=self.accepted();result=sg.create_results(self.owner,accepted,.001,True)[0]
+        document.save_document(self.doc,self.out/'groups.cadprt')
+        name=self.doc.Name;App.closeDocument(name);self.doc=document.open_document(self.out/'groups.cadprt')
+        self.doc.recompute();document.validate(self.doc)
+        result=next(o for o in self.doc.Objects if sg.is_result(o));self.assertFalse(result.SewError)
+        self.assertAlmostEqual(result.Shape.Volume,24)
+
+    def test_group_transaction_failure_leaves_draft_retryable(self):
+        draft=self.draft();before=set(self.doc.Objects)
+        with patch.object(sg.SurfaceGroup,'execute',side_effect=RuntimeError('fixture failure')):
+            # A guarded face lookup failure is reliably surfaced before mutation.
+            draft[0].guards[0]='bad'
+            with self.assertRaises(ValueError):sg.save(self.owner,draft)
+        self.assertEqual(set(self.doc.Objects),before);self.assertIsNone(draft[0].obj)
+
+    def test_task_expansion_visibility_isolation_copy_move_cancel(self):
+        task=ui.show();QtTest.QTest.qWait(100)
+        task.tree.expandAll();self.assertTrue(task.tree.topLevelItem(0).isExpanded())
+        task.tree.collapseAll();self.assertFalse(task.tree.topLevelItem(0).isExpanded())
+        task.tree.topLevelItem(0).setCheckState(0,QtCore.Qt.Unchecked)
+        self.assertFalse(task.groups[0].visible)
+        task.show_only();self.assertEqual(task.isolated,0)
+        task.restore_filter();self.assertIsNone(task.isolated)
+        task.groups.append(sg.Group('Other'));task.refresh_lists()
+        root=task.tree.topLevelItem(0);task.tree.clearSelection();root.child(0).setSelected(True)
+        task.destination.setCurrentIndex(1);task.transfer(True)
+        self.assertEqual([len(g.refs) for g in task.groups],[6,1])
+        task.tree.clearSelection();task.tree.topLevelItem(0).child(0).setSelected(True);task.destination.setCurrentIndex(1);task.transfer(False)
+        self.assertEqual([len(g.refs) for g in task.groups],[5,1])
+        task.form.resize(680,900);task.form.grab().save(str(self.out/'group-controls.png'))
+        task.reject();self.assertTrue(self.source.Visibility)
+        self.assertFalse(any(sg.is_group(o) for o in self.doc.Objects))
+
+    def test_task_apply_then_cancel_keeps_accepted_groups(self):
+        task=ui.show();task.groups[0].confirmed=True
+        self.assertTrue(task.apply(),str(task.shared.controller.issues))
+        self.assertEqual(len(sg.load(self.owner)),1);self.assertFalse(task.dirty)
+        task.groups[0].name='Unaccepted rename';task.dirty=True;task.reject()
+        self.assertNotEqual(sg.load(self.owner)[0].name,'Unaccepted rename')
+        self.assertFalse(self.source.Visibility)
+
+    def test_task_sewing_apply_edit_and_cancel(self):
+        self.accepted();task=ui.show();task.tabs.setCurrentIndex(2);task.solid.setChecked(True)
+        task.process.topLevelItem(0).setCheckState(0,QtCore.Qt.Checked)
+        self.assertTrue(task.apply(),str(task.shared.controller.issues));result=task.results[0]
+        self.assertAlmostEqual(result.Shape.Volume,24);task.reject()
+        task=editing.edit_feature(self.doc,result);self.assertEqual(task.tabs.currentIndex(),2)
+        task.tolerance.setValue(.002);self.assertTrue(task.apply(),str(task.shared.controller.issues))
+        self.assertEqual(task.results[0],result);self.assertAlmostEqual(result.JoiningTolerance.Value,.002)
+        task.reject()
+
+    def test_history_group_edit_and_curved_open_boundary(self):
+        cylinder=Part.makeCylinder(2,5)
+        lateral=next(f for f in cylinder.Faces if isinstance(f.Surface,Part.Cylinder))
+        self.source.Shape=Part.makeCompound([lateral]);self.doc.recompute()
+        accepted=self.accepted();task=editing.edit_feature(self.doc,accepted[0].obj)
+        self.assertEqual(task.tabs.currentIndex(),1);self.assertTrue(task.tree.topLevelItem(0).isExpanded())
+        task.tabs.setCurrentIndex(2);task.process.topLevelItem(0).setCheckState(0,QtCore.Qt.Checked);task.render(force=True)
+        self.assertEqual(len(task.open_boundaries),2);self.assertTrue(task.valid)
+        task.reject()
+
+    def test_source_container_keeps_direct_surfaces_without_child_parts(self):
+        file=self.out/'dummy.step';file.write_text('fixture')
+        def reader(filename,name):
+            doc=App.getDocument(name);assembly=doc.addObject('App::Part','SourcePart')
+            for i in range(12):
+                surface=doc.addObject('Part::Feature','Sheet');surface.Shape=Part.makePlane(1,1,App.Vector(i,0,0));assembly.addObject(surface)
+        plan=shape_import.Plan(file,self.doc,reader)
+        try:created=plan.commit()
+        finally:plan.close()
+        source=created[0].LinkedObject
+        self.assertEqual(len(source.Group),12);self.assertTrue(all(o.TypeId=='Part::Feature' for o in source.Group))
+        self.assertEqual(len(document.validate(self.doc).Definitions),2)
+
+    def test_placement_and_materials_survive_grouping_and_sewing(self):
+        self.source.Placement=App.Placement(App.Vector(8,9,10),App.Rotation(App.Vector(0,0,1),30))
+        self.source.ViewObject.ShapeAppearance=[App.Material(DiffuseColor=(i/6.,.4,.6)) for i in range(6)]
+        self.doc.recompute();accepted=self.accepted();group=accepted[0].obj
+        self.assertEqual([m.DiffuseColor for m in group.ViewObject.ShapeAppearance],[m.DiffuseColor for m in self.source.ViewObject.ShapeAppearance])
+        result=sg.create_results(self.owner,accepted,.001,True)[0]
+        expected=self.source.Placement.multVec(App.Vector(1,1.5,2))
+        self.assertLess((result.Shape.CenterOfMass-expected).Length,1e-7)
+        self.assertAlmostEqual(result.Shape.Volume,24)
+
+    def test_task_find_groups_adjacent_and_reopen_visibility(self):
+        task=ui.show();task.tree.setCurrentItem(task.tree.topLevelItem(0))
+        task.find_groups();self.assertEqual(len(task.groups),2)
+        self.assertEqual(len(task.groups[1].refs),6);self.assertFalse(task.groups[1].confirmed)
+        task.tree.setCurrentItem(task.tree.topLevelItem(1));task.confirm()
+        task.show_adjacent();self.assertEqual(len(task.matches),0)
+        task.groups[1].visible=False;task.dirty=True;self.assertTrue(task.apply())
+        task.reject();self.assertFalse(self.source.Visibility)
+        reopened=sg.load(self.owner);self.assertFalse(reopened[1].visible)
+        task=ui.show();self.assertFalse(task.groups[1].visible);task.reject()
+
+    def test_real_step_repeated_assembly_preserves_structure_and_preferences(self):
+        import Import,ImportGui
+        fixture=App.newDocument('SourceAssembly')
+        assembly=fixture.addObject('App::Part','Pump')
+        shape=fixture.addObject('Part::Feature','Housing');shape.Shape=Part.makeCompound([f.copy() for f in Part.makeBox(2,3,4).Faces])
+        for i in range(2):
+            link=fixture.addObject('App::Link','HousingInstance');link.setLink(shape);link.LinkPlacement.Base=App.Vector(i*10,0,0);assembly.addObject(link)
+        fixture.recompute();file=self.out/'assembly.step';Import.export([assembly],str(file),keepPlacement=True)
+        App.closeDocument(fixture.Name);App.setActiveDocument(self.doc.Name)
+        reader=getattr(ImportGui.insert,'_native_reader',ImportGui.insert)
+        options={'merge':True,'useLinkGroup':False,'reduceObjects':True,'expandCompound':True,'mode':1}
+        plan=shape_import.Plan(file,self.doc,reader,options=options)
+        try:
+            self.assertFalse(plan.options['options']['merge']);self.assertFalse(plan.options['options']['reduceObjects'])
+            created=plan.commit()
+        finally:plan.close()
+        self.assertTrue(options['merge']);document.validate(self.doc)
+        imported=created[0].LinkedObject
+        links=[o for o in imported.Group if o.TypeId=='App::Link']
+        self.assertEqual(len(links),2);self.assertEqual(links[0].LinkedObject,links[1].LinkedObject)
+        self.assertAlmostEqual(abs(links[1].LinkPlacement.Base.x-links[0].LinkPlacement.Base.x),10)
+
+    def test_import_review_can_continue_to_group_task(self):
+        from freecad_plus.shape_import_task import Review
+        file=self.out/'dummy.step';file.write_text('fixture')
+        def reader(filename,name):
+            obj=App.getDocument(name).addObject('Part::Feature','Surface');obj.Shape=Part.makePlane(3,4)
+        plan=shape_import.Plan(file,self.doc,reader);dialog=Review(plan)
+        try:
+            self.assertTrue(dialog.controller.apply());self.assertTrue(dialog.organize.isEnabled())
+            with patch.object(QtWidgets.QInputDialog,'getItem',return_value=(self.owner.Label,True)):
+                dialog.organize_surfaces()
+            QtTest.QTest.qWait(100);self.assertIsNotNone(ui._active)
+            self.assertEqual(ui._active.tabs.currentIndex(),1);ui._active.reject()
+        finally:dialog.deleteLater();plan.close()
+
+    def test_real_step_distinct_products_remain_separate_parts(self):
+        import Import,ImportGui
+        fixture=App.newDocument('SeparateProducts');assembly=fixture.addObject('App::Part','Assembly')
+        for i,label in enumerate(('Housing','Cover')):
+            obj=fixture.addObject('Part::Feature',label)
+            obj.Shape=Part.makeCompound([f.copy() for f in Part.makeBox(2,3,4).Faces])
+            obj.Placement.Base=App.Vector(i*10,0,0);assembly.addObject(obj)
+        fixture.recompute();file=self.out/'products.step';Import.export([assembly],str(file),keepPlacement=True)
+        App.closeDocument(fixture.Name);App.setActiveDocument(self.doc.Name)
+        reader=getattr(ImportGui.insert,'_native_reader',ImportGui.insert);plan=shape_import.Plan(file,self.doc,reader)
+        try:created=plan.commit()
+        finally:plan.close()
+        imported=created[0].LinkedObject;links=[o for o in imported.Group if o.TypeId=='App::Link']
+        self.assertEqual(len(links),2)
+        self.assertEqual({link.LinkedObject.Label for link in links},{'Housing','Cover'})
+        self.assertTrue(all(len(link.LinkedObject.Group)==1 for link in links))
+        self.assertEqual(len(document.validate(self.doc).Definitions),4)
+
+    def test_group_search_cancel_does_not_change_membership(self):
+        draft=self.draft()[0];before=list(draft.refs)
+        def cancel(*args):raise ValueError('canceled')
+        with self.assertRaisesRegex(ValueError,'canceled'):sg.suggest(self.owner,draft,.001,cancel)
+        self.assertEqual(draft.refs,before)
+
+    def test_actual_viewport_click_and_shift_remove(self):
+        view=Gui.activeDocument().activeView();view.setCameraType('Orthographic');view.setAnimationEnabled(False);view.viewTop()
+        task=ui.show();view.fitAll();QtTest.QTest.qWait(200)
+        point=view.getPointOnScreen(App.Vector(1,1.5,4));widget=view.graphicsView().viewport();ratio=widget.devicePixelRatioF()
+        pos=QtCore.QPoint(round(point[0]/ratio),widget.height()-1-round(point[1]/ratio))
+        move=QtGui.QMouseEvent(QtCore.QEvent.MouseMove,QtCore.QPointF(pos),QtCore.QPointF(widget.mapToGlobal(pos)),QtCore.Qt.NoButton,QtCore.Qt.NoButton,QtCore.Qt.NoModifier)
+        QtWidgets.QApplication.sendEvent(widget,move);QtTest.QTest.qWait(80)
+        QtTest.QTest.mouseClick(widget,QtCore.Qt.LeftButton,QtCore.Qt.NoModifier,pos);QtTest.QTest.qWait(100)
+        self.assertEqual(len(task.selected_refs()),1)
+        QtTest.QTest.mouseClick(widget,QtCore.Qt.LeftButton,QtCore.Qt.ShiftModifier,pos);QtTest.QTest.qWait(100)
+        self.assertEqual(len(task.selected_refs()),0)
+        task.reject()
+
+    def test_open_boundaries_are_visible_in_sewing_preview(self):
+        draft=self.draft();draft[0].refs=draft[0].refs[:-1];draft[0].guards=draft[0].guards[:-1]
+        draft[0].confirmed=True;sg.save(self.owner,draft)
+        # The unassigned sixth face remains separate; select only the open group.
+        task=ui.show()
+        if task.dirty:self.assertTrue(task.apply())
+        task.tabs.setCurrentIndex(2);task.process.topLevelItem(0).setCheckState(0,QtCore.Qt.Checked)
+        task.solid.setChecked(True);task.render(force=True)
+        self.assertFalse(task.valid);self.assertEqual(len(task.open_boundaries),4)
+        self.assertGreater(task.shared.backend.geometry.getNumChildren(),0)
+        task.reject()

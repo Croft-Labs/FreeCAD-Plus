@@ -1,5 +1,10 @@
 # Two-tier STEP workflow — revised proposal, December 7, 2026
 
+**Historical proposal:** superseded by the explicitly approved and installed
+[three-tier STEP workflow](../step-workflow-20261207/README.md), including expanded
+group controls and a separate sewing tier. The mockups below are retained as
+design history, not the current implementation status.
+
 Owner clarification: preserve a STEP file's own structure, and provide management
 when hundreds of surfaces represent a much smaller number of bodies. This revises
 the earlier single-group sewing proposal. It does not implement another import

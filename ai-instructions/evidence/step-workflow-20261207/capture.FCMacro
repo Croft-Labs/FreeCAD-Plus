@@ -1,0 +1,61 @@
+import os,json,traceback
+from pathlib import Path
+import FreeCAD as App,FreeCADGui as Gui,Part,Import,ImportGui
+from PySide6 import QtCore,QtWidgets,QtTest
+from freecad_plus import document,editing,shape_import,surface_groups as sg,surface_group_task as ui
+out=Path(os.environ['PLUS_TEST_DIR'])
+def run():
+    try:
+        if os.environ.get('STEP_REOPEN'):
+            doc=document.open_document(Path(os.environ['STEP_REOPEN'])/'organized.cadprt');doc.recompute();document.validate(doc)
+            results=[o for o in doc.Objects if sg.is_result(o)]
+            assert len(results)==8 and all(not o.SewError and o.Shape.isValid() and abs(o.Shape.Volume-24)<1e-6 for o in results)
+            memberships=[o for o in doc.Objects if sg.is_group(o)]
+            assert len(memberships)==12 and sum(o.SurfaceSourceCount for o in memberships)==70
+            task=editing.edit_unused(doc,memberships[0].getParentGeoFeatureGroup(),detached=True)
+            task=editing.edit_feature(doc,results[0]);assert task.tabs.currentIndex()==2;task.reject()
+            (out/'result.json').write_text(json.dumps(dict(ok=True,fresh_process_reopen=True,groups=12,faces=70,solids=8,total_volume=sum(o.Shape.Volume for o in results))))
+            App.closeDocument(doc.Name);return
+        fixture=App.newDocument('PumpSource');assembly=fixture.addObject('App::Part','Pump')
+        source=fixture.addObject('Part::Feature','SurfaceBundle');source.Label='Surface bundle'
+        surfaces=[]
+        for i in range(12):
+            faces=[f.copy() for f in Part.makeBox(2,3,4,App.Vector((i%4)*5,(i//4)*6,0)).Faces]
+            surfaces.extend(faces[:-1] if i in (8,9) else faces)
+        source.Shape=Part.makeCompound(surfaces);assembly.addObject(source)
+        cover=fixture.addObject('Part::Feature','Cover');cover.Shape=Part.makeBox(2,3,1,App.Vector(0,-6,0));assembly.addObject(cover)
+        fixture.recompute();step=out/'pump.step';Import.export([assembly],str(step),keepPlacement=True)
+        App.closeDocument(fixture.Name)
+        doc=document.new_document('Pump');doc.UndoMode=1;editing.edit_file(doc)
+        reader=getattr(ImportGui.insert,'_native_reader',ImportGui.insert);plan=shape_import.Plan(step,doc,reader)
+        from freecad_plus.shape_import_task import Review
+        review=Review(plan);review.resize(740,620);review.show();QtTest.QTest.qWait(150)
+        review.grab().save(str(out/'import-structure.png'))
+        assert review.controller.apply();review.controller.done();review.deleteLater();plan.close()
+        root=document.validate(doc);owner=next(p for p in root.Definitions if sg.inventory(p))
+        assert len(sg.inventory(owner))==70
+        editing.edit_unused(doc,owner,detached=True);view=Gui.activeDocument().activeView();view.viewAxonometric();view.fitAll()
+        task=ui.show();found=sg.suggest(owner,task.groups[0],.001)
+        assert len(found)==12
+        for i,g in enumerate(found):g.name=f'Group {i+1:02}';g.confirmed=i<10
+        task.groups=found;task.dirty=True;task.refresh_lists();assert task.apply()
+        task.tree.topLevelItem(0).setExpanded(True);task.tree.setCurrentItem(task.tree.topLevelItem(0))
+        task.form.resize(720,970);QtTest.QTest.qWait(150);task.form.grab().save(str(out/'organize-groups.png'))
+        task.tabs.setCurrentIndex(2);task.solid.setChecked(True)
+        for i in range(8):task.process.topLevelItem(i).setCheckState(0,QtCore.Qt.Checked)
+        task.render(force=True);assert task.valid
+        QtTest.QTest.qWait(150);task.form.grab().save(str(out/'sew-solids.png'))
+        view.fitAll();view.saveImage(str(out/'solid-preview.png'),1200,800,'Current')
+        assert task.apply(),str(task.shared.controller.issues)
+        assert len(task.results)==8 and all(abs(o.Shape.Volume-24)<1e-6 for o in task.results)
+        task.tabs.setCurrentIndex(1)
+        for g in task.groups:g.visible=False
+        task.dirty=True;assert task.apply();task.reject()
+        document.save_document(doc,out/'organized.cadprt');step.unlink()
+        view.fitAll();view.saveImage(str(out/'solid-results.png'),1200,800,'Current')
+        document.validate(doc)
+        (out/'result.json').write_text(json.dumps(dict(ok=True,actual_step_workflow=True,groups=12,faces=70,solids=8,source_removed=True)))
+        App.closeDocument(doc.Name)
+    except BaseException:(out/'runner-error.txt').write_text(traceback.format_exc())
+    finally:QtCore.QTimer.singleShot(100,QtWidgets.QApplication.quit)
+QtCore.QTimer.singleShot(1500,run)

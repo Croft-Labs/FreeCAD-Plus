@@ -1,0 +1,20 @@
+**********************************************************************
+** Visual Studio 2022 Developer Command Prompt v17.14.42
+** Copyright (c) 2025 Microsoft Corporation
+**********************************************************************
+[vcvarsall.bat] Environment initialized for: 'x64'
+[1/17] Automatic MOC and UIC for target FreeCADBase
+[2/16] Generating qrc_Base_translation.cpp
+[3/16] Generating version_file
+git
+C:/Users/dgium/Documents/__Apps/_temp builds/FreeCAD-Plus/build/src/Build/Version.h.out written
+[4/16] Building CXX object src\Base\CMakeFiles\FreeCADBase.dir\qrc_Base_translation.cpp.obj
+[5/16] Linking CXX shared library bin\FreeCADBase.dll
+[6/16] Automatic MOC and UIC for target FreeCADApp
+[7/15] Generating qrc_App_translation.cpp
+[8/15] Building CXX object src\App\CMakeFiles\FreeCADApp.dir\qrc_App_translation.cpp.obj
+[9/15] Building CXX object src\App\CMakeFiles\FreeCADApp.dir\Application.cpp.obj
+[10/15] Linking CXX shared library bin\FreeCADApp.dll
+[11/14] Automatic MOC and UIC for target Part
+[12/13] Building CXX object src\Mod\Part\App\CMakeFiles\Part.dir\TopoShapePyImp.cpp.obj
+[13/13] Linking CXX shared library Mod\Part\Part.pyd

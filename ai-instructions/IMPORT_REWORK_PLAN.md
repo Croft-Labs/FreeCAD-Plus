@@ -2,21 +2,32 @@
 
 ## Status and scope — December 7, 2026
 
-Latest owner clarification: preserve STEP-declared structure first, then manage
-hundreds of surfaces as reviewable body groups. The [two-tier proposal and previews](evidence/step-organization-preview-20261207/README.md)
-extend this plan and supersede the earlier single-group sewing proposal. A part
-may contain multiple bodies; suggested groups must not be presented as original
-source parts. This extension is prepared, not implemented.
+Latest owner approval: **“Approve these screens and implement.”** The expanded
+three-tier workflow is implemented and installed: preserve STEP product hierarchy
+and shared instances; organize surfaces with expandable/visible groups, isolation,
+adjacency and move/copy; then preview/sew confirmed groups into separate surfaces
+or solid bodies. Ordinary geometry leaves remain in their source part. Inferred
+memberships require confirmation and are not represented as original source parts.
+[Current delivery, installed screenshots and limits](evidence/step-workflow-20261207/README.md)
+supersede the earlier two-tier and single-group preview-only status.
 
-The owner subsequently requested implementation. A bounded first increment is
+86 source and 86 installed checks pass. A generated real STEP assembly was
+organized into twelve groups and eight solids; a separate process reopened the
+saved file with all memberships and solids intact after deleting its STEP source.
+Grouping is scoped to the active part. Cross-part recovery, mixed solid/surface
+extraction, multi-shell cavity inference and the qualification batches below
+remain open. Restart the existing Plus app to load the installed update.
+
+Before this extension, the owner requested implementation. The first increment was
 now installed: staged STEP/STP, IGES/IGS and BREP/BRP intake, Plus ownership mapping,
 shared-dispatch/native insert guards and inspection-only History recovery.
 63 source and 63 installed checks pass, plus independent saved STEP reopening.
 [Delivery, actual screenshots and limits](evidence/import-fix-20261207/README.md).
 This supersedes the original design-only status; it does not mark every exit gate
 below complete. The remaining format batches, legacy command audit, third-party
-STEP corpus and broader assembly cases remain open. The separate requested
-[Sew surfaces utility](evidence/sew-surfaces-preview-20261207/README.md) is preview-only.
+STEP corpus and broader assembly cases remain open. The earlier
+[Sew surfaces utility preview](evidence/sew-surfaces-preview-20261207/README.md)
+is retained as historical design evidence.
 
 The remainder retains the original design/handoff contract and source diagnosis
 as historical context. Where it describes a proposed control beyond the bounded

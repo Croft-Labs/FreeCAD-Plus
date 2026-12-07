@@ -1,13 +1,19 @@
 # Toolbars and buttons
 
-## STEP import and surface recovery — owner clarification December 7, 2026
+## STEP import and surface recovery — approved implementation December 7, 2026
 
 Preserve the STEP file's declared assembly/part structure. Provide a second tier
 for managing surfaces that belong to multiple bodies: source-defined membership
 is retained, inferred membership is reviewable. A part may contain several bodies;
-solid creation must not silently create or reorganize assembly parts. The revised
-[structure/group-management previews](../evidence/step-organization-preview-20261207/README.md)
-are proposals only; the detailed controls and grouping implementation are pending.
+solid creation must not silently create or reorganize assembly parts. The owner
+approved expandable/collapsible groups, visible/hidden state, isolation, adjacent
+edge discovery and moving/copying memberships. Sewing and solid creation form a
+separate third tier with native preview and one named result per confirmed group.
+
+**Modeling > Other > Surface groups** opens this workflow in the active part.
+After import Apply, **Organize imported surfaces…** offers the imported source
+parts. Moving/copying operates within the selected part and preserves original
+geometry and source ownership. [Installed screens, semantics and scope](../evidence/step-workflow-20261207/README.md).
 
 ## CAD file import review — implementation authorized December 7, 2026
 
@@ -20,9 +26,8 @@ offers a separate Classic path. Unsupported readers must not silently create
 unowned objects through shared dispatch. No native active Body is required.
 [Installed scope, screenshots and command-audit limitations](../evidence/import-fix-20261207/README.md).
 
-The [Sew surfaces / Solid body proposal](../evidence/sew-surfaces-preview-20261207/README.md)
-is a requested preview only. Its proposed Modeling > Other placement, tolerance,
-preview and completion controls are not an installed toolbar or approved defaults.
+The earlier [Sew surfaces / Solid body proposal](../evidence/sew-surfaces-preview-20261207/README.md)
+is historical; the approved three-tier delivery above governs current behavior.
 
 
 ## Trim & Slice access — December 3, 2026 approved revision

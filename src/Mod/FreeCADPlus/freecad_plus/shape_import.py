@@ -57,6 +57,19 @@ class Plan:
         self.owner = self.target.Document
         self.reader = reader
         self.options = options
+        # Plus preserves source structure regardless of native remembered merge,
+        # array-reduction or multi-document preferences. These options are local.
+        native_readers = [getattr(importlib.import_module(name).insert, '_native_reader',
+                                  importlib.import_module(name).insert) for name in READERS]
+        if self.filename.suffix.lower() in ('.step', '.stp') and reader in native_readers:
+            module = importlib.import_module('ImportGui')
+            reader = getattr(module.insert, '_native_reader', module.insert)
+            local = dict(options.get('options', {}))
+            local.update({k:v for k,v in options.items() if k != 'options'})
+            local.update(merge=False, useLinkGroup=True, reduceObjects=False,
+                         expandCompound=False, mode=0, importHidden=True)
+            options = {'options':local}
+            self.reader, self.options = reader, options
         self.digest = hashlib.sha256(self.filename.read_bytes()).hexdigest()
         self.target_id = self.target.ID
         self.before = tuple((o.Name, o.ID) for o in self.owner.Objects)
@@ -130,9 +143,17 @@ class Plan:
             visit(obj)
         self.nodes = reachable
         self.flat = all(o.isDerivedFrom('Part::Feature') for o in self.roots)
+        linked = {o.LinkedObject for o in objects if o.TypeId == 'App::Link'}
+        # XCAF's LinkGroups represent STEP assemblies. Their direct geometric
+        # children are declared product definitions, not loose faces to flatten.
+        products = {child for parent in self.nodes if parent.TypeId=='App::LinkGroup'
+                    for child in children(parent) if child.TypeId!='App::Link'}
+        self.components = [o for o in self.nodes if
+                           o.TypeId in ('App::Part','App::LinkGroup','App::DocumentObjectGroup') or
+                           o in self.roots or o in linked or o in products]
         reserved = naming.reserved(self.owner)
         self.names = {}
-        for obj in self.nodes:
+        for obj in self.components:
             base = obj.Label.strip() or self.filename.stem
             label, number = base, 2
             while naming.key(label) in reserved:
@@ -184,7 +205,9 @@ class Plan:
                         created.append(obj)
                 else:
                     definitions = {}
-                    for source in self.nodes:
+                    # Containers and shared/top-level geometry carry component
+                    # identity. Ordinary shape leaves remain in their source part.
+                    for source in self.components:
                         part = self.owner.addObject('App::Part', 'ImportedPart')
                         part.Label = self.names[source]
                         part.Placement = getattr(source, 'Placement', App.Placement())
@@ -205,7 +228,12 @@ class Plan:
                             self._feature(source, part)
                         else:
                             for child in children(source):
-                                occurrence(child, part)
+                                if child.TypeId == 'App::Link' or child in definitions:
+                                    occurrence(child, part)
+                                else:
+                                    feature = self._feature(child, part)
+                                    feature.Placement = child.Placement
+                                    feature.Visibility = child.Visibility
                         part.Visibility = False
                     for source in self.roots:
                         created.append(occurrence(source, self.target))

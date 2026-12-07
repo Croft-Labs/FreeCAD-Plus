@@ -852,7 +852,7 @@ PyObject* TopoShapePy::sewShape(PyObject* args)
     }
 
     try {
-        getTopoShapePtr()->sewShape();
+        getTopoShapePtr()->sewShape(tolerance);
         Py_Return;
     }
     catch (Standard_Failure& e) {

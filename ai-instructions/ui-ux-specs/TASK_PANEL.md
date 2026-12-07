@@ -1,5 +1,23 @@
 # Task panel
 
+## Three-tier STEP surface workflow — approved December 7, 2026
+
+Keep source Structure, surface Groups and Sew / Solid as distinct tabs. Group
+rows expand/collapse and carry visibility checkboxes; membership supports New,
+Rename, Confirm, Find groups, Split, Merge, Move and Copy. Provide Show only this
+group, Show adjacent objects with an independent unit-aware edge distance, Show
+all groups and Restore view. Viewport click adds a face; Shift-click removes it.
+Inferred or changed memberships require confirmation. Grouping is scoped to the
+active source part and is applied before entering sewing.
+
+The third tier selects confirmed groups, output type, joining tolerance and
+per-group result names. Preview native geometry and highlight open boundaries.
+Solid output requires a closed, valid positive-volume result; do not fill gaps,
+increase tolerance or fuse separate groups implicitly. Shared Apply/Done/Cancel,
+unit/formula input, preview, keyboard behavior and scoped cleanup apply throughout.
+Cancel preserves earlier Apply results and removes temporary isolation/search
+display. [Installed workflow and limits](../evidence/step-workflow-20261207/README.md).
+
 ## Shared task-panel keyboard controls — December 7, 2026
 
 Owner requested Tab navigation and Enter equivalent to Done, then approved the

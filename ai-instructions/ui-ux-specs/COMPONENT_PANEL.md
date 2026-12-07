@@ -1,5 +1,16 @@
 # Component panel
 
+## Surface-group History editing — approved December 7, 2026
+
+Accepted surface groups and sewn results remain owned by the active source part.
+History double-click/Edit opens the group organizer or saved sewing result with
+its selected group, tolerance and mode. Original imported geometry remains in
+History; accepting groups hides its presentation without deleting or reparenting
+it. Membership copies do not clone source definitions. Group expand/collapse,
+visibility, isolation, adjacent-edge search and move/copy live in the organizer.
+This does not change assembly hierarchy or the inspection-only recovery rules
+below. [Installed behavior and native evidence](../evidence/step-workflow-20261207/README.md).
+
 ## Import ownership recovery — implementation authorized December 7, 2026
 
 An unsupported or unowned object must not erase otherwise inspectable History.

@@ -1,0 +1,11 @@
+{
+  "old": "8cd326b485f4fd994111fb4e8e0904e50a4f3e9196fa1da00ff65be48a3ac828",
+  "new": "9afcc3c9645735f412feed043dc11312b6f399e3344fa99eb9da3d074fcce242",
+  "backup": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\rollback\\step-sewing-f4ecc61d",
+  "retained": "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\lib\\Part.before-step-a5a4be38.pyd",
+  "protected": {
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\bin\\FreeCAD.exe": "e4e069ac01443f1ea0c7ed19841292fd7ef56b6a553ca682f9ef2171d9661a1a",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\app\\bin\\FreeCADApp.dll": "6916a7b2d7e29e837c66025eb6a80d51ce719843eb5d159676198020aa4175b4",
+    "C:\\Users\\dgium\\Documents\\__Apps\\_temp builds\\FreeCAD-Plus\\Launch FreeCAD Plus.bat": "93fc8ae0d07d4cc868f9322a36767b14f78a7fc099cbbb4d0b8d07121511330e"
+  }
+}

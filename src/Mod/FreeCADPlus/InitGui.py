@@ -8,6 +8,8 @@ if diagnostics.install() is None:
 from freecad_plus import ui_modes
 from freecad_plus import shape_import
 shape_import.install()
+from freecad_plus import surface_group_task
+surface_group_task.install()
 from freecad_plus import numeric_fields
 from freecad_plus import idle_tasks
 numeric_fields.install()

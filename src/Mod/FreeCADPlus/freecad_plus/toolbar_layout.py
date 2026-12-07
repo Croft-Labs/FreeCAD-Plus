@@ -67,6 +67,7 @@ MODELING = (
         ('Defeaturing', 'small', ('Part_Defeaturing',)),
     )),
     ('Other', (
+        ('Surface groups', 'medium', ('FreeCADPlus_SurfaceGroups',)),
         ('Trim & Slice', 'medium', ('Plus_TrimBody',)),
         ('Delete Face / Defeaturing', 'medium', ('PartDesign_Defeaturing',)),
         ('Clone', 'medium', ('Plus_Clone',)),

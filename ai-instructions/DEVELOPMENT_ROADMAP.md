@@ -10,7 +10,7 @@ This later implementation supersedes the earlier guided-Loft deferrals below.
 Tangent/curvature constraints, guided holes and guided Closed/Ruled modes remain
 outside the bounded first release.
 
-## File import rework — first increment delivered December 7, 2026
+## File import rework — three-tier workflow delivered December 7, 2026
 
 - [ X ] Diagnose the logged import ownership failure and whole-panel blanking path.
 - [ X ] Prepare STEP workflow, isolated Qt proposals, format inventory and acceptance plan.
@@ -22,12 +22,19 @@ outside the bounded first release.
 - [   ] IMP-06–08: qualify remaining formats in the planned batches.
 - [ X ] Prepare Sew surfaces / Solid body utility previews and backend findings.
 - [ X ] Revise proposal for STEP-declared structure plus many surface/body groups.
-- [   ] Preserve declared part/body membership without one synthetic part per surface.
-- [   ] Implement reviewable grouping, per-group sewing and scoped bulk creation;
-  verify tolerance binding, topology, persistence and source coverage gates.
+- [ X ] Preserve native STEP product hierarchy/shared instances; keep ordinary
+  surface leaves in their owning part instead of making a synthetic part per face.
+- [ X ] Implement expandable/visible groups, isolation, adjacent-edge search,
+  move/copy and explicit membership confirmation within the active source part.
+- [ X ] Separate third-tier native sewing/solid preview and atomic per-group output;
+  verify tolerance binding, topology, History editing, Undo and persistence.
+- [ X ] 86 source/installed checks; real STEP twelve-group/eight-solid workflow
+  and independent reopen after source-file removal.
+- [   ] Cross-part surface recovery, mixed solid/surface compound extraction and
+  multi-shell cavity inference remain outside this bounded implementation.
 
-[Latest two-tier proposal and direct previews](evidence/step-organization-preview-20261207/README.md)
-supersede the earlier single-group sewing workflow.
+[Approved three-tier delivery and direct installed screenshots](evidence/step-workflow-20261207/README.md)
+supersede the earlier two-tier and single-group proposals.
 
 [Import rework plan and direct preview evidence](IMPORT_REWORK_PLAN.md).
 [Installed import delivery](evidence/import-fix-20261207/README.md) and

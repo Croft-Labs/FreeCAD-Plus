@@ -1,5 +1,16 @@
 # Shared task-panel library and migration plan
 
+## Three-tier STEP surface workflow — December 7, 2026
+
+The approved surface organizer adopts PanelUI, TaskController, shared sections,
+unit/formula fields, native PreviewController, completion/keyboard behavior and
+resource cleanup. Structure, Groups and Sew / Solid are separate task tabs.
+Draft group display/picking is scoped to the task; Cancel restores the baseline,
+including accepted Apply results. Grouping must be applied before sewing.
+Native sewing retains its evaluator; the Part Python binding now passes the
+requested tolerance instead of ignoring it. History edits use the same task.
+[Implementation, shared adoption and native checks](evidence/step-workflow-20261207/README.md).
+
 ## Guided Loft integration — December 7, 2026
 
 The owner's later implementation request supersedes the earlier guide-curve

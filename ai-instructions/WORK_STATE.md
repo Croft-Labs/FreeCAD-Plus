@@ -1,4 +1,20 @@
-## Two-tier STEP workflow prepared — December 7, 2026
+## Three-tier STEP workflow delivered — December 7, 2026
+
+Approved implementation is installed: preserve STEP products/instances, organize
+surface groups, then preview/sew confirmed groups into surfaces or solid bodies.
+Groups support expansion, visibility, isolation, adjacency, move/copy and History
+editing. Use Organize imported surfaces after import Apply, or Modeling > Other >
+Surface groups in the relevant part. Existing owner session/files remain intact;
+restart Plus to load the updated Part binding and nine scripts.
+
+86 source and 86 installed checks pass; independent saved-file reopening retains
+twelve groups, 70 source faces and eight valid solids. 295 unrelated runtime files
+and the core executable/library/launcher hashes were preserved.
+[Delivery, direct screenshots, rollback and limits](evidence/step-workflow-20261207/README.md).
+This supersedes the following historical proposal-only entries. Broader format
+qualification remains open in the import plan.
+
+## Two-tier STEP workflow prepared — historical, December 7, 2026
 
 Later owner clarification expands sewing into structure-preserving import plus
 surface-group management. [Two direct previews and implementation gates](evidence/step-organization-preview-20261207/README.md)

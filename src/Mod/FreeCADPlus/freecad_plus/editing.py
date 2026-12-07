@@ -274,6 +274,10 @@ def edit_feature(doc, feature):
     definition, path = context_path(doc)
     if feature not in history(doc, definition):
         raise ValueError("The feature must belong to the edited component")
+    from . import surface_groups
+    if surface_groups.is_group(feature) or surface_groups.is_result(feature):
+        from . import surface_group_task
+        return surface_group_task.show(feature)
     if feature.TypeId=='App::VarSet':
         from . import variable_task
         return variable_task.show()
