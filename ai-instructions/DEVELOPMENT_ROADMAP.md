@@ -1,3 +1,12 @@
+## Active-part focus and viewport component selection — December 7, 2026
+
+- [ X ] Inspect fade and selection paths; render native baseline and proposal.
+- [   ] Approve [direct preview](evidence/component-focus-preview-20261207/README.md).
+- [   ] Implement view-local 75% fade outside the active subtree across editing
+  contexts, and geometry-to-component highlighting in Parts and Assembly.
+- [   ] Verify repeated/imported/nested components, lifecycle and preservation;
+  install and check the existing Plus app.
+
 ## Guided Loft implementation — December 7, 2026
 
 - [ X ] Optional shared guide collector with per-profile intersection feedback.

@@ -1,3 +1,11 @@
+## Active-part focus and viewport selection — preview ready December 7, 2026
+
+Owner requests 75% fade outside the active part's subtree and viewport selection
+highlighting in both Parts and Assembly. Native baseline reproduces missing fade
+inside isolated assemblies and exact-string selection mismatch. Direct native UI
+simulation and scoped implementation/check plan are [ready for approval](evidence/component-focus-preview-20261207/README.md).
+No production or installed changes for this request yet.
+
 ## Individual solid organization and child parts delivered — December 7, 2026
 
 Approved Stage 2 now groups, hides, isolates and moves/copies individual solids
