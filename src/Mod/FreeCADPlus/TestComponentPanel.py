@@ -95,8 +95,7 @@ class TestComponentFocus(unittest.TestCase):
         plan=shape_import.Plan(file,self.doc,getattr(ImportGui.insert,'_native_reader',ImportGui.insert))
         try:created=plan.commit(solid_parts=True)
         finally:plan.close()
-        source=next(o for o in self.doc.Objects if getattr(o,'ImportSolidsSeparated',False))
-        source_part=source.getParentGeoFeatureGroup();link=next(o for o in source_part.Group if o.TypeId=='App::Link')
+        source_part=created[0].LinkedObject;link=next(o for o in source_part.Group if o.TypeId=='App::Link')
         feature=next(o for o in link.LinkedObject.Group if getattr(o,'ImportOriginalObject',''))
         self.widget.refresh();settle()
         sub=hierarchy.subname((self.second,self.nested,created[0],link))+feature.Name+'.Face1'

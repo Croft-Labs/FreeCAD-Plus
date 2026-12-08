@@ -38,6 +38,7 @@
 #include <Inventor/elements/SoProfileElement.h>
 #include <Inventor/elements/SoProjectionMatrixElement.h>
 #include <Inventor/elements/SoShapeStyleElement.h>
+#include <Inventor/nodes/SoImage.h>
 #include <Inventor/elements/SoSwitchElement.h>
 #include <Inventor/elements/SoUnitsElement.h>
 #include <Inventor/elements/SoViewingMatrixElement.h>
@@ -1206,7 +1207,10 @@ SoGLRenderAction::AbortCode SoBoxSelectionRenderAction::componentTraversal(void*
                                       material->authored.data(), &material->restorePacker);
         material->pending = false;
     }
-    if (!node->isOfType(SoShape::getClassTypeId())) {
+    // Image annotations (including SoFrameLabel axis glyphs) carry their own
+    // pixel alpha. A material transparency override turns them into solid blocks.
+    if (!node->isOfType(SoShape::getClassTypeId())
+        || node->isOfType(SoImage::getClassTypeId())) {
         return CONTINUE;
     }
     const auto& active = PRIVATE(render)->componentEditPath;

@@ -1,0 +1,45 @@
+{
+  "files": [
+    {
+      "before": "44a926ca86904c9f021fa2fe7900b41bf6a2577ad9dd45cdaaba99c942948a69",
+      "installed": "1d7f74435ce58fc0c7f76b5407381384e7983d09d21f8b4d2f804c864f051197",
+      "path": "bin\\FreeCADGui.dll"
+    },
+    {
+      "before": "f1d2c3276e720d10a8ce606550bb84ed4f85822d103eafe3861833cd0df28ada",
+      "installed": "2a0b0452e39604e7324a812f78e24f777f36de315b3ffd8df3ee64e782582163",
+      "path": "Mod\\FreeCADPlus\\freecad_plus\\display.py"
+    },
+    {
+      "before": "64d2055d1363900035797106a194d7b77cb2a49e2e9956194a98720966e3013a",
+      "installed": "771cf8009a3094e2e2b808529e01bd77c97bf90a372d9b95dd25066f570bf3aa",
+      "path": "Mod\\FreeCADPlus\\freecad_plus\\shape_import.py"
+    },
+    {
+      "before": "94cecab8f78940a2bb6ae06b6d5e7ad86ef1f49057bed56a3ffbdadb816cc618",
+      "installed": "b7d25c52e9b89cfb90100541ad00c30851507f98a9ffa98270991f2482e580f0",
+      "path": "Mod\\FreeCADPlus\\freecad_plus\\shape_import_task.py"
+    },
+    {
+      "before": "bfebe21f4641b9fbc4c0f1a7eaf4d62aa58e7a0a1d481a107a75d7913a3ba86b",
+      "installed": "0a2ae1eb241853092addd7a6702e71c39f0fc098ad01813f6d915216f2a6dc0a",
+      "path": "Mod\\FreeCADPlus\\TestShapeImport.py"
+    },
+    {
+      "before": "c25d44bbe2c1f2c9e9a669d5fafffce917c13fa996fd55d0e6b42df9d28e9480",
+      "installed": "71a6848b2aa35ddaea74325855ffcfd341a92b54a9ca8a1a3392d437cc625669",
+      "path": "Mod\\FreeCADPlus\\TestComponentBodiesOnly.py"
+    },
+    {
+      "before": "b6fe05637fd686e6cd45f690b4a085dfc159ad093230921766b1f563edbf5dbd",
+      "installed": "ce3d22c7994f3526629a714e1e5593dbe1e1951c75f68c50c0fa823e0946e43e",
+      "path": "Mod\\FreeCADPlus\\TestComponentFading.py"
+    },
+    {
+      "before": "5ccb4ce863d75574457171a12f388ad117e51dc5b6d1c313f9b26774b6f41b74",
+      "installed": "27eb29c593fc89cfe05f076740e3121f395729414afd365b7a28f1386f524b4b",
+      "path": "Mod\\FreeCADPlus\\TestComponentPanel.py"
+    }
+  ],
+  "protected_count": 287
+}

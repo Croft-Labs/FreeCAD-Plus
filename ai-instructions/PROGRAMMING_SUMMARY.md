@@ -1,3 +1,11 @@
+## Coordinate display and split-import cleanup — delivered December 7, 2026
+
+Nested editing respects ancestor Bodies Only filtering. Native axis-label images
+retain their pixel alpha during contextual fading. Split imports remove the
+redundant source compound while preserving child geometry and loose content.
+The owner's 56-part document was backed up, cleaned, saved and reopened in the
+updated app. [Verification and baseline test limits](evidence/coordinate-import-20261207/README.md).
+
 ## Actual 56-solid STEP focus validation — delivered December 7, 2026
 
 The owner's file exposed native cache invalidation truncating the active part's

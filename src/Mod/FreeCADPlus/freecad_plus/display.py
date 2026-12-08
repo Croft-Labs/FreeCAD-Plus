@@ -133,7 +133,10 @@ def _hidden_paths(root, active, active_path, protected_path=()):
             if link.TypeId != 'App::Link': continue
             route = (*path, link)
             if active_path and active_path[:len(route)] == route:
-                kind, visible = resolved(active) if route == active_path else ('Full Component', True)
+                # Editing a descendant does not expose an ancestor's construction
+                # geometry. Only the active definition gets its self display mode.
+                kind, visible = resolved(active) if route == active_path else (
+                    'Bodies Only' if state(link)[0] == 'Bodies Only' else 'Full Component', True)
                 visible = visible and state(link)[1]
             else:
                 kind, visible = resolved(link, direct=(path == active_path))

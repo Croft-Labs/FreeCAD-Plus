@@ -1,0 +1,95 @@
+test_all_native_step_buttons_and_gui_links_use_review (TestShapeImport.TestShapeImport.test_all_native_step_buttons_and_gui_links_use_review) ... ok
+test_all_step_dispatchers_route_before_native_options (TestShapeImport.TestShapeImport.test_all_step_dispatchers_route_before_native_options) ... ok
+test_commit_failure_rolls_back_and_target_change_blocks (TestShapeImport.TestShapeImport.test_commit_failure_rolls_back_and_target_change_blocks) ... ok
+test_compressed_step_gzip_zip_and_archive_validation (TestShapeImport.TestShapeImport.test_compressed_step_gzip_zip_and_archive_validation) ... ok
+test_direct_step_reader_open_insert_and_native_signatures (TestShapeImport.TestShapeImport.test_direct_step_reader_open_insert_and_native_signatures) ... ok
+test_drop_dispatch_missing_destination_and_pending_edit (TestShapeImport.TestShapeImport.test_drop_dispatch_missing_destination_and_pending_edit) ... ok
+test_explicit_classic_preserved_but_plus_document_always_reviewed (TestShapeImport.TestShapeImport.test_explicit_classic_preserved_but_plus_document_always_reviewed) ... ok
+test_external_target_uses_defining_file (TestShapeImport.TestShapeImport.test_external_target_uses_defining_file) ... ok
+test_failed_import_stays_in_review_before_organizer (TestShapeImport.TestShapeImport.test_failed_import_stays_in_review_before_organizer) ... ok
+test_failure_abort_and_cancel_do_not_touch_target (TestShapeImport.TestShapeImport.test_failure_abort_and_cancel_do_not_touch_target) ... ok
+test_file_context_and_linkgroup (TestShapeImport.TestShapeImport.test_file_context_and_linkgroup) ... ok
+test_flat_geometry_placement_and_downstream (TestShapeImport.TestShapeImport.test_flat_geometry_placement_and_downstream) ... ok
+test_history_recovers_orphan_and_retry (TestShapeImport.TestShapeImport.test_history_recovers_orphan_and_retry) ... ok
+test_import_and_organize_opens_current_surface_part_only (TestShapeImport.TestShapeImport.test_import_and_organize_opens_current_surface_part_only) ... ok
+test_import_into_ordinary_document_reviews_new_plus_without_conversion (TestShapeImport.TestShapeImport.test_import_into_ordinary_document_reviews_new_plus_without_conversion) ... ok
+test_materials_retained_and_scaled_links_refused (TestShapeImport.TestShapeImport.test_materials_retained_and_scaled_links_refused) ... ok
+test_native_brep_iges_and_step_surfaces (TestShapeImport.TestShapeImport.test_native_brep_iges_and_step_surfaces) ... ok
+test_native_dispatch_and_direct_reader_use_boundary (TestShapeImport.TestShapeImport.test_native_dispatch_and_direct_reader_use_boundary) ... ok
+test_native_file_import_dialog_and_real_review (TestShapeImport.TestShapeImport.test_native_file_import_dialog_and_real_review) ... ok
+test_native_menu_handoff_reaches_groups_then_creates_solid (TestShapeImport.TestShapeImport.test_native_menu_handoff_reaches_groups_then_creates_solid) ... ok
+test_native_review_apply_commits_before_command_returns (TestShapeImport.TestShapeImport.test_native_review_apply_commits_before_command_returns) ... ok
+test_nested_and_repeated_shape_links (TestShapeImport.TestShapeImport.test_nested_and_repeated_shape_links) ... ok
+test_open_classic_choice_does_not_reenter_step_review (TestShapeImport.TestShapeImport.test_open_classic_choice_does_not_reenter_step_review) ... ok
+test_open_plus_cancel_and_accept (TestShapeImport.TestShapeImport.test_open_plus_cancel_and_accept) ... ok
+test_real_step_assembly_reader_options (TestShapeImport.TestShapeImport.test_real_step_assembly_reader_options) ... ok
+test_real_step_commit_undo_redo_and_save (TestShapeImport.TestShapeImport.test_real_step_commit_undo_redo_and_save) ... ok
+test_review_apply_cancel_and_done (TestShapeImport.TestShapeImport.test_review_apply_cancel_and_done) ... ok
+test_review_idle_cursor_balances_native_busy_cursor (TestShapeImport.TestShapeImport.test_review_idle_cursor_balances_native_busy_cursor) ... ok
+test_solid_compound_explains_all_three_stages_without_splitting (TestShapeImport.TestShapeImport.test_solid_compound_explains_all_three_stages_without_splitting) ... ok
+test_solid_parts_cancel_and_failure_are_atomic (TestShapeImport.TestShapeImport.test_solid_parts_cancel_and_failure_are_atomic) ... ok
+test_solid_parts_keep_repeated_source_definition_shared (TestShapeImport.TestShapeImport.test_solid_parts_keep_repeated_source_definition_shared) ... ok
+test_solid_parts_replace_compound_preserving_colors_placement_and_single_undo (TestShapeImport.TestShapeImport.test_solid_parts_replace_compound_preserving_colors_placement_and_single_undo) ... ok
+test_source_change_and_target_change_rejected (TestShapeImport.TestShapeImport.test_source_change_and_target_change_rejected) ... ok
+test_step_with_colors_keeps_real_native_face_appearance (TestShapeImport.TestShapeImport.test_step_with_colors_keeps_real_native_face_appearance) ... ok
+test_unqualified_dispatch_does_not_mutate (TestShapeImport.TestShapeImport.test_unqualified_dispatch_does_not_mutate) ... ok
+test_unsupported_reader_result_rejected (TestShapeImport.TestShapeImport.test_unsupported_reader_result_rejected) ... ok
+test_bodies_only_native_sketch_editor (TestComponentBodiesOnly.TestComponentBodiesOnly.test_bodies_only_native_sketch_editor) ... ok
+test_external_unused_source_owned_filter (TestComponentBodiesOnly.TestComponentBodiesOnly.test_external_unused_source_owned_filter) ... ok
+test_nested_edit_retains_ancestor_bodies_only_filter (TestComponentBodiesOnly.TestComponentBodiesOnly.test_nested_edit_retains_ancestor_bodies_only_filter) ... ok
+test_persistence_native_visibility_and_cleanup (TestComponentBodiesOnly.TestComponentBodiesOnly.test_persistence_native_visibility_and_cleanup) ... FAIL
+test_shared_body_history_and_full_override (TestComponentBodiesOnly.TestComponentBodiesOnly.test_shared_body_history_and_full_override) ... FAIL
+test_unused_self_nested_and_undo (TestComponentBodiesOnly.TestComponentBodiesOnly.test_unused_self_nested_and_undo) ... ok
+test_identity_recompute_undo_hidden_unused_and_save (TestComponentFading.TestComponentFading.test_identity_recompute_undo_hidden_unused_and_save) ... ok
+test_image_annotations_keep_pixel_alpha_during_component_fade (TestComponentFading.TestComponentFading.test_image_annotations_keep_pixel_alpha_during_component_fade) ... ok
+test_independent_views_authored_transparency_and_cleanup (TestComponentFading.TestComponentFading.test_independent_views_authored_transparency_and_cleanup) ... FAIL
+test_isolated_assembly_fades_siblings_and_restores_on_root_edit (TestComponentFading.TestComponentFading.test_isolated_assembly_fades_siblings_and_restores_on_root_edit) ... ok
+test_mixed_face_materials_keep_higher_transparency (TestComponentFading.TestComponentFading.test_mixed_face_materials_keep_higher_transparency) ... ok
+test_nested_link_cache_refresh_keeps_exact_active_occurrence (TestComponentFading.TestComponentFading.test_nested_link_cache_refresh_keeps_exact_active_occurrence) ... ok
+test_pixels_active_descendants_faded_other_and_file_restore (TestComponentFading.TestComponentFading.test_pixels_active_descendants_faded_other_and_file_restore) ... ok
+test_unavailable_draw_path_preserves_rows_and_recovers_without_polling (TestComponentFading.TestComponentFading.test_unavailable_draw_path_preserves_rows_and_recovers_without_polling) ... FAIL
+test_copy_native_ids_and_saved_choices (TestComponentDisplay.TestComponentDisplay.test_copy_native_ids_and_saved_choices) ... ok
+test_excluded_show_guard_noop_and_stale_context (TestComponentDisplay.TestComponentDisplay.test_excluded_show_guard_noop_and_stale_context) ... ok
+test_external_source_owned_undo_and_save (TestComponentDisplay.TestComponentDisplay.test_external_source_owned_undo_and_save) ... ok
+test_invalid_state_and_atomic_rollback (TestComponentDisplay.TestComponentDisplay.test_invalid_state_and_atomic_rollback) ... ok
+test_menu_shared_owner_reset_context_undo_and_persistence (TestComponentDisplay.TestComponentDisplay.test_menu_shared_owner_reset_context_undo_and_persistence) ... ok
+test_schema_four_lazy_defaults_and_undo_upgrade (TestComponentDisplay.TestComponentDisplay.test_schema_four_lazy_defaults_and_undo_upgrade) ... ok
+
+======================================================================
+FAIL: test_persistence_native_visibility_and_cleanup (TestComponentBodiesOnly.TestComponentBodiesOnly.test_persistence_native_visibility_and_cleanup)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\Mod\FreeCADPlus\TestComponentBodiesOnly.py", line 127, in test_persistence_native_visibility_and_cleanup
+    self.assertIsNotNone(hit(view, 8)); self.assertIsNotNone(hit(view, 33))
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: unexpectedly None
+
+======================================================================
+FAIL: test_shared_body_history_and_full_override (TestComponentBodiesOnly.TestComponentBodiesOnly.test_shared_body_history_and_full_override)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\Mod\FreeCADPlus\TestComponentBodiesOnly.py", line 75, in test_shared_body_history_and_full_override
+    self.assertIsNone(hit(view, 33)); self.assertIsNone(hit(view, 30))
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'PickedPoint': Vector (33.0, 0.0, 0.0), 'Document': 'PanelFixture', 'Object': 'X_Axis002', 'ParentObject': 'File', 'Component': '', 'SubName': 'Part001Instance.ComponentInstance.Origin004.X_Axis002.'} is not None
+
+======================================================================
+FAIL: test_independent_views_authored_transparency_and_cleanup (TestComponentFading.TestComponentFading.test_independent_views_authored_transparency_and_cleanup)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\Mod\FreeCADPlus\TestComponentFading.py", line 200, in test_independent_views_authored_transparency_and_cleanup
+    self.assertGreater(max(abs(a-b) for a,b in zip(sample(self.view,restored,0),sample(self.view,original,0))),20)
+AssertionError: 0 not greater than 20
+
+======================================================================
+FAIL: test_unavailable_draw_path_preserves_rows_and_recovers_without_polling (TestComponentFading.TestComponentFading.test_unavailable_draw_path_preserves_rows_and_recovers_without_polling)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\_temp builds\FreeCAD-Plus\build\Mod\FreeCADPlus\TestComponentFading.py", line 230, in test_unavailable_draw_path_preserves_rows_and_recovers_without_polling
+    self.assertTrue(state['fade_pending'])
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 56 tests in 79.866s
+
+FAILED (failures=4)

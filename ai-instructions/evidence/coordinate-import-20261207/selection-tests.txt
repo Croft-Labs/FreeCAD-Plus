@@ -1,0 +1,10 @@
+test_face_pick_maps_both_trees_without_changing_native_selection_or_context (TestComponentPanel.TestComponentFocus.test_face_pick_maps_both_trees_without_changing_native_selection_or_context) ... ok
+test_geometry_owner_ignores_duplicate_labels (TestComponentPanel.TestComponentFocus.test_geometry_owner_ignores_duplicate_labels) ... ok
+test_isolated_root_nested_geometry_and_multi_selection (TestComponentPanel.TestComponentFocus.test_isolated_root_nested_geometry_and_multi_selection) ... ok
+test_repeated_instances_and_condensed_group_keep_exact_pick (TestComponentPanel.TestComponentFocus.test_repeated_instances_and_condensed_group_keep_exact_pick) ... ok
+test_step_child_solid_geometry_maps_to_its_own_part (TestComponentPanel.TestComponentFocus.test_step_child_solid_geometry_maps_to_its_own_part) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 7.619s
+
+OK

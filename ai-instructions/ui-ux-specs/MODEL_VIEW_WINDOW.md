@@ -1,5 +1,14 @@
 # Model view window
 
+## Coordinate visibility and label correction — December 7, 2026
+
+Activating a nested part must preserve Bodies Only filtering on its ancestors;
+it must not expose their coordinate systems or construction geometry. Explicit
+Full Component choices remain respected. Coordinate label images retain native
+pixel alpha and readable letters while surrounding inactive geometry fades.
+The owner authorized implementation after live diagnostics showed the unwanted
+ancestor frame and reproduced label blocks with component fading enabled.
+
 ## Operation preview appearance — December 6, 2026
 
 The owner's [overlay and Show result requirements](TASK_PANEL.md#overlay-and-show-result-previews--december-6-2026-owner-clarification)

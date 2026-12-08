@@ -1,3 +1,13 @@
+## Coordinate display and split-import cleanup — December 7, 2026
+
+- [ X ] Reproduce hidden-ancestor axes and missing label alpha in the owner file.
+- [ X ] Preserve ancestor Bodies Only filtering and native image annotation alpha.
+- [ X ] Remove redundant imported compounds after child-solid separation, retaining
+  loose content and provenance; verify transactional and save/reopen behavior.
+- [ X ] Install the scoped update and reopen the cleaned owner document with its
+  56 named parts, hierarchy, appearance and visibility preserved.
+  [Verification and baseline limitations](evidence/coordinate-import-20261207/README.md).
+
 ## Active-part focus and viewport component selection — December 7, 2026
 
 - [ X ] Inspect fade and selection paths; render native baseline and proposal.

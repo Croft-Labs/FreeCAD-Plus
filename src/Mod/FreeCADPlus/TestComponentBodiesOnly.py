@@ -43,6 +43,23 @@ class TestComponentBodiesOnly(unittest.TestCase):
     occurrence = fixtures.TestComponentPanel.occurrence
     external_fixture = TestUnusedModels.external_fixture
 
+    def test_nested_edit_retains_ancestor_bodies_only_filter(self):
+        wire, face, solid = content(self.parent)
+        self.parent.Origin.Visibility=True
+        self.child.Origin.Visibility=False
+        editing.edit((self.first,self.nested));settle()
+        view=Gui.activeDocument().activeView()
+        paths=display.hidden_paths(self.doc,self.child,(self.first,self.nested))
+        ancestor=hierarchy.subname((self.first,))
+        self.assertIn(ancestor+self.parent.Origin.Name+'.',paths)
+        self.assertIn(ancestor+wire.Name+'.',paths)
+        self.assertIsNone(hit(view,8))
+        self.assertIsNotNone(hit(view,16.3,.3))
+        # Explicit Full Component on an ancestor remains an intentional choice.
+        display.set_state(self.root,self.first,part_type='Full Component');settle()
+        self.assertIsNotNone(hit(view,8))
+        self.assertTrue(self.parent.Origin.Visibility)
+
     def test_shared_body_history_and_full_override(self):
         wire, face, solid = content(self.child)
         body = self.pad.getParentGeoFeatureGroup()

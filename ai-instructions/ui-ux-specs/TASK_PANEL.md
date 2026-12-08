@@ -11,7 +11,9 @@ Owner subsequently approved and authorized implementation. Stage 2 includes
 whole solids and loose surfaces, member visibility/isolation and move/copy;
 only loose surfaces enter sewing, even within mixed groups. A separately approved,
 unchecked-by-default **Make each solid its own part** importer choice adds child
-parts under the source product while retaining hidden source geometry. Apply
+parts under the source product. The owner's later December 7 instruction removes
+the redundant source compound after successful separation; child geometry,
+source provenance and any loose geometry remain. Apply
 creates the import and child parts atomically; Cancel/Undo remain explicit.
 [Implementation and verification](../evidence/step-solid-groups-20261207/README.md).
 

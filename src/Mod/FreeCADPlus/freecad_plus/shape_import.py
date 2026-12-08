@@ -363,8 +363,9 @@ def make_solid_parts(doc, sources):
             if values:feature.ViewObject.ShapeAppearance=values
             for prop in ('ImportSource','ImportDigest','ImportFormat','ImportEntity'):
                 feature.addProperty('App::PropertyString',prop,'Import');setattr(feature,prop,getattr(source,prop,''));feature.setEditorMode(prop,1)
-        source.addProperty('App::PropertyBool','ImportSolidsSeparated','Import').ImportSolidsSeparated=True
-        source.setEditorMode('ImportSolidsSeparated',1);source.Visibility=False
+        # The children own independent shapes and provenance. Keeping the compound
+        # would duplicate every solid in History and allow it to be shown again.
+        doc.removeObject(source.Name)
     root.Definitions=[*root.Definitions,*new_parts]
     return new_parts
 

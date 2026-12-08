@@ -1,0 +1,73 @@
+test_persistence_native_visibility_and_cleanup (TestComponentBodiesOnly.TestComponentBodiesOnly.test_persistence_native_visibility_and_cleanup) ... FAIL
+test_shared_body_history_and_full_override (TestComponentBodiesOnly.TestComponentBodiesOnly.test_shared_body_history_and_full_override) ... FAIL
+test_independent_views_authored_transparency_and_cleanup (TestComponentFading.TestComponentFading.test_independent_views_authored_transparency_and_cleanup) ... FAIL
+test_unavailable_draw_path_preserves_rows_and_recovers_without_polling (TestComponentFading.TestComponentFading.test_unavailable_draw_path_preserves_rows_and_recovers_without_polling) ... FAIL
+test_nested_edit_retains_ancestor_bodies_only_filter (TestComponentBodiesOnly.TestComponentBodiesOnly.test_nested_edit_retains_ancestor_bodies_only_filter) ... FAIL
+test_image_annotations_keep_pixel_alpha_during_component_fade (TestComponentFading.TestComponentFading.test_image_annotations_keep_pixel_alpha_during_component_fade) ... FAIL
+test_solid_parts_replace_compound_preserving_colors_placement_and_single_undo (TestShapeImport.TestShapeImport.test_solid_parts_replace_compound_preserving_colors_placement_and_single_undo) ... FAIL
+
+======================================================================
+FAIL: test_persistence_native_visibility_and_cleanup (TestComponentBodiesOnly.TestComponentBodiesOnly.test_persistence_native_visibility_and_cleanup)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestComponentBodiesOnly.py", line 127, in test_persistence_native_visibility_and_cleanup
+    self.assertIsNotNone(hit(view, 8)); self.assertIsNotNone(hit(view, 33))
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: unexpectedly None
+
+======================================================================
+FAIL: test_shared_body_history_and_full_override (TestComponentBodiesOnly.TestComponentBodiesOnly.test_shared_body_history_and_full_override)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestComponentBodiesOnly.py", line 75, in test_shared_body_history_and_full_override
+    self.assertIsNone(hit(view, 33)); self.assertIsNone(hit(view, 30))
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'PickedPoint': Vector (33.0, 0.0, 0.0), 'Document': 'PanelFixture', 'Object': 'X_Axis002', 'ParentObject': 'File', 'Component': '', 'SubName': 'Part001Instance.ComponentInstance.Origin004.X_Axis002.'} is not None
+
+======================================================================
+FAIL: test_independent_views_authored_transparency_and_cleanup (TestComponentFading.TestComponentFading.test_independent_views_authored_transparency_and_cleanup)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestComponentFading.py", line 200, in test_independent_views_authored_transparency_and_cleanup
+    self.assertGreater(max(abs(a-b) for a,b in zip(sample(self.view,restored,0),sample(self.view,original,0))),20)
+AssertionError: 0 not greater than 20
+
+======================================================================
+FAIL: test_unavailable_draw_path_preserves_rows_and_recovers_without_polling (TestComponentFading.TestComponentFading.test_unavailable_draw_path_preserves_rows_and_recovers_without_polling)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestComponentFading.py", line 230, in test_unavailable_draw_path_preserves_rows_and_recovers_without_polling
+    self.assertTrue(state['fade_pending'])
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_nested_edit_retains_ancestor_bodies_only_filter (TestComponentBodiesOnly.TestComponentBodiesOnly.test_nested_edit_retains_ancestor_bodies_only_filter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestComponentBodiesOnly.py", line 54, in test_nested_edit_retains_ancestor_bodies_only_filter
+    self.assertIn(ancestor+self.parent.Origin.Name+'.',paths)
+AssertionError: 'Part001Instance.Origin002.' not found in ('ComponentInstance001.Origin002.', 'ComponentInstance001.DisplayCurve.')
+
+======================================================================
+FAIL: test_image_annotations_keep_pixel_alpha_during_component_fade (TestComponentFading.TestComponentFading.test_image_annotations_keep_pixel_alpha_during_component_fade)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestComponentFading.py", line 109, in test_image_annotations_keep_pixel_alpha_during_component_fade
+    self.near(after,before);samples.append(before)
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestComponentFading.py", line 84, in near
+    self.assertLessEqual(max(abs(a-b) for a,b in zip(actual,expected)),tolerance,(actual,expected))
+AssertionError: 131 not less than or equal to 4 : ((89, 89, 89), (220, 30, 180))
+
+======================================================================
+FAIL: test_solid_parts_replace_compound_preserving_colors_placement_and_single_undo (TestShapeImport.TestShapeImport.test_solid_parts_replace_compound_preserving_colors_placement_and_single_undo)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\dgium\Documents\__Apps\FreeCAD\FreeCAD-Plus\src\Mod\FreeCADPlus\TestShapeImport.py", line 104, in test_solid_parts_replace_compound_preserving_colors_placement_and_single_undo
+    self.assertFalse(any(getattr(o,'ImportSolidsSeparated',False) for o in self.doc.Objects))
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 7 tests in 14.744s
+
+FAILED (failures=7)

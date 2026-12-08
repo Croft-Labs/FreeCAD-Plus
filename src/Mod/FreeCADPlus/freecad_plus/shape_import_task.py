@@ -29,7 +29,7 @@ class Review(QtWidgets.QDialog):
         self.parts.setChecked(True); modes.body.addWidget(self.parts)
         self.geometry = QtWidgets.QRadioButton('Geometry in active part'); modes.body.addWidget(self.geometry)
         self.solid_parts = QtWidgets.QCheckBox('Make each solid its own part'); first.addWidget(self.solid_parts)
-        self.solid_parts.setToolTip('Create child parts beneath each source part, retaining the original compound as hidden source geometry.')
+        self.solid_parts.setToolTip('Create child parts beneath each source part and remove the redundant original compound. Loose geometry is retained.')
         self.solid_parts.toggled.connect(self.part_option_changed)
         self.note = QtWidgets.QLabel(); self.note.setWordWrap(True); first.addWidget(self.note)
         self.names = QtWidgets.QTreeWidget(); self.names.setHeaderLabels(['Source structure', 'Imported name', 'Geometry'])
@@ -112,7 +112,7 @@ class Review(QtWidgets.QDialog):
         if self.solid_parts.isChecked():
             self.parts.setChecked(True);self.geometry.setEnabled(False)
             self.note.setText(f'Create {self.solid_count} child parts beneath the source parts. Geometry, placements and colors are retained. '
-                'The original compound stays as hidden source geometry; loose surfaces remain in their source part. '
+                'The redundant original compound is removed; loose surfaces remain in their source part. '
                 'Apply imports and creates the child parts together; Cancel before Apply creates nothing.')
             for source,item in self.source_items:
                 for i in range(len(source.Shape.Solids)):

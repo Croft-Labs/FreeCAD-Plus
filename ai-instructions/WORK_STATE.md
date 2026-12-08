@@ -1,3 +1,12 @@
+## Coordinate display and split-import cleanup — delivered December 7, 2026
+
+Ancestor construction filtering and image-label alpha are corrected. Split solid
+imports no longer retain a duplicate source compound. Eight payloads installed;
+287 protected files unchanged. The owner's backed-up 56-part document is saved
+and reopened with geometry, organization, appearance and visibility preserved.
+57 focused checks pass; four pre-existing failures reproduce on the old app.
+[Delivery and evidence](evidence/coordinate-import-20261207/README.md).
+
 ## Actual STEP focus follow-up — delivered December 7, 2026
 
 The 56-solid owner file exposed a nested linked-cache path truncation missed by

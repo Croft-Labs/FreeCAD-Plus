@@ -84,7 +84,7 @@ class TestShapeImport(unittest.TestCase):
             QtWidgets.QApplication.restoreOverrideCursor()
             dialog.controller.cancel(); dialog.deleteLater()
 
-    def test_solid_parts_option_preserves_compound_colors_placement_and_single_undo(self):
+    def test_solid_parts_replace_compound_preserving_colors_placement_and_single_undo(self):
         from freecad_plus.shape_import_task import Review
         from freecad_plus import surface_groups as sg
         def reader(filename,name):
@@ -99,10 +99,10 @@ class TestShapeImport(unittest.TestCase):
             self.assertFalse(dialog.solid_parts.isChecked());dialog.solid_parts.setChecked(True)
             self.assertEqual(len(dialog.part_preview),2)
             self.assertTrue(dialog.controller.apply(),str(dialog.controller.issues))
-            original=next(o for o in self.doc.Objects if getattr(o,'ImportSolidsSeparated',False))
-            owner=original.getParentGeoFeatureGroup();links=[o for o in owner.Group if o.TypeId=='App::Link']
-            self.assertEqual(len(links),2);self.assertFalse(original.Visibility)
-            self.assertEqual(len(original.Shape.Solids),2)
+            owner=dialog.created[0].LinkedObject;links=[o for o in owner.Group if o.TypeId=='App::Link']
+            self.assertEqual(len(links),2)
+            self.assertFalse(any(getattr(o,'ImportSolidsSeparated',False) for o in self.doc.Objects))
+            self.assertFalse(any(hasattr(o,'Shape') and o.Shape.Solids for o in owner.Group if o.TypeId!='App::Link'))
             actual=[];colors=[]
             for link in links:
                 feature=next(o for o in link.LinkedObject.Group if getattr(o,'ImportOriginalObject',''))
@@ -118,6 +118,7 @@ class TestShapeImport(unittest.TestCase):
             document.save_document(self.doc,self.out/'solid-parts.cadprt');App.closeDocument(self.doc.Name)
             self.doc=document.open_document(self.out/'solid-parts.cadprt');document.validate(self.doc)
             self.assertEqual(sum(bool(getattr(o,'ImportOriginalObject','')) for o in self.doc.Objects),2)
+            self.assertEqual(sum(len(o.Shape.Solids) for o in self.doc.Objects if o.TypeId=='Part::Feature'),2)
         finally:dialog.controller.cancel();dialog.deleteLater()
 
     def test_solid_parts_cancel_and_failure_are_atomic(self):
@@ -147,6 +148,7 @@ class TestShapeImport(unittest.TestCase):
         self.assertEqual([o.LinkPlacement.Base.x for o in occurrences],[0,20])
         self.assertEqual(len([o for o in occurrences[0].LinkedObject.Group if o.TypeId=='App::Link']),2)
         self.assertEqual(sum(bool(getattr(o,'ImportOriginalObject','')) for o in self.doc.Objects),2)
+        self.assertFalse(any(o.TypeId=='Part::Feature' for o in occurrences[0].LinkedObject.Group))
         document.validate(self.doc)
 
     def test_import_and_organize_opens_current_surface_part_only(self):

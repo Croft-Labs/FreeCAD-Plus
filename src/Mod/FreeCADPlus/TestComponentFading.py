@@ -86,6 +86,30 @@ class TestComponentFading(unittest.TestCase):
         self.view.setComponentHiddenPaths(self.root,[self.first.Name+'.',self.second.Name+'.'])
         frame=self.frame('background');self.view.setComponentHiddenPaths();return frame
 
+    def test_image_annotations_keep_pixel_alpha_during_component_fade(self):
+        from pivy import coin
+        # Native axis letters are SoImage subclasses. Transparent padding must
+        # remain transparent when the surrounding component receives a fade.
+        annotation=coin.SoSeparator();location=coin.SoTranslation()
+        location.translation=(8,0,8);annotation.addChild(location)
+        glyph=coin.SoImage();glyph.horAlignment=coin.SoImage.CENTER;glyph.vertAlignment=coin.SoImage.HALF
+        pixels=bytes(c for y in range(32) for x in range(32)
+                     for c in ((220,30,180,255) if 12<=x<20 and 5<=y<27 else (0,0,0,0)))
+        glyph.image.setValue(coin.SbVec2s(32,32),4,pixels);annotation.addChild(glyph)
+        scene=self.parent.ViewObject.RootNode;scene.addChild(annotation)
+        try:
+            normal=self.frame('image_normal')
+            editing.edit((self.second,));fixtures.settle();faded=self.frame('image_faded')
+            image=normal[0];point=self.view.getPointOnScreen(App.Vector(8,0,8))
+            x=round(point[0]);y=image.height()-1-round(point[1])
+            samples=[]
+            for dx,dy in ((0,0),(-12,0),(12,0),(0,13)):
+                before=image.pixelColor(x+dx,y+dy).getRgb()[:3]
+                after=faded[0].pixelColor(x+dx,y+dy).getRgb()[:3]
+                self.near(after,before);samples.append(before)
+            self.assertGreater(max(abs(a-b) for a,b in zip(samples[0],samples[1])),40)
+        finally:scene.removeChild(annotation)
+
     def test_pixels_active_descendants_faded_other_and_file_restore(self):
         normal=self.frame('normal');background=self.background()
         baseline=[sample(self.view,normal,x) for x in (0,25)]
