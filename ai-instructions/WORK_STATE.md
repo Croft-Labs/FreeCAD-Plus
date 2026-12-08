@@ -1,3 +1,12 @@
+## Parts deletion repair — December 8, 2026
+
+Owner approved and implemented: Parts Delete reviews the definition and local
+instances, removes their owned content in one transaction, and preserves other
+parts. Reference/context guards prevent corrupting dependencies. Real-file Qt
+Delete/Cancel, Undo/Redo and saved-copy reopen pass with original files unchanged.
+Five scripts installed, 293 protected files unchanged; restart Plus to load them.
+[Checks, approval and installation](evidence/part-delete-20261208/README.md).
+
 ## Coordinate display and split-import cleanup — delivered December 7, 2026
 
 Ancestor construction filtering and image-label alpha are corrected. Split solid

@@ -1,0 +1,35 @@
+test_hidden_reference_excluded_and_condensed_singletons (TestInstanceRemoval.TestInstanceRemoval.test_hidden_reference_excluded_and_condensed_singletons) ... ERROR
+test_native_menu_delete_cancel_and_ineligible_delete_routing (TestInstanceRemoval.TestInstanceRemoval.test_native_menu_delete_cancel_and_ineligible_delete_routing) ... ERROR
+test_stale_plan_context_root_group_pattern_and_edit_guards (TestInstanceRemoval.TestInstanceRemoval.test_stale_plan_context_root_group_pattern_and_edit_guards) ... ERROR
+
+======================================================================
+ERROR: test_hidden_reference_excluded_and_condensed_singletons (TestInstanceRemoval.TestInstanceRemoval.test_hidden_reference_excluded_and_condensed_singletons)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "INSTALLED/TestInstanceRemoval.py", line 191, in test_hidden_reference_excluded_and_condensed_singletons
+    self.dock.instance_mode.setCurrentText('Condensed')
+    ^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'ComponentPanel' object has no attribute 'instance_mode'
+
+======================================================================
+ERROR: test_native_menu_delete_cancel_and_ineligible_delete_routing (TestInstanceRemoval.TestInstanceRemoval.test_native_menu_delete_cancel_and_ineligible_delete_routing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "INSTALLED/TestInstanceRemoval.py", line 295, in test_native_menu_delete_cancel_and_ineligible_delete_routing
+    self.dock.instance_mode.setCurrentText('Condensed')
+    ^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'ComponentPanel' object has no attribute 'instance_mode'
+
+======================================================================
+ERROR: test_stale_plan_context_root_group_pattern_and_edit_guards (TestInstanceRemoval.TestInstanceRemoval.test_stale_plan_context_root_group_pattern_and_edit_guards)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "INSTALLED/TestInstanceRemoval.py", line 162, in test_stale_plan_context_root_group_pattern_and_edit_guards
+    self.dock.instance_mode.setCurrentText('Condensed')
+    ^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'ComponentPanel' object has no attribute 'instance_mode'
+
+----------------------------------------------------------------------
+Ran 3 tests in 2.355s
+
+FAILED (errors=3)

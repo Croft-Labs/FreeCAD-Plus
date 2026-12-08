@@ -1,0 +1,31 @@
+{
+  "files": [
+    {
+      "path": "freecad_plus/panel.py",
+      "before": "58a1f6ff67daeef9fbc4b0d12d546c3a806c7d7252eeb28d375bf3c3bed3bada",
+      "installed": "58a77d99048b27fd29f55573ca70f4f24abe354bc981ee3b6aad5e0a206dcbf2"
+    },
+    {
+      "path": "freecad_plus/part_delete.py",
+      "before": null,
+      "installed": "ae04fcf067cce8c64ca7b5ca345f36aef775972d9ea34fa84241895d136de765"
+    },
+    {
+      "path": "freecad_plus/part_delete_ui.py",
+      "before": null,
+      "installed": "6759b01785bc7b9705684b5a3a856775ef744acf040369014b2c1f871b408cf2"
+    },
+    {
+      "path": "TestPartDeletion.py",
+      "before": null,
+      "installed": "10f353134b1baeed5b13dfa87e3b559c1a2a8fa877e00d77ebd9589f0bf624ae"
+    },
+    {
+      "path": "Init.py",
+      "before": "ebeffaff08dc61623a2ab0c2527d233bb4934186ab83e880ada5be9afd1c6477",
+      "installed": "904db2ffae95d74483cf920c59b3a4a4bc0c59a7dd003484829784bbc70f410c"
+    }
+  ],
+  "protected_count": 293,
+  "protected_unchanged": true
+}

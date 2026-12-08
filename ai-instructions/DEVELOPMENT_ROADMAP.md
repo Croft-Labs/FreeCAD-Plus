@@ -1,3 +1,14 @@
+## Parts deletion repair — December 8, 2026
+
+- [ X ] Reproduce native definition deletion leaving a broken incoming instance.
+- [ X ] Obtain direct preview approval for atomic part/instance deletion review.
+- [ X ] Implement scoped key routing, reference/context guards and transactional cleanup.
+- [ X ] Pass 17 source and 17 installed checks, plus real-file Delete/Cancel,
+  Undo/Redo, original-file preservation and separate saved-copy reopening.
+- [ X ] Install five Python payloads; verify 293 protected files and the shortcut.
+
+[Approval, evidence and delivery](evidence/part-delete-20261208/README.md).
+
 ## Coordinate display and split-import cleanup — December 7, 2026
 
 - [ X ] Reproduce hidden-ancestor axes and missing label alpha in the owner file.

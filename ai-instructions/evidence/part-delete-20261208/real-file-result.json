@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "prompts": [
+    "cancel",
+    "delete"
+  ],
+  "deleted_objects": 21,
+  "instances": 1,
+  "cancel": true,
+  "one_undo": true,
+  "undo_redo": true,
+  "save_reopen": true,
+  "surviving_geometry_appearance_placement": true,
+  "original_files_unchanged": true
+}

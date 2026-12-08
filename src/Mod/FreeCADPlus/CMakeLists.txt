@@ -20,6 +20,9 @@ set(FreeCADPlusTaskPanel_SRCS
 )
 set(FreeCADPlus_SRCS
     ${FreeCADPlusTaskPanel_SRCS}
+    freecad_plus/part_delete.py
+    freecad_plus/part_delete_ui.py
+    TestPartDeletion.py
     freecad_plus/shape_import.py
     freecad_plus/shape_import_task.py
     freecad_plus/surface_groups.py

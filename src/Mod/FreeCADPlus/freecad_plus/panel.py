@@ -584,6 +584,20 @@ class ComponentPanel(QtWidgets.QDockWidget):
             self._message(str(error))
 
     def eventFilter(self, watched, event):
+        if (self.trees and watched in (self.trees[0], self.trees[0].viewport())
+                and event.type() in (QtCore.QEvent.ShortcutOverride, QtCore.QEvent.KeyPress)
+                and event.key() == QtCore.Qt.Key_Delete):
+            event.accept()  # Native Delete strands links to catalog definitions.
+            if event.type() == QtCore.QEvent.KeyPress and not event.isAutoRepeat():
+                try:
+                    rows = tuple(item.data(0, _ROLE) for item in self.trees[0].selectedItems())
+                    if len(rows) != 1:
+                        raise ValueError('Select one part in Parts to delete')
+                    from .part_delete_ui import open_dialog
+                    open_dialog(self, rows[0])
+                except (ValueError, RuntimeError, ReferenceError) as error:
+                    self._message(str(error))
+            return True
         if len(self.trees) > 1 and watched in (self.trees[1], self.trees[1].viewport()):
             from .assembly_visibility import event as assembly_eye_event
             if assembly_eye_event(self, watched, event):return True

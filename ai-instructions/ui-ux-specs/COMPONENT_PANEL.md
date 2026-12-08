@@ -503,6 +503,20 @@ Definition deletion remains a separate action. Editing the contents of a shared
 subassembly (including removing its child link) changes every occurrence of that
 subassembly; a unique variant is needed to change just one copy's contents.
 
+## Parts Delete — approved December 8, 2026
+
+Select one domestic part in Parts and press Delete to review deletion of that
+definition, its owned geometry/history and all listed same-file incoming instances.
+The confirmation lists assembly/instance rows, defaults to Cancel and requires
+explicit Delete part. Cancel is unchanged; one Undo restores all removed objects.
+External uses, nonstructural references, constraints/patterns, active Edit ancestry,
+the chosen active assembly and pending tasks block deletion with actionable errors.
+Imported parts must be opened in their defining file. Changed scope is re-reviewed.
+Deleting a parent never follows its child links into shared child definitions.
+Preserve other parts, placements, appearance, schemas and Assembly Remove instance.
+Invalid/multiple Parts selections consume Delete without native fallback.
+[Approval, scope, tests and delivery](../evidence/part-delete-20261208/README.md).
+
 ## Remove individual instances — approved November 25, 2026
 
 Owner also requested Remove individual instances. Its separate

@@ -1,0 +1,22 @@
+test_constraint_and_pattern_references_block (TestPartDeletion.TestPartDeletion.test_constraint_and_pattern_references_block) ... ok
+test_delete_cancel_undo_redo_save_reopen (TestPartDeletion.TestPartDeletion.test_delete_cancel_undo_redo_save_reopen) ... ok
+test_edit_and_assembly_guards (TestPartDeletion.TestPartDeletion.test_edit_and_assembly_guards) ... ok
+test_geometry_subpath_and_parent_expression_references_block (TestPartDeletion.TestPartDeletion.test_geometry_subpath_and_parent_expression_references_block) ... ok
+test_loaded_external_and_imported_definition_guards (TestPartDeletion.TestPartDeletion.test_loaded_external_and_imported_definition_guards) ... ok
+test_nested_child_definition_survives (TestPartDeletion.TestPartDeletion.test_nested_child_definition_survives) ... ok
+test_parts_delete_consumes_key_and_never_calls_native_delete (TestPartDeletion.TestPartDeletion.test_parts_delete_consumes_key_and_never_calls_native_delete) ... ok
+test_stale_scope_and_failed_commit_roll_back (TestPartDeletion.TestPartDeletion.test_stale_scope_and_failed_commit_roll_back) ... ok
+test_block_direct_hidden_indirect_expression_and_constraint_dependents (TestInstanceRemoval.TestInstanceRemoval.test_block_direct_hidden_indirect_expression_and_constraint_dependents) ... ok
+test_constraints_opt_in_survivors_fixed_and_collector (TestInstanceRemoval.TestInstanceRemoval.test_constraints_opt_in_survivors_fixed_and_collector) ... ok
+test_dialog_stale_dependencies_and_cancel_default (TestInstanceRemoval.TestInstanceRemoval.test_dialog_stale_dependencies_and_cancel_default) ... ok
+test_external_dependent_and_changed_constraint_plan (TestInstanceRemoval.TestInstanceRemoval.test_external_dependent_and_changed_constraint_plan) ... ok
+test_external_parent_and_source_preservation_fresh_reopen_fixture (TestInstanceRemoval.TestInstanceRemoval.test_external_parent_and_source_preservation_fresh_reopen_fixture) ... ok
+test_shared_parent_acknowledgement_and_entire_subassembly_preserved (TestInstanceRemoval.TestInstanceRemoval.test_shared_parent_acknowledgement_and_entire_subassembly_preserved) ... ok
+test_single_last_cancel_undo_redo_and_selection (TestInstanceRemoval.TestInstanceRemoval.test_single_last_cancel_undo_redo_and_selection) ... ok
+test_transaction_failure_rolls_back_constraints_link_selection_and_preferences (TestInstanceRemoval.TestInstanceRemoval.test_transaction_failure_rolls_back_constraints_link_selection_and_preferences) ... ok
+test_unused_assembly_and_pattern_reference_and_pending_task (TestInstanceRemoval.TestInstanceRemoval.test_unused_assembly_and_pattern_reference_and_pending_task) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 16.127s
+
+OK

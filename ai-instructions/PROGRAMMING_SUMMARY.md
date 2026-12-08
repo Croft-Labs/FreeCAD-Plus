@@ -1,3 +1,10 @@
+## Parts deletion repair — December 8, 2026
+
+Approved Parts Delete confirmation uses `part_delete_ui` and `part_delete` to
+remove the definition, owned geometry and reviewed local instances atomically.
+The keyboard route no longer strands broken links or disables Components.
+[Approval, source/runtime checks and delivery](evidence/part-delete-20261208/README.md).
+
 ## Coordinate display and split-import cleanup — delivered December 7, 2026
 
 Nested editing respects ancestor Bodies Only filtering. Native axis-label images
