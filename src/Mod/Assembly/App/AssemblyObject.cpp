@@ -1427,6 +1427,31 @@ std::vector<std::shared_ptr<MbD::ASMTJoint>> AssemblyObject::makeMbdJoint(App::D
 
     JointType jointType = getJointType(joint);
 
+    if (componentOwner(this) && (jointType == JointType::Gears || jointType == JointType::Belt)) {
+        // Ondsel's orbit-angle equations are undefined on coincident axes.
+        // Reject this input before constructing the solver: attempting to solve
+        // it can dereference invalid derivative data instead of reporting conflict.
+        auto* ref1 = dynamic_cast<App::PropertyXLinkSub*>(joint->getPropertyByName("Reference1"));
+        auto* ref2 = dynamic_cast<App::PropertyXLinkSub*>(joint->getPropertyByName("Reference2"));
+        auto* obj1 = getObjFromJointRef(joint, "Reference1");
+        auto* obj2 = getObjFromJointRef(joint, "Reference2");
+        const double radius1 = getJointDistance(joint);
+        const double radius2 = getJointDistance2(joint);
+        if (!ref1 || !ref2 || !obj1 || !obj2 || !std::isfinite(radius1)
+            || !std::isfinite(radius2) || radius1 <= 0.0 || radius2 <= 0.0) {
+            return {};
+        }
+        const auto frame1 = getGlobalPlacement(obj1, ref1) * getPlacementFromProp(joint, "Placement1");
+        const auto frame2 = getGlobalPlacement(obj2, ref2) * getPlacementFromProp(joint, "Placement2");
+        const auto separation = frame2.getPosition() - frame1.getPosition();
+        const auto axis1 = frame1.getRotation().multVec(Base::Vector3d(0, 0, 1));
+        const auto axis2 = frame2.getRotation().multVec(Base::Vector3d(0, 0, 1));
+        if (separation.Cross(axis1).Length() <= Precision::Confusion()
+            || separation.Cross(axis2).Length() <= Precision::Confusion()) {
+            return {};
+        }
+    }
+
     std::shared_ptr<ASMTJoint> mbdJoint = makeMbdJointOfType(joint, jointType);
     if (!mbdJoint || !isMbDJointValid(joint)) {
         return {};

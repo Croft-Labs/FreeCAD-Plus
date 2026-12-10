@@ -7,6 +7,7 @@ FreeCAD.addImportType("FreeCAD Plus document (*.cadprt)", "freecad_plus.document
 FreeCAD.__unit_test__ += ["TestFeatureCenteredModeling"]
 FreeCAD.__unit_test__ += ["TestFileWorkflows"]
 FreeCAD.__unit_test__ += ["TestBackupCleanup"]
+FreeCAD.__unit_test__ += ["TestAssemblyConstraintTypes"]
 FreeCAD.__unit_test__ += ["TestPartCopy"]
 FreeCAD.__unit_test__ += ["TestAssemblyVisibility"]
 FreeCAD.__unit_test__ += ["TestSketchDeferredUpdates"]

@@ -1,0 +1,28 @@
+{
+  "files": [
+    {
+      "path": "Mod/FreeCADPlus/Init.py",
+      "before": "7a3d91bd4558b2f8c4584e0d10707866baf904f707fbbc269616a3e86628c3f2",
+      "installed": "c970ef14c1ef86fea2fe5674647e6136db4f75b7294316b769f111879d04244a"
+    },
+    {
+      "path": "Mod/FreeCADPlus/freecad_plus/task_selection.py",
+      "before": "beb7bc79a95766e176ad7528a650d0d3b5a88e5182671154b8ac0b9537473c7e",
+      "installed": "696cd23b3bf35be6efd4d9bc91f858de32f1a458fa2c80eae620ac60d9df3fb3"
+    },
+    {
+      "path": "Mod/FreeCADPlus/TestAssemblyConstraintTypes.py",
+      "before": null,
+      "installed": "42e25f5532b0b7442876e8e2528f3d5d97226241fc45f1870f584a606167b915"
+    },
+    {
+      "path": "lib/AssemblyApp.pyd",
+      "before": "344bd6db8f41b2c75631e2225b958db186579f2a2378c4aa6fab9dbad260226e",
+      "installed": "61c65bbeb5e165157546e496c632b8bf8e41407d17d829a496437a252de9c723"
+    }
+  ],
+  "protected_count": 353,
+  "protected_unchanged": true,
+  "original_document_count": 5,
+  "original_documents_unchanged": true
+}

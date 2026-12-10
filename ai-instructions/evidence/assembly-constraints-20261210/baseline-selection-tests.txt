@@ -1,0 +1,44 @@
+test_actual_open_and_apply_screenshots (TestTaskSelection.TestTaskSelection.test_actual_open_and_apply_screenshots) ... ok
+test_cancel_removes_overlay_and_leaves_geometry_unchanged (TestTaskSelection.TestTaskSelection.test_cancel_removes_overlay_and_leaves_geometry_unchanged) ... FAIL
+test_linked_sketch_pattern_apply_keeps_failure_then_clears_success (TestTaskSelection.TestTaskSelection.test_linked_sketch_pattern_apply_keeps_failure_then_clears_success) ... ok
+test_loft_invalid_first_does_not_drop_later_profile (TestTaskSelection.TestTaskSelection.test_loft_invalid_first_does_not_drop_later_profile) ... ok
+test_mesh_appearance_selection_is_transient (TestTaskSelection.TestTaskSelection.test_mesh_appearance_selection_is_transient) ... ok
+test_mixed_mesh_preselection_apply_and_repeat (TestTaskSelection.TestTaskSelection.test_mixed_mesh_preselection_apply_and_repeat) ... ok
+test_named_native_operation_filters_and_finishes_unselected (TestTaskSelection.TestTaskSelection.test_named_native_operation_filters_and_finishes_unselected) ... ok
+test_native_projection_and_intersection_preserve_preselection (TestTaskSelection.TestTaskSelection.test_native_projection_and_intersection_preserve_preselection) ... FAIL
+test_pending_callbacks_cannot_repopulate_after_apply (TestTaskSelection.TestTaskSelection.test_pending_callbacks_cannot_repopulate_after_apply) ... ok
+test_plane_mixed_intake_and_reference_fields_survive_consumption (TestTaskSelection.TestTaskSelection.test_plane_mixed_intake_and_reference_fields_survive_consumption) ... ok
+test_preferences_hidden_inputs_and_exact_subelements (TestTaskSelection.TestTaskSelection.test_preferences_hidden_inputs_and_exact_subelements) ... ok
+test_rejected_foreign_input_and_saved_feature_intake (TestTaskSelection.TestTaskSelection.test_rejected_foreign_input_and_saved_feature_intake) ... ok
+test_transform_failure_retains_inputs_success_clears (TestTaskSelection.TestTaskSelection.test_transform_failure_retains_inputs_success_clears) ... FAIL
+
+======================================================================
+FAIL: test_cancel_removes_overlay_and_leaves_geometry_unchanged (TestTaskSelection.TestTaskSelection.test_cancel_removes_overlay_and_leaves_geometry_unchanged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<build>\app\Mod\FreeCADPlus\TestTaskSelection.py", line 91, in test_cancel_removes_overlay_and_leaves_geometry_unchanged
+    self.assertIsNotNone(node);task.reject();self.settle()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: unexpectedly None
+
+======================================================================
+FAIL: test_native_projection_and_intersection_preserve_preselection (TestTaskSelection.TestTaskSelection.test_native_projection_and_intersection_preserve_preselection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<build>\app\Mod\FreeCADPlus\TestTaskSelection.py", line 82, in test_native_projection_and_intersection_preserve_preselection
+    self.assert_native_empty();self.assertIsNotNone(task._input_selection.node)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: unexpectedly None
+
+======================================================================
+FAIL: test_transform_failure_retains_inputs_success_clears (TestTaskSelection.TestTaskSelection.test_transform_failure_retains_inputs_success_clears)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<build>\app\Mod\FreeCADPlus\TestTaskSelection.py", line 66, in test_transform_failure_retains_inputs_success_clears
+    self.assertIsNotNone(task._input_selection.node)
+AssertionError: unexpectedly None
+
+----------------------------------------------------------------------
+Ran 13 tests in 29.166s
+
+FAILED (failures=3)

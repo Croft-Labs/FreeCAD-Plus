@@ -1,3 +1,13 @@
+## Assembly constraint crash repair — delivered December 10, 2026
+
+Fixed the complex-selection Coin buffer lifetime crash and guarded singular
+Plus Gears/Belt inputs. All 13 constraint lifecycles pass in the installed app;
+61 checks pass overall, with three unchanged baseline non-assembly failures.
+The copied owner assembly passes all 13 command entry/cancel checks and Fixed
+apply/solve/save/reopen. Five original CAD files and 353 protected app files
+are unchanged. Four payloads installed with rollback; restart Plus.
+[Validation and delivery](evidence/assembly-constraints-20261210/README.md).
+
 ## Saved-model backup cleanup — delivered December 10, 2026
 
 Automatic cleanup after successful save and committed close is installed, covering

@@ -237,7 +237,10 @@ class Session(QtCore.QObject):
                 if shape.isNull() or shape.BoundBox.DiagonalLength > 1e6:continue
                 branch = coin.SoSeparator()
                 branch.addChild(material);branch.addChild(offset);branch.addChild(depth)
-                source = coin.SoInput();source.setBuffer(shape.writeInventor())
+                # SoInput borrows this memory. Large assembly highlights can
+                # release/reuse a temporary string before Coin finishes reading.
+                buffer = shape.writeInventor()
+                source = coin.SoInput();source.setBuffer(buffer)
                 branch.addChild(coin.SoDB.readAll(source))
                 node.addChild(branch)
                 if shape.Faces:node.addChild(outline(shape, packed))

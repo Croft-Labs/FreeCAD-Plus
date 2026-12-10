@@ -1,0 +1,166 @@
+import faulthandler
+import json
+import os
+from pathlib import Path
+import sys
+import traceback
+import unittest
+import FreeCAD as App
+import FreeCADGui as Gui
+from PySide6 import QtCore, QtTest
+
+out = Path(os.environ['PLUS_TEST_DIR'])
+faults = (out / 'faults.txt').open('w')
+faulthandler.enable(faults)
+mode = os.environ.get('PLUS_TEST_MODE', 'inventory')
+
+
+def record(event, **data):
+    with (out / 'steps.jsonl').open('a', encoding='utf-8') as stream:
+        stream.write(json.dumps({'event': event, **data}, default=str) + '\n')
+
+
+class ImmediateResult(unittest.TextTestResult):
+    def addError(self, test, err):
+        super().addError(test, err)
+        record('test_error', test=test.id(), error=''.join(traceback.format_exception(*err)))
+
+    def addFailure(self, test, err):
+        super().addFailure(test, err)
+        record('test_failure', test=test.id(), error=''.join(traceback.format_exception(*err)))
+
+
+def run():
+    try:
+        native = os.environ.get('PLUS_NATIVE_DIR')
+        if native:
+            assert 'AssemblyApp' not in sys.modules
+            dll_directory = os.add_dll_directory(str(Path(App.getHomePath()) / 'lib'))
+            sys.path.insert(0, native)
+            import AssemblyApp
+            assert Path(AssemblyApp.__file__).parent == Path(native)
+            record('staged_native_loaded')
+        from freecad_plus import document, panel, editing, constraints
+        source = os.environ.get('PLUS_TEST_SOURCE')
+        if source:
+            import importlib
+            import freecad_plus
+            sys.path.insert(0, source)
+            freecad_plus.__path__.insert(0, str(Path(source) / 'freecad_plus'))
+            from freecad_plus import task_selection
+            importlib.reload(task_selection)
+        import JointObject
+        if mode in ('suite', 'selection'):
+            if mode == 'selection':
+                suite = unittest.defaultTestLoader.loadTestsFromName('TestTaskSelection')
+            else:
+                import TestAssemblyConstraints, TestRemainingPanels
+                suite = unittest.defaultTestLoader.loadTestsFromModule(TestAssemblyConstraints)
+                suite.addTests(unittest.defaultTestLoader.loadTestsFromName(
+                    'TestRemainingPanels.TestRemainingJoints'))
+            with (out / 'tests.txt').open('w', encoding='utf-8') as stream:
+                result = unittest.TextTestRunner(stream=stream, verbosity=2,
+                                                resultclass=ImmediateResult).run(suite)
+            record('suite_finished', tests=result.testsRun, failures=len(result.failures),
+                   errors=len(result.errors), ok=result.wasSuccessful())
+        elif mode == 'types':
+            import TestAssemblyConstraintTypes
+            case = os.environ.get('PLUS_TEST_CASE')
+            if case == 'regressions':
+                suite = unittest.TestSuite()
+                for name in ('TestAssemblyConstraints', 'TestRemainingPanels.TestRemainingJoints', 'TestTaskSelection'):
+                    suite.addTests(unittest.defaultTestLoader.loadTestsFromName(name))
+            else:
+                suite = (unittest.defaultTestLoader.loadTestsFromName(
+                    'TestAssemblyConstraintTypes.TestAssemblyConstraintTypes.' + case) if case and case != 'all' else
+                    unittest.defaultTestLoader.loadTestsFromModule(TestAssemblyConstraintTypes))
+            with (out / 'tests.txt').open('w', encoding='utf-8') as stream:
+                result = unittest.TextTestRunner(stream=stream, verbosity=2,
+                                                resultclass=ImmediateResult).run(suite)
+            record('suite_finished', tests=result.testsRun, failures=len(result.failures),
+                   errors=len(result.errors), ok=result.wasSuccessful())
+        else:
+            record('before_open')
+            doc = document.open_document(os.environ['PLUS_REFERENCE_FILE'])
+            record('after_open')
+            root = document.validate(doc)
+            owner = next(o for o in root.Definitions if o.Label == os.environ['PLUS_OWNER_LABEL'])
+            App.setActiveDocument(doc.Name)
+            QtTest.QTest.qWait(250)
+            dock = panel.show_panel()
+            route = next(o for o in root.Group if getattr(o, 'LinkedObject', None) == owner)
+            editing.edit((route,))
+            QtTest.QTest.qWait(200)
+            dock.refresh()
+            dock.activate_assembly(owner)
+            Gui.activateWorkbench('AssemblyWorkbench')
+            Gui.activeDocument().activeView().viewAxonometric()
+            Gui.activeDocument().activeView().fitAll()
+            QtTest.QTest.qWait(200)
+            record('inventory', owner=owner.Name, occurrence=route.Name,
+                   children=[{'name': o.Name, 'label': o.Label, 'type': o.TypeId,
+                              'linked': getattr(getattr(o, 'LinkedObject', None), 'Name', None),
+                              'linked_label': getattr(getattr(o, 'LinkedObject', None), 'Label', None)}
+                             for o in owner.Group], types=JointObject.JointTypes)
+            if mode == 'reproduce':
+                target = doc.getObject(os.environ['PLUS_TARGET_NAME'])
+                for kind in JointObject.JointTypes:
+                    before = {o.Name: (o.ID, str(o.Placement) if hasattr(o, 'Placement') else '')
+                              for o in doc.Objects}
+                    Gui.Selection.clearSelection()
+                    Gui.Selection.addSelection(doc.Name, root.Name, route.Name + '.' + target.Name + '.')
+                    Gui.runCommand('Assembly_CreateJoint' + kind, 0)
+                    QtTest.QTest.qWait(80)
+                    draft = JointObject.activeTask
+                    assert draft is not None and draft._input_selection.node is not None
+                    assert not draft.apply()
+                    draft.reject()
+                    QtTest.QTest.qWait(80)
+                    assert {o.Name: (o.ID, str(o.Placement) if hasattr(o, 'Placement') else '')
+                            for o in doc.Objects} == before
+                    record('real_type_entry_cancel', kind=kind, ok=True)
+                Gui.Selection.clearSelection()
+                Gui.Selection.addSelection(doc.Name, root.Name, route.Name + '.' + target.Name + '.')
+                record('before_fixed_command')
+                Gui.runCommand('Assembly_CreateJointFixed', 0)
+                record('after_fixed_command', task=bool(JointObject.activeTask))
+                QtTest.QTest.qWait(300)
+                task = JointObject.activeTask
+                record('after_events', refs=[(r[0].Name, r[1]) for r in task.refs])
+                record('apply_result', accepted=task.apply())
+                QtTest.QTest.qWait(150)
+                # Complete the two-reference Fixed joint after verifying that
+                # the original single-reference Apply is safely rejected.
+                task.refs = [(owner.Origin, ['', '']), (target, ['', ''])]
+                task.updateJoint()
+                record('complete_apply', accepted=task.apply(), error=task.error)
+                QtTest.QTest.qWait(200)
+                if JointObject.activeTask:
+                    JointObject.activeTask.reject()
+                record('fixed_solved', count=len(constraints.joints(owner)),
+                       status=constraints.solver_for(owner).solve())
+                output = out / 'constrained-copy.cadprt'
+                owner_name = owner.Name
+                document.save_document(doc, output)
+                App.closeDocument(doc.Name)
+                doc = document.open_document(output)
+                owner = doc.getObject(owner_name)
+                record('fixed_reopened', count=len(constraints.joints(owner)),
+                       status=constraints.solver_for(owner).solve())
+            record('finished', ok=True)
+    except BaseException:
+        record('exception', error=traceback.format_exc())
+    finally:
+        try:
+            import JointObject
+            if JointObject.activeTask:
+                JointObject.activeTask.reject()
+            Gui.Control.closeDialog()
+            for name in list(App.listDocuments()):
+                App.closeDocument(name)
+        except BaseException:
+            record('cleanup_exception', error=traceback.format_exc())
+        QtCore.QTimer.singleShot(100, Gui.getMainWindow().close)
+
+
+QtCore.QTimer.singleShot(1200, run)

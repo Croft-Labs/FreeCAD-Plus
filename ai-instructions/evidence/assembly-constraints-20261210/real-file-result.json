@@ -1,0 +1,22 @@
+{
+  "constraint_types": [
+    "Fixed",
+    "Revolute",
+    "Cylindrical",
+    "Slider",
+    "Ball",
+    "Distance",
+    "Parallel",
+    "Perpendicular",
+    "Angle",
+    "RackPinion",
+    "Screw",
+    "Gears",
+    "Belt"
+  ],
+  "all_command_entry_highlight_incomplete_apply_cancel_checks_passed": true,
+  "fixed_single_reference_safely_rejected": true,
+  "fixed_two_references_applied_solved_saved_reopened": true,
+  "original_documents_checked": 5,
+  "original_documents_unchanged": true
+}

@@ -1,0 +1,33 @@
+{
+  "staged": {
+    "type_tests": 19,
+    "type_passes": 19,
+    "regression_tests": 45,
+    "regression_passes": 42,
+    "regression_failures": 3
+  },
+  "installed": {
+    "type_tests": 19,
+    "type_passes": 19,
+    "regression_tests": 45,
+    "regression_passes": 42,
+    "regression_failures": 3
+  },
+  "unchanged_baseline_failures": {
+    "TestTaskSelection.TestTaskSelection.test_cancel_removes_overlay_and_leaves_geometry_unchanged": "AssertionError: unexpectedly None",
+    "TestTaskSelection.TestTaskSelection.test_native_projection_and_intersection_preserve_preselection": "AssertionError: unexpectedly None",
+    "TestTaskSelection.TestTaskSelection.test_transform_failure_retains_inputs_success_clears": "AssertionError: unexpectedly None"
+  },
+  "first_installed_regression_run_failures": {
+    "TestAssemblyConstraints.TestAssemblyConstraints.test_selected_parent_and_child_are_initial_references": "+ [<GeoFeature object>, <App::Link object>]",
+    "TestTaskSelection.TestTaskSelection.test_cancel_removes_overlay_and_leaves_geometry_unchanged": "AssertionError: unexpectedly None",
+    "TestTaskSelection.TestTaskSelection.test_native_projection_and_intersection_preserve_preselection": "AssertionError: unexpectedly None",
+    "TestTaskSelection.TestTaskSelection.test_transform_failure_retains_inputs_success_clears": "AssertionError: unexpectedly None"
+  },
+  "isolated_installed_regression_run_failures": {
+    "TestTaskSelection.TestTaskSelection.test_cancel_removes_overlay_and_leaves_geometry_unchanged": "AssertionError: unexpectedly None",
+    "TestTaskSelection.TestTaskSelection.test_native_projection_and_intersection_preserve_preselection": "AssertionError: unexpectedly None",
+    "TestTaskSelection.TestTaskSelection.test_transform_failure_retains_inputs_success_clears": "AssertionError: unexpectedly None"
+  },
+  "note": "The first installed regression run overlapped the real-file GUI probe. Its additional parent/child preselection failure did not reproduce when the regression suite ran alone. Both runs are retained here."
+}

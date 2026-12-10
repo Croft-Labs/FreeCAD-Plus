@@ -1,3 +1,13 @@
+## Assembly constraint crash and type audit — December 10, 2026
+
+- [ X ] Reproduce and repair the complex input highlight crash on a copied assembly.
+- [ X ] Exercise all 13 native constraint types through creation, editing and persistence.
+- [ X ] Reject singular Plus Gears/Belt inputs before entering the native solver.
+- [ X ] Install four scoped payloads; verify 61 passing checks and record three
+  unchanged baseline selection failures, preserving five original model files.
+
+[Cause, coverage and receipts](evidence/assembly-constraints-20261210/README.md).
+
 ## Saved-model backup cleanup — December 10, 2026
 
 - [ X ] Implement exact-model FCBak cleanup after successful save and committed close.

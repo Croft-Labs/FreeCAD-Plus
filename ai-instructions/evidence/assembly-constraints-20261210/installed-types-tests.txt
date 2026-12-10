@@ -1,0 +1,24 @@
+test_Angle_lifecycle (TestAssemblyConstraintTypes.TestAssemblyConstraintTypes.test_Angle_lifecycle) ... ok
+test_Ball_lifecycle (TestAssemblyConstraintTypes.TestAssemblyConstraintTypes.test_Ball_lifecycle) ... ok
+test_Belt_lifecycle (TestAssemblyConstraintTypes.TestAssemblyConstraintTypes.test_Belt_lifecycle) ... ok
+test_Cylindrical_lifecycle (TestAssemblyConstraintTypes.TestAssemblyConstraintTypes.test_Cylindrical_lifecycle) ... ok
+test_Distance_lifecycle (TestAssemblyConstraintTypes.TestAssemblyConstraintTypes.test_Distance_lifecycle) ... ok
+test_Fixed_lifecycle (TestAssemblyConstraintTypes.TestAssemblyConstraintTypes.test_Fixed_lifecycle) ... ok
+test_Gears_lifecycle (TestAssemblyConstraintTypes.TestAssemblyConstraintTypes.test_Gears_lifecycle) ... ok
+test_Parallel_lifecycle (TestAssemblyConstraintTypes.TestAssemblyConstraintTypes.test_Parallel_lifecycle) ... ok
+test_Perpendicular_lifecycle (TestAssemblyConstraintTypes.TestAssemblyConstraintTypes.test_Perpendicular_lifecycle) ... ok
+test_RackPinion_lifecycle (TestAssemblyConstraintTypes.TestAssemblyConstraintTypes.test_RackPinion_lifecycle) ... ok
+test_Revolute_lifecycle (TestAssemblyConstraintTypes.TestAssemblyConstraintTypes.test_Revolute_lifecycle) ... ok
+test_Screw_lifecycle (TestAssemblyConstraintTypes.TestAssemblyConstraintTypes.test_Screw_lifecycle) ... ok
+test_Slider_lifecycle (TestAssemblyConstraintTypes.TestAssemblyConstraintTypes.test_Slider_lifecycle) ... ok
+test_coincident_belt_axes_rejected (TestAssemblyConstraintTypes.TestAssemblyConstraintTypes.test_coincident_belt_axes_rejected) ... ok
+test_coincident_gears_axes_rejected (TestAssemblyConstraintTypes.TestAssemblyConstraintTypes.test_coincident_gears_axes_rejected) ... ok
+test_distance_between_vertices (TestAssemblyConstraintTypes.TestAssemblyConstraintTypes.test_distance_between_vertices) ... ok
+test_large_assembly_preselection_highlight_lifetime (TestAssemblyConstraintTypes.TestAssemblyConstraintTypes.test_large_assembly_preselection_highlight_lifetime) ... ok
+test_remaining_motion_matches_joint_type (TestAssemblyConstraintTypes.TestAssemblyConstraintTypes.test_remaining_motion_matches_joint_type) ... ok
+test_zero_radius_mechanical_inputs_rejected (TestAssemblyConstraintTypes.TestAssemblyConstraintTypes.test_zero_radius_mechanical_inputs_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 63.251s
+
+OK

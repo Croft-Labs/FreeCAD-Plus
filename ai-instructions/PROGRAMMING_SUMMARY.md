@@ -1,3 +1,10 @@
+## Assembly constraint crash and type audit — December 10, 2026
+
+`task_selection.py` retains borrowed Inventor buffer memory during complex input
+highlighting. `AssemblyObject.cpp` rejects singular Plus gear/belt inputs before
+the native solver. `TestAssemblyConstraintTypes` covers all 13 joint lifecycles.
+[Cause, validation and delivery](evidence/assembly-constraints-20261210/README.md).
+
 ## Saved-model backup cleanup — December 10, 2026
 
 `backup_cleanup.py` observes native successful saves and committed tab/app closes.

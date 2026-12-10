@@ -1,0 +1,76 @@
+test_atomic_first_create_undo_redo_and_schema_upgrade (TestAssemblyConstraints.TestAssemblyConstraints.test_atomic_first_create_undo_redo_and_schema_upgrade) ... ok
+test_classic_solver_has_no_component_owner (TestAssemblyConstraints.TestAssemblyConstraints.test_classic_solver_has_no_component_owner) ... ok
+test_conflicting_editor_does_not_commit_or_move_parent (TestAssemblyConstraints.TestAssemblyConstraints.test_conflicting_editor_does_not_commit_or_move_parent) ... ok
+test_consistent_redundancy_is_not_a_conflict (TestAssemblyConstraints.TestAssemblyConstraints.test_consistent_redundancy_is_not_a_conflict) ... ok
+test_constraint_frame_cannot_be_moved (TestAssemblyConstraints.TestAssemblyConstraints.test_constraint_frame_cannot_be_moved) ... ok
+test_constraint_row_double_click_reuses_editor (TestAssemblyConstraints.TestAssemblyConstraints.test_constraint_row_double_click_reuses_editor) ... ok
+test_create_editor_cancel_removes_backend_and_preserves_pose (TestAssemblyConstraints.TestAssemblyConstraints.test_create_editor_cancel_removes_backend_and_preserves_pose) ... ok
+test_delete_undo_preserves_constraint_identity (TestAssemblyConstraints.TestAssemblyConstraints.test_delete_undo_preserves_constraint_identity) ... ok
+test_editor_accept_edit_cancel_and_accept_in_place (TestAssemblyConstraints.TestAssemblyConstraints.test_editor_accept_edit_cancel_and_accept_in_place) ... ok
+test_equal_padded_tabs_left_aligned (TestAssemblyConstraints.TestAssemblyConstraints.test_equal_padded_tabs_left_aligned) ... ok
+test_existing_external_child_constraints_write_only_owning_file (TestAssemblyConstraints.TestAssemblyConstraints.test_existing_external_child_constraints_write_only_owning_file) ... ok
+test_face_references_in_nested_geometry (TestAssemblyConstraints.TestAssemblyConstraints.test_face_references_in_nested_geometry) ... ok
+test_fixed_parent_frame_without_grounded_children (TestAssemblyConstraints.TestAssemblyConstraints.test_fixed_parent_frame_without_grounded_children) ... ok
+test_history_excludes_constraint_backend (TestAssemblyConstraints.TestAssemblyConstraints.test_history_excludes_constraint_backend) ... ok
+test_incomplete_editor_stays_open_with_error (TestAssemblyConstraints.TestAssemblyConstraints.test_incomplete_editor_stays_open_with_error) ... ok
+test_joint_markers_use_owner_coordinates (TestAssemblyConstraints.TestAssemblyConstraints.test_joint_markers_use_owner_coordinates) ... ok
+test_native_command_and_live_selection_create_real_joint (TestAssemblyConstraints.TestAssemblyConstraints.test_native_command_and_live_selection_create_real_joint) ... ok
+test_native_commands_follow_active_assembly_not_edited_child (TestAssemblyConstraints.TestAssemblyConstraints.test_native_commands_follow_active_assembly_not_edited_child) ... ok
+test_nested_collectors_first_collapsed_and_independent (TestAssemblyConstraints.TestAssemblyConstraints.test_nested_collectors_first_collapsed_and_independent) ... ok
+test_parent_geometry_is_stationary (TestAssemblyConstraints.TestAssemblyConstraints.test_parent_geometry_is_stationary) ... ok
+test_reference_and_excluded_children_are_rejected (TestAssemblyConstraints.TestAssemblyConstraints.test_reference_and_excluded_children_are_rejected) ... ok
+test_reject_cross_owner_and_self_references_atomically (TestAssemblyConstraints.TestAssemblyConstraints.test_reject_cross_owner_and_self_references_atomically) ... ok
+test_repeated_instances_have_distinct_collectors (TestAssemblyConstraints.TestAssemblyConstraints.test_repeated_instances_have_distinct_collectors) ... ok
+test_revolute_joint_retains_rotation_freedom (TestAssemblyConstraints.TestAssemblyConstraints.test_revolute_joint_retains_rotation_freedom) ... ok
+test_save_fixture_for_fresh_reopen (TestAssemblyConstraints.TestAssemblyConstraints.test_save_fixture_for_fresh_reopen) ... ok
+test_selected_parent_and_child_are_initial_references (TestAssemblyConstraints.TestAssemblyConstraints.test_selected_parent_and_child_are_initial_references) ... ok
+test_selection_mapping_through_occurrence_and_nested_owner (TestAssemblyConstraints.TestAssemblyConstraints.test_selection_mapping_through_occurrence_and_nested_owner) ... ok
+test_solve_command_uses_active_assembly (TestAssemblyConstraints.TestAssemblyConstraints.test_solve_command_uses_active_assembly) ... ok
+test_switch_active_assembly_preserves_placements_and_edit (TestAssemblyConstraints.TestAssemblyConstraints.test_switch_active_assembly_preserves_placements_and_edit) ... ok
+test_unanchored_island_solves_without_saved_ground (TestAssemblyConstraints.TestAssemblyConstraints.test_unanchored_island_solves_without_saved_ground) ... ok
+test_joint_parameter_visibility_follows_native_joint_type (TestRemainingPanels.TestRemainingJoints.test_joint_parameter_visibility_follows_native_joint_type) ... ok
+test_joint_shared_apply_new_draft_cancel_keeps_accepted_joint (TestRemainingPanels.TestRemainingJoints.test_joint_shared_apply_new_draft_cancel_keeps_accepted_joint) ... ok
+test_actual_open_and_apply_screenshots (TestTaskSelection.TestTaskSelection.test_actual_open_and_apply_screenshots) ... ok
+test_cancel_removes_overlay_and_leaves_geometry_unchanged (TestTaskSelection.TestTaskSelection.test_cancel_removes_overlay_and_leaves_geometry_unchanged) ... FAIL
+test_linked_sketch_pattern_apply_keeps_failure_then_clears_success (TestTaskSelection.TestTaskSelection.test_linked_sketch_pattern_apply_keeps_failure_then_clears_success) ... ok
+test_loft_invalid_first_does_not_drop_later_profile (TestTaskSelection.TestTaskSelection.test_loft_invalid_first_does_not_drop_later_profile) ... ok
+test_mesh_appearance_selection_is_transient (TestTaskSelection.TestTaskSelection.test_mesh_appearance_selection_is_transient) ... ok
+test_mixed_mesh_preselection_apply_and_repeat (TestTaskSelection.TestTaskSelection.test_mixed_mesh_preselection_apply_and_repeat) ... ok
+test_named_native_operation_filters_and_finishes_unselected (TestTaskSelection.TestTaskSelection.test_named_native_operation_filters_and_finishes_unselected) ... ok
+test_native_projection_and_intersection_preserve_preselection (TestTaskSelection.TestTaskSelection.test_native_projection_and_intersection_preserve_preselection) ... FAIL
+test_pending_callbacks_cannot_repopulate_after_apply (TestTaskSelection.TestTaskSelection.test_pending_callbacks_cannot_repopulate_after_apply) ... ok
+test_plane_mixed_intake_and_reference_fields_survive_consumption (TestTaskSelection.TestTaskSelection.test_plane_mixed_intake_and_reference_fields_survive_consumption) ... ok
+test_preferences_hidden_inputs_and_exact_subelements (TestTaskSelection.TestTaskSelection.test_preferences_hidden_inputs_and_exact_subelements) ... ok
+test_rejected_foreign_input_and_saved_feature_intake (TestTaskSelection.TestTaskSelection.test_rejected_foreign_input_and_saved_feature_intake) ... ok
+test_transform_failure_retains_inputs_success_clears (TestTaskSelection.TestTaskSelection.test_transform_failure_retains_inputs_success_clears) ... FAIL
+
+======================================================================
+FAIL: test_cancel_removes_overlay_and_leaves_geometry_unchanged (TestTaskSelection.TestTaskSelection.test_cancel_removes_overlay_and_leaves_geometry_unchanged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<build>\app\Mod\FreeCADPlus\TestTaskSelection.py", line 91, in test_cancel_removes_overlay_and_leaves_geometry_unchanged
+    self.assertIsNotNone(node);task.reject();self.settle()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: unexpectedly None
+
+======================================================================
+FAIL: test_native_projection_and_intersection_preserve_preselection (TestTaskSelection.TestTaskSelection.test_native_projection_and_intersection_preserve_preselection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<build>\app\Mod\FreeCADPlus\TestTaskSelection.py", line 82, in test_native_projection_and_intersection_preserve_preselection
+    self.assert_native_empty();self.assertIsNotNone(task._input_selection.node)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: unexpectedly None
+
+======================================================================
+FAIL: test_transform_failure_retains_inputs_success_clears (TestTaskSelection.TestTaskSelection.test_transform_failure_retains_inputs_success_clears)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<build>\app\Mod\FreeCADPlus\TestTaskSelection.py", line 66, in test_transform_failure_retains_inputs_success_clears
+    self.assertIsNotNone(task._input_selection.node)
+AssertionError: unexpectedly None
+
+----------------------------------------------------------------------
+Ran 45 tests in 53.270s
+
+FAILED (failures=3)
