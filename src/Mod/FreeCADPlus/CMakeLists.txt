@@ -20,6 +20,8 @@ set(FreeCADPlusTaskPanel_SRCS
 )
 set(FreeCADPlus_SRCS
     ${FreeCADPlusTaskPanel_SRCS}
+    freecad_plus/backup_cleanup.py
+    TestBackupCleanup.py
     freecad_plus/part_delete.py
     freecad_plus/part_delete_ui.py
     TestPartDeletion.py

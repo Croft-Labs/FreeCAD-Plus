@@ -1,3 +1,17 @@
+# Automatic saved-model backup cleanup — December 10, 2026
+
+Owner instruction: automatically delete the model's `.FCBak` files after a
+successful save and close in FreeCAD Plus. Retain them while the model remains
+open. Apply this on model-tab close and accepted application exit, using the
+existing native Save/Discard/Cancel prompts without adding controls. Preserve
+backups on failed saves, cancelled closes and discarded unsaved changes. Only
+clean up the exact saved model's backups; leave other files unchanged.
+
+The implementation requires a successful save in the current session and an
+unchanged saved file. Simply reopening and closing a model does not purge its
+recovery history. Ambiguous same-stem native models retain backups.
+[Implementation and native checks](../evidence/backup-cleanup-20261210/README.md).
+
 # Component panel
 
 ## Viewport component highlighting — approved December 7, 2026

@@ -1,0 +1,26 @@
+{
+  "files": [
+    {
+      "path": "Init.py",
+      "before": "904db2ffae95d74483cf920c59b3a4a4bc0c59a7dd003484829784bbc70f410c",
+      "installed": "7a3d91bd4558b2f8c4584e0d10707866baf904f707fbbc269616a3e86628c3f2"
+    },
+    {
+      "path": "InitGui.py",
+      "before": "7e4ddee11f2899d777c5639276e3a5f813d12473a8600c1192c554816649ddf3",
+      "installed": "f9832728d928642ec016b73bfaa6990e7c98ff54e605e65e81f62d203ff23738"
+    },
+    {
+      "path": "freecad_plus/backup_cleanup.py",
+      "before": null,
+      "installed": "110b02925c7cb23fd7c25c226cf1e53e624223c7d575ebd4db894743bb556ba4"
+    },
+    {
+      "path": "TestBackupCleanup.py",
+      "before": null,
+      "installed": "9cd41f0b2bcb0912f77ab1fcf479b3259d319f9b372c7c5e32cd731d7b17f990"
+    }
+  ],
+  "protected_count": 298,
+  "protected_unchanged": true
+}

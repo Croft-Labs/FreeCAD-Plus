@@ -6,6 +6,8 @@ if diagnostics.install() is None:
     App.Console.PrintWarning('FreeCAD Plus could not start persistent diagnostics: '
                              + diagnostics.last_failure + '\n')
 from freecad_plus import ui_modes
+from freecad_plus import backup_cleanup
+backup_cleanup.install()
 from freecad_plus import shape_import
 shape_import.install()
 from freecad_plus import surface_group_task

@@ -1,3 +1,10 @@
+## Saved-model backup cleanup — December 10, 2026
+
+`backup_cleanup.py` observes native successful saves and committed tab/app closes.
+Clean saved models lose their own FCBak files; failed saves, cancelled closes and
+discarded edits retain backups. Four Python payloads installed; 17 source and
+17 installed native checks pass. Restart Plus. [Delivery](evidence/backup-cleanup-20261210/README.md).
+
 ## Parts deletion repair — December 8, 2026
 
 Approved Parts Delete confirmation uses `part_delete_ui` and `part_delete` to

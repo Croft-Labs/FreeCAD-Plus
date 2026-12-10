@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "tests": 17,
+  "failures": 0,
+  "errors": 0,
+  "source_loaded": true,
+  "startup_installed": true,
+  "exit_fixture_saved": true,
+  "clean_application_exit_backups_removed": true,
+  "discarded_application_exit_backups_preserved": true
+}

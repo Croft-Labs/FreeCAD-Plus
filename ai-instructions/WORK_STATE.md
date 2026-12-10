@@ -1,3 +1,10 @@
+## Saved-model backup cleanup — delivered December 10, 2026
+
+Automatic cleanup after successful save and committed close is installed, covering
+model tabs and application exit. Native failure/discard/cancel paths retain backups.
+17 source and 17 installed checks pass; four Python files installed and 298 protected
+files unchanged. Restart Plus. [Evidence](evidence/backup-cleanup-20261210/README.md).
+
 ## Parts deletion repair — December 8, 2026
 
 Owner approved and implemented: Parts Delete reviews the definition and local

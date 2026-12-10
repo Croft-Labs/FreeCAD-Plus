@@ -1,3 +1,11 @@
+## Saved-model backup cleanup — December 10, 2026
+
+- [ X ] Implement exact-model FCBak cleanup after successful save and committed close.
+- [ X ] Verify native save/close prompts, failure preservation and application exit.
+- [ X ] Install four Python files and pass 17 installed checks with protected files unchanged.
+
+[Implementation and delivery](evidence/backup-cleanup-20261210/README.md).
+
 ## Parts deletion repair — December 8, 2026
 
 - [ X ] Reproduce native definition deletion leaving a broken incoming instance.

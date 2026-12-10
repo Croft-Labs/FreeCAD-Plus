@@ -1,0 +1,81 @@
+import json
+import os
+from pathlib import Path
+import sys
+import traceback
+import unittest
+
+import FreeCAD as App
+import FreeCADGui as Gui
+from PySide6 import QtCore, QtWidgets
+
+out = Path(os.environ['PLUS_TEST_DIR'])
+
+
+def run():
+    result = {}
+    try:
+        source = os.environ.get('PLUS_TEST_SOURCE')
+        startup = sys.modules.get('freecad_plus.backup_cleanup')
+        startup_installed = startup is not None and startup._observers is not None
+        if not source:
+            assert startup_installed, 'Cleanup must be installed by normal GUI startup'
+        if source:
+            import importlib
+            import freecad_plus
+            sys.path.insert(0, source)
+            freecad_plus.__path__.insert(0, str(Path(source) / 'freecad_plus'))
+            loaded = sys.modules.get('freecad_plus.backup_cleanup')
+            if loaded is not None:
+                if loaded._observers is not None:
+                    App.removeDocumentObserver(loaded._observers[0])
+                    Gui.removeDocumentObserver(loaded._observers[1])
+                    Gui.getMainWindow().mainWindowClosed.disconnect(
+                        loaded._observers[1].application_closed)
+                importlib.reload(loaded)
+        import TestBackupCleanup
+        from freecad_plus import backup_cleanup
+        backup_cleanup.install()
+        with (out / 'tests.txt').open('w', encoding='utf-8') as stream:
+            suite = unittest.defaultTestLoader.loadTestsFromModule(TestBackupCleanup)
+            tested = unittest.TextTestRunner(stream=stream, verbosity=2).run(suite)
+        result = {'ok': tested.wasSuccessful(), 'tests': tested.testsRun,
+                  'failures': len(tested.failures), 'errors': len(tested.errors),
+                  'source_loaded': bool(source), 'startup_installed': startup_installed}
+        # Exercise real application exit separately from document-tab closure.
+        doc = App.newDocument('ExitCleanup')
+        doc.addObject('Part::Box', 'Box')
+        doc.recompute()
+        path = out / 'exit.FCStd'
+        doc.saveAs(str(path))
+        Gui.activeDocument().Modified = True
+        Gui.runCommand('Std_Save', 0)
+        assert list(out.glob('exit.*.FCBak'))
+        dirty = App.newDocument('ExitDiscard')
+        dirty.addObject('Part::Box', 'Box')
+        dirty.recompute()
+        dirty.saveAs(str(out / 'discard.FCStd'))
+        Gui.activeDocument().Modified = True
+        Gui.runCommand('Std_Save', 0)
+        dirty.Box.Length = 17
+        assert list(out.glob('discard.*.FCBak'))
+        result['exit_fixture_saved'] = True
+    except BaseException:
+        result['ok'] = False
+        result['error'] = traceback.format_exc()
+    (out / 'result.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
+    exit_timer.start(20)
+    QtCore.QTimer.singleShot(100, Gui.getMainWindow().close)
+
+
+def discard_on_exit():
+    dialog = QtWidgets.QApplication.activeModalWidget()
+    if isinstance(dialog, QtWidgets.QMessageBox):
+        button = dialog.button(QtWidgets.QMessageBox.Discard)
+        if button is not None:
+            button.click()
+
+
+exit_timer = QtCore.QTimer()
+exit_timer.timeout.connect(discard_on_exit)
+QtCore.QTimer.singleShot(1500, run)
