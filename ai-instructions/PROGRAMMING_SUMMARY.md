@@ -1,3 +1,10 @@
+## Fixed to parent (Ground) — December 10, 2026
+
+`fixed_parent` supplies the one-click Assembly button and direct-parent lock;
+`fixed_parent_feature` persists captured native Fixed connectors without presolve.
+The approved toolbar placement and no-editor collector entry retain other joints.
+[Approval, native checks and delivery](evidence/fixed-parent-20261210/README.md).
+
 ## Assembly constraint crash and type audit — December 10, 2026
 
 `task_selection.py` retains borrowed Inventor buffer memory during complex input

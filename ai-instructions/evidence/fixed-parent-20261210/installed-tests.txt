@@ -1,0 +1,17 @@
+test_creation_with_existing_constraints_preserves_pose (TestFixedToParent.TestFixedToParent.test_creation_with_existing_constraints_preserves_pose) ... ok
+test_face_selection_resolves_component_not_geometry (TestFixedToParent.TestFixedToParent.test_face_selection_resolves_component_not_geometry) ... ok
+test_invalid_selection_is_atomic (TestFixedToParent.TestFixedToParent.test_invalid_selection_is_atomic) ... ok
+test_multiple_children_atomic_undo_redo_and_idempotence (TestFixedToParent.TestFixedToParent.test_multiple_children_atomic_undo_redo_and_idempotence) ... ok
+test_multiple_documents_and_failed_batch_rollback (TestFixedToParent.TestFixedToParent.test_multiple_documents_and_failed_batch_rollback) ... ok
+test_native_button_applies_without_task_or_movement (TestFixedToParent.TestFixedToParent.test_native_button_applies_without_task_or_movement) ... ok
+test_nested_selection_uses_direct_parent_not_active_ancestor (TestFixedToParent.TestFixedToParent.test_nested_selection_uses_direct_parent_not_active_ancestor) ... ok
+test_parent_motion_and_solver_restore_local_pose (TestFixedToParent.TestFixedToParent.test_parent_motion_and_solver_restore_local_pose) ... ok
+test_repeated_parent_occurrences_share_definition_lock (TestFixedToParent.TestFixedToParent.test_repeated_parent_occurrences_share_definition_lock) ... ok
+test_save_reopen_delete_and_undo (TestFixedToParent.TestFixedToParent.test_save_reopen_delete_and_undo) ... ok
+test_toolbar_matches_approved_single_button (TestFixedToParent.TestFixedToParent.test_toolbar_matches_approved_single_button) ... ok
+test_transformed_parent_definition_keeps_local_coordinates (TestFixedToParent.TestFixedToParent.test_transformed_parent_definition_keeps_local_coordinates) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 8.268s
+
+OK

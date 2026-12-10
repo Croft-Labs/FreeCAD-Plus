@@ -1,5 +1,14 @@
 # Toolbars and buttons
 
+## Fixed to parent (Ground) — approved December 10, 2026
+
+Add one button immediately before Fixed in the Design toolbar's Assembly tab,
+Assembly Joints group. Label/accessible name: **Fixed to parent (Ground)**;
+native ground padlock icon and existing small-button styling. Clicking applies
+immediately to all selected component instances, without options or a task panel.
+Keep all other toolbar commands, layout conventions and Classic access intact.
+[Approved screenshot and implementation contract](../evidence/fixed-parent-20261210/README.md).
+
 ## All STEP entry points use the same review — December 7, 2026
 
 File Import's STEP with colors, plain/colored Part CAD import, Open, recent-file

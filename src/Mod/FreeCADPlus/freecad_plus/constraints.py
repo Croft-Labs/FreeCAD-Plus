@@ -214,5 +214,8 @@ def component_reference(solver, root_obj, sub):
 
 
 def open_task(index=0, joint=None):
+    from .fixed_parent import is_ground
+    if joint is not None and is_ground(joint):
+        return None  # A captured parent lock has no editable options.
     from .constraint_task import open_task as open_native_task
     return open_native_task(index, joint)

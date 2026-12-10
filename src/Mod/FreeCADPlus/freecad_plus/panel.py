@@ -1655,13 +1655,14 @@ class ComponentPanel(QtWidgets.QDockWidget):
             except (ValueError, RuntimeError, ReferenceError) as error:self._message(str(error))
             return
         if row is not None and row.kind == 'constraint':
+            from .fixed_parent import is_ground
             menu = QtWidgets.QMenu(self)
-            edit = menu.addAction('Edit')
+            edit = None if is_ground(lookup(row.ref)) else menu.addAction('Edit')
             delete = menu.addAction('Delete')
             chosen = menu.exec_(tree.viewport().mapToGlobal(point))
             try:
                 _, obj = self._checked(row)
-                if chosen == edit:
+                if edit is not None and chosen == edit:
                     constraints.open_task(joint=obj)
                 elif chosen == delete:
                     self._clipboard_guard()

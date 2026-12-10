@@ -8,6 +8,8 @@ if diagnostics.install() is None:
 from freecad_plus import ui_modes
 from freecad_plus import backup_cleanup
 backup_cleanup.install()
+from freecad_plus import fixed_parent
+fixed_parent.install()
 from freecad_plus import shape_import
 shape_import.install()
 from freecad_plus import surface_group_task

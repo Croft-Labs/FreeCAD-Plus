@@ -1,0 +1,100 @@
+import os, sys, json, traceback, unittest, faulthandler
+from pathlib import Path
+sys.dont_write_bytecode = True
+import FreeCAD as App, FreeCADGui as Gui
+from PySide6 import QtCore, QtWidgets, QtTest
+out = Path(os.environ['PLUS_TEST_DIR'])
+fault = (out/'faults.txt').open('w')
+faulthandler.enable(fault)
+
+def real_probe():
+    from freecad_plus import document, panel, editing, fixed_parent, constraints
+    doc = document.open_document(os.environ['PLUS_REFERENCE_FILE'])
+    root = document.validate(doc)
+    owner = next(obj for obj in root.Definitions if obj.Label == os.environ['PLUS_OWNER_LABEL'])
+    route = next(obj for obj in root.Group if getattr(obj, 'LinkedObject', None) == owner)
+    target = doc.getObject(os.environ['PLUS_TARGET_NAME'])
+    App.setActiveDocument(doc.Name)
+    QtTest.QTest.qWait(250)
+    dock = panel.show_panel()
+    editing.edit((route,))
+    QtTest.QTest.qWait(200)
+    dock.refresh(); dock.activate_assembly(owner)
+    Gui.activateWorkbench('AssemblyWorkbench')
+    QtTest.QTest.qWait(200)
+    pose = App.Placement(target.LinkPlacement)
+    Gui.Selection.clearSelection()
+    Gui.Selection.addSelection(doc.Name, root.Name, route.Name + '.' + target.Name + '.')
+    assert fixed_parent.selected_links() == [target]
+    Gui.runCommand(fixed_parent.COMMAND, 0)
+    assert not Gui.Control.activeDialog()
+    joint, = [obj for obj in constraints.joints(owner) if fixed_parent.is_ground(obj)]
+    assert joint.Reference1[0] == owner.Origin and joint.Reference2[0] == target
+    assert target.LinkPlacement.isSame(pose, 1e-7)
+    assert constraints.solver_for(owner).solve() == 0
+    assert target.LinkPlacement.isSame(pose, 1e-7)
+    names = owner.Name, target.Name, joint.Name
+    identity = joint.ID
+    path = out/'grounded-copy.cadprt'
+    document.save_document(doc, path)
+    App.closeDocument(doc.Name)
+    doc = document.open_document(path)
+    owner, target, joint = [doc.getObject(name) for name in names]
+    assert fixed_parent.is_ground(joint) and joint.ID == identity
+    assert constraints.solver_for(owner).solve() == 0
+    assert target.LinkPlacement.isSame(pose, 1e-7)
+    return dict(ok=True, one_click=True, no_task=True, direct_parent=True,
+                pose_preserved=True, solved=True, saved_reopened=True)
+
+def run():
+    result = {'ok': False}
+    try:
+        source = os.environ.get('PLUS_TEST_SOURCE')
+        if source:
+            import importlib, freecad_plus
+            sys.path.insert(0, source)
+            freecad_plus.__path__.insert(0, str(Path(source)/'freecad_plus'))
+            from freecad_plus import constraints, panel, toolbars
+            importlib.reload(constraints)
+            # Preserve the live dock/controller while updating their methods.
+            for old, name, cls in ((panel, 'panel', 'ComponentsPanel'), (toolbars, 'toolbars', 'Ribbon')):
+                spec = importlib.util.spec_from_file_location('freecad_plus.staged_' + name,
+                    str(Path(source)/'freecad_plus'/(name+'.py')))
+                module = importlib.util.module_from_spec(spec); sys.modules[spec.name] = module
+                spec.loader.exec_module(module)
+                if name == 'toolbars':
+                    old.Ribbon._build_page = module.Ribbon._build_page
+                else:
+                    # Identify the existing panel class without assuming its name.
+                    for value in vars(old).values():
+                        if isinstance(value, type) and hasattr(value, '_menu') and hasattr(value, 'edit_row'):
+                            value._menu = getattr(module, value.__name__)._menu
+        from freecad_plus import fixed_parent
+        if source:
+            fixed_parent.install()
+        else:
+            assert Gui.Command.get(fixed_parent.COMMAND) is not None, 'Startup must register Ground'
+        if os.environ.get('PLUS_TEST_CASE') == 'real':
+            result = real_probe()
+        else:
+            suite = unittest.TestSuite()
+            modules = ('TestFixedToParent',) if os.environ.get('PLUS_TEST_CASE') == 'ground' else (
+                'TestAssemblyConstraints', 'TestAssemblyConstraintTypes', 'TestRemainingPanels.TestRemainingJoints')
+            for name in modules:
+                suite.addTests(unittest.defaultTestLoader.loadTestsFromName(name))
+            with (out/'tests.txt').open('w', encoding='utf-8') as stream:
+                ran = unittest.TextTestRunner(stream=stream, verbosity=2).run(suite)
+            result.update(ok=ran.wasSuccessful(), tests=ran.testsRun,
+                          failures=[(t.id(), error) for t,error in ran.failures],
+                          errors=[(t.id(), error) for t,error in ran.errors])
+    except BaseException:
+        result['exception'] = traceback.format_exc()
+    (out/'result.json').write_text(json.dumps(result, indent=2))
+    try:
+        import JointObject
+        if JointObject.activeTask: JointObject.activeTask.reject()
+        for name in list(App.listDocuments()): App.closeDocument(name)
+    finally:
+        QtCore.QTimer.singleShot(100, QtWidgets.QApplication.quit)
+
+QtCore.QTimer.singleShot(1200, run)

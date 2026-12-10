@@ -1,3 +1,13 @@
+## Fixed to parent (Ground) — December 10, 2026
+
+- [ X ] Obtain direct screenshot approval for the single Assembly toolbar button.
+- [ X ] Apply per-component direct-parent locks immediately, retaining current poses.
+- [ X ] Verify multiple children/parents/documents, rollback, Undo/Redo and persistence.
+- [ X ] Pass 63 source and 63 installed assembly checks; test copied relay and cold reopen.
+- [ X ] Install eight Python payloads; preserve 352 protected files and five original CAD files.
+
+[Approval, implementation and delivery](evidence/fixed-parent-20261210/README.md).
+
 ## Assembly constraint crash and type audit — December 10, 2026
 
 - [ X ] Reproduce and repair the complex input highlight crash on a copied assembly.

@@ -14,6 +14,18 @@ recovery history. Ambiguous same-stem native models retain backups.
 
 # Component panel
 
+## Fixed to parent (Ground) — approved December 10, 2026
+
+One click captures each selected component instance's current translation and
+rotation relative to its direct parent assembly. This is independent of the
+active ancestor. Allow multiple grounded children and multiple selected items;
+no options, task workflow or one-ground-per-assembly restriction. Each constraint
+appears in its parent's Assembly constraints collector. Delete/Undo releases it;
+double-click has no editor. Repeated application leaves an existing lock in place.
+Parent movement carries the child along; saved models retain the local lock.
+Shared subassemblies retain their existing shared-definition behavior.
+[Owner approval, native preview and verification](../evidence/fixed-parent-20261210/README.md).
+
 ## Viewport component highlighting — approved December 7, 2026
 
 Clicking component geometry highlights its owning part in Parts and its exact

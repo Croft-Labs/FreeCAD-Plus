@@ -1,3 +1,12 @@
+## Fixed to parent (Ground) — delivered December 10, 2026
+
+Approved single Assembly toolbar button immediately captures each selected
+component's pose relative to its direct parent, with no task panel. Multiple
+children/parents, Undo/Redo, deletion and persistence pass. All 63 source and
+63 installed assembly checks pass, plus copied relay and fresh-process reopen.
+Eight Python files installed, 352 protected files and five original CAD files
+unchanged. Restart Plus. [Delivery](evidence/fixed-parent-20261210/README.md).
+
 ## Assembly constraint crash repair — delivered December 10, 2026
 
 Fixed the complex-selection Coin buffer lifetime crash and guarded singular

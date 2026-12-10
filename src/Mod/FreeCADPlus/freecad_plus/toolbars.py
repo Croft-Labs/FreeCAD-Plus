@@ -666,6 +666,9 @@ class Ribbon(QtCore.QObject):
                 if (self.mode_workbench == 'PartDesignWorkbench' and self.tab == 'Assembly'
                         and name == 'Assembly' and 'Assembly_Insert' in commands and 'Std_Part' not in commands):
                     commands.insert(commands.index('Assembly_Insert') + 1, 'Std_Part')
+                if (self.mode_workbench == 'PartDesignWorkbench' and self.tab == 'Assembly'
+                        and 'Assembly_CreateJointFixed' in commands):
+                    commands.insert(commands.index('Assembly_CreateJointFixed'), 'FreeCADPlus_FixedToParent')
                 entries = [(None, 'separator', ()) if c == 'Separator' else
                            (re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', c.split('_', 1)[-1]),
                             'small', (c,)) for c in commands if c != 'Assembly_CreateAssembly']

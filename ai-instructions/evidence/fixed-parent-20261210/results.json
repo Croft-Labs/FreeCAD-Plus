@@ -1,0 +1,46 @@
+{
+  "source-final": {
+    "ok": true,
+    "tests": 12,
+    "failures": [],
+    "errors": []
+  },
+  "source-regressions": {
+    "ok": true,
+    "tests": 51,
+    "failures": [],
+    "errors": []
+  },
+  "installed": {
+    "ok": true,
+    "tests": 12,
+    "failures": [],
+    "errors": []
+  },
+  "installed-regressions": {
+    "ok": true,
+    "tests": 51,
+    "failures": [],
+    "errors": []
+  },
+  "installed-real": {
+    "ok": true,
+    "one_click": true,
+    "no_task": true,
+    "direct_parent": true,
+    "pose_preserved": true,
+    "solved": true,
+    "saved_reopened": true
+  },
+  "installed-cold-reopen": {
+    "ok": true,
+    "one_click": true,
+    "no_task": true,
+    "direct_parent": true,
+    "pose_preserved": true,
+    "solved": true,
+    "saved_reopened": true
+  },
+  "original_document_count": 5,
+  "original_documents_unchanged": true
+}

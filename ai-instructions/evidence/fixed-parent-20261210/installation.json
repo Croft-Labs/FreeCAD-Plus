@@ -1,0 +1,47 @@
+{
+  "files": [
+    {
+      "path": "Init.py",
+      "before": "c970ef14c1ef86fea2fe5674647e6136db4f75b7294316b769f111879d04244a",
+      "installed": "6506422191eaf60c47031ac8b1f985cb9f96a886c7b70155cd6295473a32998a"
+    },
+    {
+      "path": "InitGui.py",
+      "before": "f9832728d928642ec016b73bfaa6990e7c98ff54e605e65e81f62d203ff23738",
+      "installed": "1623e701758c50421bfc2c8867a814cc2158d5ea6cce976835df5c55a74b8de1"
+    },
+    {
+      "path": "freecad_plus/constraints.py",
+      "before": "56bc0ee544c78cff23f31a30db5b43f1a170c87b737a4a4f37f1f5eb82e07b42",
+      "installed": "7e9f2083243c7c343f22765fa5104f8ddb17282eb9af5eb4b02b2091032e247d"
+    },
+    {
+      "path": "freecad_plus/panel.py",
+      "before": "58a77d99048b27fd29f55573ca70f4f24abe354bc981ee3b6aad5e0a206dcbf2",
+      "installed": "df72066b9ebd4401e37ddaa41871672389220d9ecac9c8d74a7ea49e0c71c08e"
+    },
+    {
+      "path": "freecad_plus/toolbars.py",
+      "before": "7a8b8dc0c5db761704045d77632c5664bd76e2da0a4bb1eb2be56cc1a5ed4e74",
+      "installed": "f29ac8b75032f0a3d35204017fb1879405c26f3f4b842445c165e620730e3a98"
+    },
+    {
+      "path": "freecad_plus/fixed_parent.py",
+      "before": null,
+      "installed": "57073013bae2c2973dbdcc0fa37f037e5bcbc65e85b0a4fd9d02ce50fd3526cd"
+    },
+    {
+      "path": "freecad_plus/fixed_parent_feature.py",
+      "before": null,
+      "installed": "55acd24afe2ef262c5e85d49e317a2f4d223eafa7906b012ddc44a517dc5f9fd"
+    },
+    {
+      "path": "TestFixedToParent.py",
+      "before": null,
+      "installed": "36bcbe1f61bdc52f4937f409cb832331a82d07d42c55b4c4a4bde1abd3dddc52"
+    }
+  ],
+  "protected_count": 352,
+  "protected_unchanged": true,
+  "native_build_needed": false
+}

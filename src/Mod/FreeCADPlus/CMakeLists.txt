@@ -23,6 +23,9 @@ set(FreeCADPlus_SRCS
     freecad_plus/backup_cleanup.py
     TestBackupCleanup.py
     TestAssemblyConstraintTypes.py
+    TestFixedToParent.py
+    freecad_plus/fixed_parent.py
+    freecad_plus/fixed_parent_feature.py
     freecad_plus/part_delete.py
     freecad_plus/part_delete_ui.py
     TestPartDeletion.py
