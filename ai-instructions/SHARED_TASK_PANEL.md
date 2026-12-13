@@ -1,5 +1,17 @@
 # Shared task-panel library and migration plan
 
+## Text and shared placement — December 13, 2026
+
+Text adopts PanelUI, the single-reference collector, formula fields, section
+errors, preview scheduler and layers, linear height handle, resource cleanup,
+task selection, edit visibility and standard completion keys. The shared
+`task_panel.placement` module provides the nine-point grid, preset/custom
+choice, percentage readout, offset summary and perspective-aware plane pick.
+Text and Reference Image retain their own coordinate transforms and storage.
+Bind delayed formula layout to the editor's lifetime so closing a task cancels
+pending work. Extrude keeps its existing modeling panel and native evaluator.
+[Implementation and checks](evidence/text-profile-20261213/README.md).
+
 ## Three-tier STEP surface workflow — December 7, 2026
 
 Later owner-approved solid support extends the same PanelUI task to typed

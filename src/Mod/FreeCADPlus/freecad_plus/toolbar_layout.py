@@ -24,6 +24,7 @@ STANDARD = COMMON + VIEW + ('Workbench', 'Macro', 'Structure', 'Help')
 MODELING = (
     ('Sketch', (
         ('New Sketch', 'large', ('Sketcher_NewSketch',)),
+        ('Text', 'large', ('FreeCADPlus_Text',)),
         ('Edit Sketch', 'small', ('Sketcher_EditSketch',)),
         ('Attach Sketch', 'small', ('Sketcher_MapSketch',)),
         ('Coordinate System', 'small', ('PartDesign_CoordinateSystem',

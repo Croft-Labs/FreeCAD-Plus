@@ -1,0 +1,54 @@
+test_actual_viewport_handle_drag (TestExtrudePanel.ExtrudePanelTests.test_actual_viewport_handle_drag) ... ok
+test_apply_done_cancel_repeated_and_names (TestExtrudePanel.ExtrudePanelTests.test_apply_done_cancel_repeated_and_names) ... ok
+test_document_close_releases_task (TestExtrudePanel.ExtrudePanelTests.test_document_close_releases_task) ... ok
+test_done_after_apply_does_not_create_another_feature (TestExtrudePanel.ExtrudePanelTests.test_done_after_apply_does_not_create_another_feature) ... ok
+test_edit_identity_cancel_and_apply (TestExtrudePanel.ExtrudePanelTests.test_edit_identity_cancel_and_apply) ... ok
+test_failure_retains_input_and_has_no_final_fallback (TestExtrudePanel.ExtrudePanelTests.test_failure_retains_input_and_has_no_final_fallback) ... ok
+test_formula_error_blocks_all_completion_and_restores (TestExtrudePanel.ExtrudePanelTests.test_formula_error_blocks_all_completion_and_restores) ... ok
+test_keyboard_formula_tab_and_enter_commits_once (TestExtrudePanel.ExtrudePanelTests.test_keyboard_formula_tab_and_enter_commits_once) ... ok
+test_keyboard_invalid_formula_retains_task_inputs (TestExtrudePanel.ExtrudePanelTests.test_keyboard_invalid_formula_retains_task_inputs) ... ok
+test_native_handle_changes_dimension_without_document_write (TestExtrudePanel.ExtrudePanelTests.test_native_handle_changes_dimension_without_document_write) ... ok
+test_new_add_subtract_preserve_evaluator (TestExtrudePanel.ExtrudePanelTests.test_new_add_subtract_preserve_evaluator) ... ok
+test_other_workflow_classes_keep_legacy_base (TestExtrudePanel.ExtrudePanelTests.test_other_workflow_classes_keep_legacy_base) ... ok
+test_preview_cache_focus_modes_manual_and_off (TestExtrudePanel.ExtrudePanelTests.test_preview_cache_focus_modes_manual_and_off) ... ok
+test_save_reopen_geometry_properties_and_units (TestExtrudePanel.ExtrudePanelTests.test_save_reopen_geometry_properties_and_units) ... ok
+test_selection_preselection_shift_remove_clear (TestExtrudePanel.ExtrudePanelTests.test_selection_preselection_shift_remove_clear) ... ok
+test_sheet_symmetric_taper (TestExtrudePanel.ExtrudePanelTests.test_sheet_symmetric_taper) ... ok
+test_source_appearance_and_cleanup (TestExtrudePanel.ExtrudePanelTests.test_source_appearance_and_cleanup) ... ok
+test_closed_curves_are_uncapped_and_mode_edits_keep_identity (TestExtrudeWorkflow.TestSheetExtrude.test_closed_curves_are_uncapped_and_mode_edits_keep_identity) ... ok
+test_curve_visibility_and_revolve_scope (TestExtrudeWorkflow.TestSheetExtrude.test_curve_visibility_and_revolve_scope) ... FAIL
+test_edge_and_face_inputs_and_new_only_boundary (TestExtrudeWorkflow.TestSheetExtrude.test_edge_and_face_inputs_and_new_only_boundary) ... ok
+test_existing_features_without_output_remain_solid (TestExtrudeWorkflow.TestSheetExtrude.test_existing_features_without_output_remain_solid) ... ok
+test_limits_taper_and_degenerate_profile (TestExtrudeWorkflow.TestSheetExtrude.test_limits_taper_and_degenerate_profile) ... ok
+test_line_sheet_preview_save_edit_undo_and_associativity (TestExtrudeWorkflow.TestSheetExtrude.test_line_sheet_preview_save_edit_undo_and_associativity) ... ok
+test_multiple_curves_and_open_taper (TestExtrudeWorkflow.TestSheetExtrude.test_multiple_curves_and_open_taper) ... ok
+test_offsets_reverse_symmetric_two_sides_and_direction (TestExtrudeWorkflow.TestSheetExtrude.test_offsets_reverse_symmetric_two_sides_and_direction) ... ok
+test_task_switching_cancel_accept_and_edit (TestExtrudeWorkflow.TestSheetExtrude.test_task_switching_cancel_accept_and_edit) ... ok
+test_tilted_limit_start_reference_and_rotated_sketch (TestExtrudeWorkflow.TestSheetExtrude.test_tilted_limit_start_reference_and_rotated_sketch) ... ok
+test_bilinear_planarity_does_not_flatten_twisted_faces (TestExtrudeFaces.TestExtrudeFaces.test_bilinear_planarity_does_not_flatten_twisted_faces) ... ok
+test_disconnected_open_sheets_and_rotated_profiles (TestExtrudeFaces.TestExtrudeFaces.test_disconnected_open_sheets_and_rotated_profiles) ... ok
+test_holes_and_curved_sides_are_preserved (TestExtrudeFaces.TestExtrudeFaces.test_holes_and_curved_sides_are_preserved) ... ok
+test_offset_rounded_profile_merges_flat_and_conical_sides (TestExtrudeFaces.TestExtrudeFaces.test_offset_rounded_profile_merges_flat_and_conical_sides) ... ok
+test_real_draft_creases_and_profile_corners_remain (TestExtrudeFaces.TestExtrudeFaces.test_real_draft_creases_and_profile_corners_remain) ... ok
+test_refine_off_retains_segments_without_changing_geometry (TestExtrudeFaces.TestExtrudeFaces.test_refine_off_retains_segments_without_changing_geometry) ... ok
+test_refinement_preserves_projection_names_through_edit_and_reopen (TestExtrudeFaces.TestExtrudeFaces.test_refinement_preserves_projection_names_through_edit_and_reopen) ... ok
+test_saved_feature_recompute_undo_reopen_and_downstream_face (TestExtrudeFaces.TestExtrudeFaces.test_saved_feature_recompute_undo_reopen_and_downstream_face) ... ok
+test_segmented_sides_and_continuous_two_direction_draft (TestExtrudeFaces.TestExtrudeFaces.test_segmented_sides_and_continuous_two_direction_draft) ... ok
+test_add_subtract_identity_and_target_routing (TestExtrudeWorkflow.TestExtrudeWorkflow.test_add_subtract_identity_and_target_routing) ... ok
+test_holes_curves_and_open_profile_errors (TestExtrudeWorkflow.TestExtrudeWorkflow.test_holes_curves_and_open_profile_errors) ... ok
+test_preview_is_read_only_and_new_result_is_associative (TestExtrudeWorkflow.TestExtrudeWorkflow.test_preview_is_read_only_and_new_result_is_associative) ... ok
+test_real_commands_and_in_place_accept (TestExtrudeWorkflow.TestExtrudeWorkflow.test_real_commands_and_in_place_accept) ... ok
+
+======================================================================
+FAIL: test_curve_visibility_and_revolve_scope (TestExtrudeWorkflow.TestSheetExtrude.test_curve_visibility_and_revolve_scope)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "TestExtrudeWorkflow.py", line 162, in test_curve_visibility_and_revolve_scope
+    task=extrude_task.show();self.assertFalse(curve.Visibility)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 40 tests in 59.407s
+
+FAILED (failures=1)

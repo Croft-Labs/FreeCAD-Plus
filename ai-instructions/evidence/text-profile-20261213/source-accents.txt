@@ -1,0 +1,7 @@
+test_joined_marks (TestTextProfile.TextTests.test_joined_marks) ... ok
+test_layout (TestTextProfile.TextTests.test_layout) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 6.246s
+
+OK

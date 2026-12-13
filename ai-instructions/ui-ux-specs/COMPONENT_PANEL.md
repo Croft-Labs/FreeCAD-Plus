@@ -1,3 +1,12 @@
+## Text and separate Extrude results — December 13, 2026
+
+Keep one editable **Text** row in the active component's History. Reopen the
+same populated task on double-click. One **Extrude** row drives all of its
+separate New bodies. Its visibility control covers those results together.
+Keep the bodies individually targetable in the view. Preserve dependency
+ordering, including features on secondary bodies.
+[Review and checks](../evidence/text-profile-20261213/README.md).
+
 # Automatic saved-model backup cleanup — December 10, 2026
 
 Owner instruction: automatically delete the model's `.FCBak` files after a

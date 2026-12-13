@@ -1,0 +1,56 @@
+{
+  "Arial": {
+    "valid": 193,
+    "unsupported": [
+      "\u2300"
+    ],
+    "invalid": []
+  },
+  "Arial Bold": {
+    "valid": 193,
+    "unsupported": [
+      "\u2300"
+    ],
+    "invalid": []
+  },
+  "Consolas": {
+    "valid": 193,
+    "unsupported": [
+      "\u2300"
+    ],
+    "invalid": []
+  },
+  "Georgia": {
+    "valid": 193,
+    "unsupported": [
+      "\u2300"
+    ],
+    "invalid": []
+  },
+  "Impact": {
+    "valid": 193,
+    "unsupported": [
+      "\u2300"
+    ],
+    "invalid": []
+  },
+  "osifont": {
+    "valid": 186,
+    "unsupported": [
+      "\u00a5",
+      "\u00a6",
+      "\u00a8",
+      "\u00aa",
+      "\u00ac",
+      "\u00af",
+      "\u00b8",
+      "\u00ba"
+    ],
+    "invalid": []
+  },
+  "Segoe UI Symbol": {
+    "valid": 194,
+    "unsupported": [],
+    "invalid": []
+  }
+}

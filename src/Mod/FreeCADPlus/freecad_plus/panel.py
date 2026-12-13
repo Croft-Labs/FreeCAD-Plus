@@ -177,6 +177,9 @@ def projection(doc, active=None, active_path=(), assembly_root=None, assembly_pa
             sub = hierarchy.subname(active_path)
             sub += ''.join(member.Name + '.' for member in document.owned_path(active, obj))
         shown = history_visible(active, obj) if active is not None else bool(obj.Visibility)
+        if active is not None and 'ExtrudeSolids' in obj.PropertiesList:
+            from .extrude_outputs import others
+            shown = aggregate_visibility([shown, *(history_visible(active, part) for part in others(obj))])
         return Row(('history', identity(obj)), 'history', label or obj.Label, identity(obj),
                    selection=((doc.Name, root.Name, sub) if active is None or active_path
                               else (active.Document.Name, active.Name, sub)),
@@ -228,6 +231,9 @@ def history_targets(definition, row):
     if row.kind == 'measurement_group':
         return tuple(lookup(child.ref) for child in row.children)
     if row.kind == 'history':
+        if 'ExtrudeSolids' in obj.PropertiesList:
+            from .extrude_outputs import others
+            return (obj, *others(obj))
         return (obj,)
     if (row.kind != 'history_group' or obj != definition.Origin
             or row.key != ('history-group', identity(obj), row.label)):

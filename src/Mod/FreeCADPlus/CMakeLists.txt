@@ -8,6 +8,7 @@ set(FreeCADPlusTaskPanel_SRCS
     freecad_plus/task_panel/handles.py
     freecad_plus/task_panel/handle_geometry.py
     freecad_plus/task_panel/controls.py
+    freecad_plus/task_panel/placement.py
     freecad_plus/task_panel/native_preview.py
     freecad_plus/task_panel/modeling.py
     freecad_plus/task_panel/standalone.py
@@ -36,6 +37,10 @@ set(FreeCADPlus_SRCS
     TestSurfaceGroups.py
     freecad_plus/history_recovery.py
     TestShapeImport.py
+    freecad_plus/text_profile.py
+    freecad_plus/text_task.py
+    freecad_plus/extrude_outputs.py
+    TestTextProfile.py
     freecad_plus/curve3d.py
     freecad_plus/curve3d_task.py
     TestCurve3D.py
@@ -308,6 +313,8 @@ install(FILES ${FreeCADPlusTaskPanel_SRCS} DESTINATION Mod/FreeCADPlus/freecad_p
 install(FILES TestTaskPanelLibrary.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestExtrudePanel.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestModelingPanels.py DESTINATION Mod/FreeCADPlus)
+install(FILES freecad_plus/text_profile.py freecad_plus/text_task.py freecad_plus/extrude_outputs.py DESTINATION Mod/FreeCADPlus/freecad_plus)
+install(FILES TestTextProfile.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestReferenceImage.py DESTINATION Mod/FreeCADPlus)
 install(FILES freecad_plus/reference_image.py freecad_plus/reference_image_ui.py
     freecad_plus/reference_image_task.py DESTINATION Mod/FreeCADPlus/freecad_plus)

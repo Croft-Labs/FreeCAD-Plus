@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Approved shared Extrude creation/editing task; no model writes before OK."""
-from . import result_names
+from . import result_names, text_profile
 from .feature_visibility import committing
 from . import task_selection
 import FreeCAD as App
@@ -157,7 +157,11 @@ class ExtrudeTask(QtCore.QObject):
             try:
                 obj,sub = planes.canonical(self.owner,[candidate])[0]
                 obj,sub = self.engine.profile_reference((obj,sub))
-                if (obj.isDerivedFrom('Sketcher::SketchObject') or Part.splitSubname(sub)[2].startswith('Face')
+                if text_profile.is_text(obj) and self.engine.validate_profiles is extrusion.validate_profiles:
+                    self.engine.validate_profiles(self.owner, [(obj, '')])
+                    if (obj, '') not in self.refs:
+                        self.refs.append((obj, ''))
+                elif (obj.isDerivedFrom('Sketcher::SketchObject') or Part.splitSubname(sub)[2].startswith('Face')
                         or (self.outputs and (Part.splitSubname(sub)[2].startswith('Edge')
                             or (obj.isDerivedFrom('Part::Feature') and obj.Shape.Edges and not obj.Shape.Faces)))):
                     if self.outputs and not obj.isDerivedFrom('Sketcher::SketchObject') and not Part.splitSubname(sub)[2].startswith('Face'):
@@ -179,7 +183,7 @@ class ExtrudeTask(QtCore.QObject):
         pass
 
     def usable_geometry(self, obj, sheet=False):
-        return task_visibility.usable(obj, sheet)
+        return text_profile.is_text(obj) or task_visibility.usable(obj, sheet)
 
     def check(self):
         if self.closed or Gui.activeDocument() is None or Gui.activeDocument().activeView() != self.view:
@@ -490,6 +494,8 @@ class ExtrudeTask(QtCore.QObject):
                 return
             obj=App.getDocument(doc).getObject(name)
             ref=planes.canonical(self.owner,[(obj,sub)])[0]
+            if self.pick == 'profile' and text_profile.is_text(ref[0]) and self.engine.validate_profiles is extrusion.validate_profiles:
+                ref = (ref[0], '')
             if removing():
                 if self.pick == 'profile':
                     ref = self.engine.profile_reference(ref)

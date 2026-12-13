@@ -1,5 +1,12 @@
 # Toolbars and buttons
 
+## Text — approved December 13, 2026
+
+Place **Text** immediately after **New Sketch** in Modeling → Sketch. Use the
+native ShapeString icon and open the Plus task for the active component.
+Keep existing Classic commands available.
+[Review and implementation](../evidence/text-profile-20261213/README.md).
+
 ## Fixed to parent (Ground) — approved December 10, 2026
 
 Add one button immediately before Fixed in the Design toolbar's Assembly tab,

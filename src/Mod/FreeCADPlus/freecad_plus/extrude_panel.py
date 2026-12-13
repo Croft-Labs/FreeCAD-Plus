@@ -11,6 +11,45 @@ from .task_panel.handle_geometry import edge_frame
 
 
 class ExtrudePanel(ModelingPanel, ExtrudeTask):
+    def update_output(self):
+        super().update_output()
+        if self.output() == 'Solid':
+            self.profile_hint.setText('Select a sketch, text profile, closed sketch region, or face.')
+
+    def overlay_hidden_sources(self):
+        from .extrude_outputs import others
+        return super().overlay_hidden_sources() + others(self.feature)
+
+    def result_hidden_sources(self):
+        from .extrude_outputs import others
+        return super().result_hidden_sources() + others(self.feature)
+
+    def evaluate_preview(self):
+        geometry = super().evaluate_preview()
+        self.cut_count = None
+        if self.output() == 'Solid' and self.mode() == 'Subtract' and len(geometry.overlay.Solids) > 1:
+            target = planes.shape(self.owner, self.links['target'])
+            cutters = geometry.overlay.Solids
+            try:
+                hits = sum(1 for solid in cutters if target.BoundBox.intersect(solid.BoundBox)
+                           and target.common(solid).Volume > 1e-7)
+                self.cut_count = hits, len(cutters)
+            except Exception:
+                pass  # Informational counts must not invalidate an already successful cut.
+        return geometry
+
+    def success_message(self):
+        if self.output() == 'Solid' and self.valid:
+            if self.mode() == 'New Solid' and len(self.result_shape.Solids) > 1:
+                return f'Result preview · {len(self.result_shape.Solids)} separate bodies.'
+            if self.mode() == 'Subtract' and getattr(self, 'cut_count', None):
+                hits, total = self.cut_count
+                if 0 < hits < total:
+                    if total == 2:
+                        return '1 of 2 volumes cuts the target. The other misses it.'
+                    return f'{hits} of {total} volumes cut the target.'
+        return super().success_message()
+
     def update_layout(self):
         two=self.sides.currentText()=='Two sides';self.second.setVisible(two);self.taper2_row.setVisible(two)
         self.start_row.setVisible(self.start_type.currentText()=='Reference')

@@ -1,3 +1,11 @@
+## Editable Text, shared anchors and multi-body Extrude — December 13, 2026
+
+- [ X ] Obtain direct review of Text, Extrude and the shared placement supplement.
+- [ X ] Add closed editable lettering and a reusable custom point picker for Text and Reference Image.
+- [ X ] Keep one Extrude History entry while allowing separate New bodies and partial cutter contact.
+- [ X ] Verify seven fonts, installed workflows, downstream protection, Undo and cold reopen.
+- [ X ] Install checked Python files with rollback. [Evidence and baseline exception](evidence/text-profile-20261213/README.md).
+
 ## Fixed to parent (Ground) — December 10, 2026
 
 - [ X ] Obtain direct screenshot approval for the single Assembly toolbar button.

@@ -1,3 +1,12 @@
+## Editable text and multi-body Extrude — December 13, 2026
+
+`text_profile` stores a plane or face link and editable lettering parameters.
+`text_task` and Reference Image share `task_panel.placement`. In New mode
+`extrude_outputs` distributes validated Extrude solids to separate native
+Bodies, with one recipe and one History row. Explicit edits reconcile output
+counts transactionally. Recompute never creates or deletes Bodies.
+[Approval and validation](evidence/text-profile-20261213/README.md).
+
 ## Fixed to parent (Ground) — December 10, 2026
 
 `fixed_parent` supplies the one-click Assembly button and direct-parent lock;

@@ -1,0 +1,97 @@
+{
+  "installed-final": {
+    "ok": true,
+    "source": "app/Mod/FreeCADPlus/freecad_plus/extrusion.py"
+  },
+  "installed-capture": {
+    "ok": true,
+    "source": "app/Mod/FreeCADPlus/freecad_plus/extrusion.py",
+    "tab": "Modeling",
+    "button": true,
+    "wires": 13,
+    "text-history": [
+      "Nameplate",
+      "Coordinate System",
+      "Mounting plate",
+      "Text001"
+    ],
+    "bodies": 7,
+    "extrude-history": [
+      "Nameplate",
+      "Coordinate System",
+      "Mounting plate",
+      "Text001",
+      "Extrude (new body)"
+    ],
+    "camera": "#Inventor V2.1 ascii\n\n\nOrthographicCamera {\n  viewportMapping ADJUST_CAMERA\n  position -7.1812258 -25.043907 30.934971\n  orientation -0.93096942 0.13083921 0.34084782  5.5010095\n  nearDistance 15.354275\n  farDistance 61.304596\n  aspectRatio 1\n  focalDistance 38.935844\n  height 56\n\n}\n",
+    "visibility": {
+      "MountingPlate": true,
+      "Body": true,
+      "Part001": false,
+      "Part001Instance": true,
+      "Extrude": true,
+      "ExtrudeResult": true,
+      "ExtrudeResult001": true,
+      "ExtrudeResult002": true,
+      "ExtrudeResult003": true,
+      "ExtrudeResult004": true,
+      "ExtrudeResult005": true
+    }
+  },
+  "installed-boolean": {
+    "ok": true,
+    "source": "app/Mod/FreeCADPlus/freecad_plus/extrusion.py",
+    "cases": {
+      "new": {
+        "valid": true,
+        "done": true,
+        "status": "Result preview · 2 separate bodies.",
+        "failure": "None",
+        "volume": 2714.336052701584,
+        "solids": 2,
+        "sourceVolume": 7680.0,
+        "profileCount": 2
+      },
+      "subtract": {
+        "valid": true,
+        "done": true,
+        "status": "1 of 2 volumes cuts the target. The other misses it.",
+        "failure": "None",
+        "volume": 6775.221315766137,
+        "solids": 1,
+        "sourceVolume": 7680.0,
+        "profileCount": 2
+      },
+      "result": {
+        "valid": true,
+        "done": true,
+        "status": "1 of 2 volumes cuts the target. The other misses it.",
+        "failure": "None",
+        "volume": 6775.221315766137,
+        "solids": 1,
+        "sourceVolume": 7680.0,
+        "profileCount": 2
+      },
+      "add": {
+        "valid": false,
+        "done": false,
+        "status": "",
+        "failure": "One volume misses the target. Connect both volumes or choose New.",
+        "volume": null,
+        "solids": null,
+        "sourceVolume": 7680.0,
+        "profileCount": 2
+      },
+      "miss": {
+        "valid": false,
+        "done": false,
+        "status": "",
+        "failure": "Neither volume removes material. Check the target, direction or length.",
+        "volume": null,
+        "solids": null,
+        "sourceVolume": 7680.0,
+        "profileCount": 2
+      }
+    }
+  }
+}

@@ -251,6 +251,9 @@ def history(doc, definition=None):
     def features(obj):
         if obj.TypeId in ("App::Link", "Assembly::AssemblyObject") or 'InstancePatternFormat' in obj.PropertiesList:
             return  # A child component has its own History.
+        if (obj.TypeId == 'PartDesign::FeaturePython' and 'ExtrudeIndex' in obj.PropertiesList
+                and getattr(obj, 'ExtrudeSource', None) is not None):
+            return  # Linked result bodies share their source Extrude History row.
         if obj.TypeId == "PartDesign::Body":
             for child in obj.Group:
                 yield from features(child)

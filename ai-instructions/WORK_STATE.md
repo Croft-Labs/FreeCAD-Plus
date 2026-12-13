@@ -1,3 +1,12 @@
+## Text, placement and multi-body Extrude — December 13, 2026
+
+Installed the approved Text task, shared Reference Image anchors and separate
+New bodies. All 73 installed workflow checks passed. Of 40 additional Extrude
+regressions, 39 passed and one loose-curve visibility failure was reproduced
+before installation. All 1,345 supported font samples passed. A fresh process
+reopened seven result bodies. Restart Plus to load the update.
+[Delivery and limitations](evidence/text-profile-20261213/README.md).
+
 ## Fixed to parent (Ground) — delivered December 10, 2026
 
 Approved single Assembly toolbar button immediately captures each selected

@@ -1,0 +1,82 @@
+{
+  "files": {
+    "InitGui.py": {
+      "before": "1623e701758c50421bfc2c8867a814cc2158d5ea6cce976835df5c55a74b8de1",
+      "sha256": "e10bd95adc5fcad6aa74ccf3ad20d9b71509bcb478cb053e2659ba5074d0009a"
+    },
+    "TestTextProfile.py": {
+      "before": null,
+      "sha256": "ae1a9d851f7062642fdcf3a0b7d401852d63c3ff68b21fb1d8755921b74ca9c7"
+    },
+    "freecad_plus/document.py": {
+      "before": "2569fb50f827dcf5963650cdeb5e3fc7dbbec168dcde1afec2192e3ab51b809a",
+      "sha256": "7d40dac64112d39f0b71ec1c11e1f8f3d00e3854bb20a17846873eaf81e82101"
+    },
+    "freecad_plus/editing.py": {
+      "before": "79bebc09b80c1e905e2263cf9211313dac9e81d9f91652015df417343f36945c",
+      "sha256": "8b802309a9049815824ee2dbe806012ba03fac0ee108a906631ea498335a60e1"
+    },
+    "freecad_plus/extrude_outputs.py": {
+      "before": null,
+      "sha256": "8ef5f437666ca7c42baeeff6757ef90d6c21833bd75adfba39c06e771ee7f9dc"
+    },
+    "freecad_plus/extrude_panel.py": {
+      "before": "7846e5fc00eacd1c8005dbd4090fbbc84426f0d53c4f005599fa315a4f402d08",
+      "sha256": "e5d03f57b8e65c346278ffdfeda8c2ab7ecb924c8699462cab5560e399d7b7ca"
+    },
+    "freecad_plus/extrude_task.py": {
+      "before": "e734224fd9e9719bcc0a1d334e1f0d3b016cc452eb7a4e01b0f5fff75304ad53",
+      "sha256": "9dedcd3c743e3a32b4815a26cab2079d25e3255b19e985102b64ae867c98b6c2"
+    },
+    "freecad_plus/extrusion.py": {
+      "before": "63287fdcbcb303bc5de60968edb02f266b76edc69cd235bf2e307b646ab7bb5a",
+      "sha256": "53cdbd754634b7fbfa3783e94f01a053f88f4973dd9dcaf9b16bf5a8b9da9843"
+    },
+    "freecad_plus/panel.py": {
+      "before": "df72066b9ebd4401e37ddaa41871672389220d9ecac9c8d74a7ea49e0c71c08e",
+      "sha256": "bdaae74ee7cd0e549bcadfd27c798cb0c54532936535a8ac326376051fd16f2a"
+    },
+    "freecad_plus/reference_image_task.py": {
+      "before": "85b45f4bc11ae48d355085ac4c7b0fea3bd4aff4a942825c9d3cb93a1ab43d67",
+      "sha256": "c6e992cd34f04cce8f039bd552437e9de2da12146dd00143d6276b43eb46e170"
+    },
+    "freecad_plus/reference_image_ui.py": {
+      "before": "f91941cbe535064647c8c5dfafb474de09deedd91abca5243d9fe243cc6690a8",
+      "sha256": "a042033862c236932449a15c6d2a1fde113b2270f3d2b3d07abc816d5fb06082"
+    },
+    "freecad_plus/result_names.py": {
+      "before": "fb98e1665ed8031dc151cc7f2f41ae913de43ab1b0fc3bca7eb8fa9e07dec2f1",
+      "sha256": "2e76bf89dded8e99991a6a951b7c29d76cd00a2ea201335b6a0e4ee5d532ee02"
+    },
+    "freecad_plus/revolution.py": {
+      "before": "a5253ebc0ea42a973ffea9e6d38702a9e56ed2cf32db28038d92299c48f7aad5",
+      "sha256": "4d7af21a33362311dfea56acc6129c03b97d5ccdf392b15010d054b650352aed"
+    },
+    "freecad_plus/selection_list.py": {
+      "before": "5b858aca42132d743d6b947224c299f6f4ae41830948e227ff66376f9fe06829",
+      "sha256": "8de2123a9fa78ce9f6d5e503183d6e37bfd266947561065977467f01812f95f2"
+    },
+    "freecad_plus/task_panel/placement.py": {
+      "before": null,
+      "sha256": "3600d0f341c58295835e8a805cc308169e302aef8f10607e90e900f59eaba9d1"
+    },
+    "freecad_plus/text_profile.py": {
+      "before": null,
+      "sha256": "7394b9a748e0740212edf0f30744689e9ed0fdb830fb0f9679ca6f10be5309fd"
+    },
+    "freecad_plus/text_task.py": {
+      "before": null,
+      "sha256": "5e5d4472d27eeeb46a040e5f21d77bc8a5c3a0d8802781e8b942bcea920b83d4"
+    },
+    "freecad_plus/toolbar_layout.py": {
+      "before": "10ba32372540207af9d7a37badbb44499fa397eb0366cee1147123a893ebb8cd",
+      "sha256": "b310e87e0aab68a84e46d3cd822b2025a034bcf6f08b962b215e233401e2877e"
+    },
+    "freecad_plus/variable_ui.py": {
+      "before": "a54333dee263ff8c1507bd6170ecf4749481181260aec05f03f06d1b7c202661",
+      "sha256": "be674be6df2dcff75158813c98ea00a770e1ea7db5a9cad5ba0b3217e53b1228"
+    }
+  },
+  "protected": 288,
+  "rollback": "text-profile-20261213"
+}

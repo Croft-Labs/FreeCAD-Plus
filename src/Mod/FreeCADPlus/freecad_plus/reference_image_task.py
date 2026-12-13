@@ -11,6 +11,7 @@ from PySide6 import QtCore, QtWidgets, QtGui
 from pivy import coin
 from . import document, editing, modeling, panel, reference_image as images
 from .reference_image_ui import Form
+from .task_panel.placement import offset_summary, plane_point
 from .quantity_fields import units, restore_units
 
 _active=None
@@ -59,7 +60,22 @@ class ImageTask(QtCore.QObject):
         if self.mdi:self.mdi.subWindowActivated.connect(self.schedule)
         self.busy=False
         from .task_panel.remaining import image
-        image(self)
+        self.offsets = image(self).sections['Offsets and rotation']
+        self.offsets.header.setChecked(False)
+        self.offsets.summary.show()
+        self.offsets.header.toggled.connect(self.offsets.summary.setHidden)
+        self.offset_summary()
+
+    def offset_summary(self):
+        fields = [(label.text(), field) for label, field in zip(self.form.position_labels, self.form.positions)]
+        if self.form.plane.currentData() is None:
+            fields.extend(zip(('RX', 'RY', 'RZ'), self.form.rotations))
+        else:
+            fields.append(('Rotation', self.form.angle))
+        summary = offset_summary(fields)
+        if self.form.plane.currentData() is not None and self.form.flip.isChecked():
+            summary += '     Flipped'
+        self.offsets.summary.setText(summary)
 
     def feature_revision(self):
         o=self.feature
@@ -114,8 +130,7 @@ class ImageTask(QtCore.QObject):
         restore_units(self.length_fields(),state.get('units',{}))
         self.form.custom.setChecked(state['custom']);self.form.preset.setChecked(not state['custom'])
         self.form.alpha.setValue(feature.ViewObject.Transparency)
-        index=int(round((1-self.anchor[1])*2))*3+int(round(self.anchor[0]*2))
-        self.form.anchor_buttons.button(index).setChecked(True)
+        self.form.picker.grid.restore(self.anchor)
         self.anchor_label()
         self.form.setWindowTitle('Edit reference image')
 
@@ -151,7 +166,7 @@ class ImageTask(QtCore.QObject):
             except (ValueError,RuntimeError) as error:self.form.status.setError(str(error))
 
     def anchor_label(self):
-        self.form.anchor_point.setText(f'Image point: {self.anchor[0]*100:.2f}%, {self.anchor[1]*100:.2f}%')
+        self.form.picker.show_point(self.anchor)
 
     def set_anchor(self,anchor):
         before=images.local_placement(self.form.width.value(),self.form.height.value(),self.state(),self.support() is not None)
@@ -204,16 +219,8 @@ class ImageTask(QtCore.QObject):
         if event.getState()!=coin.SoButtonEvent.DOWN or event.getButton()!=coin.SoMouseButtonEvent.BUTTON1:return
         callback.setHandled()
         try:
-            self.check();x,y=event.getPosition().getValue()
-            origin=self.view.getPoint(int(x),int(y));camera=self.view.getCameraNode()
-            direction=self.view.getCameraOrientation().multVec(App.Vector(0,0,-1))
-            if isinstance(camera,coin.SoPerspectiveCamera):
-                c=App.Vector(*camera.position.getValue().getValue());direction=origin-c;origin=c
-            placement=self.world_placement();normal=placement.Rotation.multVec(App.Vector(0,0,1))
-            divisor=normal.dot(direction)
-            if abs(divisor)<1e-10:raise ValueError('Turn the view toward the image before picking a point')
-            distance=normal.dot(placement.Base-origin)/divisor
-            self.pick_world(origin+direction*distance)
+            self.check()
+            self.pick_world(plane_point(self.view, event, self.world_placement()))
         except (ValueError,RuntimeError,ReferenceError) as error:self.form.status.setError(str(error))
 
     def calibrate(self,*args):
@@ -241,6 +248,7 @@ class ImageTask(QtCore.QObject):
         self.clear_preview()
         try:
             self.check()
+            self.offset_summary()
             ready=bool(self.filename)
             self.form.done.setEnabled(ready);self.form.apply.setEnabled(ready)
             if not ready:self.form.status.setText('Choose an image.');return
@@ -301,7 +309,7 @@ class ImageTask(QtCore.QObject):
         try:
             self.result=self.commit();self.clear_preview();self.stop_pick();self.busy=True
             self.feature=None;self.feature_id=None;self.revision=None;self.filename='';self.image=None;self.texture=None
-            self.anchor=[.5,.5];self.points=[];self.form.points.clear();self.form.anchor_point.clear();self.form.file.clear();self.form.file.setToolTip('')
+            self.anchor=[.5,.5];self.points=[];self.form.points.clear();self.anchor_label();self.form.file.clear();self.form.file.setToolTip('')
             self.populate_planes();self.form.aspect.setChecked(False);self.form.ratio=1
             for field in self.length_fields().values():field.setSuffix('mm')
             self.form.width.setValue(100);self.form.height.setValue(100);self.form.aspect.setChecked(True)

@@ -1,5 +1,28 @@
 # Task panel
 
+## Text profiles, Reference Image placement and Extrude — December 13, 2026
+
+In the active component, **Text** accepts one origin plane, datum plane or
+planar face. Enter or paste multiple lines. Shift+Enter inserts a line and
+Enter invokes Done. Set font, cap height, baseline spacing and left, center
+or right alignment. Preserve holes and disconnected contours. Reject missing
+glyphs, invalid outlines and collisions with actionable feedback. Keep the
+draft so the user can correct it. Never substitute another font silently.
+
+**Placement** in Text and Reference Image offers nine block anchors or
+**Custom → Pick point**. Coordinates are percentages from the lower left.
+A custom pick leaves the geometry in place and sets the pivot for subsequent
+sizing and rotation. Text offsets are relative to the support. Preserve
+existing image calibration, attachment, free placement and saved anchors.
+Show a compact summary when Offsets and rotation is collapsed.
+
+**Extrude → Solid → New** makes one Body per disconnected solid for sketch
+and text profiles. Report the count. Add requires a single connected solid
+and added material. Subtract requires at least one cutter to remove material.
+Other cutters may miss. Report partial hits and block a result that misses
+completely or splits the target. Keep standard target selection and Sheet rules.
+[Approved views and checks](../evidence/text-profile-20261213/README.md).
+
 ## Three-tier STEP surface workflow — approved December 7, 2026
 
 **Later owner clarification: individual solids, December 7.** Stage 2 must also

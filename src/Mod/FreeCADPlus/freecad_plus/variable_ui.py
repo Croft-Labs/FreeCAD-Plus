@@ -133,7 +133,9 @@ class Formula(QtWidgets.QPlainTextEdit):
     def setExpanded(self,expanded):
         self.expanded=expanded;self.grow()
     def resizeEvent(self,event):
-        super().resizeEvent(event);QtCore.QTimer.singleShot(0,self.grow)
+        super().resizeEvent(event)
+        # The task can close before the deferred layout pass runs.
+        QtCore.QTimer.singleShot(0,self,self.grow)
     def insert_name(self,name):
         cursor=self.textCursor()
         if not cursor.hasSelection():cursor.select(QtGui.QTextCursor.WordUnderCursor)

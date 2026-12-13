@@ -5,7 +5,8 @@ The evaluator owns a hidden, temporary document, never a transaction or an objec
 in the user's document. Preview and execution use exactly the same evaluator.
 Saved references are native links; the result retains its identity across edits.
 """
-from . import result_names
+from . import result_names, text_profile, extrude_outputs
+import hashlib
 import math
 import sys
 from contextlib import contextmanager
@@ -142,7 +143,10 @@ def validate_profiles(definition, refs, output='Solid'):
     if not refs:
         raise ValueError('Select a sketch, closed sketch region, or face.')
     obj, sub = refs[0]
-    if obj.isDerivedFrom('Sketcher::SketchObject'):
+    if text_profile.is_text(obj):
+        if len(refs) != 1 or sub or obj.TextError or obj.Shape.isNull():
+            raise ValueError('Select a complete, valid Text profile.')
+    elif obj.isDerivedFrom('Sketcher::SketchObject'):
         if any(other != obj or (element and not Part.splitSubname(element)[2].startswith('Edge'))
                for other, element in refs):
             raise ValueError('Select a whole sketch or closed curves from one sketch.')
@@ -165,6 +169,13 @@ def validate_profiles(definition, refs, output='Solid'):
 
 def profile_shape(definition, refs):
     sketch = refs[0][0]
+    if text_profile.is_text(sketch):
+        shape = planes.shape(definition, (sketch, ''))
+        frame = definition.getGlobalPlacement().inverse().multiply(sketch.getGlobalPlacement())
+        faces = Part.makeFace(shape.Wires, 'Part::FaceMakerBullseye')
+        if not faces.Faces or not faces.isValid() or len(faces.Wires) != len(shape.Wires):
+            raise ValueError('Repair the Text profile before extruding.')
+        return faces, frame, shape.Edges
     if not sketch.isDerivedFrom('Sketcher::SketchObject'):
         face = planes.shape(definition, refs[0])
         if not isinstance(face.Surface, Part.Plane):
@@ -323,6 +334,11 @@ def name_tool(tool, refs, feature, target=None, namespace='PlusExtrude1'):
     selection = '_'.join(Part.splitSubname(sub)[2] or 'Whole' for _, sub in refs)
     layout = '_'.join(type(face.Surface).__name__ + str(len(face.Edges)) + 'w' + str(len(face.Wires))
                       for face in tool.Faces)
+    if text_profile.is_text(sketch):
+        # Repeating the full face list on every edge would cost quadratic space.
+        # Invalidate old names even for different letters with identical topology.
+        cfg = text_profile.settings(sketch)
+        layout = hashlib.sha256(repr((cfg['font'], cfg['text'], layout)).encode()).hexdigest()
     prefix = '%s_%s_%s_%s_%s_' % (namespace, sketch.ID, selection, len(tool.Vertexes), layout)
     tool.ElementMap = {prefix + kind + str(i + 1): kind + str(i + 1)
                        for kind, elements in (('Face', tool.Faces), ('Edge', tool.Edges), ('Vertex', tool.Vertexes))
@@ -501,9 +517,19 @@ def evaluate(definition, refs, links, values, feature=None, *, stored=False):
         result = tool if target is None else (target.fuse(tool) if v['operation'] == 'Add' else target.cut(tool))
         if v['refine']:
             result = result.removeSplitter(True)
-        if result.isNull() or not result.isValid() or len(result.Solids) != 1:
+        if result.isNull() or not result.isValid() or not result.Solids:
+            raise ValueError('The operation must produce a valid solid. Check the profile and target.')
+        if target is not None and len(result.Solids) != 1:
+            if v['operation'] == 'Add' and len(tool.Solids) > 1:
+                if len(tool.Solids) == 2:
+                    raise ValueError('One volume misses the target. Connect both volumes or choose New.')
+                raise ValueError('A volume misses the target. Connect all volumes or choose New.')
             raise ValueError('The operation must produce one solid; check profile and target contact.')
         if target is not None and abs(result.Volume - target.Volume) < max(1e-7, target.Volume * 1e-10):
+            if v['operation'] == 'Subtract' and len(tool.Solids) > 1:
+                if len(tool.Solids) == 2:
+                    raise ValueError('Neither volume removes material. Check the target, direction or length.')
+                raise ValueError('No volume removes material. Check the target, direction or length.')
             raise ValueError('No material is ' + ('added.' if v['operation'] == 'Add' else 'removed.'))
     except Exception as exc:
         # Preserve this evaluation's tool for display, never a successful result
@@ -530,7 +556,7 @@ def evaluate_sheet(definition, refs, links, v, feature):
         raise ValueError('Sheet taper requires closed profile curves; use zero taper for open curves.')
     profile = Part.makeCompound(wires)
     normal = None
-    if obj.isDerivedFrom('Sketcher::SketchObject'):
+    if obj.isDerivedFrom('Sketcher::SketchObject') or text_profile.is_text(obj):
         placement = definition.getGlobalPlacement().inverse().multiply(obj.getGlobalPlacement())
         normal = placement.Rotation.multVec(App.Vector(0, 0, 1))
         origin = placement.Base
@@ -683,6 +709,8 @@ class Extrude:
         try:
             definition = owner(obj)
             result, tool, _ = self.evaluated(obj, definition)
+            if engine is sys.modules[__name__] and settings(obj)['operation'] == 'New Solid':
+                result, tool = extrude_outputs.distribute(obj, result, tool)
             body = obj.getParentGeoFeatureGroup()
             transform = body.getGlobalPlacement().inverse().multiply(definition.getGlobalPlacement())
             # PartDesign synchronizes Placement with BaseFeature after execute.
@@ -744,7 +772,7 @@ def save_feature(doc, refs, links, values, feature, engine):
     values = {k:v for k,v in values.items() if k not in ('_units','_result_name')}
     definition, path = modeling._context(doc)
     refs, links, values = engine.validate(definition, refs, links, values, feature)
-    engine.evaluate(definition, refs, links, values, feature)
+    evaluated = engine.evaluate(definition, refs, links, values, feature)
     target = links.get('target', (None, ''))[0]
     old_body = feature.getParentGeoFeatureGroup() if feature else None
     body = target.getParentGeoFeatureGroup() if target else None
@@ -764,6 +792,9 @@ def save_feature(doc, refs, links, values, feature, engine):
                 for prop in ('ShapeAppearance', 'LineColor', 'PointColor', 'Transparency', 'DisplayMode'):
                     setattr(feature.ViewObject, prop, getattr(target.ViewObject, prop))
         elif body != old_body:
+            if engine is sys.modules[__name__] and extrude_outputs.others(feature):
+                # Check ownership while the source still belongs to its original Body.
+                extrude_outputs.plan(feature, 1)
             predecessor = engine.references(feature).get('target', (None, ''))[0]
             old_body.removeObject(feature)
             old_body.Tip = predecessor
@@ -774,6 +805,8 @@ def save_feature(doc, refs, links, values, feature, engine):
             feature.addProperty('App::PropertyString', engine.PREFIX + 'output', engine.NAME)
             feature.setEditorMode(engine.PREFIX + 'output', 2)
         result_names.assign(feature,result_name)
+        remapping = (engine is sys.modules[__name__] and bool(extrude_outputs.others(feature))
+                     and planes.flatten(feature.ProfileReferences) != refs)
         feature.ProfileReferences = planes.links(refs)
         for key, prop in engine.LINKS.items():
             setattr(feature, prop, planes.links([links[key]]) if key in links else [])
@@ -783,13 +816,20 @@ def save_feature(doc, refs, links, values, feature, engine):
             setattr(feature, engine.PREFIX + key, value)
         from .quantity_fields import save as save_units
         save_units(feature, unit_values)
+        if engine is sys.modules[__name__]:
+            count = len(evaluated[0].Solids) if target is None and values['output'] == 'Solid' else 1
+            extrude_outputs.plan(feature, count, remapping=remapping)
+            if target and 'ExtrudeSolids' in feature.PropertiesList:
+                feature.ExtrudeSolids = Part.Shape()
         definition.Document.recompute()
+        if engine is sys.modules[__name__]:
+            extrude_outputs.check(feature)
         if getattr(feature, engine.ERROR) or feature.Shape.isNull() or 'Invalid' in feature.State:
             raise ValueError(getattr(feature, engine.ERROR) or engine.NAME+' failed to recompute.')
         # Consuming a face must not hide its entire donor solid/sheet.
         consumed = engine.consumed_inputs(refs, links) if hasattr(engine, 'consumed_inputs') else refs
         for source, _ in consumed:
-            if source.isDerivedFrom('Sketcher::SketchObject'):
+            if source.isDerivedFrom('Sketcher::SketchObject') or text_profile.is_text(source):
                 source.Visibility = False
         if target:
             target.Visibility = False
