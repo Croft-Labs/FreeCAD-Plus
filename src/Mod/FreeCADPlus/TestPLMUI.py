@@ -96,6 +96,28 @@ class TestPLMUI(unittest.TestCase):
         tab.activate()
         self.assertEqual(tab.focus, child)
 
+    def test_new_vault_only_on_explicit_setup(self):
+        self.disable()
+        root = self.root / "NewVault"
+        db = self.db.with_name("new.sqlite")
+        for folder, setup in ((root, False), (root / "missing", True), (self.db, True)):
+            with self.assertRaises(ValueError):
+                plm_ui.start(str(folder), str(db), setup=setup)
+            self.assertFalse(root.exists())
+            self.assertFalse(db.exists())
+        self.page.enable.setChecked(True)
+        self.page.vault.setText(str(root))
+        self.page.database.setText(str(db))
+        self.page.saveSettings()
+        self.assertTrue((root / ".croft-plm").is_file())
+        self.assertTrue(db.is_file())
+        plm_ui.stop()
+        missing = self.root / "Offline"
+        with self.assertRaises(ValueError):
+            plm_ui.start(str(missing), str(db), setup=True)
+        self.assertFalse(missing.exists())
+        plm_ui.start(str(root), str(db))
+
     def test_preferences_context_and_reconnect(self):
         menu, actions = W.QMenu(), {}
         plm_ui.context(menu, actions)

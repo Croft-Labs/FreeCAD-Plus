@@ -27,7 +27,7 @@ class Preferences:
         self.storage = W.QGroupBox("Storage")
         grid = W.QGridLayout(self.storage)
         self.vault, self.database = W.QLineEdit(), W.QLineEdit()
-        self.vault.setPlaceholderText("Choose an empty folder or your existing Croft PLM vault")
+        self.vault.setPlaceholderText("Enter a new folder or choose an existing Croft PLM vault")
         for i, (key, field) in enumerate((("Managed files", self.vault), ("Local database", self.database))):
             grid.addWidget(W.QLabel(key), i, 0)
             grid.addWidget(field, i, 1)
@@ -35,7 +35,8 @@ class Preferences:
             browse.clicked.connect(lambda checked=False, f=field: self.browse(f))
             grid.addWidget(browse, i, 2)
         info = W.QLabel("The vault may be on Google Drive. Keep the live SQLite file on this computer, "
-                        "outside synced folders. A new catalog requires an empty vault.")
+                        "outside synced folders. For a new catalog, enter a new folder under an "
+                        "existing directory or choose an empty folder.")
         info.setWordWrap(True)
         grid.addWidget(info, 2, 0, 1, 3)
         body.addWidget(self.storage)
@@ -109,7 +110,7 @@ class Preferences:
                 recovering = self._recovered is not None and Path(database) == self._recovered
                 if recovering and App.listDocuments():
                     raise ValueError("Close open documents before switching to a restored catalog.")
-                start(self.vault.text().strip(), database, setup=not recovering)
+                start(self.vault.text().strip(), database, setup=not recovering and not enabled())
                 self._recovered = None
             except Exception as exc:
                 W.QMessageBox.warning(self.form, "Croft PLM settings unchanged", str(exc))
@@ -140,7 +141,13 @@ def start(vault, database, *, setup=False):
     global _controller
     if not vault or not database or not Path(database).is_absolute() or not Path(vault).is_absolute():
         raise ValueError("Choose a vault folder and an absolute path for the local database.")
-    if not Path(vault).is_dir() or (not setup and not Path(database).is_file()):
+    root, local = Path(vault), Path(database)
+    # Only first-time setup may create the last directory, via Vault.bind.
+    # A missing sync root or disconnected catalog must never be recreated on startup.
+    if setup and not root.is_dir() and not os.path.lexists(local):
+        if os.path.lexists(root) or not root.parent.is_dir():
+            raise ValueError("Enter a new vault folder under an existing directory.")
+    elif not root.is_dir() or (not setup and not local.is_file()):
         raise ValueError("Vault or catalog unavailable. Check Edit → Preferences → Croft PLM.")
     if _controller:
         old = _controller.library.catalog

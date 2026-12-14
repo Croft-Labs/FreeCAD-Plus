@@ -1,3 +1,12 @@
+## First-time vault setup · December 14, 2026
+
+Reproduced a failure in Preferences when entering a new vault directory. Explicit
+first-time setup now lets the catalog create the final folder under an existing
+parent. Reconnection still requires the catalog and the vault. Verified on the
+owner installation through Preferences, the Connected indicator, persisted paths,
+vault marker and local catalog. Added a GUI regression case for initial setup
+and missing storage. The disposable-profile GUI suite was not run.
+
 ## Windows GUI identity · December 14, 2026
 
 Windows UI Automation associated the running Plus window with stock FreeCAD.
