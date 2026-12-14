@@ -1,5 +1,13 @@
 ## Croft PLM native backup and recovery · December 14, 2026
 
+Subsequent [shared workspace](CROFT_WORKSPACE.md) work adds schema 5 and a document tab.
+Direct chat approval covered the shared workspace in both applications. Updated the
+development runtime after preserving the prior module files. All 91 catalog, adapter
+and native UI checks passed with isolated fixtures. Repeated the live workspace check
+after adjusting the inspector and verified selection recall. A second client read
+the published mesh and wrote a print record using a separate disposable database.
+[Native workspace](evidence/croft-plm-workspace/components.png).
+
 The installed development runtime offers **Backups & Recovery…** in
 Croft PLM Preferences. [Verification and rollback](evidence/croft-plm-native-recovery/README.md)
 cover the staged and installed application. The existing vault, owner

@@ -42,7 +42,7 @@ class Preferences:
         self.options = W.QGroupBox("Workflow")
         choices = W.QVBoxLayout(self.options)
         self.flags = {}
-        for key, text in (("Startup", "Open the PLM browser at startup"),
+        for key, text in (("Startup", "Open the Croft PLM workspace at startup"),
                           ("Auto", "Assign part numbers automatically for New Part"),
                           ("Backup", "Back up after each check-in and lifecycle change")):
             box = W.QCheckBox(text)

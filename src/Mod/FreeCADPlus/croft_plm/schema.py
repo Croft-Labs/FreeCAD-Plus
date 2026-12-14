@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Versioned, append-only Croft PLM catalog. No CAD runtime dependencies."""
 
-VERSION = 4
+VERSION = 5
 APPLICATION_ID = 0x43504C4D  # CPLM
 
 PROJECTS = """
@@ -252,4 +252,70 @@ SELECT r.*, p.auto_number, c.actor_id, c.recorded_at, c.note AS change_note,
 FROM revision r JOIN publication s ON s.revision_id=r.id
 JOIN part p ON p.id=r.part_id JOIN change_set c ON c.id=r.change_id
 LEFT JOIN disposition d ON d.revision_id=r.id;
+"""
+
+# Pins and downstream artifacts are separate from the physical assembly graph.
+WORKSPACE = """
+CREATE TABLE managed_file(
+    id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL CHECK(kind IN ('STL','3MF','Mesh')),
+    filename TEXT NOT NULL,
+    sha256 TEXT NOT NULL REFERENCES artifact,
+    source TEXT NOT NULL,
+    origin_id TEXT REFERENCES workspace_item,
+    actor_id TEXT NOT NULL REFERENCES actor,
+    created_at TEXT NOT NULL,
+    CHECK(kind!='Mesh' OR origin_id IS NOT NULL),
+    UNIQUE(kind,origin_id,sha256)
+) STRICT;
+CREATE UNIQUE INDEX unique_original ON managed_file(kind,sha256) WHERE origin_id IS NULL;
+CREATE TABLE workspace_item(
+    id TEXT PRIMARY KEY,
+    revision_id TEXT UNIQUE REFERENCES publication,
+    file_id TEXT UNIQUE REFERENCES managed_file,
+    CHECK((revision_id IS NULL)<>(file_id IS NULL) AND id=coalesce(revision_id,file_id))
+) STRICT;
+INSERT INTO workspace_item SELECT revision_id,revision_id,NULL FROM publication;
+CREATE TRIGGER workspace_revision AFTER INSERT ON publication
+BEGIN INSERT INTO workspace_item VALUES (NEW.revision_id,NEW.revision_id,NULL); END;
+CREATE TRIGGER workspace_file AFTER INSERT ON managed_file
+BEGIN INSERT INTO workspace_item VALUES (NEW.id,NULL,NEW.id); END;
+CREATE TABLE project_state(
+    seq INTEGER PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES project,
+    root_id TEXT NOT NULL REFERENCES workspace_item,
+    archived INTEGER NOT NULL CHECK(archived IN (0,1)),
+    actor_id TEXT NOT NULL REFERENCES actor,
+    created_at TEXT NOT NULL
+) STRICT;
+CREATE INDEX project_history ON project_state(project_id,seq);
+CREATE TABLE project_link(
+    project_id TEXT NOT NULL REFERENCES project,
+    item_id TEXT NOT NULL REFERENCES workspace_item,
+    actor_id TEXT NOT NULL REFERENCES actor,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY(project_id,item_id)
+) STRICT;
+CREATE TABLE print_record(
+    id TEXT PRIMARY KEY,
+    item_id TEXT NOT NULL REFERENCES workspace_item,
+    setup_id TEXT REFERENCES managed_file,
+    project_seq INTEGER REFERENCES project_state,
+    outcome TEXT NOT NULL CHECK(outcome IN ('Completed','Failed')),
+    completed INTEGER NOT NULL CHECK(completed>=0),
+    accepted INTEGER NOT NULL CHECK(accepted BETWEEN 0 AND completed),
+    allocated INTEGER NOT NULL CHECK(allocated BETWEEN 0 AND accepted),
+    note TEXT NOT NULL,
+    actor_id TEXT NOT NULL REFERENCES actor,
+    recorded_at TEXT NOT NULL,
+    CHECK(allocated=0 OR project_seq IS NOT NULL),
+    CHECK((completed=0)=(outcome='Failed'))
+) STRICT;
+CREATE INDEX print_history ON print_record(item_id,recorded_at);
+"""
+for _table in ("managed_file", "workspace_item", "project_state", "project_link", "print_record"):
+    for _action in ("UPDATE", "DELETE"):
+        WORKSPACE += f"""
+CREATE TRIGGER immutable_{_table}_{_action} BEFORE {_action} ON {_table}
+BEGIN SELECT RAISE(ABORT,'Immutable PLM record'); END;
 """

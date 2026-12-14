@@ -1,5 +1,9 @@
 ## Croft PLM native backup and recovery · December 14, 2026
 
+Subsequent [shared workspace](CROFT_WORKSPACE.md) work adds schema 5.
+The shared Python module owns the workspace and project records.
+The CAD controller hosts the document tab and publishes verified meshes.
+
 The Preferences button loads `plm_recovery.py` on demand. Live backup
 uses the connected catalog on the GUI thread. Inventory and verified
 copy restoration run with independent SQLite connections. Only applying

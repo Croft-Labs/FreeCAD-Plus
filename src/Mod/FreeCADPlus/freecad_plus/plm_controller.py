@@ -18,6 +18,7 @@ class Controller:
         self.prefs = library.prefs
         self.window = Gui.getMainWindow()
         self.project = self.prefs.GetString("Project", "General")
+        self.workspace = None
         self.browser = None
         self.indicator = W.QToolButton()
         self.indicator.setText("Croft PLM   •   Connected")
@@ -26,7 +27,52 @@ class Controller:
         self.indicator.clicked.connect(lambda: self.dispatch("Browser"))
         self.window.statusBar().addPermanentWidget(self.indicator)
 
+    def show_workspace(self, projects=False):
+        from PySide6 import QtCore as C
+        from croft_plm.widget import WorkspaceTab
+        import os
+        if not os.getenv("PLUS_TEST_DIR"):
+            settings = C.QSettings("Croft Labs", "Croft PLM")
+            settings.setValue("SuggestedDatabase", str(self.c.vault.database))
+            settings.setValue("SuggestedVault", str(self.c.vault.root))
+        area = self.window.findChild(W.QMdiArea)
+        if not area:
+            raise ValueError("FreeCAD document area is unavailable.")
+        if self.workspace is None:
+            tab = WorkspaceTab(self.c, cad=self.inspect, publish=self.publish_mesh, advanced=self.show)
+            sub = area.addSubWindow(tab)
+            sub.setAttribute(C.Qt.WA_DeleteOnClose)
+            sub.setWindowTitle("Croft PLM")
+            self.workspace = sub
+            sub.destroyed.connect(lambda *_: setattr(self, "workspace", None))
+        elif projects:
+            self.workspace.widget().go("Projects")
+        else:
+            self.workspace.widget().refresh()
+        self.workspace.showMaximized()
+        area.setActiveSubWindow(self.workspace)
+
+    def publish_mesh(self, rid):
+        from tempfile import TemporaryDirectory
+        from croft_plm.workspace import Workspace
+        row = self.c.revision(rid)
+        # Never export unsaved edits from a same-named working document.
+        if any(doc.FileName and Path(doc.FileName).name.casefold() == row["filename"].casefold()
+               for doc in App.listDocuments().values()):
+            raise ValueError("Close the matching working document before publishing its saved mesh.")
+        shape = plm_work.inspect_shape(self.library, rid)
+        if shape is None or shape.isNull() or not shape.Faces:
+            raise ValueError("This revision has no printable faces.")
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / (Path(row['filename']).stem + "-" + row["label"] + ".stl")
+            shape.exportStl(str(path))
+            return Workspace(self.c).add_file(path, "FreeCAD Plus", origin=rid, mesh=True)
+
     def close(self):
+        if self.workspace:
+            self.workspace.widget().timer.stop()
+            self.workspace.close()
+            self.workspace = None
         if self.browser:
             self.browser.hide()
             self.browser.deleteLater()
@@ -84,15 +130,14 @@ class Controller:
             W.QMessageBox.warning(self.window, "Croft PLM", str(exc))
 
     def execute(self, action, rid, component, browser):
-        if action in ("Browser", "Search", "Projects", "Collections"):
+        if action in ("Projects", "Browser"):
+            return self.show_workspace(action == "Projects")
+        if action in ("Search", "Collections"):
             b = self.show()
-            if action in ("Search", "Projects"):
-                b.reset_filters()
             if action == "Search":
+                b.reset_filters()
                 b.search.setFocus()
                 b.search.selectAll()
-            if action == "Projects":
-                b.select_scope("projects")
             if action == "Collections":
                 self.collections(b)
             return
@@ -102,6 +147,10 @@ class Controller:
             return self.changes()
         if action == "Import":
             return self.import_files()
+        if (not browser and component is None and self.workspace and self.workspace.isVisible()
+                and not (self.browser and self.browser.isVisible())):
+            rid = self.workspace.widget().focus
+            browser = True
         if not browser and component is None and self.browser and self.browser.isVisible():
             rid = self.browser.focus_id
             browser = True

@@ -63,6 +63,39 @@ class TestPLMUI(unittest.TestCase):
         self.assertFalse(warning)
         return result[parent], result[child]
 
+    def test_workspace_project_and_mesh(self):
+        from croft_plm.workspace import Workspace
+        parent, child = self.released()
+        self.fixture.close()
+        w = Workspace(self.c)
+        p, = w.projects()
+        w.pin(p['name'], parent, p)
+        self.ctrl.show_workspace(True)
+        QtTest.QTest.qWait(100)
+        tab = self.ctrl.workspace.widget()
+        self.assertEqual(tab.tree.topLevelItemCount(), 1)
+        tab.activate()
+        self.assertEqual(tab.view, "Components")
+        node = tab.tree.topLevelItem(0).child(0)
+        self.assertEqual(node.text(4), "2")
+        tab.tree.setCurrentItem(node)
+        self.assertEqual(tab.focus, child)
+        tab.remember(node, 0)
+        for i in [1, 2, 3, 0]:
+            tabs = tab.details.widget().findChild(W.QTabBar)
+            tabs.setCurrentIndex(i)
+            QtTest.QTest.qWait(10)
+        tab.publish_mesh(w.item(child))
+        self.assertGreater(w.plate(child).stat().st_size, 80)
+        tab.search.setText("missing")
+        self.assertIsNone(tab.selection)
+        tab.search.clear()
+        self.assertIsNotNone(tab.selection)
+        self.ctrl.show_workspace(True)
+        self.assertEqual(tab.view, "Projects")
+        tab.activate()
+        self.assertEqual(tab.focus, child)
+
     def test_preferences_context_and_reconnect(self):
         menu, actions = W.QMenu(), {}
         plm_ui.context(menu, actions)

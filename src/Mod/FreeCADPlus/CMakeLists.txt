@@ -24,6 +24,8 @@ set(FreeCADPlus_SRCS
     croft_plm/engine.py
     croft_plm/schema.py
     croft_plm/vault.py
+    croft_plm/workspace.py
+    croft_plm/widget.py
     ${FreeCADPlusTaskPanel_SRCS}
     freecad_plus/backup_cleanup.py
     TestBackupCleanup.py
@@ -175,6 +177,7 @@ set(FreeCADPlus_SRCS
     TestCollectionLinks.py
     TestCollectionPanel.py
     TestCroftPLM.py
+    TestWorkspace.py
     TestPLMAdapter.py
     TestPLMUI.py
     TestIndependentFiles.py
@@ -374,6 +377,8 @@ install(FILES
     croft_plm/engine.py
     croft_plm/schema.py
     croft_plm/vault.py
+    croft_plm/workspace.py
+    croft_plm/widget.py
     DESTINATION Mod/FreeCADPlus/croft_plm)
 install(FILES Init.py InitGui.py TestPlusToolbars.py TestComponentPilot.py TestLegacyConversion.py TestLegacyBooleanConversion.py TestComponentHierarchy.py TestExternalDefinitions.py TestComponentPanel.py TestComponentRename.py TestComponentImport.py TestUnusedModels.py TestComponentWindows.py TestComponentClipboard.py TestComponentMove.py TestComponentRotate.py TestComponentDisplay.py TestComponentVisibility.py TestComponentBodiesOnly.py TestComponentEligibility.py TestComponentExport.py TestComponentExternalExport.py TestComponentModeling.py TestComponentReferences.py TestComponentInputEditors.py TestComponentSweepInputs.py TestComponentDressUpInputs.py TestComponentCommandInputs.py TestComponentBooleanOwnership.py TestComponentBooleanInputs.py TestPartBooleanInputs.py TestComponentFading.py DESTINATION Mod/FreeCADPlus)
 install(FILES
@@ -386,6 +391,7 @@ install(FILES
     TestCollectionLinks.py
     TestCollectionPanel.py
     TestCroftPLM.py
+    TestWorkspace.py
     TestPLMAdapter.py
     TestPLMUI.py
     TestIndependentFiles.py

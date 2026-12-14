@@ -94,7 +94,7 @@ class Catalog:
             if new:
                 self.workspace, self.actor = _id(), _id()
                 db.executescript("BEGIN IMMEDIATE;\n" + schema.SCHEMA + schema.PROJECTS + schema.WORKFLOW
-                                 + schema.EFFECTIVITY)
+                                 + schema.EFFECTIVITY + schema.WORKSPACE)
                 db.execute(f"PRAGMA application_id={schema.APPLICATION_ID}")
                 db.execute(f"PRAGMA user_version={schema.VERSION}")
                 db.execute("INSERT INTO workspace VALUES (?,?)", (self.workspace, _now()))
@@ -113,7 +113,9 @@ class Catalog:
                     migration = (schema.PROJECTS if version == 1 else "")
                     if version < 3:
                         migration += schema.WORKFLOW
-                    migration += schema.EFFECTIVITY
+                    if version < 4:
+                        migration += schema.EFFECTIVITY
+                    migration += schema.WORKSPACE
                     db.executescript("BEGIN IMMEDIATE;\n" + migration)
                     db.execute(f"PRAGMA user_version={schema.VERSION}")
                     if check_db(db) != self.workspace:

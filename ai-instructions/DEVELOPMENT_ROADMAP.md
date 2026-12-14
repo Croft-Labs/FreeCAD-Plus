@@ -1,5 +1,8 @@
 ## Croft PLM for FreeCAD Plus — December 14, 2026
 
+- [x] Shared [project workspace](CROFT_WORKSPACE.md), explicit project roots,
+  related files, downstream artifact storage and pinned CAD mesh publication.
+
 Use the owner's nine-step sequence. Checkmarks record completed scope.
 All nine steps have been checked with isolated FreeCAD profiles.
 Migration of personal files is an explicit user action.

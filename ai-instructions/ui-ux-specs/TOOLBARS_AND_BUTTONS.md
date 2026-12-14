@@ -1,5 +1,13 @@
 # Toolbars and buttons
 
+## Shared Croft PLM workspace — December 14, 2026
+
+Browser and Projects open one document tab beside Start. Show projects before files.
+Opening a project reveals its pinned root, child tree, revision and print details.
+Keep separate number and name columns. CAD file manager retains the original controls.
+Use the same workspace controls in PrusaSlicerPlus with its own plate action.
+[Workflow](../CROFT_WORKSPACE.md).
+
 ## Image Trace — December 13, 2026
 
 Open **Image Trace** next to **Reference image** in View → Reference for

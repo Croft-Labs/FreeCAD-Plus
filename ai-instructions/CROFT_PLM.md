@@ -1,12 +1,15 @@
 # Croft PLM in FreeCAD Plus
 
+**Browser** and **Projects** now open the shared [project workspace](CROFT_WORKSPACE.md).
+Select **CAD file manager** for the detailed revision browser described below.
+
 ## Using the controls
 
 1. Open **Edit → Preferences → Croft PLM**. Enable the module, select an
    empty dedicated folder for a new vault or the matching existing vault,
    and choose a local SQLite path. Apply. The default is off. A missing
    configured vault or database stops automatic reconnection.
-2. In **Design**, choose **Croft PLM → Browser**. Use **New Part** to
+2. In **Design**, choose **Croft PLM → Browser → CAD file manager**. Use **New Part** to
    create a local working file or **Import** to select one or more saved
    `.cadprt` files. Save all affected working files first. Import opens
    a review and leaves the originals in place. Optional collection
@@ -57,7 +60,7 @@ suffix to avoid conflicting native tabs. The permanent auto-number is
 never a browser column. Unpublished files remain local until Check In.
 Use Import to locate a saved working file if you have already closed it.
 
-**Browser** shows the current component list. Open a project to narrow
+**CAD file manager** shows the current component list. Open a project to narrow
 the list, or choose **Collection** to filter by the available members
 of a local index. Project membership and physical usage are shown in
 Overview. **Search** starts a fresh search across the component list.

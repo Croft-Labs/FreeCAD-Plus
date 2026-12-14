@@ -120,7 +120,8 @@ def _required(version):
     # sealing triggers, unique indexes and history views still exist.
     with closing(sqlite3.connect(":memory:")) as model:
         model.executescript(schema.SCHEMA)
-        for level, script in ((2, schema.PROJECTS), (3, schema.WORKFLOW), (4, schema.EFFECTIVITY)):
+        for level, script in ((2, schema.PROJECTS), (3, schema.WORKFLOW), (4, schema.EFFECTIVITY),
+                              (5, schema.WORKSPACE)):
             if version >= level:
                 model.executescript(script)
         return _structure(model)
@@ -129,7 +130,7 @@ def _required(version):
 def check_db(db):
     version = db.execute("PRAGMA user_version").fetchone()[0]
     if (db.execute("PRAGMA application_id").fetchone()[0] != schema.APPLICATION_ID or
-            version not in (1, 2, 3, schema.VERSION)):
+            version not in (1, 2, 3, 4, schema.VERSION)):
         raise ValueError("Unknown Croft PLM database or schema version")
     actual = _structure(db)
     for key, sql in _required(version).items():
@@ -144,6 +145,10 @@ def check_db(db):
     if db.execute("SELECT 1 FROM revision r LEFT JOIN publication p ON r.id=p.revision_id "
                   "WHERE p.revision_id IS NULL").fetchone():
         raise ValueError("Incomplete revision")
+    if version >= 5:
+        if db.execute("SELECT revision_id FROM publication EXCEPT SELECT revision_id FROM workspace_item").fetchone() \
+                or db.execute("SELECT id FROM managed_file EXCEPT SELECT file_id FROM workspace_item").fetchone():
+            raise ValueError("Missing workspace item")
     if version >= 3:
         if db.execute("SELECT 1 FROM change_set c LEFT JOIN change_detail d ON c.id=d.change_id "
                       "WHERE d.change_id IS NULL").fetchone():

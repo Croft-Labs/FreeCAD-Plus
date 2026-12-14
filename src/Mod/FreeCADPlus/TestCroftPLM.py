@@ -51,8 +51,12 @@ class TestCroftPLM(unittest.TestCase):
         self.service.close()
         with sqlite3.connect(self.db) as db:
             from croft_plm import schema
+            db.executescript("DROP TRIGGER workspace_revision; DROP TRIGGER workspace_file; "
+                             "DROP TABLE print_record; DROP TABLE project_link; DROP TABLE project_state; "
+                             "DROP TABLE workspace_item; DROP TABLE managed_file;")
             previous_view = "CREATE VIEW history AS" + schema.SCHEMA.split("CREATE VIEW history AS")[1].split(";")[0]
-            db.executescript("DROP VIEW history; DROP TABLE earlier_end; " + previous_view + ";")
+            if version < 4:
+                db.executescript("DROP VIEW history; DROP TABLE earlier_end; " + previous_view + ";")
             if version < 3:
                 db.executescript("DROP VIEW active_checkout; DROP TABLE checkout_end; "
                                  "DROP TABLE checkout; DROP TABLE change_detail;")
@@ -746,7 +750,7 @@ class TestCroftPLM(unittest.TestCase):
         self.assertEqual(entries[second]["checkouts"], 1)
         self.assertEqual(entries[second]["revisions"], 1)
         self.assertEqual(entries[second]["changes"], 1)
-        self.assertEqual(entries[second]["schema"], 4)
+        self.assertEqual(entries[second]["schema"], 5)
         self.assertEqual(c.head(part.part_id)["id"], draft)
 
     def test_recovery_rejects_sidecars_and_never_replaces_local_files(self):
