@@ -8,7 +8,7 @@ The Plus CMake install includes `bin/FreeCADPlus.ico` and
 FreeCAD/LibPack Python. The original FreeCAD SVG/document icons remain available.
 
 To register `.cadprt` for the current user, run the script explicitly with
-`-Executable <full-path-to-FreeCAD.exe> -BackupFile <new-json-backup-path>`.
+`-Executable <full-path-to-FreeCADPlus.exe> -BackupFile <new-json-backup-path>`.
 `-Icon` defaults to `FreeCADPlus.ico` alongside the executable; optional
 `-UserConfig` preserves a portable installation's existing user configuration.
 It writes only `.cadprt` and `FreeCADPlus.Document` under HKCU Software/Classes,

@@ -1,3 +1,14 @@
+## Windows GUI identity · December 14, 2026
+
+Windows UI Automation associated the running Plus window with stock FreeCAD.
+The owner approved renaming the existing GUI executable in place to FreeCADPlus.exe.
+The desktop shortcut still points to the same launcher. The launcher and the existing
+Plus document open command now target the renamed binary with the same profile.
+The binary hash matched before and after the rename. Verified the maximized Plus
+window, Open document and History using the owner's installation. The Windows
+output name and packaging references have been updated for future builds.
+No binary rebuild or installer run was performed.
+
 ## Managed slicing · December 14, 2026
 
 The optional [Croft PLM workspace](CROFT_WORKSPACE.md) now shares schema 6. Both clients read project setups and archived output summaries. PrusaSlicerPlus owns plate capture, protected drafts, local FFF slicing and verified file export. Physical print records stay separate.

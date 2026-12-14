@@ -72,7 +72,7 @@ Section "un.FreeCAD" un.SecUnProgramFiles
   ${EndIf}
 
   # clean other registry entry
-  DeleteRegKey SHCTX "SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\${APP_NAME}.exe"
+  DeleteRegKey SHCTX "${APP_DIR_REGKEY}"
 
   # Eventually refresh shell icons
    ${RefreshShellIcons}

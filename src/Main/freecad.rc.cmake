@@ -11,7 +11,7 @@
 // remains consistent on all systems.
 IDI_ICON1               ICON    DISCARDABLE     "icon.ico"
 
-// File info for the FreeCAD.exe
+// GUI executable file information
 //
 1 VERSIONINFO
 FILEVERSION ${PACKAGE_VERSION_MAJOR},${PACKAGE_VERSION_MINOR},${PACKAGE_VERSION_PATCH},${PACKAGE_BUILD_VERSION}
@@ -24,9 +24,9 @@ BEGIN
             VALUE "CompanyName", "${PROJECT_NAME} Team"
             VALUE "FileDescription", "${PACKAGE_DISPLAY_NAME}"
             VALUE "FileVersion", "${PACKAGE_VERSION_MAJOR}.${PACKAGE_VERSION_MINOR}.${PACKAGE_VERSION_PATCH}"
-            VALUE "InternalName", "FreeCAD.exe"
+            VALUE "InternalName", "${gui_executable_name}.exe"
             VALUE "LegalCopyright", "Copyright (C) 2022"
-            VALUE "OriginalFilename", "FreeCAD.exe"
+            VALUE "OriginalFilename", "${gui_executable_name}.exe"
             VALUE "ProductName", "${PACKAGE_DISPLAY_NAME}"
             VALUE "ProductVersion", "${PACKAGE_VERSION_MAJOR}.${PACKAGE_VERSION_MINOR}.${PACKAGE_VERSION_PATCH}${PACKAGE_VERSION_SUFFIX}"
         END

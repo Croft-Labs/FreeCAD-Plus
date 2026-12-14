@@ -1,5 +1,10 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 
+# Keep Windows shell and accessibility clients distinct from stock FreeCAD.
+set(gui_executable_name FreeCAD)
+if(WIN32)
+    set(gui_executable_name FreeCADPlus)
+endif()
 configure_file(freecad.rc.cmake ${CMAKE_CURRENT_BINARY_DIR}/freecad.rc)
 configure_file(freecadCmd.rc.cmake ${CMAKE_CURRENT_BINARY_DIR}/freecadCmd.rc)
 configure_file(icon.ico ${CMAKE_CURRENT_BINARY_DIR}/icon.ico COPYONLY)
@@ -41,7 +46,7 @@ if(BUILD_GUI)
         target_compile_warn_error(FreeCADMain)
     endif()
 
-    SET_BIN_DIR(FreeCADMain FreeCAD)
+    SET_BIN_DIR(FreeCADMain ${gui_executable_name})
 
     if(WIN32)
         INSTALL(TARGETS FreeCADMain
