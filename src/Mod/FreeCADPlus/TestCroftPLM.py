@@ -49,8 +49,12 @@ class TestCroftPLM(unittest.TestCase):
     def downgrade(self, version):
         self.service.close()
         with sqlite3.connect(self.db) as db:
-            db.executescript("DROP VIEW active_checkout; DROP TABLE checkout_end; "
-                             "DROP TABLE checkout; DROP TABLE change_detail;")
+            from croft_plm import schema
+            previous_view = "CREATE VIEW history AS" + schema.SCHEMA.split("CREATE VIEW history AS")[1].split(";")[0]
+            db.executescript("DROP VIEW history; DROP TABLE earlier_end; " + previous_view + ";")
+            if version < 3:
+                db.executescript("DROP VIEW active_checkout; DROP TABLE checkout_end; "
+                                 "DROP TABLE checkout; DROP TABLE change_detail;")
             if version == 1:
                 db.executescript("DROP TABLE project_part; DROP TABLE project;")
             db.execute(f"PRAGMA user_version={version}")
@@ -369,7 +373,8 @@ class TestCroftPLM(unittest.TestCase):
         self.service._db.execute("PRAGMA user_version=999")
         with self.assertRaises(ValueError):
             Catalog(self.db, self.vault)
-        self.service._db.execute("PRAGMA user_version=1")
+        from croft_plm import schema
+        self.service._db.execute(f"PRAGMA user_version={schema.VERSION}")
 
     def test_interrupted_release_cannot_leave_half_promoted_children(self):
         c = self.service
@@ -395,6 +400,106 @@ class TestCroftPLM(unittest.TestCase):
         with Catalog(self.db, self.vault) as reopened:
             self.assertEqual(reopened.actor, c.actor)
         self.assertEqual(list((self.vault / "backups").glob("*.sqlite")), [backup])
+
+    def test_upgrade_v3_keeps_checkout_numbers_and_planned_expiry(self):
+        c = self.service
+        p = self.part()
+        d = self.save(p)
+        r = c.release([d], on="2026-01-01", until="2026-12-31")[d]
+        token = c.begin_work([(p.path, r, r)])[p.part_id]
+        events = c.changes()
+        self.downgrade(3)
+        before = set((self.vault / "backups").glob("*.sqlite"))
+        with Catalog(self.db, self.vault) as upgraded:
+            backup, = set((self.vault / "backups").glob("*.sqlite")) - before
+            prior = sqlite3.connect(backup)
+            try:
+                self.assertEqual(prior.execute("PRAGMA user_version").fetchone()[0], 3)
+                self.assertEqual(prior.execute("SELECT id FROM active_checkout").fetchone()[0], token)
+            finally:
+                prior.close()
+            self.assertEqual(upgraded.changes(), events)
+            self.assertEqual(upgraded.checkouts()[p.part_id]["id"], token)
+            upgraded.end_work([token])
+            upgraded.obsolete(r, on="2026-06-01")
+            self.assertEqual(upgraded.revision(r)["original_end"], "2026-12-31")
+            upgraded.verify()
+
+    def test_earlier_ends_preserve_history_and_never_extend(self):
+        c = self.service
+        p = self.part()
+        d = self.save(p)
+        r = c.release([d], on="2026-01-01", until="2026-12-31")[d]
+        self.assertEqual(len(c.changes()), 2)
+        c.obsolete(r, on="2026-08-01", note="New schedule")
+        c.obsolete(r, on="2026-05-01", note="Early retirement")
+        for invalid in ("2025-12-31", "2026-05-01", "2026-05-02"):
+            with self.assertRaises(ValueError):
+                c.obsolete(r, on=invalid)
+        self.assertEqual(c.revision(r)["original_end"], "2026-12-31")
+        self.assertEqual(c.revision(r)["ended_on"], "2026-05-01")
+        self.assertEqual(c.effective(p.part_id, "2026-04-30")["id"], r)
+        self.assertIsNone(c.effective(p.part_id, "2026-05-01"))
+        self.assertEqual([e["part_note"] for e in c.changes()[2:]], ["New schedule", "Early retirement"])
+        for sql in ("DELETE FROM earlier_end", "UPDATE earlier_end SET note='lost'"):
+            with self.assertRaises(sqlite3.IntegrityError):
+                c._db.execute(sql)
+        c.verify()
+
+    def test_scheduled_replacement_and_failed_release_are_atomic(self):
+        c = self.service
+        p = self.part()
+        d = self.save(p)
+        first = c.release([d], on="2026-01-01", until="2026-12-31")[d]
+        edited = self.edit(p, b"replacement")
+        draft = self.save(edited)
+        before = c.changes()
+        plan = c.release_plan([draft], on="2026-03-01")
+        self.assertEqual(plan[draft]["previous"]["id"], first)
+        blob = c.vault.blob(edited.sha256)
+        blob.write_bytes(b"damage")
+        with self.assertRaises(ValueError):
+            self.release(draft, "2026-03-01")
+        self.assertEqual(c.changes(), before)
+        self.assertEqual(c.revision(first)["ended_on"], "2026-12-31")
+        blob.write_bytes(edited.path.read_bytes())
+        second = self.release(draft, "2026-03-01")
+        self.assertEqual(c.effective(p.part_id, "2026-02-28")["id"], first)
+        self.assertEqual(c.effective(p.part_id, "2026-03-01")["id"], second)
+        self.assertEqual(c.revision(first)["ended_on"], "2026-03-01")
+        self.assertEqual(c.revision(first)["original_end"], "2026-12-31")
+        c.verify()
+
+    def test_release_rechecks_checkout_and_scheduled_child(self):
+        c = self.service
+        host, pin = self.assembly()
+        batch = c.check_in([host, pin])
+        parent, child = batch[host.part_id], batch[pin.part_id]
+        self.assertEqual(list(c.release_plan([parent, child])), [child, parent])
+        tokens = c.begin_work([(pin.path, child, child)])
+        with self.assertRaisesRegex(ValueError, "checkout"):
+            c.release([parent, child])
+        c.end_work(tokens.values())
+        exact = self.release(child, "2026-03-01")
+        with self.assertRaisesRegex(ValueError, "pinned child"):
+            self.release(parent, "2026-02-28")
+        self.assertEqual(c.bom(self.release(parent, "2026-03-01")), {exact: 2})
+
+    def test_v03_b_from_obsolete_snapshot_becomes_v04(self):
+        c = self.service
+        p = self.part()
+        first = self.release(self.save(p))
+        for content in (b"second", b"third"):
+            self.release(self.save(self.edit(p, content)))
+        a = self.save(replace(self.edit(p, b"trial"), based_on=first))
+        b = self.save(self.edit(p, b"final"))
+        self.assertEqual(c.revision(a)["base_id"], first)
+        self.assertEqual(c.revision(b)["label"], "V03-B")
+        latest = self.release(b)
+        self.assertEqual(c.revision(latest)["label"], "V04")
+        self.assertEqual(c.revision(latest)["base_id"], b)
+        self.assertEqual(c.checkout(latest, self.root / "current").read_bytes(), b"final")
+        self.assertEqual(c.checkout(first, self.root / "old").read_bytes(), b"original")
 
     def test_existing_checkout_destination_is_never_replaced(self):
         draft = self.save(self.part())

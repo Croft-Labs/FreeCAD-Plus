@@ -37,7 +37,7 @@
    **Duplicate** gives a copy a new identity. Only check-in records it.
 7. **Abandon** ends an active checkout without deleting local files, or
    records abandonment of the latest checked-in draft. **Obsolete**
-   ends an open-ended release today. **Available Updates** offers
+   ends a currently effective release today. **Available Updates** offers
    current effective replacements. **Replace Revision** can also use
    an older release. Both create a separate parent draft and leave the
    original assembly untouched. **Export Package** writes just the
@@ -115,10 +115,45 @@ supported. There is no shared online locking service.
 
 [Native check-in evidence](evidence/croft-plm-checkin/README.md)
 
+## Step 6 · Revisions, release and effectivity
+
+1. Select a snapshot under **Revisions**. Choose **Revise** to edit a
+   local copy of that snapshot independently or in its open parent.
+   Check In creates the next lettered draft. An obsolete source remains
+   readable and the new draft gets the next available label for the part.
+   Choosing **Create an independent part** gives it a new identity.
+2. In **Release**, review the checked drafts and their proposed numbers.
+   V03-B becomes V04. A selected assembly brings in its pending pinned
+   drafts. Other components stay unchecked. End any active checkout on
+   a selected component first. A missing child release, an invalid date
+   range or a start before a pinned child's release blocks publication.
+3. Choose **Effective from**, optionally **Effective until**, and enter a
+   release note. The start day is included and the end day is excluded.
+   Review which releases will end. Confirm once to publish the group as
+   a single numbered change set. Dates use the local calendar. A future
+   start leaves the previous release effective until its earlier end or
+   the replacement date. A gap stays empty.
+4. **Effectivity** opens Revisions and identifies today's effective
+   revision and the next scheduled one. A release row shows its start
+   date. Draft rows show their save date. **Overview** shows the selected
+   snapshot's dates and source. The current list can show a newer draft
+   or scheduled release while the **Released** filter shows today's parts.
+5. **Obsolete** ends the selected effective release today after confirmation.
+   Enter a reason for the change log. If an earlier end replaces a planned
+   one, both dates remain on record. This leaves existing assembly links,
+   checked-in bytes and prior change sets intact.
+
+Schema 4 adds an append-only record for each earlier end. Opening an
+older catalog creates a backup before the upgrade. The engine recalculates
+the release plan inside the write transaction. It validates file hashes
+before committing. Any failure rolls back the whole group's database changes.
+
+[Native release evidence and recovery](evidence/croft-plm-release/README.md)
+
 The [revision service](../src/Mod/FreeCADPlus/croft_plm/engine.py) uses
 ordinary Python and SQLite. The [adapter](../src/Mod/FreeCADPlus/freecad_plus/plm.py)
 accepts saved independent parts. No Google account access is needed.
-Schema 2 added project membership. Schema 3 preserves those links.
+Schema 2 added project membership. Schema 4 preserves those links.
 Keep the local database and vault paired. Prefer a separate local
 database folder for each workspace.
 

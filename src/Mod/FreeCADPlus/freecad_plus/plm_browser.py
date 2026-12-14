@@ -77,7 +77,7 @@ class Browser(W.QDialog):
         area.setWidget(self.details)
         layout.addWidget(area, 2)
         self.tabs.addTab(info, "Overview")
-        self.history = table(["Rev", "Lifecycle", "Date"])
+        self.history = table(["Rev", "Lifecycle", "From / saved"])
         self.bom = table(["Qty", "Component", "Rev"])
         self.parents = table(["Qty", "Assembly", "Rev"])
         for name, widget in (("Revisions", self.history), ("BOM", self.bom), ("Where used", self.parents)):
@@ -90,7 +90,9 @@ class Browser(W.QDialog):
         panes.setChildrenCollapsible(False)
         panes.setSizes([172, 756, 355])
         self.footer = hint("")
-        body.addLayout(horizontal(self.footer, None, button("Close", self.hide)))
+        footer = horizontal(self.footer, button("Close", self.hide))
+        footer.setStretch(0, 1)
+        body.addLayout(footer)
         self.parts.cellDoubleClicked.connect(lambda *args: self.run("Open"))
         self.parts.itemSelectionChanged.connect(self.choose_part)
         self.parts.horizontalHeader().sectionClicked.connect(self.sort_recent)
@@ -101,6 +103,13 @@ class Browser(W.QDialog):
         self.kind.currentTextChanged.connect(self.filter)
         self.nav.currentRowChanged.connect(self.navigate)
         self.refresh()
+        self.calendar = C.QTimer(self)
+        self.calendar.timeout.connect(self.check_day)
+        self.calendar.start(60000)
+
+    def check_day(self):
+        if self.isVisible() and self.today != C.QDate.currentDate():
+            self.refresh()
 
     def action(self, text, primary=False):
         return button(text, lambda: self.menu() if text == "More" else self.run(text), primary)
@@ -136,6 +145,7 @@ class Browser(W.QDialog):
             self.parts.sortItems(column, C.Qt.AscendingOrder)
 
     def refresh(self):
+        self.today = C.QDate.currentDate()
         self.projects = self.c.projects()
         self.rows = self.c.components()
         library = self.ctrl.library
@@ -254,7 +264,12 @@ class Browser(W.QDialog):
         self.history.setRowCount(0)
         if key:
             for r in reversed(self.c.history(self.c.revision(key)["part_id"])):
-                i = add_row(self.history, (r["label"], state(self.c, r), r["recorded_at"][:10]), r["id"])
+                when = r["effective_from"] or r["recorded_at"][:10]
+                i = add_row(self.history, (r["label"], state(self.c, r), when), r["id"])
+                if r["effective_from"]:
+                    end = r["ended_on"]
+                    self.history.item(i, 2).setToolTip(
+                        "From " + when + (f" until {end} (exclusive)" if end else " with no end date"))
                 if r["id"] == key:
                     self.history.selectRow(i)
         self.history.blockSignals(False)
@@ -264,6 +279,18 @@ class Browser(W.QDialog):
         key = selected(self.history)
         if key:
             self.details_for(key)
+
+    def effectivity(self, row):
+        today = C.QDate.currentDate().toString("yyyy-MM-dd")
+        part = row["part_id"]
+        active = self.c.effective(part, today)
+        text = "Effective today    " + (active["label"] if active else "None")
+        future = [r for r in self.c.history(part) if not r["draft"] and r["effective_from"] > today
+                  and r["effective_from"] != r["ended_on"]]
+        if future:
+            upcoming = future[0]
+            text += f"    /    Next    {upcoming['label']} from {upcoming['effective_from']}"
+        return text
 
     def details_for(self, key):
         self.focus_id = key
@@ -284,13 +311,17 @@ class Browser(W.QDialog):
                 add_row(t, (qty, child["part_number"] + "   " + child["part_name"], child["label"]), other)
         dates = ("From " + r["effective_from"] + ("   until " + r["ended_on"] if r["ended_on"] else "")
                  if r["effective_from"] else "Draft snapshot")
+        if r["original_end"] and r["original_end"] != r["ended_on"]:
+            dates += "\nOriginally until " + r["original_end"]
+        if r["base_id"]:
+            dates += "\nBased on " + self.c.revision(r["base_id"])["label"]
         notes = "\n\n".join(s for s in (r["change_note"], r["note"]) if s)
         projects = ", ".join(name for name, ids in self.projects.items() if r["part_id"] in ids)
         checkout = ("Checked out" if key in self.active else
                     "Checked in" if self.c.status(key) == "in_work" else "Read-only")
         lines = [r["filename"], checkout + "    /    " + self.c.change_number(r["change_id"]),
                  "Projects    " + projects if projects else "",
-                 dates, "Recorded    " + r["recorded_at"][:10],
+                 self.effectivity(r), dates, "Recorded    " + r["recorded_at"][:10],
                  f"Used in    {self.parents.rowCount()} assembly revisions", notes]
         self.details.setText("\n\n".join(line for line in lines if line))
         pix = G.QPixmap()

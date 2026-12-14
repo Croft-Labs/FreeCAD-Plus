@@ -1,3 +1,11 @@
+## Croft PLM Step 6 · December 14, 2026
+
+Installed release validation, scheduled replacements, early retirement
+and effective-date history in the FreeCAD Plus development runtime.
+[Verification and recovery](evidence/croft-plm-release/README.md).
+No owner profile or data was changed. Step 7 covers revision-controlled
+assemblies and dependency management.
+
 ## Croft PLM Step 5 · December 14, 2026
 
 Installed checkout persistence, selective check-in across separate

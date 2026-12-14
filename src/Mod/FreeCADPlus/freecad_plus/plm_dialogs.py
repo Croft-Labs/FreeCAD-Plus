@@ -215,7 +215,7 @@ class Release(Form):
         initial = {focus} if focus in by_id else set()
         if focus in by_id:
             initial.update(set(self.c.bom(focus, recursive=True)) & by_id.keys())
-        elif len(drafts) == 1:
+        elif focus is None and len(drafts) == 1:
             initial = set(by_id)
         for r in drafts:
             key = r["id"]
@@ -237,28 +237,62 @@ class Release(Form):
         self.summary = heading("", 14)
         self.summary.setMinimumHeight(42)
         self.body.addWidget(self.summary)
-        self.finish("Release", "Releases are immutable. Further edits require a new draft.")
+        self.finish("Release", "The end date is exclusive. Further edits require a new draft.")
+        self.start.dateChanged.connect(self.sync)
+        self.end.dateChanged.connect(self.sync)
+        self.limited.toggled.connect(self.sync)
         self.table.itemChanged.connect(self.sync)
         self.sync()
 
+    def dates(self):
+        return dict(on=self.start.date().toPython(),
+                    until=self.end.date().toPython() if self.limited.isChecked() else None)
+
     def sync(self, *args):
         picks = checked(self.table)
-        missing = []
-        for rid in picks:
-            for child in self.c.bom(rid):
-                if child not in picks and self.c.status(child) not in ("released", "obsolete", "scheduled", "promoted"):
-                    missing.append(title(self.c.revision(child)))
-        self.submit.setEnabled(bool(picks) and not missing)
+        self.submit.setEnabled(False)
         self.submit.setText(f"Release ({len(picks)})")
-        message = ("Select the pinned drafts   /   " + ", ".join(missing) if missing else
-                   "All dependencies resolved" if picks else "Select checked-in drafts to release.")
-        self.summary.setText(message)
-        self.summary.setStyleSheet("color:#aa5914" if missing else "color:#168264")
+        self.error.clear()
+        self.error.hide()
+        self.subtitle.setText("Freeze the exact checked-in snapshots.")
+        self.summary.setToolTip("")
+        self.summary.setStyleSheet("color:#aa5914")
+        if not picks:
+            self.summary.setText("Select checked-in drafts to release.")
+            return
+        try:
+            plan = self.c.release_plan(picks, **self.dates())
+        except ValueError as exc:
+            self.summary.setText("")
+            self.error.setText(str(exc))
+            self.error.show()
+            return
+
+        changes = {p["draft"]["change_id"] for p in plan.values()}
+        if len(changes) == 1:
+            draft = next(iter(plan.values()))["draft"]
+            self.subtitle.setText(self.c.change_number(draft["change_id"]) + "    /    " +
+                                  (draft["change_note"].split("\n")[0] or "Checked-in snapshots"))
+        else:
+            self.subtitle.setText(f"{len(changes)} change sets selected")
+        retiring = []
+        for item in plan.values():
+            prior = item["previous"]
+            if prior and (not prior["ended_on"] or prior["ended_on"] > item["start"]):
+                retiring.append(prior["part_number"] + " " + prior["label"])
+        self.summary.setToolTip("\n".join(retiring))
+        if retiring:
+            names = ", ".join(retiring[:2])
+            if len(retiring) > 2:
+                names += f" and {len(retiring) - 2} more"
+            self.summary.setText(f"On {self.start.date().toString('yyyy-MM-dd')}, this replaces {names}.")
+        else:
+            self.summary.setStyleSheet("color:#168264")
+            self.summary.setText("All dependencies resolved")
+        self.submit.setEnabled(True)
 
     def commit(self):
-        return self.library.release(list(checked(self.table)), on=self.start.date().toPython(),
-                                    until=self.end.date().toPython() if self.limited.isChecked() else None,
-                                    note=self.note.text().strip())
+        return self.library.release(list(checked(self.table)), **self.dates(), note=self.note.text().strip())
 
 
 class Revise(Form):
@@ -387,7 +421,7 @@ class Changes(Form):
         for e in self.events.get(selected(self.groups), []):
             r = self.c.revision(e["revision_id"])
             add_row(self.parts, (r["part_number"], r["part_name"], r["label"],
-                                 e["action"], e["part_note"]), r["id"])
+                                 e["action"].replace("_", " ").capitalize(), e["part_note"]), r["id"])
         self.parts.selectRow(0)
 
     def commit(self):

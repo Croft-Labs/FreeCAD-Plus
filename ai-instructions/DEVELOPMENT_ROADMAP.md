@@ -9,7 +9,7 @@ the complete workflows have been reviewed and verified individually.
 - [ X ] 3. Implement optional [PLM preferences, storage and backups](CROFT_PLM.md).
 - [ X ] 4. Implement the [PLM browser and managed file operations](CROFT_PLM.md).
 - [ X ] 5. Implement checkout, check-in, change sets and abandonment.
-- [   ] 6. Implement revisions, releases, obsolescence and effectivity.
+- [ X ] 6. Implement revisions, releases, obsolescence and effectivity.
 - [   ] 7. Implement revision-controlled assemblies and dependency management.
 - [   ] 8. Implement BOM, where-used, comparison and historical reconstruction.
 - [   ] 9. Complete migration, recovery and regression testing.

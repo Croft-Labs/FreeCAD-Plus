@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Versioned, append-only Croft PLM catalog. No CAD runtime dependencies."""
 
-VERSION = 3
+VERSION = 4
 APPLICATION_ID = 0x43504C4D  # CPLM
 
 PROJECTS = """
@@ -214,4 +214,42 @@ for _table in ("change_detail", "checkout", "checkout_end"):
         WORKFLOW += f"""
 CREATE TRIGGER immutable_{_table}_{_action} BEFORE {_action} ON {_table}
 BEGIN SELECT RAISE(ABORT,'Immutable PLM record'); END;
+"""
+
+# A release may be retired before an already recorded end date. Preserve
+# the original disposition and every shortening, including its author.
+EFFECTIVITY = """
+CREATE TABLE earlier_end (
+    revision_id TEXT NOT NULL REFERENCES disposition(revision_id),
+    change_id TEXT NOT NULL REFERENCES change_set,
+    effective_on TEXT NOT NULL CHECK(date(effective_on) IS NOT NULL AND date(effective_on)=effective_on),
+    note TEXT NOT NULL,
+    PRIMARY KEY(revision_id,change_id)
+) STRICT;
+CREATE INDEX earlier_end_date ON earlier_end(revision_id,effective_on);
+CREATE INDEX earlier_end_change ON earlier_end(change_id);
+CREATE TRIGGER validate_earlier_end BEFORE INSERT ON earlier_end
+WHEN NOT EXISTS(
+    SELECT 1 FROM revision r JOIN disposition d ON d.revision_id=r.id
+    JOIN change_set c ON c.id=NEW.change_id
+    WHERE r.id=NEW.revision_id AND r.draft=0 AND d.kind='obsolete'
+        AND c.operation IN ('release','obsolete')
+        AND NEW.effective_on>=r.effective_from AND NEW.effective_on<d.effective_on)
+    OR EXISTS(SELECT 1 FROM earlier_end e WHERE e.revision_id=NEW.revision_id
+              AND e.effective_on<=NEW.effective_on)
+BEGIN SELECT RAISE(ABORT,'Invalid earlier release end'); END;
+CREATE TRIGGER immutable_earlier_end_update BEFORE UPDATE ON earlier_end
+BEGIN SELECT RAISE(ABORT,'Immutable PLM record'); END;
+CREATE TRIGGER immutable_earlier_end_delete BEFORE DELETE ON earlier_end
+BEGIN SELECT RAISE(ABORT,'Immutable PLM record'); END;
+
+DROP VIEW history;
+CREATE VIEW history AS
+SELECT r.*, p.auto_number, c.actor_id, c.recorded_at, c.note AS change_note,
+       d.kind AS disposition, d.effective_on AS original_end,
+       COALESCE((SELECT min(e.effective_on) FROM earlier_end e WHERE e.revision_id=r.id),
+                d.effective_on) AS ended_on
+FROM revision r JOIN publication s ON s.revision_id=r.id
+JOIN part p ON p.id=r.part_id JOIN change_set c ON c.id=r.change_id
+LEFT JOIN disposition d ON d.revision_id=r.id;
 """

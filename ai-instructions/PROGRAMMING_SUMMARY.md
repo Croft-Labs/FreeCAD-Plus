@@ -1,3 +1,11 @@
+## Croft PLM releases · December 14, 2026
+
+Schema 4 keeps the original disposition and appends earlier end dates.
+Use Catalog.release_plan for review and Catalog.release to validate the
+selection again under the write lock. Resolve the current release with
+effective(part_id, on). Use the exact revision ID for historical links.
+[Workflow and recovery](CROFT_PLM.md)
+
 ## Croft PLM change sets · December 14, 2026
 
 Schema 3 records actor-owned checkouts, their closures and numbered

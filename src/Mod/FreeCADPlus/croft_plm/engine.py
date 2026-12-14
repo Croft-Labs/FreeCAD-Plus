@@ -92,7 +92,8 @@ class Catalog:
             db.execute("PRAGMA recursive_triggers=ON")
             if new:
                 self.workspace, self.actor = _id(), _id()
-                db.executescript("BEGIN IMMEDIATE;\n" + schema.SCHEMA + schema.PROJECTS + schema.WORKFLOW)
+                db.executescript("BEGIN IMMEDIATE;\n" + schema.SCHEMA + schema.PROJECTS + schema.WORKFLOW
+                                 + schema.EFFECTIVITY)
                 db.execute(f"PRAGMA application_id={schema.APPLICATION_ID}")
                 db.execute(f"PRAGMA user_version={schema.VERSION}")
                 db.execute("INSERT INTO workspace VALUES (?,?)", (self.workspace, _now()))
@@ -107,7 +108,10 @@ class Catalog:
                 version = db.execute("PRAGMA user_version").fetchone()[0]
                 if version < schema.VERSION:
                     self.vault.backup(db)
-                    migration = (schema.PROJECTS if version == 1 else "") + schema.WORKFLOW
+                    migration = (schema.PROJECTS if version == 1 else "")
+                    if version < 3:
+                        migration += schema.WORKFLOW
+                    migration += schema.EFFECTIVITY
                     db.executescript("BEGIN IMMEDIATE;\n" + migration)
                     db.execute(f"PRAGMA user_version={schema.VERSION}")
                     db.commit()
@@ -221,7 +225,10 @@ class Catalog:
                 ELSE 'checked_in' END AS action,note AS part_note FROM revision
             UNION ALL
             SELECT r.part_id,r.id,d.change_id,d.kind,d.note FROM disposition d
-                JOIN revision r ON r.id=d.revision_id
+                JOIN revision r ON r.id=d.revision_id WHERE d.change_id<>r.change_id
+            UNION ALL
+            SELECT r.part_id,r.id,e.change_id,'obsolete',e.note FROM earlier_end e
+                JOIN revision r ON r.id=e.revision_id
         ) event ON c.id=event.change_id
         """
         if part_id:
@@ -522,7 +529,7 @@ class Catalog:
     def _draft(self, rid):
         row = self.revision(rid)
         if row["part_id"] in self.checkouts():
-            raise ValueError("Check in or end the active checkout first.")
+            raise ValueError(f"{row['part_number']}: Check in or end the active checkout first.")
         if not row["draft"] or row["disposition"] or self.head(row["part_id"])["id"] != rid:
             raise ValueError("Choose the latest active draft")
         return row
@@ -535,16 +542,27 @@ class Catalog:
             self._draft(revision_id)
             self._end(revision_id, change, "abandoned", _day(None), note)
 
+    def _end_release(self, row, day, change, note):
+        if row["draft"] or day < row["effective_from"]:
+            raise ValueError("Choose a release and a date on or after its start.")
+        if row["ended_on"]:
+            if day >= row["ended_on"]:
+                raise ValueError("The new end must be earlier than the recorded end date.")
+            self._db.execute("INSERT INTO earlier_end VALUES (?,?,?,?)", (row["id"], change, day, note))
+        else:
+            self._end(row["id"], change, "obsolete", day, note)
+
     def obsolete(self, revision_id, *, on=None, note=""):
         day = _day(on)
         with self._change("obsolete", note) as change:
-            row = self.revision(revision_id)
-            if row["draft"] or row["disposition"] or day < row["effective_from"]:
-                raise ValueError("Choose a current release and valid end date")
-            self._end(revision_id, change, "obsolete", day, note)
+            self._end_release(self.revision(revision_id), day, change, note)
 
-    def release(self, revision_ids, *, on=None, until=None, note="", notes=None):
-        """Promote only selected drafts. No implicit release of a pending dependency."""
+    def release_plan(self, revision_ids, *, on=None, until=None):
+        """Resolve the exact pins and dates, without modifying the catalog.
+
+        The release dialog previews this plan. Publication always computes it
+        again inside the write transaction, including checkout and head checks.
+        """
         day = _day(on)
         end = _day(until) if until is not None else None
         if end and end <= day:
@@ -552,36 +570,52 @@ class Catalog:
         ids = tuple(revision_ids)
         if not ids or len(set(ids)) != len(ids):
             raise ValueError("Select distinct drafts")
-        promoted = {}
-        with self._change("release", note) as change:
-            rows = {rid: self._draft(rid) for rid in ids}
-            if set(notes or {}) - {r["part_id"] for r in rows.values()}:
-                raise ValueError("Release note refers to an unselected part")
-            pins = {rid: self.placements(rid) for rid in rows}
-            edges = {rid: {child for _, child in deps.values() if child in rows}
-                     for rid, deps in pins.items()}
-            for rid in TopologicalSorter(edges).static_order():
-                row = rows[rid]
-                part = row["part_id"]
-                children = {}
-                for key, (path, child) in pins[rid].items():
+        rows = {rid: self._draft(rid) for rid in ids}
+        pins = {rid: self.placements(rid) for rid in rows}
+        edges = {rid: {child for _, child in deps.values() if child in rows}
+                 for rid, deps in pins.items()}
+        plan = {}
+        for rid in TopologicalSorter(edges).static_order():
+            row = rows[rid]
+            part = row["part_id"]
+            previous = self._find(part, "draft=0")
+            if previous and day < previous["effective_from"]:
+                raise ValueError(f"{row['part_number']} cannot precede {previous['label']} "
+                                 f"({previous['effective_from']}).")
+            children = {}
+            for key, (path, child) in pins[rid].items():
+                if child not in rows:
                     target = self.revision(child)
                     if target["draft"]:
-                        # If already promoted, accept only the release of that exact draft.
+                        # A newer revision with different content is never a substitute.
                         release = self._find(target["part_id"], "draft=0 AND base_id=?", (child,))
                         if not release:
-                            raise ValueError("Release the pinned child draft first or in this change set")
-                        child = release["id"]
-                        target = release
+                            raise ValueError("Release the pinned child draft first or in this change set: "
+                                             f"{target['part_number']} {target['label']}.")
+                        child, target = release["id"], release
                     if target["effective_from"] > day:
-                        raise ValueError("Release date precedes the pinned child")
-                    children[key] = path, child
-                previous = self._find(part, "draft=0")
-                if previous:
-                    if day < (previous["ended_on"] or previous["effective_from"]):
-                        raise ValueError("Release dates would overlap")
-                    if not previous["ended_on"]:
-                        self._end(previous["id"], change, "obsolete", day, "Superseded by release")
+                        raise ValueError("Release date precedes the pinned child "
+                                         f"{target['part_number']} ({target['effective_from']}).")
+                children[key] = path, child
+            plan[rid] = dict(draft=row, previous=previous, children=children,
+                             label=label(row["version"] + 1), start=day, end=end)
+        return plan
+
+    def release(self, revision_ids, *, on=None, until=None, note="", notes=None):
+        """Promote only selected drafts. No implicit release of a pending dependency."""
+        promoted = {}
+        with self._change("release", note) as change:
+            plan = self.release_plan(revision_ids, on=on, until=until)
+            if set(notes or {}) - {p["draft"]["part_id"] for p in plan.values()}:
+                raise ValueError("Release note refers to an unselected part")
+            for rid, item in plan.items():
+                row = item["draft"]
+                part = row["part_id"]
+                previous, day, end = item["previous"], item["start"], item["end"]
+                children = {k: (path, promoted.get(child, child))
+                            for k, (path, child) in item["children"].items()}
+                if previous and (not previous["ended_on"] or previous["ended_on"] > day):
+                    self._end_release(previous, day, change, "Superseded by release")
                 promoted[rid] = self._record(
                     change, part, row["ordinal"] + 1, row["version"] + 1, 0, rid,
                     (notes or {}).get(part, ""), row["part_number"], row["part_name"],

@@ -410,3 +410,99 @@ class TestPLMUI(unittest.TestCase):
         self.assertIn(keys[1], self.c.checkouts())
         self.lib.end_work(paths[1])
         self.assertEqual(set(self.c.checkouts()), {keys[2]})
+
+    def test_unrelated_draft_and_active_checkout_are_not_released(self):
+        parent, child = self.assembly()
+        released, _ = self.lib.release([child])
+        drafts = [self.c.revision(parent)]
+        form = forms.Release(self.ctrl, drafts, released[child])
+        self.assertFalse(forms.checked(form.table))
+        self.assertFalse(form.submit.isEnabled())
+        self.lib.checkout(parent, self.root / "Working copy")
+        form = forms.Release(self.ctrl, drafts, parent)
+        self.assertFalse(form.submit.isEnabled())
+        self.assertIn("checkout", form.error.text())
+        self.assertEqual(self.c.status(parent), "in_work")
+
+    def test_scheduled_child_start_and_date_boundaries(self):
+        parent, child = self.assembly()
+        day = C.QDate.currentDate().addDays(7)
+        released, _ = self.lib.release([child], on=day.toPython())
+        form = forms.Release(self.ctrl, [self.c.revision(parent)], parent)
+        self.assertFalse(form.submit.isEnabled())
+        self.assertIn("pinned child", form.error.text())
+        form.start.setDate(day)
+        form.limited.setChecked(True)
+        self.assertFalse(form.submit.isEnabled())
+        form.end.setDate(day.addDays(1))
+        self.assertTrue(form.submit.isEnabled())
+        form.note.setText("One day trial")
+        form.submit.click()
+        key = form.result_data[0][parent]
+        self.assertEqual(self.c.bom(key), {released[child]: 2})
+        self.assertEqual(self.c.status(key), "scheduled")
+        self.assertEqual(self.c.status(key, day.toPython()), "released")
+        self.assertEqual(self.c.status(key, day.addDays(1).toPython()), "obsolete")
+        self.assertEqual(self.c.revision(key)["change_note"], "One day trial")
+
+    def test_schedule_assembly_and_keep_prior_pins(self):
+        parent, child = self.released()
+        self.fixture.close()
+        path = self.lib.checkout(parent, self.root / "Trial", edit_part=self.cid)
+        drafts, _ = self.lib.check_in(self.lib.plan(path), {self.pid: "", self.cid: ""}, "Wing", "Revise")
+        day = C.QDate.currentDate().addDays(7)
+
+        def schedule(form):
+            self.assertEqual(set(forms.checked(form.table)), set(drafts.values()))
+            form.start.setDate(day)
+            self.assertIn("replaces", form.summary.text())
+            form.submit.click()
+            return form.result()
+
+        b = self.ctrl.show(drafts[self.pid])
+        with patch.object(forms.Release, "exec", schedule):
+            self.ctrl.execute("Release", drafts[self.pid], None, True)
+        key = b.focus_id
+        self.assertIn("Scheduled 2", b.footer.text())
+        self.assertEqual(self.c.status(key), "scheduled")
+        self.assertEqual(self.c.effective(self.pid)["id"], parent)
+        self.assertEqual(self.c.effective(self.pid, day.toPython())["id"], key)
+        self.assertEqual(self.c.bom(parent), {child: 2})
+        self.assertEqual(self.c.bom(key), {self.c.head(self.cid)["id"]: 2})
+        self.ctrl.execute("Effectivity", key, None, True)
+        self.assertEqual(b.tabs.currentIndex(), 1)
+        self.assertIn("V01", b.footer.text())
+        self.assertIn("V02 from " + day.toString("yyyy-MM-dd"), b.footer.text())
+        self.assertEqual(b.history.item(0, 2).text(), day.toString("yyyy-MM-dd"))
+        b.show_revision(parent)
+        self.assertIn("until " + day.toString("yyyy-MM-dd"), b.details.text())
+        self.assertAlmostEqual(plm_work.inspect_shape(self.lib, parent).Volume, 2400)
+
+    def test_end_limited_release_early_and_revise_old_component(self):
+        parent, child = self.assembly()
+        end = C.QDate.currentDate().addDays(14)
+        result, _ = self.lib.release([parent, child], until=end.toPython())
+        old = result[child]
+        self.fixture.close()
+        with patch.object(W.QInputDialog, "exec", return_value=False):
+            self.ctrl.retire(self.c.revision(old), "Obsolete")
+        self.assertEqual(self.c.status(old), "released")
+
+        def confirm(dialog):
+            self.assertIn(end.toString("yyyy-MM-dd"), dialog.labelText())
+            dialog.setTextValue("Change clearance")
+            return True
+
+        with patch.object(W.QInputDialog, "exec", confirm):
+            self.ctrl.retire(self.c.revision(old), "Obsolete")
+        self.assertEqual(self.c.status(old), "obsolete")
+        self.assertIsNone(self.c.effective(self.cid))
+        self.assertIn("Originally until", self.ctrl.browser.details.text())
+        self.assertEqual(self.c.changes(self.cid)[-1]["part_note"], "Change clearance")
+        form = forms.Revise(self.ctrl, self.c.revision(old))
+        self.assertEqual(form.table.item(0, 3).text(), "V01-A")
+        path = self.lib.checkout(old, self.root / "Rework")
+        drafts, _ = self.lib.check_in(self.lib.plan(path), {self.cid: ""}, "Wing", "Rework")
+        self.assertEqual(self.c.revision(drafts[self.cid])["base_id"], old)
+        self.assertEqual(self.c.bom(result[parent]), {old: 2})
+        self.assertAlmostEqual(plm_work.inspect_shape(self.lib, result[parent]).Volume, 2400)

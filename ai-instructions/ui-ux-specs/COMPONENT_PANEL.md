@@ -1,3 +1,12 @@
+## Croft PLM release and effectivity · December 14, 2026
+
+Release shows the selected drafts, next labels, effective dates, release
+note and affected prior releases. Block invalid selections before submit.
+Effectivity opens Revisions with the current and next effective release.
+Overview shows the selected interval and source. Confirm Obsolete with
+the existing end date, if any, and allow a reason. Keep identity columns
+and ordinary Save unchanged. [Workflow](../CROFT_PLM.md)
+
 ## Croft PLM checkout and check-in · December 14, 2026
 
 In Overview show checkout status separately from revision lifecycle,

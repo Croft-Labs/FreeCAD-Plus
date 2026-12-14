@@ -118,14 +118,22 @@ class Controller:
             if form.exec():
                 result, warning = form.result_data
                 key = result.get(rid) or next(iter(result.values()))
-                self.changed(f"Released {len(result)} revisions", warning, key)
+                released = self.c.revision(key)
+                number = self.c.change_number(released["change_id"])
+                verb = "Scheduled" if self.c.status(key) == "scheduled" else "Released"
+                self.changed(f"{number}    /    {verb} {len(result)}    /    "
+                             f"{released['part_number']} {released['label']} from {released['effective_from']}",
+                             warning, key)
             return
         if not row:
             if component:
                 raise ValueError("Save and check in this component first.")
             self.show()
             return
-        if action in ("Properties", "BOM", "Where Used", "Effectivity"):
+        if action == "Effectivity":
+            browser = self.show(rid, 1)
+            browser.footer.setText(browser.effectivity(row))
+        elif action in ("Properties", "BOM", "Where Used"):
             self.show(rid, {"BOM": 2, "Where Used": 3}.get(action, 0))
         elif action == "Change History":
             self.changes(row)
@@ -262,9 +270,11 @@ class Controller:
                 raise ValueError("Only an active draft can be abandoned.")
             info = "Abandon this draft? Its history and local files will remain."
         else:
-            if self.c.status(key) != "released" or row["ended_on"]:
-                raise ValueError("Select a release without a scheduled end date.")
+            if self.c.status(key) != "released":
+                raise ValueError("Select a currently effective release.")
             info = "End effectivity today? Existing assembly references will remain intact."
+            if row["ended_on"]:
+                info += f"\nThe current end date is {row['ended_on']}."
         prompt = W.QInputDialog(self.window)
         prompt.setWindowTitle(action)
         prompt.setLabelText(title(row) + "\n\n" + info + "\n\nReason")
@@ -276,7 +286,7 @@ class Controller:
             else:
                 self.c.obsolete(key, note=note)
                 warning = self.library.saved()
-            self.changed(action + "   /   " + title(row), warning)
+            self.changed(action + "   /   " + title(row), warning, key if action == "Obsolete" else None)
 
     def update(self, row, action):
         key = row["id"]
