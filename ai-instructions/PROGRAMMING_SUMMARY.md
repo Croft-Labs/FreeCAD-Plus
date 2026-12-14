@@ -1,3 +1,11 @@
+## Croft PLM native backup and recovery · December 14, 2026
+
+The Preferences button loads `plm_recovery.py` on demand. Live backup
+uses the connected catalog on the GUI thread. Inventory and verified
+copy restoration run with independent SQLite connections. Only applying
+the settings can activate a selected copy. No schema change.
+[Workflow](CROFT_PLM.md#back-up-and-recover-from-preferences).
+
 ## Croft PLM Step 9 · December 14, 2026
 
 Legacy split maps now enter the existing Import and Check In flow.

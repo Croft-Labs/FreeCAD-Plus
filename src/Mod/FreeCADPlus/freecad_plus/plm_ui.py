@@ -53,10 +53,34 @@ class Preferences:
         note.setWordWrap(True)
         choices.addWidget(note)
         body.addWidget(self.options)
+        self.backups = W.QPushButton("Backups && Recovery…")
+        self.backups.clicked.connect(self.show_recovery)
+        self.backups.setMinimumHeight(32)
+        row = W.QHBoxLayout()
+        row.addWidget(self.backups)
+        tip = W.QLabel("Back up the active catalog. Recovery is available even when Croft PLM is disabled.")
+        tip.setWordWrap(True)
+        row.addWidget(tip, 1)
+        row.setSpacing(14)
+        body.addLayout(row)
         body.addStretch()
         self.enable.toggled.connect(self.storage.setEnabled)
         self.enable.toggled.connect(self.options.setEnabled)
         self.loadSettings()
+
+    def show_recovery(self):
+        # Explicit recovery also works after a failed startup or with PLM off.
+        from .plm_recovery import Backups
+        catalog = _controller.library.catalog if _controller else None
+        dialog = Backups(self.form, self.vault.text().strip(), catalog)
+        try:
+            if dialog.exec() and dialog.recovered:
+                self.vault.setText(str(dialog.vault))
+                self.database.setText(str(dialog.recovered))
+                self.enable.setChecked(True)
+                self._recovered = dialog.recovered
+        finally:
+            dialog.deleteLater()
 
     def browse(self, field):
         folder = W.QFileDialog.getExistingDirectory(self.form, "Select folder", field.text() if field is self.vault
@@ -65,6 +89,7 @@ class Preferences:
             field.setText(folder if field is self.vault else str(Path(folder) / "catalog.sqlite"))
 
     def loadSettings(self):
+        self._recovered = None
         p = preferences()
         self.enable.setChecked(enabled())
         self.storage.setEnabled(enabled())
@@ -80,7 +105,12 @@ class Preferences:
         active = self.enable.isChecked()
         if active:
             try:
-                start(self.vault.text().strip(), self.database.text().strip(), setup=True)
+                database = self.database.text().strip()
+                recovering = self._recovered is not None and Path(database) == self._recovered
+                if recovering and App.listDocuments():
+                    raise ValueError("Close open documents before switching to a restored catalog.")
+                start(self.vault.text().strip(), database, setup=not recovering)
+                self._recovered = None
             except Exception as exc:
                 W.QMessageBox.warning(self.form, "Croft PLM settings unchanged", str(exc))
                 self.loadSettings()

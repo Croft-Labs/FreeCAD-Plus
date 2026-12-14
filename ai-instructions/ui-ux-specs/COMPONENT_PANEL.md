@@ -1,3 +1,14 @@
+## Croft PLM native backup and recovery · December 14, 2026
+
+The owner approved the rendered Backups & Recovery workflow in chat
+on December 14, 2026. Review `b51bc719b7fb` used the isolated preference
+page from `cb6ce0211b` and changed only `plm_ui.py` in the proposal.
+The [approved workflow](../CROFT_PLM.md#back-up-and-recover-from-preferences)
+adds one Preferences entry, available even when disconnected. A verified
+copy is selected separately from applying it. Component trees, viewport,
+ribbon and automatic backup settings remain unchanged.
+[Installed controls](../evidence/croft-plm-native-recovery/README.md).
+
 ## Croft PLM Step 9 · December 14, 2026
 
 **Convert legacy files…** in Parts still writes copies. In the PLM

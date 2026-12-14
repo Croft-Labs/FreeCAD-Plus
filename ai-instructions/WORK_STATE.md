@@ -1,3 +1,10 @@
+## Croft PLM native backup and recovery · December 14, 2026
+
+The installed development runtime offers **Backups & Recovery…** in
+Croft PLM Preferences. [Verification and rollback](evidence/croft-plm-native-recovery/README.md)
+cover the staged and installed application. The existing vault, owner
+profile and personal documents were outside the test scope.
+
 ## Croft PLM Step 9 · December 14, 2026
 
 All nine FreeCAD steps are complete in the development runtime. Import

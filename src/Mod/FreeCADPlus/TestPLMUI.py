@@ -826,3 +826,151 @@ class TestPLMUI(unittest.TestCase):
         path.rename(path.with_suffix(".offline"))
         lib.end_work(path)
         self.assertFalse(lib.catalog.checkouts())
+
+    def backup_window(self, vault=None):
+        from freecad_plus.plm_recovery import Backups
+        dialog = Backups(self.page.form, str(vault or self.vault), self.c if plm_ui._controller else None)
+        self.addCleanup(dialog.deleteLater)
+        return dialog
+
+    def test_native_manual_backup_and_retry(self):
+        from croft_plm import list_backups
+        dialog = self.backup_window()
+        self.assertTrue(dialog.backup.isEnabled())
+        self.assertFalse(dialog.restore.isEnabled())
+        self.assertIn("No backups", dialog.message.text())
+        with patch.object(self.c, "backup", side_effect=OSError("Offline")):
+            dialog.backup.click()
+        self.assertIn("Offline", dialog.note.text())
+        self.assertFalse(list_backups(self.vault))
+        self.released()
+        before = list_backups(self.vault)
+        dialog.backup.click()
+        after = list_backups(self.vault)
+        self.assertEqual(len(after), len(before) + 1)
+        self.assertEqual(dialog.selection()["revisions"], 4)
+        self.assertNotIn(dialog.selection()["path"], [r["path"] for r in before])
+        self.assertTrue(dialog.restore.isEnabled())
+        self.assertIn("Backup saved", dialog.note.text())
+        dialog.list.clearSelection()
+        self.assertFalse(dialog.restore.isEnabled())
+
+    def test_native_recovery_offline_vault_browse_and_unreadable_selection(self):
+        from croft_plm import Catalog
+        self.c.backup()
+        missing = self.root / "Missing"
+        dialog = self.backup_window(missing)
+        self.assertFalse(missing.exists())
+        self.assertFalse(dialog.restore.isEnabled())
+        self.assertFalse(dialog.backup.isEnabled())
+        alternate = self.root / "OtherVault"
+        with Catalog(self.root / "other.sqlite", alternate) as other:
+            other.backup()
+        with patch.object(W.QFileDialog, "getExistingDirectory", return_value=str(alternate)):
+            dialog.browse()
+        self.assertFalse(dialog.backup.isEnabled())
+        self.assertTrue(dialog.restore.isEnabled())
+        self.assertEqual(self.page.vault.text(), str(self.vault))
+        bad = alternate / "backups" / "bad.sqlite"
+        bad.write_bytes(b"incomplete backup")
+        dialog.refresh()
+        dialog.list.selectRow(next(i for i, entry in enumerate(dialog.entries) if entry["path"] == bad))
+        self.assertFalse(dialog.restore.isEnabled())
+        self.assertIn("Cannot read", dialog.message.text())
+        self.assertIs(plm_ui._controller, self.ctrl)
+
+    def test_native_restore_rejects_occupied_unsafe_and_changed_paths(self):
+        from freecad_plus.plm_recovery import RestoreCopy
+        backup = self.c.backup()
+        manager = self.backup_window()
+        dialog = RestoreCopy(manager, manager.selection(), self.vault)
+        before = backup.read_bytes()
+        for path in (self.db, backup, self.vault / "inside.sqlite", "relative.sqlite"):
+            dialog.path.setText(str(path))
+            dialog.submit.click()
+            self.assertIn("Restore failed", dialog.message.text())
+            self.assertIsNone(dialog.recovered)
+        self.assertEqual(before, backup.read_bytes())
+        target = self.root / "Fresh.db"
+        with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(target), "")):
+            dialog.browse()
+        os.utime(backup, (1000000000, 1000000000))
+        dialog.submit.click()
+        self.assertIn("refresh", dialog.message.text())
+        self.assertFalse(target.exists())
+        self.c.verify()
+
+    def test_native_restore_requires_cad_content_and_preserves_active_catalog(self):
+        from freecad_plus.plm_recovery import RestoreCopy
+        parent, _ = self.released()
+        self.fixture.close()
+        manager = self.backup_window()
+        dialog = RestoreCopy(manager, manager.selection(), self.vault)
+        target = self.root / "Copy.sqlite"
+        dialog.path.setText(str(target))
+        blob = self.c.vault.blob(self.c.revision(parent)["sha256"])
+        offline = blob.with_suffix(".offline")
+        blob.rename(offline)
+        try:
+            dialog.submit.click()
+            self.assertIn("Missing or damaged", dialog.message.text())
+            self.assertFalse(target.exists())
+        finally:
+            offline.rename(blob)
+        with patch.object(dialog, "confirm", return_value=False):
+            dialog.submit.click()
+        self.assertTrue(target.is_file())
+        self.assertFalse(dialog.result())
+        self.assertEqual(self.page.database.text(), str(self.db))
+        self.assertIs(plm_ui._controller, self.ctrl)
+        self.c.verify()
+
+    def test_native_recovery_while_disabled_and_explicit_apply(self):
+        from freecad_plus import plm_recovery as recovery
+        from croft_plm import digest
+        parent, _ = self.released()
+        self.fixture.close()
+        self.disable()
+        saved = digest(self.db)
+        target = self.root / "Recovered" / "catalog.sqlite"
+        self.assertTrue(self.page.backups.isEnabled())
+
+        def choose(window):
+            self.assertFalse(window.backup.isEnabled())
+            self.assertTrue(window.restore.isEnabled())
+            window.review()
+            return window.result()
+
+        def recover(window):
+            window.path.setText(str(target))
+            window.submit.click()
+            return window.result()
+
+        with patch.object(recovery.Backups, "exec", choose), patch.object(recovery.RestoreCopy, "exec", recover), \
+                patch.object(recovery.RestoreCopy, "confirm", return_value=True):
+            self.page.show_recovery()
+        self.assertIsNone(plm_ui._controller)
+        self.assertFalse(plm_ui.enabled())
+        self.assertEqual(plm_ui.preferences().GetString("Database"), str(self.db))
+        self.assertEqual(self.page.database.text(), str(target))
+        self.assertTrue(self.page.enable.isChecked())
+        self.page.saveSettings()
+        restored = plm_ui._controller.library.catalog
+        self.assertEqual(restored.vault.database, target)
+        self.assertEqual(restored.head(self.pid)["id"], parent)
+        self.assertEqual(digest(self.db), saved)
+        restored.verify()
+
+    def test_native_apply_refuses_open_documents_and_missing_copy(self):
+        self.released()
+        target = self.root / "Unavailable" / "catalog.sqlite"
+        for message in ("Close open documents", "unavailable"):
+            self.page.database.setText(str(target))
+            self.page._recovered = target
+            with patch.object(W.QMessageBox, "warning") as warning:
+                self.page.saveSettings()
+            self.assertIn(message, warning.call_args.args[2])
+            self.assertIs(plm_ui._controller, self.ctrl)
+            self.assertFalse(target.exists())
+            self.assertEqual(self.page.database.text(), str(self.db))
+            self.fixture.close()

@@ -255,6 +255,7 @@ set(FreeCADPlus_SRCS
     freecad_plus/plm_browser.py
     freecad_plus/plm_controller.py
     freecad_plus/plm_dialogs.py
+    freecad_plus/plm_recovery.py
     freecad_plus/plm_ui.py
     freecad_plus/plm_work.py
     freecad_plus/independent_files.py
@@ -442,6 +443,7 @@ install(FILES
     freecad_plus/plm_browser.py
     freecad_plus/plm_controller.py
     freecad_plus/plm_dialogs.py
+    freecad_plus/plm_recovery.py
     freecad_plus/plm_ui.py
     freecad_plus/plm_work.py
     freecad_plus/independent_files.py

@@ -1,0 +1,14 @@
+{
+  "TestPLMUI.py": {
+    "previous": "b7ed319799cb9e807c83eb748ea55ec114292681df4bc0af357d6c7995ea89d8",
+    "installed": "1a9f68e7d0e6786d924439973bcefc71debabd6639550aae488d987a0bc97388"
+  },
+  "freecad_plus/plm_ui.py": {
+    "previous": "9e233c3c9d9d7719ef6e0173365b4e4002d405e5f575c7a3df1bfd513a62905a",
+    "installed": "2ae41ca667dd69cd86dbe02f0744eb66e91d205b52bfd3bc11638a755e8bcae0"
+  },
+  "freecad_plus/plm_recovery.py": {
+    "previous": null,
+    "installed": "aafe59b751f2a8a4c889f33a09d55aa6a1970546e9336ce0da77fb8485bf7da9"
+  }
+}

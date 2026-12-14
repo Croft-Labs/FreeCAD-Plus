@@ -14,6 +14,9 @@ Migration of personal files is an explicit user action.
 - [ X ] 8. Implement BOM, where-used, comparison and historical reconstruction.
 - [ X ] 9. Complete [migration, recovery and regression testing](evidence/croft-plm-recovery/README.md).
 
+- [ X ] Follow-up to Step 9. [Native backup and recovery](ui-ux-specs/COMPONENT_PANEL.md#croft-plm-native-backup-and-recovery--december-14-2026)
+  approved and verified in the development runtime.
+
 ## Parts and collections migration — December 13, 2026
 
 - [ X ] 1. Preserve the source and working app, rehearse recovery and freeze representative [test documents](evidence/parts-collections-phase1/README.md).

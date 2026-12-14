@@ -252,7 +252,41 @@ and document identities and placement targets before review and submission.
 A changed map, missing required file, active checkout or conflicting newer
 content stops migration. Review changes using the normal working files.
 
-### Recover a catalog
+### Back up and recover from Preferences
+
+1. Open **Edit → Preferences → Croft PLM → Backups & Recovery…**.
+   The button works when the module is off or a local catalog cannot open.
+   **Browse** selects a vault for this window only. Choose the managed
+   folder containing the marker, objects and backups. Use **Refresh** after
+   sync or a connection change.
+2. Use **Back up now** to save a snapshot of the connected catalog. The
+   new row is selected after a successful save. Manual backup requires the
+   active vault and works independently of the automatic backup setting.
+   Preserve the complete vault and your working folders. **Unpublished
+   edits are only in working files.**
+3. To recover, compare the local backup file times, last change dates,
+   revision counts, changes and checkouts. Hover over the time to see the
+   exact file. An available row passed the catalog checks. An unreadable
+   row cannot be restored. Check that Drive has finished syncing and the
+   full vault is available locally, or choose another snapshot.
+4. Choose **Review restore…**. Confirm the snapshot and choose a fresh
+   local database outside synced folders. The suggested path is a new
+   folder under local Croft PLM storage. **Cancel** leaves everything in
+   place. **Restore copy** checks the catalog, historical links and every
+   referenced CAD file before publishing. Existing files are never replaced.
+5. **Keep current catalog** leaves the verified copy on disk for later.
+   To switch, close open documents first. Choose **Use in Preferences**
+   and review the managed folder and local database. This stages the paths
+   and enables the checkbox. **Apply** or **OK** connects the copy.
+   Canceling Preferences leaves the original connection and keeps the copy.
+6. Check the latest change set, exact assembly revision, BOM and checkout
+   paths before editing. The original and recovered catalogs may reference
+   the same working files. Use only one for further work. To return to the
+   original, select its local path and matching vault in Preferences.
+
+[Native screenshots and verification](evidence/croft-plm-native-recovery/README.md)
+
+### Optional console recovery
 
 Keep the vault including its hidden marker, objects and backups available
 locally. Preserve the original database, any SQLite sidecar files and your
@@ -408,7 +442,8 @@ snapshot alone cannot recover missing CAD bytes. `verify()` checks
 database integrity and all referenced artifacts. Cloud availability
 and synchronization remain the responsibility of the local Drive client.
 
-For recovery close the live catalog. Call
+For the [native recovery workflow](#back-up-and-recover-from-preferences), use Croft PLM Preferences.
+For console recovery, close the live catalog and call
 `croft_plm.restore_database(snapshot, new_local_database, vault)` and
 open the returned path with the same vault. It checks the schema, workspace,
 foreign keys and hashes before publishing. Never run two active copies of
