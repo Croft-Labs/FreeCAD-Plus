@@ -23,6 +23,7 @@
 #include <algorithm>
 #include <Base/Exception.h>
 #include <App/DocumentObject.h>
+#include <App/PropertyLinks.h>
 #include <boost/signals2.hpp>
 #include <boost/core/ignore_unused.hpp>
 #include <QAction>
@@ -545,12 +546,27 @@ void MDIView::setWindowTitle(const QString& title)
 
 #include "moc_MDIView.cpp"
 
-void MDIView::setDocumentContext(App::DocumentObject* catalog, App::DocumentObject* editRoot)
+void MDIView::setDocumentContext(App::DocumentObject* catalog, App::DocumentObject* editRoot,
+                                 App::DocumentObject* collectionOwner)
 {
     if (catalog && (!catalog->isAttachedToDocument() || catalog->getDocument() != getAppDocument())) {
         throw Base::ValueError("The catalog must belong to this view's document");
     }
-    if (editRoot) {
+    if (collectionOwner) {
+        // A collection is a view-only index. Permit just the explicitly opened
+        // independent definition, never every object from an unrelated file.
+        auto definitions = dynamic_cast<App::PropertyLinkList*>(
+            collectionOwner->getPropertyByName("Definitions"));
+        if (!catalog || !catalog->getPropertyByName("PlusSchema")
+            || !editRoot || !editRoot->isAttachedToDocument()
+            || !collectionOwner->isAttachedToDocument()
+            || collectionOwner->getDocument() != editRoot->getDocument()
+            || !editRoot->getPropertyByName("PlusPartId")
+            || !definitions || definitions->getSize() != 1 || definitions->getValues()[0] != editRoot) {
+            throw Base::ValueError("Expected the owner of one independent collection part");
+        }
+    }
+    else if (editRoot) {
         if (!catalog || !editRoot->isAttachedToDocument()) {
             throw Base::ValueError("Editing requires an attached catalog definition");
         }
@@ -559,6 +575,7 @@ void MDIView::setDocumentContext(App::DocumentObject* catalog, App::DocumentObje
             throw Base::ValueError("The editing definition is not in this catalog");
         }
     }
+    ActiveObjects.setObject(collectionOwner, "CollectionEditOwner", "", HighlightMode::UserDefined, false);
     ActiveObjects.setObject(catalog, "SelectionContext", "", HighlightMode::UserDefined, false);
     ActiveObjects.setObject(editRoot, "ExternalEditContext", "", HighlightMode::UserDefined, false);
 }
@@ -571,6 +588,17 @@ bool MDIView::containsDocumentContext(const App::DocumentObject* object) const
     }
     if (catalog == object) {
         return true;
+    }
+    auto owner = getActiveObject<App::DocumentObject*>("CollectionEditOwner");
+    auto edit = getActiveObject<App::DocumentObject*>("ExternalEditContext");
+    if (owner && edit && owner->getDocument() == edit->getDocument()) {
+        if (object == edit) {
+            return true;
+        }
+        auto children = edit->getOutListRecursive();
+        if (std::find(children.begin(), children.end(), object) != children.end()) {
+            return true;
+        }
     }
     auto objects = catalog->getOutListRecursive();
     return std::find(objects.begin(), objects.end(), object) != objects.end();

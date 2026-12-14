@@ -1,3 +1,15 @@
+## Independent files and collections — December 14, 2026
+
+**Files & collections** appears below the Parts tree only. Use the
+[approved workflow](../PARTS_COLLECTIONS.md#using-independent-files-and-collections).
+A folder organizes definitions. It cannot be placed. A verified part in
+two folders appears once in each and has no additional top-level row.
+Unavailable folders show a status and no children. Keep required parts
+available even if all their folders disappear. Assembly retains every
+physical occurrence. The hidden identity never appears in either column.
+
+[Working screenshots](../evidence/parts-collections-phase9/README.md)
+
 ## Part numbers and component columns — December 14, 2026
 
 The owner approved separate **Part Number** and **Part Name** columns in

@@ -27,6 +27,7 @@ class Member:
     path: Path
     error: str = ""
     children: tuple["Member", ...] = ()
+    display: tuple = field(default=(), compare=False)
 
     @property
     def binding(self):
@@ -59,13 +60,14 @@ def read(filename):
     return Collection(path, identity, members, data)
 
 
-def _part_identity(path):
+def _part_identity(path, displays):
     # Use exactly the native physical preflight. An assembly is a leaf in
     # this graph, even when its own PlusCollections points back here.
     from . import external
     header = external.archive_graph(path)[path]
     if "part_id" not in header:
         raise ValueError("Collection members require independent schema 11 parts")
+    displays[path] = header.get("display", ())
     return contract.PartIdentity(header["part_id"], header["uid"])
 
 
@@ -104,6 +106,7 @@ class _Resolver:
     def __init__(self):
         self.files = {}
         self.errors = {}
+        self.displays = {}
 
     def target(self, path):
         if path not in self.files and path not in self.errors:
@@ -112,7 +115,7 @@ class _Resolver:
                     group = read(path)
                     self.files[path] = (group.identity, group.members)
                 elif path.suffix.lower() == ".cadprt":
-                    self.files[path] = (_part_identity(path), ())
+                    self.files[path] = (_part_identity(path, self.displays), ())
                 else:
                     raise ValueError("Choose a .cadprt or .cadcol file")
             except Exception as error:
@@ -149,7 +152,7 @@ class _Resolver:
                 except ValueError as error:
                     rows[parent].append(Member(ref, path, str(error)))
                     continue
-                rows[parent].append(Member(ref, path))
+                rows[parent].append(Member(ref, path, display=self.displays.get(path, ())))
                 if isinstance(actual, contract.CollectionIdentity):
                     edges[parent].append(path)
                     if path not in rows:

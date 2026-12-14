@@ -314,7 +314,7 @@ def reorder_history(doc, definition, feature, position):
     if active != definition:raise ValueError('The edited component changed; drag the feature again.')
     if definition.Document.HasPendingTransaction or App.getActiveTransaction():
         raise ValueError('Finish the current operation before reordering History.')
-    ordered = history(doc, definition)
+    ordered = history(definition.Document, definition)
     if feature not in ordered:raise ValueError('Only modeling features can be reordered.')
     if not isinstance(position,int) or not 0 <= position <= len(ordered):
         raise ValueError('Invalid History insertion position.')

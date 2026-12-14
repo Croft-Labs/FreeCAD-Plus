@@ -350,6 +350,20 @@ def archive_graph(filename, replacements=None):
                 raise ValueError("Duplicate direct component path")
             identity = split_storage.validate_archive(path, tree, root, uid, definitions, direct)
             info["part_id"] = identity.part_id
+            # Read display fields alongside the already validated graph. Browsing
+            # a collection must not create a document or register a part number.
+            obj = next(o for o in tree.findall("./ObjectData/Object")
+                       if o.get("name") == definitions[0])
+            props = {p.get("name"): p for p in obj.findall("./Properties/Property")}
+            def field(key):
+                value = props[key].find("String") if key in props else None
+                return value.get("value", "") if value is not None else ""
+            name = field("Label")
+            if "Meta" in props:
+                for item in props["Meta"].iter():
+                    if item.get("key") == "PlusPartName":
+                        name = item.get("value", name)
+            info["display"] = field("Id").strip(), name
         active.remove(path)
         done[path] = info
         return info

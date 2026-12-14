@@ -65,7 +65,7 @@ void MDIViewPy::init_type()
     );
     add_varargs_method(
         "setDocumentContext", &MDIViewPy::setDocumentContext,
-        "setDocumentContext(catalog=None, editRoot=None)\n"
+        "setDocumentContext(catalog=None, editRoot=None, collectionOwner=None)\n"
         "Retain catalog selections and explicitly edit its external definition in this view. "
         "Contexts are transient; pass None to clear them."
     );
@@ -331,16 +331,19 @@ Py::Object MDIViewPy::setDocumentContext(const Py::Tuple& args)
 {
     PyObject* catalog = Py_None;
     PyObject* editRoot = Py_None;
-    if (!PyArg_ParseTuple(args.ptr(), "|OO", &catalog, &editRoot)) {
+    PyObject* owner = Py_None;
+    if (!PyArg_ParseTuple(args.ptr(), "|OOO", &catalog, &editRoot, &owner)) {
         throw Py::Exception();
     }
     try {
         Base::PyTypeCheck(&catalog, &App::DocumentObjectPy::Type, "Expected a catalog object or None");
         Base::PyTypeCheck(&editRoot, &App::DocumentObjectPy::Type, "Expected an edit root or None");
+        Base::PyTypeCheck(&owner, &App::DocumentObjectPy::Type, "Expected a collection owner or None");
         if (_view) {
             _view->setDocumentContext(
                 catalog ? static_cast<App::DocumentObjectPy*>(catalog)->getDocumentObjectPtr() : nullptr,
-                editRoot ? static_cast<App::DocumentObjectPy*>(editRoot)->getDocumentObjectPtr() : nullptr
+                editRoot ? static_cast<App::DocumentObjectPy*>(editRoot)->getDocumentObjectPtr() : nullptr,
+                owner ? static_cast<App::DocumentObjectPy*>(owner)->getDocumentObjectPtr() : nullptr
             );
         }
     }

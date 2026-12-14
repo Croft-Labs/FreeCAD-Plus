@@ -29,8 +29,13 @@ Use [the phase 7 services](PARTS_COLLECTIONS.md#independent-file-operations)
 for explicit split creation, opening by verified collection route, independent
 or recovery copies, and relinking. Build `Gui/Application.cpp` with the phase 4
 Save integration. Delayed cleanup must retain a reopened owner even when
-its path, UUID and native name are unchanged. The phase 6 panel preview
-awaits approval. [Checks](evidence/parts-collections-phase7/README.md).
+its path, UUID and native name are unchanged. [Checks](evidence/parts-collections-phase7/README.md).
+
+The Parts panel uses `collection_panel.Files` to cache folder indexes per
+view. It rechecks paths and identities before editing. `MDIView` accepts
+a temporary collection owner for the explicit external edit. Keep the native
+dependency graph limited to physical links. See [the installed workflow](PARTS_COLLECTIONS.md#using-independent-files-and-collections)
+and [validation](evidence/parts-collections-phase9/README.md).
 
 ## Collection membership — December 14, 2026
 

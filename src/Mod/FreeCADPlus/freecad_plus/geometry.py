@@ -38,7 +38,9 @@ def require_access(doc, obj, sub='', *, active=None, active_path=()):
         resolved = resolve(preview_root, active_path) if preview_root is not None else hierarchy.resolve(doc, active_path)[0]
         if resolved != active:
             raise ValueError('The geometry editing context changed')
-    elif active is not None and active not in external.available_definitions(root):
+    elif active is not None and active != preview_root and active not in external.available_definitions(root):
+        # A live isolation session has already checked its exact file and part
+        # identity. A bare component from any other document remains invalid.
         raise ValueError('The edited component is not in this file catalog')
     if obj is None or obj.Document.getObject(obj.Name) != obj:
         raise ValueError('The geometry reference is no longer available')

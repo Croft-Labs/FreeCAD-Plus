@@ -10,6 +10,8 @@ def parts_menu(panel, tree, point, item, row):
     menu.setSeparatorsCollapsible(False)
     actions = {}
     selected = tuple(entry.data(0, _ROLE) for entry in tree.selectedItems()) if item.isSelected() else (row,)
+    if any(entry.kind != "model" for entry in selected):
+        selected = (row,)
     menu.addSeparator()
     panel.add_edit_actions(menu, actions, row)
     actions[menu.addAction('Make active assembly')] = panel.make_active_assembly
@@ -18,7 +20,11 @@ def parts_menu(panel, tree, point, item, row):
     copy_action=menu.addAction('Copy part\u2026')
     copy_action.setEnabled(len(selected)==1)
     copy_action.setToolTip('Create an independent editable part in the current file.')
-    actions[copy_action]=lambda chosen:copy_part(panel,chosen)
+    if panel.files.host():
+        copy_action.setToolTip('Create an independent editable file with a new part number.')
+        actions[copy_action] = panel.files.copy
+    else:
+        actions[copy_action] = lambda chosen: copy_part(panel, chosen)
     actions[menu.addAction('Open in new window')] = panel.open_row
     actions[menu.addAction('Rename')] = panel.rename_row
     actions[menu.addAction('Edit Part Number…')] = panel.renumber_row
@@ -52,8 +58,12 @@ def parts_menu(panel, tree, point, item, row):
             actions[action] = lambda r, value=value: panel.set_display(r, shown=value, expected=expected)
     menu.addSeparator()
     from .file_actions_ui import run_action
-    actions[menu.addAction('Create new part file\u2026')] = lambda row: run_action(panel, 'create', row)
-    actions[menu.addAction('Import\u2026')] = panel.import_models
+    if panel.files.host():
+        actions[menu.addAction('Create new part file\u2026')] = lambda row: panel.files.new(True)
+        actions[menu.addAction('Import\u2026')] = lambda row: panel.files.place()
+    else:
+        actions[menu.addAction('Create new part file\u2026')] = lambda row: run_action(panel, 'create', row)
+        actions[menu.addAction('Import\u2026')] = panel.import_models
     actions[menu.addAction('Export\u2026')] = lambda unused: panel.export_rows(selected)
     menu.addSeparator()
     binding = panel._binding; chosen = []
@@ -65,7 +75,7 @@ def parts_menu(panel, tree, point, item, row):
             if panel._current() != binding:
                 raise ValueError('The active file tab changed; select the item again')
             chosen[-1](row)
-        except (ValueError, RuntimeError, ReferenceError) as error:
+        except (ValueError, RuntimeError, ReferenceError, OSError) as error:
             panel._message(str(error))
     menu.deleteLater()
 

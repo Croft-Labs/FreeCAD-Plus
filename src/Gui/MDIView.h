@@ -153,7 +153,8 @@ public:
     }
     /// Explicit, transient catalog selection and external editing context.
     /// Neither context changes document ownership, visibility or preferences.
-    void setDocumentContext(App::DocumentObject* catalog, App::DocumentObject* editRoot);
+    void setDocumentContext(App::DocumentObject* catalog, App::DocumentObject* editRoot,
+                            App::DocumentObject* collectionOwner = nullptr);
     bool containsDocumentContext(const App::DocumentObject* object) const;
 
     bool hasActiveObject(const char* n) const

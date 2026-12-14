@@ -65,16 +65,23 @@ def ordered(header, rows, lookup):
     """Only reorder sibling definitions. Keep collectors and instance ordinals fixed."""
     if len(rows) < 2:
         return rows
-    items = [(row, lookup(row.ref)) for row in rows if row.kind in PART_ROWS]
+    def fields(row):
+        if row.kind == 'member':
+            return row.number, row.label
+        part = lookup(row.ref)
+        return part_identity.number(part), part_identity.name(part)
+
+    kinds = PART_ROWS | {'member'}
+    items = [(row, fields(row)) for row in rows if row.kind in kinds]
     if len(items) < 2:
         return rows
     # Stable ties by part number even for descending name order. Occurrences
     # of one part stay in the same relative order as the source assembly.
     by_name = header.sortIndicatorSection() == NAME
     descending = header.sortIndicatorOrder() == DESC
-    items.sort(key=lambda pair: naming.key(part_identity.number(pair[1])),
+    items.sort(key=lambda pair: naming.key(pair[1][0]),
                reverse=descending and not by_name)
     if by_name:
-        items.sort(key=lambda pair: naming.key(part_identity.name(pair[1])), reverse=descending)
+        items.sort(key=lambda pair: naming.key(pair[1][1]), reverse=descending)
     sorted_rows = iter(row for row, part in items)
-    return [next(sorted_rows) if row.kind in PART_ROWS else row for row in rows]
+    return [next(sorted_rows) if row.kind in kinds else row for row in rows]

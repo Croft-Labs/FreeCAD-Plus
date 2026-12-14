@@ -2,6 +2,7 @@
 """Source-only file contract checks. Run with Python, without the FreeCAD GUI."""
 
 import hashlib
+import os
 import json
 from pathlib import Path
 import unittest
@@ -14,6 +15,7 @@ from freecad_plus import file_contract as contract
 
 BASELINE = (Path(__file__).resolve().parents[3] / "ai-instructions" / "evidence"
             / "parts-collections-phase1" / "baseline")
+BASELINE = Path(os.environ.get("PLUS_BASELINE", BASELINE))
 
 
 def uid(number):

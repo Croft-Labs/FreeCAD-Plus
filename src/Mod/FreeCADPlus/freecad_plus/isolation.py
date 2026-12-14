@@ -43,11 +43,22 @@ def current(view):
     return next((session for session in _sessions if session.view == view and not session.closed), None)
 
 
-def begin(doc, view, definition, *, allow_placed=False):
-    if definition not in external.available_definitions(document.validate(doc)):
+def _available(doc, definition, catalog):
+    if catalog is None:
+        return definition in external.available_definitions(document.validate(doc))
+    # A verified, independently opened owner is valid only for this edit.
+    # Never widen the assembly's import graph for a UI-only folder.
+    from pathlib import Path
+    from . import split_storage
+    owner = definition.Document
+    return (Path(owner.FileName).resolve(), split_storage._identity(document.validate(owner))) == catalog
+
+
+def begin(doc, view, definition, *, allow_placed=False, catalog=None):
+    if not _available(doc, definition, catalog):
         raise ValueError('The definition is not in this file catalog')
     existing = current(view)
-    if existing and existing.ref == _identity(definition) and (existing.allow_placed or not occurrences(doc, definition)):
+    if existing and existing.catalog == catalog and existing.ref == _identity(definition) and (existing.allow_placed or not occurrences(doc, definition)):
         existing.refresh()
         return existing
     if not allow_placed and occurrences(doc, definition):
@@ -55,7 +66,7 @@ def begin(doc, view, definition, *, allow_placed=False):
     # Prepare the new preview before disturbing an existing context.
     preview = _preview(definition)
     end(view)
-    session = Isolation(doc, view, definition, preview, allow_placed=allow_placed)
+    session = Isolation(doc, view, definition, preview, allow_placed=allow_placed, catalog=catalog)
     _sessions.append(session)
     return session
 
@@ -92,7 +103,8 @@ def _preview(definition):
 
 
 class Isolation:
-    def __init__(self, doc, view, definition, preview, *, allow_placed=False):
+    def __init__(self, doc, view, definition, preview, *, allow_placed=False, catalog=None):
+        self.catalog = catalog
         self.doc = doc
         self.view = view
         self.ref = _identity(definition)
@@ -150,7 +162,7 @@ class Isolation:
 
     def anchor_definition(self):
         definition = _resolve(self.ref)
-        if definition not in external.available_definitions(document.validate(self.doc)):
+        if not _available(self.doc, definition, self.catalog):
             raise ValueError('The unused definition is no longer imported')
         return definition
 

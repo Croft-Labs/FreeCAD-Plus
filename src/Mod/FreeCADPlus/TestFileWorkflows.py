@@ -68,10 +68,19 @@ class TestFileWorkflows(unittest.TestCase):
 
     def test_version_import_names_and_path_identity(self):
         first,second,other,row=self.version_pair()
-        with self.assertRaisesRegex(ValueError,'Component name'):
+        with self.assertRaisesRegex(ValueError,'share an identity'):
             external.import_file(self.plus,other)
         self.assertEqual(list(document.validate(self.plus).Imports),[])
-        document.validate(other).Definitions[0].Label='Different version part'
+        from freecad_plus import part_identity
+        copy = document.validate(other).Definitions[0]
+        copy.Label = 'Different version part'
+        with self.assertRaisesRegex(ValueError, 'share an identity'):
+            external.import_file(self.plus, other)
+        # Keep the document UUID to test path identity, but explicitly fork
+        # the engineering definition. A rename alone cannot do that.
+        with document.transaction(other, 'Fork test definition'):
+            part_identity.initialize(copy, independent=True)
+        self.assertNotEqual(part_identity.auto_number(copy), part_identity.auto_number(self.owner))
         document.save_document(other)
         imported=external.import_file(self.plus,other)
         self.assertEqual(imported.Document,other)

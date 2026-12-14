@@ -1,0 +1,166 @@
+{
+  "beforeCommit": "6efd454ae100593fcb5253a3fc3ae25a96420126",
+  "files": {
+    "Mod/FreeCADPlus/Init.py": {
+      "before": "6506422191eaf60c47031ac8b1f985cb9f96a886c7b70155cd6295473a32998a",
+      "after": "d373d0e235e5c5339f3f0512a5814aa13c02056a1b1439fccb20670ea31e99c8"
+    },
+    "Mod/FreeCADPlus/InitGui.py": {
+      "before": "1bf605a908ca0ff2102123d656465eb88839f308b8de438a0fcbbca09af9b1e6",
+      "after": "a58aafdbae59b5022597e478610143fe9c5fc23cecbf0908151ef0207fb7ca63"
+    },
+    "Mod/FreeCADPlus/TestAssemblyVisibility.py": {
+      "before": "c2dd8e92c2eca585d30441bfd6c13bcc25a7f40dff30d75e8bd78986d9f24c25",
+      "after": "1998bfd1d5a7df2792193c6ca0d6ea5dcf2cf5c656f97ccd9f8a8a4b586b4aa1"
+    },
+    "Mod/FreeCADPlus/TestCollectionLinks.py": {
+      "before": null,
+      "after": "274dac1a9cb3565470b0a19e4e56455593e06eadfe719325fc71a9dbcd1fd475"
+    },
+    "Mod/FreeCADPlus/TestCollectionPanel.py": {
+      "before": null,
+      "after": "4e980de10a3a22150015c540e1fae796914e8201465c6e4466e4bbae57eeb39b"
+    },
+    "Mod/FreeCADPlus/TestCollectionStore.py": {
+      "before": null,
+      "after": "9d8b5eca2be9c2f648f73f6bc2616a0768c2224d56fd4de5f760078d3f581d62"
+    },
+    "Mod/FreeCADPlus/TestComponentNames.py": {
+      "before": "bf5c09c75332ce5cd73e88847a6e171210b1db8a66b293c104a7f7a7dd9585b2",
+      "after": "80d01daaff492078edf0b3812bfbb36643cb0319497c4d0ff8bf560fe5475275"
+    },
+    "Mod/FreeCADPlus/TestComponentRename.py": {
+      "before": "074af6916017589d63443ddb0b247a0624586996bdb39b6505649904b0c40633",
+      "after": "6ca09f289a1c35e16320feb7c088aa869adb072c6b988efeb0a46081dd185497"
+    },
+    "Mod/FreeCADPlus/TestComponentWindows.py": {
+      "before": "5aabca11afa48e1684addf6686c04ecc9ed81ffbdb8b6210e63a2856eb43d535",
+      "after": "19b9ef98ef9718586549ef0a0d899c92314a7f2b8693c9e1ff6334622c044eb7"
+    },
+    "Mod/FreeCADPlus/TestFileContract.py": {
+      "before": null,
+      "after": "a182a93e38ad990176b8c5f0857f102693a50b034f50a08eede2f3e935397dba"
+    },
+    "Mod/FreeCADPlus/TestFileWorkflows.py": {
+      "before": "d6edc024528b2e46a679a5b2eb09c49922f90b6bca1230aedf99f12183235c17",
+      "after": "f83a39f8479cf0745a8a9c6c42e2b0de7c6d69fac9a75c6003c091bf288afb7f"
+    },
+    "Mod/FreeCADPlus/TestIndependentFiles.py": {
+      "before": null,
+      "after": "297686d9d37cae4f58a0b6a9f70112800e9b938d376d2996612f54a9ecc35f7d"
+    },
+    "Mod/FreeCADPlus/TestLegacySplit.py": {
+      "before": null,
+      "after": "41047fb7497690ae2c7fc40b1b575000c4d24c5c5a86bd3eb1e92303453d824f"
+    },
+    "Mod/FreeCADPlus/TestPartCopy.py": {
+      "before": "200822af27d36303a298f92883bb45fa61e9b0274b3c6f793f51de04940e1925",
+      "after": "b43464af23c04d1914dd0c718422f5ccba168a25aeadd672ab4f74c1d1b8ce88"
+    },
+    "Mod/FreeCADPlus/TestPartIdentity.py": {
+      "before": null,
+      "after": "aa63c8f9ad23a23b3d25266c18835c7a23f58c71855de3434eb00968a10114b2"
+    },
+    "Mod/FreeCADPlus/TestSingleTabStorage.py": {
+      "before": null,
+      "after": "b7bac3779a20a7a786afd4a4a9b3750aa9f8acdf3d2e27154c142cb0d5b7c81b"
+    },
+    "Mod/FreeCADPlus/TestSplitStorage.py": {
+      "before": null,
+      "after": "cc7d13f51890e6820361ca1e77050e6b2d6e471d00a5e5e89dc31ddd3dc206f7"
+    },
+    "Mod/FreeCADPlus/freecad_plus/appearance_ui.py": {
+      "before": "6b7b3a8dc93f616afc04c4926dcbbcb3f7bfe377b03679d936d8e8c9aabd1c86",
+      "after": "113e28c0aa7a9caa30b8e3addfaf7765be605150f71a6d8cc958e543581bf9b4"
+    },
+    "Mod/FreeCADPlus/freecad_plus/collection_links.py": {
+      "before": null,
+      "after": "7f0d3d1c13a4d3a55b526c9f5673e972d7b657b9f93a074f62da3a1ceb59afbe"
+    },
+    "Mod/FreeCADPlus/freecad_plus/collection_panel.py": {
+      "before": null,
+      "after": "47a9a593eac880f648d0ade063e1be018d7db71337075f39713a169f1ae3b088"
+    },
+    "Mod/FreeCADPlus/freecad_plus/collection_store.py": {
+      "before": null,
+      "after": "7d98d315481c79b1d853d0f06e844d20852c01e7dfde551a62c9ff112bc328df"
+    },
+    "Mod/FreeCADPlus/freecad_plus/component_columns.py": {
+      "before": "41cce4eb3db20e8a1634eb5f91a3011357bdff53e9d1a63c5256177caa395ed7",
+      "after": "c4d88daf6724aa50296b847c9567e2fc43ecbb06d461d24ccb9829eb4ecd3198"
+    },
+    "Mod/FreeCADPlus/freecad_plus/document.py": {
+      "before": "98fac965848285dfc30e09a5515b6ea9ed4b70c10a062b0d5327ee1cda833ae2",
+      "after": "d3ceda76942b5bd3c79a64593d00be079045f83c18cb1293c52cea742dd85683"
+    },
+    "Mod/FreeCADPlus/freecad_plus/editing.py": {
+      "before": "700c0a15f6334ba1af909288cd2d54d502aee60ee0191bf24f00a2ed51f072a3",
+      "after": "86162438a28e9df62880b884539f31e07b411c7c8d12223e7e2fefcabcb3014f"
+    },
+    "Mod/FreeCADPlus/freecad_plus/external.py": {
+      "before": "c70084cea27375a24839edd77f5ea1a30847aed18ad96c603aaef11e9e712e33",
+      "after": "e917c08a761f86ec2a5cc526c6d91f3c663f26c747449f000b1459dc40d650ec"
+    },
+    "Mod/FreeCADPlus/freecad_plus/file_actions.py": {
+      "before": "e9d8e32199153415e44d32fbc229700d6b1e211633e7df8ebe0b77a54bfb3631",
+      "after": "e855982da31d7387dc42b1f9f3b24abdc90dce7021f0a6ecc4ef3daa2e19ee26"
+    },
+    "Mod/FreeCADPlus/freecad_plus/file_contract.py": {
+      "before": null,
+      "after": "c9a00503eeaf981ab7c04235ba30a7aa4b3493a7ce2a4085ffd07cb4d98e678c"
+    },
+    "Mod/FreeCADPlus/freecad_plus/file_recovery.py": {
+      "before": "795d983d0c01eee171b4a3b6730c8a9667dedf1278027e62c0a6675d5c6142b3",
+      "after": "8c31dda264a4d74aa1752ebee65cda557b3bfa7f02193da067607102180de7a3"
+    },
+    "Mod/FreeCADPlus/freecad_plus/hierarchy.py": {
+      "before": "6329d611d6ed0153ddd89d667ef6ad26572f8c64acc05ff7e002aea6cf12d81c",
+      "after": "9469dc2670b958f1208479c2303c7515639021163b2faf966875ac8bda8ae1d2"
+    },
+    "Mod/FreeCADPlus/freecad_plus/independent_files.py": {
+      "before": null,
+      "after": "10e747f348fcba1506547fbee7b18028d36436eb7b047a1a7b846fffaeeaf7a0"
+    },
+    "Mod/FreeCADPlus/freecad_plus/instance_remove.py": {
+      "before": "14e05b56f040f9ba7f232e42c92c7fcab874ea60f33f3b81e5353bd30b7b6bd3",
+      "after": "bfcd154ab22743120742b93733c94ca0bcce7aa330377cdf67400adc23317836"
+    },
+    "Mod/FreeCADPlus/freecad_plus/isolation.py": {
+      "before": "0c2c9b5d1b59dada309b22924db92c2072d28b6895ba82ba158332228972e56c",
+      "after": "cfe3a7d835ea7f7d38abb59c8ab4bcb0f4fb05289538b6cbd0cc7839b97009fe"
+    },
+    "Mod/FreeCADPlus/freecad_plus/legacy_split.py": {
+      "before": null,
+      "after": "235059791a519ea1042512d11f5833cae1830510b94de2857d24bce0c15b4fe7"
+    },
+    "Mod/FreeCADPlus/freecad_plus/naming.py": {
+      "before": "cd8606185a28df11fb6282f0f4a23be34539d29f9b7b1549e371bf11ed43ee88",
+      "after": "86d9cf52ae6e0140f87c8bf571dc22358a77183a3b3cfab5eecca62ae66905aa"
+    },
+    "Mod/FreeCADPlus/freecad_plus/panel.py": {
+      "before": "93e772d9c7f9c882b41a4033750a4d1366121a8a9551893cc41859e14c535d42",
+      "after": "9b850fe3cdc460ebe293bfc4674273e23495d77f0b0bbc744dbb57969b17373a"
+    },
+    "Mod/FreeCADPlus/freecad_plus/single_tab.py": {
+      "before": null,
+      "after": "5e6479d70719f4a1dfee7b823f1a23393eb92a28320a6a71df22cb089c446ea9"
+    },
+    "Mod/FreeCADPlus/freecad_plus/split_storage.py": {
+      "before": null,
+      "after": "064e76ca84c5543cd6808d1d49f4f9f44770bc4ef26eaeb06a227433580760d4"
+    },
+    "bin/FreeCADGui.dll": {
+      "before": "1d7f74435ce58fc0c7f76b5407381384e7983d09d21f8b4d2f804c864f051197",
+      "after": "5fe0a049eb1826be3959ae32b69d00fcc0fe9e37269b3f7741cbcdf6cc53afff"
+    },
+    "Mod/FreeCADPlus/freecad_plus/geometry.py": {
+      "before": "f22a88533155f9a8bc1207467409d5ccaf12542cb2d06de95c3489fdd3d21e0c",
+      "after": "5db5e8c91da030480c98054ad2df9b3441ea00d0cd37c971d640868463153bc4"
+    }
+  },
+  "unchanged": {
+    "Launch FreeCAD Plus.bat": "93fc8ae0d07d4cc868f9322a36767b14f78a7fc099cbbb4d0b8d07121511330e",
+    "FreeCAD.exe": "e4e069ac01443f1ea0c7ed19841292fd7ef56b6a553ca682f9ef2171d9661a1a",
+    "FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  }
+}

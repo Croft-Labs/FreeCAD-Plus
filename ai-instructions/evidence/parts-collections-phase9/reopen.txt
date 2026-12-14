@@ -1,0 +1,6 @@
+Open .cadprt with missing Hardware verified. Four native documents, four physical children, one Parts entry for SC-05.
+Returned Hardware, refreshed grouped part without opening extras or writing any part.
+Real mouse double-click entered NT-05 edit with only one new hidden owner.
+Real Undo, Redo and Save affected the unplaced member only.
+Clean hidden owner released on host close.
+SUCCESS

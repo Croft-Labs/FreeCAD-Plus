@@ -85,6 +85,8 @@ def remember_active_part(doc):
         view = Gui.getDocument(doc.Name).activeView()
         session = isolation.current(view)
         if session:
+            if session.catalog is not None:
+                return  # Temporary browsing never becomes an assembly bookmark.
             part = session.definition()
             data = dict(version=1, mode='isolated', part=_reference(part),
                         anchor=_reference(session.anchor_definition()), detached=session.allow_placed,
@@ -141,7 +143,7 @@ def edit_file(doc):
     _notify_context()
 
 
-def edit_unused(doc, definition, *, detached=False):
+def edit_unused(doc, definition, *, detached=False, catalog=None):
     """Edit a catalog definition in this tab without adding a native occurrence."""
     view = _view(doc)
     if Gui.getDocument(doc.Name).getInEdit():
@@ -153,13 +155,20 @@ def edit_unused(doc, definition, *, detached=False):
     if hasattr(view, 'setComponentHiddenPaths'):
         view.setComponentHiddenPaths()
     try:
-        session = isolation.begin(doc, view, definition, allow_placed=detached)
+        session = isolation.begin(doc, view, definition, allow_placed=detached, catalog=catalog)
         session.edit_path = ()
     except Exception:
         _notify_context()  # Restore the previous placed-context filter after failed entry.
         raise
     if hasattr(view, "setDocumentContext"):
-        view.setDocumentContext(validate(doc), definition)
+        try:
+            if catalog is None:
+                view.setDocumentContext(validate(doc), definition)
+            else:
+                view.setDocumentContext(validate(doc), definition, validate(definition.Document))
+        except Exception:
+            session.close()
+            raise
     view.setActiveObject(_KEY, definition, "")
     view.setActiveObject("part", definition, "")
     bodies = [obj for obj in definition.Group if obj.TypeId == "PartDesign::Body"]
@@ -210,6 +219,9 @@ def edit_in_assembly(doc, anchor, path=()):
 def _restore(doc, definition, path):
     session = isolation.current(_view(doc))
     if session and session.definition() == definition:
+        if session.catalog is not None:
+            edit_unused(doc, definition, detached=True, catalog=session.catalog)
+            return
         edit_in_assembly(doc, session.anchor_definition(), tuple(isolation._resolve(ref) for ref in session.edit_path))
         return
     if path:
@@ -272,7 +284,7 @@ def edit_feature(doc, feature):
     """Open the native feature editor in the explicitly edited component/view."""
     from .document import history
     definition, path = context_path(doc)
-    if feature not in history(doc, definition):
+    if feature not in history(definition.Document, definition):
         raise ValueError("The feature must belong to the edited component")
     from . import surface_groups
     if surface_groups.is_group(feature) or surface_groups.is_result(feature):

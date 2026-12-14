@@ -169,6 +169,7 @@ set(FreeCADPlus_SRCS
     TestSingleTabStorage.py
     TestCollectionStore.py
     TestCollectionLinks.py
+    TestCollectionPanel.py
     TestIndependentFiles.py
     TestLegacySplit.py
     TestFileWorkflows.py
@@ -242,6 +243,7 @@ set(FreeCADPlus_SRCS
     freecad_plus/single_tab.py
     freecad_plus/collection_store.py
     freecad_plus/collection_links.py
+    freecad_plus/collection_panel.py
     freecad_plus/independent_files.py
     freecad_plus/legacy_split.py
     freecad_plus/file_workflows.py
@@ -362,6 +364,7 @@ install(FILES
     TestSingleTabStorage.py
     TestCollectionStore.py
     TestCollectionLinks.py
+    TestCollectionPanel.py
     TestIndependentFiles.py
     TestLegacySplit.py
     TestDesignLayers.py
@@ -412,6 +415,7 @@ install(FILES
     freecad_plus/single_tab.py
     freecad_plus/collection_store.py
     freecad_plus/collection_links.py
+    freecad_plus/collection_panel.py
     freecad_plus/independent_files.py
     freecad_plus/legacy_split.py
     freecad_plus/conversion.py

@@ -95,6 +95,8 @@ class Row:
     children: tuple = ()
     visible: object = None
     anchor: tuple = ()
+    number: str = ""
+    catalog: tuple = ()
 
 
 def instance_rows(rows, condensed=False, parent_key=()):
@@ -137,6 +139,10 @@ def projection(doc, active=None, active_path=(), assembly_root=None, assembly_pa
             rows.append(Row(('import', branch), 'import', Path(other.FileName).stem,
                             identity(other_root), children=tuple(models(imported, branch))))
         return rows
+    from .single_tab import _split
+    def display_name(part):
+        return part_identity.name(part) if _split(root) else assembly.label(part, doc)
+
     def occurrences(owner, path=(), anchor=None):
         rows = []
         members = constraints.joints(owner)
@@ -154,7 +160,7 @@ def projection(doc, active=None, active_path=(), assembly_root=None, assembly_pa
             refs = tuple(identity(item) for item in route)
             target = link.LinkedObject
             rows.append(Row(('occurrence', refs), 'occurrence',
-                            assembly.label(target, doc), identity(target), refs,
+                            display_name(target), identity(target), refs,
                             ((anchor.Document.Name, anchor.Name, hierarchy.subname(route)) if anchor
                              else (doc.Name, root.Name, hierarchy.subname(route))),
                             tuple(occurrences(target, route, anchor)),
@@ -164,7 +170,7 @@ def projection(doc, active=None, active_path=(), assembly_root=None, assembly_pa
     if assembly_root is not None:
         anchor = None if assembly_path else assembly_root
         assembly_rows = (Row(('assembly', identity(assembly_root)), 'assembly',
-                             assembly.label(assembly_root, doc), identity(assembly_root),
+                             display_name(assembly_root), identity(assembly_root),
                              tuple(identity(item) for item in assembly_path),
                              (doc.Name, root.Name, hierarchy.subname(assembly_path)) if assembly_path
                              else (assembly_root.Document.Name, assembly_root.Name, ''),
@@ -185,7 +191,8 @@ def projection(doc, active=None, active_path=(), assembly_root=None, assembly_pa
                    selection=((doc.Name, root.Name, sub) if active is None or active_path
                               else (active.Document.Name, active.Name, sub)),
                    children=children, visible=shown)
-    history = [history_row(obj) for obj in document.history(doc, active)]
+    history_doc = active.Document if active and _split(root) else doc
+    history = [history_row(obj) for obj in document.history(history_doc, active)]
     from .measurements import is_measurement
     measures = [row for row in history if is_measurement(lookup(row.ref))]
     if len(measures) > 1:
@@ -207,9 +214,14 @@ def projection(doc, active=None, active_path=(), assembly_root=None, assembly_pa
         planes = group('Planes', tuple(history_row(features[role], role.replace('_', ' ')) for role in roles[3:]))
         history.insert(0, group('Coordinate System', (history_row(point, 'Origin'), axes, planes)))
         history.insert(0, Row(('history-component', identity(active)), 'history_component',
-                              external.qualified_label(active, doc), identity(active),
+                              display_name(active), identity(active),
                               tuple(identity(item) for item in active_path)))
-    return (tuple(models(external.catalog(doc))), instance_rows(assembly_rows, condensed), tuple(history))
+    if _split(root):
+        parts = tuple(Row(('model', (), identity(part)), 'model', part_identity.name(part),
+                          identity(part)) for part in external.available_definitions(root))
+    else:
+        parts = tuple(models(external.catalog(doc)))
+    return (parts, instance_rows(assembly_rows, condensed), tuple(history))
 
 
 def history_visible(definition, obj):
@@ -480,6 +492,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
         layout = QtWidgets.QVBoxLayout(content)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.tabs)
+        from .collection_panel import Files
+        self.files = Files(self, layout)
         layout.addWidget(self.message)
         self._recovery = False
         self._recovery_details = ''
@@ -612,6 +626,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     rows = tuple(item.data(0, _ROLE) for item in self.trees[0].selectedItems())
                     if len(rows) != 1:
                         raise ValueError('Select one part in Parts to delete')
+                    if not rows[0].ref or rows[0].kind == 'member' or self.files.host():
+                        raise ValueError('Use the folder menu for membership or Assembly for placements.')
                     from .part_delete_ui import open_dialog
                     open_dialog(self, rows[0])
                 except (ValueError, RuntimeError, ReferenceError) as error:
@@ -989,10 +1005,11 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 from .assembly_ui import state as instance_state
                 rows = projection(doc, active, path, owner, owner_path, instance_state(self))
                 if state.get('component_window'):
-                    label = external.qualified_label(active, doc) if active else doc.Label
+                    label = (part_identity.name(active) if self.files.host() else external.qualified_label(active, doc)) if active else doc.Label
                     state['window'].widget().setWindowTitle(label + ' [*]')
                 if active and path:
                     self._state(current)['last'][identity(active)] = tuple(identity(o) for o in path)
+            rows = (self.files.rows(rows[0]), rows[1], rows[2])
             self._assembly_eye_context = active, path
             self._history_eyes = active is not None
             self.trees[2].setColumnHidden(1, not self._history_eyes)
@@ -1005,7 +1022,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 self._reconcile(index, entries)
                 for item in self._maps[index].values():
                     row = item.data(0, _ROLE)
-                    is_active = bool(active and row.ref == identity(active) and row.kind in ('model', 'occurrence', 'unused', 'history_component', 'assembly'))
+                    is_active = bool(active and row.ref == identity(active) and row.kind in ('model', 'member', 'occurrence', 'unused', 'history_component', 'assembly'))
                     is_file = current and not active and row.kind == 'file'
                     font = item.font(0); font.setBold(bool(is_active or is_file or row.kind == 'assembly')); item.setFont(0, font)
                     item.setData(0, _ACTIVE, bool(is_active or is_file))
@@ -1018,6 +1035,10 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     if index < 2:
                         for role in (_ACTIVE, _EDITED):
                             item.setData(1, role, item.data(0, role))
+                        if row.kind == 'collection':
+                            font.setBold(True)
+                        if row.catalog and row.catalog[-1].error:
+                            item.setForeground(0, self.palette().brush(QtGui.QPalette.Disabled, QtGui.QPalette.Text))
                         item.setFont(1, font)
                         item.setBackground(1, item.background(0))
                         item.setForeground(1, item.foreground(0))
@@ -1255,6 +1276,13 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     parent.insertChild(position, item)
                 item.setData(0, _ROLE, row)
                 item.setText(0, row.label)
+                if row.kind in ('collection', 'member', 'offline'):
+                    from .collection_panel import configure_item
+                    configure_item(tree, item, row)
+                    current[row.key] = item
+                    sync(item, row.children)
+                    item.setExpanded(expanded if not fresh else True)
+                    continue
                 obj = lookup(row.ref)
                 if index < 2:
                     value = part_identity.number(obj) if row.kind in component_columns.PART_ROWS else ''
@@ -1337,7 +1365,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
         if Gui.Control.activeDialog():raise ValueError('Finish the current feature task before reordering History.')
         doc,view=current;owner,path=self._context(doc,view)
         if owner is None:raise ValueError('Edit a component before reordering History.')
-        ordered=document.history(doc,owner)
+        ordered=document.history(owner.Document,owner)
         if row.kind!='history' or lookup(row.ref) not in ordered:
             raise ValueError('The fundamental coordinate system cannot be reordered.')
         return (current,identity(owner),tuple(identity(o) for o in path),row.ref,tuple(identity(o) for o in ordered))
@@ -1444,7 +1472,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
             raise ValueError('Finish the current task first')
         def target():
             doc, obj = self._checked(row)
-            available = (document.validate(obj.Document).Definitions if row.kind == 'assembly' or row.anchor
+            available = (document.validate(obj.Document).Definitions if row.kind in ('assembly', 'history_component') or row.anchor
                          else external.available_definitions(document.validate(doc)))
             if (row.kind not in ('model', 'occurrence', 'unused', 'history_component', 'assembly') or obj not in available):
                 raise ValueError('Choose an available component to rename')
@@ -1547,6 +1575,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
         return True, suppress
 
     def edit_row(self, row, mode=None):
+        if row.kind in ('collection', 'member', 'offline'):
+            return self.files.edit(row)
         doc, obj = self._checked(row)
         if row.kind == 'constraint':
             constraints.open_task(joint=obj)
@@ -1634,7 +1664,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
             row = row.children[0]
         try:
             self.edit_row(row)
-        except (ValueError, RuntimeError, ReferenceError) as error:
+        except (ValueError, RuntimeError, ReferenceError, OSError) as error:
             self._message(str(error))
 
     def _display_target(self, row):
@@ -1699,6 +1729,11 @@ class ComponentPanel(QtWidgets.QDockWidget):
             return
         item = tree.itemAt(point)
         row = item.data(0, _ROLE) if item else None
+        if tree == self.trees[0]:
+            if row and row.kind in ('collection', 'member', 'offline'):
+                return self.files.folder_menu(tree, point, row)
+            if row is None and self.files.host():
+                return self.files.menu.popup(tree.viewport().mapToGlobal(point))
         if tree == self.trees[2] and row is not None and row.kind in ('history_component', 'history'):
             from .history_appearance_ui import history_menu
             try:history_menu(self, tree, point, row)
@@ -1891,7 +1926,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
             selections = []
             for item in tree.selectedItems():
                 row = item.data(0, _ROLE)
-                if row.kind in ('history_group', 'measurement_group', 'history_component', 'constraints', 'instance_group'):
+                if not row.ref or row.kind in ('history_group', 'measurement_group', 'history_component', 'constraints', 'instance_group'):
                     continue
                 _, obj = self._checked(row)
                 selections.append(row.selection or (obj.Document.Name, obj.Name, ''))
@@ -1918,6 +1953,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
             reveal_item = None
             for item in items.values():
                 row = item.data(0, _ROLE)
+                if not row.ref:
+                    continue
                 selection = row.selection or (row.ref[0], row.ref[2], '')
                 chosen = (row.kind not in ('history_group', 'measurement_group', 'history_component', 'constraints', 'instance_group')
                           and selection in selected)

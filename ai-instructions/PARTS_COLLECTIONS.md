@@ -2,8 +2,42 @@
 
 Phase 3 connects the [metadata contract](../src/Mod/FreeCADPlus/freecad_plus/file_contract.py)
 to [native split storage](../src/Mod/FreeCADPlus/freecad_plus/split_storage.py)
-on the migration branch. The installed app still uses schemas 1–10. No
-PLM service or database is required.
+in the development app. It reads schemas 1–11. No PLM service or database
+is required.
+
+## Using independent files and collections
+
+In **Components → Parts → Files & collections**, choose **New independent
+part** and give it a new `.cadprt` filename. This is the opt-in entry point
+for one definition per file. **Add existing part** places saved independent
+parts under the visible file's definition. **Create child part** creates and
+places one in a single operation. Save the parent after placement. The
+ordinary New command and existing multi-part documents keep their previous
+format.
+
+1. Choose **New collection** to create an empty `.cadcol` or **Open part or
+   collection** to browse an existing index. Opening a group is temporary.
+   Double-clicking its first member with no model open establishes the tab.
+   Further members can be edited in that same tab.
+2. Right-click a folder to add part files or other collections, remove
+   members, or locate a moved file. Membership changes update that index
+   immediately. Removing a member preserves its file and its placements.
+3. **Attach collection** keeps a folder with a saved independent part or
+   assembly. Save the host to persist the attachment. **Detach collection**
+   removes the folder from this view or removes the saved attachment from
+   the host. Host attachment edits participate in Undo.
+4. Double-click to edit. **Save** follows the edit target. Return to the
+   assembly root to save its changes, or use **Save All**. If the host closes
+   while a collection-only member still has unsaved changes, that member
+   gets its own tab.
+5. **Refresh collections** reloads indexes after an external change or
+   reconnection. A missing group is empty and marked unavailable. Required
+   parts stay visible at the root or under another available group.
+6. **Convert legacy files** accepts closed inputs and publishes verified
+   copies and a conversion map in a new folder. Select related top-level
+   documents together. Preserve the originals and the map.
+
+[Working panel screenshots and checks](evidence/parts-collections-phase9/README.md)
 
 ### Storage entry points
 
@@ -78,7 +112,7 @@ collection_links.set_attachments(assembly, [hardware.path])
 ### Independent file operations
 
 The [file services](../src/Mod/FreeCADPlus/freecad_plus/independent_files.py)
-are opt-in Python calls. For example, given an existing empty folder,
+are available to the Parts panel and Python callers. For example, given an existing empty folder,
 
 ```python
 from freecad_plus import collection_store as store, file_actions, independent_files as files
@@ -121,7 +155,7 @@ backup = store.copy_collection(kit, folder / "Saved.cadcol", preserve_identity=T
 ### Legacy conversion
 
 The [phase 8 converter](../src/Mod/FreeCADPlus/freecad_plus/legacy_split.py)
-is an explicit Python operation in FreeCAD Plus on the migration branch.
+is available from the Parts panel and from Python in FreeCAD Plus.
 Use a new destination under an existing folder. Pass closed, saved Plus
 documents. For example, with `source` and `output` as existing directories,
 
@@ -283,7 +317,7 @@ commands. Use the file stem as its default display name.
 For example, losing Hardware.cadcol leaves both installed M5 screws in
 Assembly and one definition at the Parts root. Reattaching the verified
 collection moves that row back under Hardware. Phase 5 supplies the verified
-membership data. The Parts panel presentation belongs to phase 6.
+membership data. The Parts panel uses the verified path and identity for grouping.
 
 ## Compatibility and rollback
 
@@ -292,7 +326,7 @@ membership data. The Parts panel presentation belongs to phase 6.
    newer unknown schemas without rewriting them.
 2. For legacy files, preserve the source path, document UUID and native
    definition name together. Reuse the existing object IDs for validation.
-   Bind each source definition once in the future conversion map, including
+   Bind each source definition once in the conversion map, including
    unused definitions and repeated shared children. No implied conversion
    on open, save or attachment. A split target must already have a part ID.
 3. Preserve physical root placements during conversion. If multiple root
@@ -316,4 +350,4 @@ without modifying them. See [phase 3 native checks](evidence/parts-collections-p
 for persistence and physical reference tests. See [phase 5 checks](evidence/parts-collections-phase5/README.md)
 for collection storage and native attachments and [phase 7 checks](evidence/parts-collections-phase7/README.md)
 for independent file operations. See [phase 8 checks](evidence/parts-collections-phase8/README.md)
-for legacy conversion. The Parts panel is a separate integration step.
+for legacy conversion. See the [panel and installed checks](evidence/parts-collections-phase9/README.md).

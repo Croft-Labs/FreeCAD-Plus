@@ -1,3 +1,12 @@
+## Independent files and collections — December 14, 2026
+
+Installed the approved Parts controls in the FreeCAD Plus 2.0.0 development
+app. Use **Files & collections** for independent parts, collection indexes
+and copy-only legacy conversion. Ordinary New still creates a schema 10 file.
+No owner documents were opened or converted. PLM revision control is separate.
+[Workflow](PARTS_COLLECTIONS.md#using-independent-files-and-collections) ·
+[Checks, remaining failures and rollback](evidence/parts-collections-phase9/README.md)
+
 ## Part numbers and component columns — December 14, 2026
 
 Installed the two sortable columns in FreeCAD Plus 2.0.0 while keeping

@@ -24,12 +24,58 @@ def save_target(host):
     if current is None or parent is None:
         raise ValueError("The component Edit context is stale. Select Edit again before saving.")
     part, _ = editing.context_path(host, allow_native=True)
+    from . import isolation
+    session = isolation.current(editing._view(host))
+    if session and session.catalog is not None and session.definition() == current == part:
+        return part.Document.Name
     if current != part or part not in external.available_definitions(root):
         raise ValueError("The component Edit context is stale")
     return part.Document.Name
 
 
+_members = {}
+
+
+def track_member(host, owner, opened):
+    """Only clean up hidden documents opened here, shared across host tabs."""
+    if opened or owner.Name in _members:
+        _members.setdefault(owner.Name, set()).add(host.Name)
+
+
+def release_hidden(owner):
+    if owner is None or owner.InList or owner.HasPendingTransaction:
+        return
+    import FreeCADGui as Gui
+    gui = Gui.getDocument(owner.Name)
+    if gui.mdiViewsOfType("Gui::View3DInventor"):
+        return
+    if gui.Modified:
+        # Unlike a physical dependency, a collection member is not in the
+        # host's native close prompt. Keep its edits accessible in a tab.
+        from .collection_panel import _visible
+        _visible(owner)
+    else:
+        App.closeDocument(owner.Name)
+
+
+def _release(name, owner):
+    if name not in _members and App.listDocuments().get(name) is owner:
+        release_hidden(owner)
+
+
 class _Observer:
+    def slotDeletedDocument(self, doc):
+        from PySide6 import QtCore
+        _members.pop(doc.Name, None)
+        for name, hosts in list(_members.items()):
+            hosts.discard(doc.Name)
+            if hosts:
+                continue
+            del _members[name]
+            owner = App.listDocuments().get(name)
+            if owner is not None:
+                QtCore.QTimer.singleShot(0, lambda n=name, o=owner: _release(n, o))
+
     # Native Undo/Redo groups the hidden owner's transaction with a marker
     # on the visible tab. Recompute only once the whole group has finished.
     def refresh(self, *args):
