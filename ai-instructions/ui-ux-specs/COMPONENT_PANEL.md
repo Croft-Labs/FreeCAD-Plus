@@ -1,3 +1,12 @@
+## Croft PLM assembly revisions · December 14, 2026
+
+Available Updates lists newer effective releases at every physical
+level and offers Together for independent replacements. Replace Revision
+allows explicit historical choices. Show the affected quantities and
+draft count before confirmation. Keep the original assembly and its
+siblings unchanged. Change Sets counts distinct components and retains
+all lifecycle events. [Workflow](../CROFT_PLM.md)
+
 ## Croft PLM release and effectivity · December 14, 2026
 
 Release shows the selected drafts, next labels, effective dates, release

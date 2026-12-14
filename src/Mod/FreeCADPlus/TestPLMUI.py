@@ -10,7 +10,7 @@ import FreeCAD as App
 from PySide6 import QtCore as C, QtTest, QtWidgets as W
 
 import TestPLMAdapter as fixtures
-from freecad_plus import document, editing, plm_dialogs as forms, plm_ui, plm_work
+from freecad_plus import document, editing, hierarchy, plm_dialogs as forms, plm_ui, plm_work
 
 
 class TestPLMUI(unittest.TestCase):
@@ -506,3 +506,109 @@ class TestPLMUI(unittest.TestCase):
         self.assertEqual(self.c.revision(drafts[self.cid])["base_id"], old)
         self.assertEqual(self.c.bom(result[parent]), {old: 2})
         self.assertAlmostEqual(plm_work.inspect_shape(self.lib, result[parent]).Volume, 2400)
+
+    def nested_releases(self):
+        wing, pin, washer = self.fixture.assembly()
+        with document.transaction(washer.Document, "Stock"):
+            washer.newObject("Part::Box", "Stock").Length = 7
+        document.save_document(washer.Document)
+        hierarchy.add_child(wing, washer)
+        document.save_document(wing.Document)
+        frame = self.fixture.part("Frame", Path(wing.Document.FileName).parent)
+        hierarchy.add_child(frame, wing)
+        document.save_document(frame.Document)
+        parts = [part.PlusPartId for part in (frame, wing, pin, washer)]
+        plan = self.lib.plan(frame.Document.FileName)
+        drafts, _ = self.lib.check_in(plan, {k: "" for k in parts}, "Aircraft", "Initial fit")
+        released, _ = self.lib.release(drafts.values())
+        for part, length in ((pin, 20), (washer, 10)):
+            with document.transaction(part.Document, "Change length"):
+                part.Document.Stock.Length = length
+            document.save_document(part.Document)
+        plan = self.lib.plan([pin.Document.FileName, washer.Document.FileName])
+        trial, _ = self.lib.check_in(plan, {k: "" for k in parts[2:]}, "Aircraft", "Test sizes")
+        revised, _ = self.lib.release(trial.values())
+        self.fixture.close()
+        return [released[drafts[k]] for k in parts] + [revised[trial[k]] for k in parts[2:]]
+
+    def test_nested_update_dialog_releases_both_assemblies_together(self):
+        root, wing, pin, washer, pin2, washer2 = self.nested_releases()
+        b = self.ctrl.show(root)
+        self.assertEqual(self.lib.updates(root), {pin: pin2, washer: washer2})
+        initial = self.c.changes()
+        with patch.object(W.QInputDialog, "getItem", return_value=("", False)):
+            self.ctrl.execute("Available Updates", root, None, True)
+        self.assertEqual(initial, self.c.changes())
+
+        def together(window, action, prompt, names, *args):
+            self.assertEqual(len(names), 3)
+            self.assertTrue(any("Qty 2" in name for name in names))
+            return next(name for name in names if "Together" in name), True
+
+        with patch.object(W.QInputDialog, "getItem", together):
+            self.ctrl.execute("Available Updates", root, None, True)
+        top = b.focus_id
+        sub, = self.c.bom(top)
+        self.assertEqual(self.c.bom(sub), {pin2: 2, washer2: 1})
+        self.assertEqual(self.c.revision(top)["change_id"], self.c.revision(sub)["change_id"])
+        self.assertEqual(self.c.revision(sub)["base_id"], wing)
+        form = forms.Release(self.ctrl, [r for r in self.c.components() if r["draft"]], top)
+        self.assertEqual(set(forms.checked(form.table)), {top, sub})
+        form.submit.click()
+        result, _ = form.result_data
+        self.assertEqual(self.c.bom(result[top]), {result[sub]: 1})
+        self.assertEqual(self.c.bom(wing), {pin: 2, washer: 1})
+        self.assertEqual(self.c.bom(root), {wing: 1})
+        history = forms.Changes(self.ctrl)
+        self.assertIn("Released", history.groups.item(0, 1).text())
+        self.assertEqual(history.groups.item(0, 2).text(), "2")
+        self.assertEqual(history.parts.rowCount(), 4)
+        self.assertAlmostEqual(plm_work.inspect_shape(self.lib, root).Volume, 3100)
+        self.assertAlmostEqual(plm_work.inspect_shape(self.lib, result[top]).Volume, 5000)
+        self.assertFalse(App.listDocuments())
+
+    def test_detached_assembly_identity_follows_the_full_archives(self):
+        root, wing, pin, washer, pin2, washer2 = self.nested_releases()
+        updated, _ = self.lib.replace_child(root, pin, pin2, "Longer pin")
+        self.assertEqual(self.c.revision(root)["sha256"], self.c.revision(updated)["sha256"])
+        self.assertEqual(self.c.bom(updated, recursive=True)[washer], 1)
+        for name, rid in (("old", root), ("new", updated)):
+            path = self.lib.package(rid, self.root / name)
+            part = self.c.revision(rid)["part_id"]
+            self.assertEqual(self.lib.resolve(part, path)["id"], rid)
+            leaf = next(p for p in self.lib.graph(rid, path) if p.name == "Pin.cadprt")
+            leaf.rename(leaf.with_suffix(".missing"))
+            self.assertIsNone(self.lib.resolve(part, path))
+
+    def test_replace_revision_selects_an_exact_obsolete_component(self):
+        root, wing, pin, washer, pin2, washer2 = self.nested_releases()
+        new, _ = self.lib.replace_child(wing, pin, pin2, "Test pin")
+        b = self.ctrl.show(new)
+
+        def choose(window, action, prompt, names, *args):
+            return next(name for name in names if "Obsolete" in name and "Qty 2" in name), True
+
+        with patch.object(W.QInputDialog, "getItem", choose):
+            self.ctrl.execute("Replace Revision", new, None, True)
+        self.assertEqual(self.c.bom(b.focus_id), {pin: 2, washer: 1})
+        self.assertEqual(self.c.bom(new), {pin2: 2, washer: 1})
+        self.assertEqual(self.c.bom(root), {wing: 1})
+
+    def test_native_validation_failure_rolls_back_all_owner_drafts(self):
+        root, wing, pin, washer, pin2, washer2 = self.nested_releases()
+        before = self.c.changes()
+        with patch.object(plm_work.external, "archive_graph", side_effect=ValueError("Broken link")):
+            with self.assertRaisesRegex(ValueError, "Broken link"):
+                self.lib.replace_child(root, pin, pin2, "Test")
+        self.assertEqual(before, self.c.changes())
+        self.assertEqual(set(self.lib.review_heads(root).values()), {root, wing})
+
+    def test_checkout_nested_leaf_locks_only_its_owners(self):
+        root, wing, pin, washer, pin2, washer2 = self.nested_releases()
+        child = self.c.revision(pin)["part_id"]
+        path = self.lib.checkout(root, self.root / "Edit", edit_part=child)
+        self.assertEqual({r["revision_id"] for r in self.c.checkouts().values()}, {root, wing, pin})
+        self.assertFalse(self.lib.binding(next(p for p, r in self.lib.graph(root, path).items()
+                                               if r == washer))["edit"])
+        with self.assertRaisesRegex(ValueError, "working copy"):
+            self.lib.replace_child(root, washer, washer2, "Pending edits")

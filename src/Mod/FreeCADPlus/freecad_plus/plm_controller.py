@@ -290,24 +290,56 @@ class Controller:
 
     def update(self, row, action):
         key = row["id"]
-        pairs = []
-        if action == "Available Updates":
-            pairs = list(self.library.updates(key).items())
-        else:
-            for old in self.c.bom(key):
-                for new in self.c.history(self.c.revision(old)["part_id"]):
-                    if not new["draft"] and new["id"] != old:
-                        pairs.append((old, new["id"]))
-        if not pairs:
+        current = action == "Available Updates"
+        heads = self.library.review_heads(key)
+        options = self.c.replacement_options(key, current_only=current)
+        if not options:
             W.QMessageBox.information(self.window, action, "No alternate releases available for this revision.")
             return
-        names = [title(self.c.revision(a)) + "   →   " + self.c.revision(b)["label"] for a, b in pairs]
-        item, ok = W.QInputDialog.getItem(self.window, action, "Create a new assembly draft using this release "
-                                         "for all matching occurrences?", names, 0, False)
+
+        graph = self.c.dependency_graph(key)
+        quantities = self.c.bom(key, recursive=True)
+        choices = []
+        for old, targets in options.items():
+            source = self.c.revision(old)
+            for new in targets:
+                target = self.c.revision(new)
+                state = self.c.status(new).capitalize()
+                name = f"{title(source)} → {target['label']}   /   {state}   /   Qty {quantities[old]}"
+                choices.append((name, {old: new}))
+
+        # A released subassembly carries its own exact children. Never silently
+        # override those pins with a second replacement further down the route.
+        if current and len(options) > 1:
+            nested = set()
+            for old in reversed(graph):
+                if old in nested or old in options:
+                    nested.update(graph[old])
+            group = {old: targets[0] for old, targets in options.items() if old not in nested}
+            if len(group) > 1:
+                changes = []
+                for old, new in group.items():
+                    source = self.c.revision(old)
+                    changes.append(f"{source['part_number']} {source['label']} → {self.c.revision(new)['label']}")
+                summary = ", ".join(changes) if len(changes) <= 3 else f"{len(group)} top-level updates"
+                choices.append(("Together   /   " + summary, group))
+
+        labels = []
+        for name, replacements in choices:
+            count = len(self.c.affected_assemblies(graph, replacements))
+            labels.append(f"{name}   /   {count} assembly draft" + ("s" if count != 1 else ""))
+        prompt = (title(row) + "\n\nUse the selected release for all matching occurrences.\n"
+                  "Each affected assembly gets a new draft. Existing revisions stay unchanged.")
+        item, ok = W.QInputDialog.getItem(self.window, action, prompt, labels, 0, False)
         if ok:
-            old, new = pairs[names.index(item)]
-            draft, warning = self.library.replace_child(key, old, new, item)
-            self.changed("Assembly draft created. Existing files are unchanged.", warning, draft)
+            replacements = choices[labels.index(item)][1]
+            details = [f"{title(self.c.revision(old))} → {self.c.revision(new)['label']}"
+                       for old, new in replacements.items()]
+            draft, warning = self.library.replace_children(
+                key, replacements, "  /  ".join(details), expected_heads=heads, current_only=current)
+            result = self.c.revision(draft)
+            number = self.c.change_number(result["change_id"])
+            self.changed(f"{number}    /    {title(result)}    /    Existing files unchanged.", warning, draft)
 
     def working_copy(self, key, child=None, duplicate=False):
         row = self.c.revision(key)

@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Per-profile PLM working files. Only explicit check-in publishes revisions."""
 from contextlib import contextmanager
-from dataclasses import replace
 from pathlib import Path
 import json
 import re
@@ -174,10 +173,23 @@ class Library:
         if not head:
             return None
         if path and Path(path).is_file():
+            path = Path(path).resolve()
             code = digest(path)
+            hashes = {path: code}
             for row in reversed(self.catalog.history(part)):
-                if row["sha256"] == code and row["disposition"] != "abandoned":
+                if row["sha256"] != code or row["disposition"] == "abandoned":
+                    continue
+                # The same parent archive can have several different sets of pins.
+                for filename, key in self.graph(row["id"], path).items():
+                    if not filename.is_file():
+                        break
+                    if filename not in hashes:
+                        hashes[filename] = digest(filename)
+                    if hashes[filename] != self.catalog.revision(key)["sha256"]:
+                        break
+                else:
                     return row
+            return None
         return head
 
     def graph(self, revision, path):
@@ -216,20 +228,12 @@ class Library:
         graph = self.verify_working(revision, path)
         editing = {revision}
         if edit_part:
-            # Include each parent on the route to this child, including a
-            # shared subassembly encountered in more than one position.
-            for rid in reversed(list(graph.values())):
-                if c.revision(rid)["part_id"] == edit_part:
-                    editing.add(rid)
-            if not any(c.revision(r)["part_id"] == edit_part for r in editing):
+            children = {key for key in graph.values() if c.revision(key)["part_id"] == edit_part}
+            if not children:
                 raise ValueError("Component is not in the selected assembly revision")
-            changed = True
-            while changed:
-                changed = False
-                for rid in graph.values():
-                    if rid not in editing and editing.intersection(c.bom(rid)):
-                        editing.add(rid)
-                        changed = True
+            if revision not in children:
+                editing.update(children)
+                editing.update(c.affected_assemblies(c.dependency_graph(revision), children))
         pending, entries = {}, []
         for filename, rid in graph.items():
             part = c.revision(rid)["part_id"]
@@ -352,37 +356,42 @@ class Library:
         return self.saved()
 
     def updates(self, rid):
-        result = {}
-        for child in self.catalog.bom(rid):
-            row = self.catalog.revision(child)
-            current = self.catalog.effective(row["part_id"])
-            if current and current["ordinal"] > row["ordinal"]:
-                result[child] = current["id"]
-        return result
+        """Newer effective releases anywhere in the physical assembly."""
+        return {old: targets[0] for old, targets in self.catalog.replacement_options(rid).items()}
+
+    def review_heads(self, rid):
+        c = self.catalog
+        parts = {c.revision(k)["part_id"] for k, children in c.dependency_graph(rid).items() if children}
+        return {part: c.head(part)["id"] for part in parts}
+
+    def _validate_replacements(self, rid):
+        """Validate one combined native layout before the SQLite change commits."""
+        c = self.catalog
+        with tempfile.TemporaryDirectory() as tmp:
+            path = c.checkout(rid, Path(tmp) / "candidate")
+            expected = self.graph(rid, path)
+            batch = plm.prepare(c, path, include_dependencies=True)
+            if {snap.path for snap in batch} != set(expected):
+                raise ValueError("The native file dependencies differ from the proposed assembly.")
+            for snap in batch:
+                key = expected[snap.path]
+                row = c.revision(key)
+                edges = {occ: (relative, c.revision(child)["part_id"])
+                         for occ, (relative, child) in c.placements(key).items()}
+                native = {p.placement_id: (p.locator, p.child_part) for p in snap.placements}
+                if (snap.part_id != row["part_id"] or snap.document_uid != row["document_uid"]
+                        or snap.sha256 != row["sha256"] or edges != native
+                        or len(native) != len(snap.placements)):
+                    raise ValueError(f"Native links differ from the catalog for {snap.number}.")
+
+    def replace_children(self, rid, replacements, note, *, expected_heads, current_only=False):
+        drafts = self.catalog.replace_dependencies(
+            rid, replacements, expected_heads, note=note, current_only=current_only,
+            validate=self._validate_replacements)
+        return drafts[rid], self.saved()
 
     def replace_child(self, rid, old, new, note):
-        """Change the parent pin in a draft without touching an assembly on disk."""
-        c = self.catalog
-        root, source, target = map(c.revision, (rid, old, new))
-        if (old not in c.bom(rid) or source["part_id"] != target["part_id"]
-                or source["document_uid"] != target["document_uid"] or target["draft"]):
-            raise ValueError("Choose a compatible release of the same component")
-        head = c.head(root["part_id"])
-        with tempfile.TemporaryDirectory() as tmp:
-            path = c.checkout(rid, Path(tmp) / "source")
-            graph = self.graph(rid, path)
-            direct = c.bom(rid)
-            pins = {c.revision(key)["part_id"]: key for key in direct}
-            snap, = plm.prepare(c, path, pins=pins)
-            links = tuple(replace(p, revision_id=new) if p.revision_id == old else p for p in snap.placements)
-            updated = replace(snap, expected_head=head["id"], based_on=rid, placements=links)
-            # Verify the proposed relative graph with FreeCAD's native archive
-            # validator before publishing a pin-only change.
-            replacements = {p: c.checkout(new, Path(tmp) / str(uuid4()))
-                            for p, key in graph.items() if key == old}
-            external.archive_graph(path, replacements)
-            result = c.check_in([updated], note=note)
-        return result[root["part_id"]], self.saved()
+        return self.replace_children(rid, {old: new}, note, expected_heads=self.review_heads(rid))
 
     def package(self, rid, destination):
         """Export exactly the physical graph, independent of optional indexes."""

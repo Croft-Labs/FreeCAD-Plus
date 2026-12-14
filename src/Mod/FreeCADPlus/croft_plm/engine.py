@@ -248,16 +248,110 @@ class Catalog:
             "SELECT parent_id,count(*) FROM occurrence WHERE child_id=? GROUP BY parent_id",
             (revision_id,))}
 
+    def dependency_graph(self, root):
+        """Direct quantities by exact revision, with shared children before owners."""
+        edges = {}
+        pending = [root]
+        while pending:
+            key = pending.pop()
+            if key not in edges:
+                edges[key] = Counter(child for _, child in self.placements(key).values())
+                pending.extend(edges[key])
+        try:
+            return {k: dict(edges[k]) for k in TopologicalSorter(edges).static_order()}
+        except CycleError as exc:
+            raise ValueError("Circular assembly") from exc
+
     def bom(self, revision_id, *, recursive=False):
         """Quantities per exact revision. Shared subassemblies multiply their children."""
-        totals = Counter()
-        def walk(parent, quantity):
-            for child, count in Counter(child for _, child in self.placements(parent).values()).items():
-                totals[child] += count * quantity
-                if recursive:
-                    walk(child, count * quantity)
-        walk(revision_id, 1)
+        if not recursive:
+            return dict(Counter(child for _, child in self.placements(revision_id).values()))
+        graph = self.dependency_graph(revision_id)
+        totals = Counter({revision_id: 1})
+        for parent in reversed(graph):
+            for child, count in graph[parent].items():
+                totals[child] += count * totals[parent]
+        del totals[revision_id]
         return dict(totals)
+
+    @staticmethod
+    def affected_assemblies(graph, targets):
+        """Each owner on every route to a selected revision, in check-in order."""
+        touched = set(targets)
+        if not touched or not touched <= graph.keys() or next(reversed(graph)) in touched:
+            raise ValueError("Choose a dependency of this assembly revision.")
+        owners = []
+        for parent, children in graph.items():
+            if touched.intersection(children):
+                if parent in touched:
+                    raise ValueError("Choose a subassembly release or revise its children separately.")
+                owners.append(parent)
+                touched.add(parent)
+        return owners
+
+    def replacement_options(self, root, *, current_only=True, on=None):
+        """Offer exact, document-compatible releases. Never follow the latest draft."""
+        options = {}
+        for old in self.bom(root, recursive=True):
+            source = self.revision(old)
+            if current_only:
+                candidate = self.effective(source["part_id"], on)
+                candidates = [candidate] if candidate and candidate["ordinal"] > source["ordinal"] else []
+            else:
+                candidates = reversed(self.history(source["part_id"]))
+            for target in candidates:
+                if (not target["draft"] and target["id"] != old
+                        and target["document_uid"] == source["document_uid"]):
+                    options.setdefault(old, []).append(target["id"])
+        return options
+
+    def replace_dependencies(self, root, replacements, expected_heads, *, note="",
+                             current_only=False, validate=None):
+        """Create immutable pin-only drafts for the selected configuration in one change.
+
+        expected_heads maps owner part IDs to the heads observed at review. The adapter
+        can inspect the assembled files before committing. No working file is edited.
+        """
+        replacements = dict(replacements)
+        drafts = {}
+        with self._change("check_in", note) as change:
+            owners = self.affected_assemblies(self.dependency_graph(root), replacements)
+            active = self.checkouts()
+            if current_only:
+                available = self.replacement_options(root)
+            for old, new in replacements.items():
+                source, target = self.revision(old), self.revision(new)
+                if (old == new or target["draft"] or source["part_id"] != target["part_id"]
+                        or source["document_uid"] != target["document_uid"]):
+                    raise ValueError("Choose a compatible release of the same component.")
+                if current_only and new not in available.get(old, ()):
+                    raise ValueError("Available releases changed. Review the updates again.")
+            for key in owners:
+                row = self.revision(key)
+                part = row["part_id"]
+                head = self.head(part)
+                if part in active:
+                    raise ValueError(f"Check in or end the working copy of {row['part_number']} first.")
+                if expected_heads.get(part) != head["id"]:
+                    raise ValueError(f"{row['part_number']} changed. Review the assembly again.")
+                if row["disposition"] == "abandoned":
+                    raise ValueError("Cannot revise an abandoned assembly draft.")
+                if head["draft"] and head["id"] != key and not head["disposition"]:
+                    raise ValueError(f"Review the active draft of {row['part_number']} first.")
+                links, changes = {}, {}
+                for occurrence, (path, child) in self.placements(key).items():
+                    target = drafts.get(child, replacements.get(child, child))
+                    links[occurrence] = path, target
+                    if target != child:
+                        a, b = self.revision(child), self.revision(target)
+                        changes[child] = f"{a['part_number']} {a['label']} → {b['label']}"
+                drafts[key] = self._record(
+                    change, part, head["ordinal"] + 1, head["version"], head["draft"] + 1,
+                    key, "\n".join(changes.values()), row["part_number"], row["part_name"],
+                    row["document_uid"], row["filename"], row["sha256"], None, links)
+            if validate is not None:
+                validate(drafts[root])
+        return drafts
 
     def compare(self, left, right):
         a, b = self.revision(left), self.revision(right)

@@ -150,6 +150,42 @@ before committing. Any failure rolls back the whole group's database changes.
 
 [Native release evidence and recovery](evidence/croft-plm-release/README.md)
 
+## Step 7 · Revision-controlled assemblies
+
+Every physical placement refers to an exact child revision. Collections
+organize the Parts tab and have no effect on this list. Opening, exporting
+or checking out an old assembly uses its original children, even after
+they become obsolete. Ordinary Save leaves these references alone.
+
+1. Select the assembly and the exact source under **Browser → Revisions**.
+   Open **More → Available Updates**. The list includes nested components
+   with a newer release effective today. Each entry shows the revision
+   change, total occurrence count and number of assemblies that need drafts.
+2. Choose one change, or use **Together** to take independent updates in
+   one change set. A replacement subassembly brings its own released
+   configuration. Together excludes separate updates underneath it.
+   Choose a nested component individually to revise the existing branch.
+   A selection applies to every occurrence of that exact revision in
+   the selected assembly. Other assemblies keep their previous pins.
+3. To specify a particular release, use **More → Replace Revision**.
+   The list includes obsolete and scheduled releases of the same part and
+   FreeCAD document. Check the lifecycle before confirming. A parent cannot
+   be released before a scheduled child begins. Cancel leaves no drafts.
+4. Confirm to create checked-in drafts of the affected assemblies from
+   the innermost through the root. No existing working file is changed.
+   Review **BOM** and **Change Sets**, then **Release** the new parent
+   and its required drafts together. To edit geometry instead, use
+   **Revise** in the assembly and check in the changed files.
+
+An active checkout or a different active draft on an affected assembly
+blocks a replacement. Review that work first. The engine rechecks the
+reviewed owner revisions and validates the proposed links and CAD files
+as a single transaction. A conflict, missing artifact or invalid native
+link rolls back every draft in the group. The checks cover file identity
+and structure. Verify fit and clearances in the design before release.
+
+[Native assembly checks and recovery](evidence/croft-plm-assemblies/README.md)
+
 The [revision service](../src/Mod/FreeCADPlus/croft_plm/engine.py) uses
 ordinary Python and SQLite. The [adapter](../src/Mod/FreeCADPlus/freecad_plus/plm.py)
 accepts saved independent parts. No Google account access is needed.

@@ -403,11 +403,12 @@ class Changes(Form):
         for event in self.c.changes(row["part_id"] if row else None):
             self.events.setdefault(event["id"], []).append(event)
         for key, entries in reversed(self.events.items()):
-            first = entries[0]
+            first = next((e for e in entries if e["action"] == "released"), entries[0])
+            components = {e["part_id"] for e in entries}
             add_row(self.groups, (first["recorded_at"][:19].replace("T", " "),
                                   first["number"] + "    " + (first["note"].replace("\n", "  /  ")
-                                                              or first["action"].capitalize()),
-                                  len(entries)), key)
+                                                              or first["action"].replace("_", " ").capitalize()),
+                                  len(components)), key)
         self.body.addWidget(self.groups)
         self.body.addWidget(self.parts)
         self.groups.itemSelectionChanged.connect(self.sync)

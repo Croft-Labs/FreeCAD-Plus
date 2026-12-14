@@ -501,6 +501,126 @@ class TestCroftPLM(unittest.TestCase):
         self.assertEqual(c.checkout(latest, self.root / "current").read_bytes(), b"final")
         self.assertEqual(c.checkout(first, self.root / "old").read_bytes(), b"original")
 
+    def shared_configuration(self):
+        c = self.service
+        wing, pin = self.assembly()
+        tail = replace(self.part("Tail"), placements=(replace(wing.placements[0], placement_id=uid()),))
+        washer = self.part("Washer", content=b"thin")
+        root = replace(self.part("Frame"), placements=(
+            Placement(uid(), "Assembly/Wing.cadprt", wing.part_id),
+            Placement(uid(), "Assembly/Wing.cadprt", wing.part_id),
+            Placement(uid(), "Assembly/Tail.cadprt", tail.part_id),
+            Placement(uid(), "Library/Washer.cadprt", washer.part_id)))
+        parts = (root, wing, tail, pin, washer)
+        drafts = c.check_in(parts)
+        releases = c.release(drafts.values(), on="2026-01-01")
+        heads = {p.part_id: releases[drafts[p.part_id]] for p in parts}
+        self.owners = {p.part_id: heads[p.part_id] for p in (root, wing, tail)}
+        self.originals = [heads[p.part_id] for p in parts]
+        self.pin = pin
+        self.pin2 = self.release(self.save(self.edit(pin, b"long")), "2026-01-02")
+        self.washer2 = self.release(self.save(self.edit(washer, b"thick")), "2026-01-02")
+        return self.originals
+
+    def test_shared_dependency_replaced_once_along_each_route(self):
+        root, wing, tail, pin, washer = self.shared_configuration()
+        c = self.service
+        updates = {pin: self.pin2, washer: self.washer2}
+        self.assertEqual(c.bom(root, recursive=True)[pin], 5)
+        self.assertEqual(c.replacement_options(root, on="2026-01-01"), {})
+        self.assertEqual(c.replacement_options(root, on="2026-01-02"),
+                         {pin: [self.pin2], washer: [self.washer2]})
+        self.assertEqual(set(c.affected_assemblies(c.dependency_graph(root), updates)), {root, wing, tail})
+        result = c.replace_dependencies(root, updates, self.owners, note="Matched set")
+        self.assertEqual(len({c.revision(k)["change_id"] for k in result.values()}), 1)
+        self.assertEqual(c.bom(result[root]), {result[wing]: 2, result[tail]: 1, self.washer2: 1})
+        self.assertEqual(c.bom(result[root], recursive=True)[self.pin2], 5)
+        self.assertEqual(c.bom(root, recursive=True)[pin], 5)
+        for old, draft in result.items():
+            self.assertEqual(c.revision(draft)["base_id"], old)
+            self.assertEqual(c.revision(draft)["sha256"], c.revision(old)["sha256"])
+            self.assertEqual({k: v[0] for k, v in c.placements(old).items()},
+                             {k: v[0] for k, v in c.placements(draft).items()})
+        published = c.release(result.values(), on="2026-02-01")
+        current = published[result[root]]
+        self.assertEqual(c.bom(current, recursive=True)[self.pin2], 5)
+        self.assertEqual(c.bom(root, recursive=True)[pin], 5)
+        self.assertEqual((c.checkout(root, self.root / "original").parent /
+                          "Library/PIN-01.cadprt").read_bytes(), b"original")
+        self.assertEqual((c.checkout(current, self.root / "revised").parent /
+                          "Library/PIN-01.cadprt").read_bytes(), b"long")
+        c.verify()
+
+    def test_replacement_fails_atomically_on_lock_stale_head_or_invalid_graph(self):
+        c = self.service
+        root, wing, tail, pin, washer = self.shared_configuration()
+        updates = {pin: self.pin2}
+        before = c.changes()
+        token = c.begin_work([(self.root / "Frame.cadprt", root, root)])
+        with self.assertRaisesRegex(ValueError, "working copy"):
+            c.replace_dependencies(root, updates, self.owners)
+        c.end_work(token.values())
+        stale = {**self.owners, c.revision(root)["part_id"]: uid()}
+        with self.assertRaisesRegex(ValueError, "changed"):
+            c.replace_dependencies(root, updates, stale)
+
+        def reject(draft):
+            self.assertEqual(c.bom(draft, recursive=True)[self.pin2], 5)
+            raise ValueError("Invalid native link")
+
+        with self.assertRaisesRegex(ValueError, "native link"):
+            c.replace_dependencies(root, updates, self.owners, validate=reject)
+        self.assertEqual(c.changes(), before)
+        for part, expected in self.owners.items():
+            self.assertEqual(c.head(part)["id"], expected)
+
+    def test_incompatible_ambiguous_and_unrelated_replacements(self):
+        c = self.service
+        root, wing, tail, pin, washer = self.shared_configuration()
+        wrong_doc = self.release(self.save(replace(self.edit(self.pin, b"other"), document_uid=uid())),
+                                 "2026-01-03")
+        self.assertNotIn(pin, c.replacement_options(root, on="2026-01-03"))
+        self.assertEqual(c.replacement_options(root, current_only=False)[pin], [self.pin2])
+        before = c.changes()
+        for updates in ({}, {pin: pin}, {pin: washer}, {pin: wrong_doc}, {self.pin2: pin},
+                        {pin: c.revision(self.pin2)["base_id"]}, {root: wing},
+                        {wing: tail, pin: self.pin2}):
+            with self.subTest(updates=updates), self.assertRaises(ValueError):
+                c.replace_dependencies(root, updates, self.owners)
+        self.assertEqual(c.changes(), before)
+
+    def test_exact_rollback_and_unaffected_branches(self):
+        c = self.service
+        root, wing, tail, pin, washer = self.shared_configuration()
+        result = c.replace_dependencies(root, {washer: self.washer2}, self.owners)
+        self.assertEqual(set(result), {root})
+        updated = result[root]
+        self.assertEqual(c.bom(updated), {wing: 2, tail: 1, self.washer2: 1})
+        heads = {**self.owners, c.revision(root)["part_id"]: updated}
+        with self.assertRaisesRegex(ValueError, "active draft"):
+            c.replace_dependencies(root, {pin: self.pin2}, heads)
+        with self.assertRaisesRegex(ValueError, "Available releases changed"):
+            c.replace_dependencies(updated, {self.washer2: washer}, heads, current_only=True)
+        reverted = c.replace_dependencies(updated, {self.washer2: washer}, heads)[updated]
+        self.assertEqual(c.placements(reverted), c.placements(root))
+        self.assertEqual(c.revision(reverted)["label"], "V01-B")
+        self.assertEqual(c.bom(updated)[self.washer2], 1)
+
+    def test_dependency_cycle_and_damaged_revision_preserve_entire_history(self):
+        c = self.service
+        root, wing, tail, pin, washer = self.shared_configuration()
+        frame = c.revision(root)
+        newer = replace(self.edit(self.pin, b"recursive"), placements=(
+            Placement(uid(), "../Frame.cadprt", frame["part_id"], root),))
+        # The pinned parent already contains this part, so the cycle is rejected at check-in.
+        with self.assertRaisesRegex(ValueError, "Circular"):
+            self.save(newer)
+        before = c.changes()
+        c.vault.blob(c.revision(self.pin2)["sha256"]).write_bytes(b"broken")
+        with self.assertRaises(ValueError):
+            c.replace_dependencies(root, {pin: self.pin2}, self.owners)
+        self.assertEqual(c.changes(), before)
+
     def test_existing_checkout_destination_is_never_replaced(self):
         draft = self.save(self.part())
         dest = self.root / "existing"

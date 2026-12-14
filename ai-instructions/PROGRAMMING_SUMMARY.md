@@ -1,3 +1,12 @@
+## Croft PLM assembly dependencies · December 14, 2026
+
+Use the exact revision graph for checkout and dependency changes.
+Catalog.replace_dependencies creates one draft per affected assembly
+in child-first order. Keep the expected owner heads from review and
+validate the complete native layout before commit. The same CAD bytes
+can appear with different child pins. Schema 4 already stores every
+occurrence. [Workflow](CROFT_PLM.md)
+
 ## Croft PLM releases · December 14, 2026
 
 Schema 4 keeps the original disposition and appends earlier end dates.

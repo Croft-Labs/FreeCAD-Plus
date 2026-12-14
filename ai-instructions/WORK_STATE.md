@@ -1,3 +1,11 @@
+## Croft PLM Step 7 · December 14, 2026
+
+Installed nested assembly revision updates, coordinated replacements,
+exact historical selection and native validation before commit.
+[Verification and recovery](evidence/croft-plm-assemblies/README.md).
+Schema 4 is unchanged. Owner files and preferences were untouched.
+Step 8 covers BOM, where-used, comparison and historical reconstruction.
+
 ## Croft PLM Step 6 · December 14, 2026
 
 Installed release validation, scheduled replacements, early retirement
