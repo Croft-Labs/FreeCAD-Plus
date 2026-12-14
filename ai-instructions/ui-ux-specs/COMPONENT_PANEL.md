@@ -1,3 +1,12 @@
+## Croft PLM historical reports · December 14, 2026
+
+BOM and Where used show direct and nested totals per exact revision.
+Mark indirect rows and expose the source counts on hover. Double-click
+follows the saved link. Compare shows both revisions, part identity,
+quantity and differences, with a changes-only filter and a read-only
+Open button for each side. Export Package includes an inventory.
+Keep the hidden auto-number out of the reports. [Workflow](../CROFT_PLM.md)
+
 ## Croft PLM assembly revisions · December 14, 2026
 
 Available Updates lists newer effective releases at every physical

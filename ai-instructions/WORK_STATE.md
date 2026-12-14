@@ -1,3 +1,10 @@
+## Croft PLM Step 8 · December 14, 2026
+
+Installed multilevel BOM and where-used totals, revision comparison and
+validated historical reconstruction. [Native evidence and rollback](evidence/croft-plm-history/README.md).
+Schema 4 is unchanged. Tests used isolated profiles and synthetic files.
+Step 9 covers migration, recovery and regression testing.
+
 ## Croft PLM Step 7 · December 14, 2026
 
 Installed nested assembly revision updates, coordinated replacements,

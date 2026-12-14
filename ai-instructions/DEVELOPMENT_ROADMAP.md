@@ -11,7 +11,7 @@ the complete workflows have been reviewed and verified individually.
 - [ X ] 5. Implement checkout, check-in, change sets and abandonment.
 - [ X ] 6. Implement revisions, releases, obsolescence and effectivity.
 - [ X ] 7. Implement revision-controlled assemblies and dependency management.
-- [   ] 8. Implement BOM, where-used, comparison and historical reconstruction.
+- [ X ] 8. Implement BOM, where-used, comparison and historical reconstruction.
 - [   ] 9. Complete migration, recovery and regression testing.
 
 ## Parts and collections migration — December 13, 2026

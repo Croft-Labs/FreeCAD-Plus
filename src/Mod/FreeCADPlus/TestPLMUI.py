@@ -612,3 +612,99 @@ class TestPLMUI(unittest.TestCase):
                                                if r == washer))["edit"])
         with self.assertRaisesRegex(ValueError, "working copy"):
             self.lib.replace_child(root, washer, washer2, "Pending edits")
+
+    def test_bom_and_where_used_follow_saved_nested_revisions(self):
+        root, wing, pin, washer, pin2, washer2 = self.nested_releases()
+        self.ctrl.execute("BOM", root, None, True)
+        b = self.ctrl.browser
+        self.assertEqual(b.tabs.currentIndex(), 2)
+        self.assertEqual(b.bom.rowCount(), 3)
+        rows = {b.bom.item(i, 0).data(C.Qt.UserRole): i for i in range(b.bom.rowCount())}
+        self.assertEqual(set(rows), {pin, wing, washer})
+        self.assertEqual(b.bom.item(rows[pin], 0).text(), "2")
+        self.assertIn("via", b.bom.item(rows[pin], 0).toolTip())
+        b.bom.selectRow(rows[pin])
+        b.bom.cellDoubleClicked.emit(rows[pin], 1)
+        self.assertEqual(b.focus_id, pin)
+        self.ctrl.execute("Where Used", pin, None, True)
+        self.assertEqual(b.tabs.currentIndex(), 3)
+        uses = {b.parents.item(i, 0).data(C.Qt.UserRole): i for i in range(b.parents.rowCount())}
+        self.assertEqual(set(uses), {wing, root})
+        self.assertEqual(b.parents.item(uses[root], 0).text(), "2")
+        b.parents.selectRow(uses[root])
+        b.parents.cellDoubleClicked.emit(uses[root], 1)
+        self.assertEqual(b.focus_id, root)
+        b.show_revision(pin2)
+        self.assertEqual(b.parents.rowCount(), 0)
+
+    def test_compare_release_pair_and_filter_unchanged_components(self):
+        root, wing, pin, washer, pin2, washer2 = self.nested_releases()
+        top, _ = self.lib.replace_child(root, pin, pin2, "Use long pins")
+        sub, = self.c.bom(top)
+        releases, _ = self.lib.release([top, sub], note="Match bracket")
+        latest = releases[top]
+        form = forms.Compare(self.ctrl, self.c.revision(latest))
+        self.assertEqual((form.left.currentData(), form.right.currentData()), (root, latest))
+        self.assertIn("Same root file", form.subtitle.text())
+        self.assertIn("2 changed", form.subtitle.text())
+        self.assertIn("Match bracket", form.change.text())
+        self.assertEqual(form.table.rowCount(), 3)
+        form.only.setChecked(True)
+        self.assertEqual(form.table.rowCount(), 2)
+        for i in range(2):
+            self.assertEqual(form.table.item(i, 3).text(), "V01")
+            self.assertEqual(form.table.item(i, 4).text(), "V02")
+            self.assertEqual(form.table.item(i, 5).text(), "Revised")
+        form.first.click()
+        self.assertEqual(form.result_data, root)
+        self.assertAlmostEqual(plm_work.inspect_shape(self.lib, form.result_data).Volume, 3100)
+        other = forms.Compare(self.ctrl, self.c.revision(root))
+        other.second.click()
+        self.assertEqual(other.result_data, latest)
+        self.assertAlmostEqual(plm_work.inspect_shape(self.lib, latest).Volume, 4700)
+        self.assertFalse(App.listDocuments())
+
+    def test_compare_leaf_keeps_file_properties_and_notes(self):
+        root, wing, pin, washer, pin2, washer2 = self.nested_releases()
+        form = forms.Compare(self.ctrl, self.c.revision(pin2))
+        self.assertEqual(form.table.columnCount(), 3)
+        self.assertEqual(form.left.currentData(), pin)
+        form.only.setChecked(True)
+        fields = {form.table.item(i, 0).text() for i in range(form.table.rowCount())}
+        self.assertIn("Sha256", fields)
+        self.assertNotIn("Part number", fields)
+        form.left.setCurrentIndex(form.right.currentIndex())
+        self.assertEqual(form.table.rowCount(), 0)
+
+    def test_reconstruct_offline_catalog_snapshot_without_editing(self):
+        import json
+        from croft_plm import digest
+        root, wing, pin, washer, pin2, washer2 = self.nested_releases()
+        before = self.c.changes()
+        self.fixture.parts.parent.rename(self.root / "Offline")
+        folder = self.root / "Historical"
+        path = self.lib.package(root, folder)
+        record = json.loads((folder / "croft-plm.json").read_text("utf8"))
+        self.assertEqual(folder / record["root"], path)
+        self.assertEqual(len(record["files"]), 4)
+        self.assertFalse(list(folder.rglob("*.cadcol")))
+        for item in record["files"]:
+            self.assertEqual(item["revision"], "V01")
+            self.assertEqual(digest(folder / item["path"]), item["sha256"])
+        self.assertAlmostEqual(plm_work.inspect_shape(self.lib, root).Volume, 3100)
+        self.assertEqual(self.c.changes(), before)
+        self.assertFalse(self.c.checkouts())
+        self.assertFalse(App.listDocuments())
+
+    def test_invalid_archive_prevents_export_and_view(self):
+        root, child = self.released()
+        self.fixture.close()
+        output = self.root / "Blocked"
+        with patch.object(plm_work.external, "archive_graph", side_effect=ValueError("Broken link")):
+            with self.assertRaisesRegex(ValueError, "Broken link"):
+                self.lib.package(root, output)
+            with self.assertRaisesRegex(ValueError, "Broken link"):
+                plm_work.inspect_shape(self.lib, root)
+        self.assertFalse(output.exists())
+        self.assertFalse(App.listDocuments())
+        self.assertFalse(self.c.checkouts())

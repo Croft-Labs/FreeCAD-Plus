@@ -80,6 +80,9 @@ class Browser(W.QDialog):
         self.history = table(["Rev", "Lifecycle", "From / saved"])
         self.bom = table(["Qty", "Component", "Rev"])
         self.parents = table(["Qty", "Assembly", "Rev"])
+        for widget in (self.bom, self.parents):
+            widget.horizontalHeaderItem(0).setToolTip("Total including nested occurrences")
+            widget.horizontalHeaderItem(1).setToolTip("↳ Indirect only. Hover over a row to see its breakdown.")
         for name, widget in (("Revisions", self.history), ("BOM", self.bom), ("Where used", self.parents)):
             self.tabs.addTab(widget, name)
             widget.cellDoubleClicked.connect(lambda i, j, t=widget: self.show_revision(selected(t)))
@@ -292,6 +295,26 @@ class Browser(W.QDialog):
             text += f"    /    Next    {upcoming['label']} from {upcoming['effective_from']}"
         return text
 
+    def related(self, widget, key, *, reverse=False):
+        rows = self.c.relationships(key, reverse=reverse)
+        ordered = sorted(rows.items(), key=lambda pair: (
+            not pair[1]["direct"], pair[1]["revision"]["part_number"].casefold(),
+            -pair[1]["revision"]["ordinal"]))
+        for rid, item in ordered:
+            row = item["revision"]
+            name = row["part_number"] + "   " + row["part_name"]
+            if not item["direct"]:
+                name = "↳  " + name
+            i = add_row(widget, (item["quantity"], name, row["label"]), rid)
+            notes = [name + "    /    " + row["label"] + "    /    " + state(self.c, row),
+                     f"Total {item['quantity']}    /    Direct {item['direct']}"]
+            for via, count in item["via"].items():
+                other = rows[via]["revision"]
+                notes.append(f"{count} via {other['part_number']} {other['part_name']} {other['label']}")
+            for j in range(widget.columnCount()):
+                widget.item(i, j).setToolTip("\n".join(notes))
+        return len(rows)
+
     def details_for(self, key):
         self.focus_id = key
         self.name.setText("Select a component")
@@ -305,10 +328,8 @@ class Browser(W.QDialog):
         r = self.c.revision(key)
         self.name.setText(r["part_name"])
         self.meta.setText(f"{r['part_number']}    /    {r['label']}    /    {state(self.c, r)}")
-        for t, links in ((self.bom, self.c.bom(key)), (self.parents, self.c.where_used(key))):
-            for other, qty in links.items():
-                child = self.c.revision(other)
-                add_row(t, (qty, child["part_number"] + "   " + child["part_name"], child["label"]), other)
+        components = self.related(self.bom, key)
+        assemblies = self.related(self.parents, key, reverse=True)
         dates = ("From " + r["effective_from"] + ("   until " + r["ended_on"] if r["ended_on"] else "")
                  if r["effective_from"] else "Draft snapshot")
         if r["original_end"] and r["original_end"] != r["ended_on"]:
@@ -322,7 +343,8 @@ class Browser(W.QDialog):
         lines = [r["filename"], checkout + "    /    " + self.c.change_number(r["change_id"]),
                  "Projects    " + projects if projects else "",
                  self.effectivity(r), dates, "Recorded    " + r["recorded_at"][:10],
-                 f"Used in    {self.parents.rowCount()} assembly revisions", notes]
+                 f"Saved component revisions    {components}" if components else "",
+                 f"Used in    {assemblies} assembly revisions", notes]
         self.details.setText("\n\n".join(line for line in lines if line))
         pix = G.QPixmap()
         try:

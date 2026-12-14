@@ -2,6 +2,7 @@
 """Immutable blobs, online SQLite backups and non-destructive checkout."""
 from contextlib import closing
 from hashlib import sha256
+import json
 import os
 from pathlib import Path, PureWindowsPath
 import shutil
@@ -129,7 +130,7 @@ class Vault:
         folder.mkdir(exist_ok=True)
         return _backup(db, folder / f"{uuid4()}.sqlite")
 
-    def checkout(self, layout, root_file, destination):
+    def checkout(self, layout, root_file, destination, *, manifest=None, validate=None):
         """Publish only a complete graph in a new directory. Never edit the vault."""
         dest = Path(destination).expanduser()
         if dest.is_symlink() or dest.exists():
@@ -149,6 +150,12 @@ class Vault:
                     shutil.copyfileobj(src, dst)
                 if digest(target) != code:
                     raise ValueError("Damaged content during checkout")
+            if validate is not None:
+                validate(directory / root_file)
+            if manifest is not None:
+                with (directory / "croft-plm.json").open("x", encoding="utf-8") as stream:
+                    json.dump(manifest, stream, indent=2, ensure_ascii=False)
+                    stream.write("\n")
             if os.path.lexists(dest):
                 raise FileExistsError(dest)
             directory.rename(dest)

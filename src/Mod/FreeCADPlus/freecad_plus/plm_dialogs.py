@@ -342,27 +342,44 @@ class Revise(Form):
 
 class Compare(Form):
     def __init__(self, ctrl, row):
-        super().__init__(ctrl, "Compare revisions", title(row), 860, 500)
+        super().__init__(ctrl, "Compare revisions", title(row), 945, 625)
         self.left, self.right = W.QComboBox(), W.QComboBox()
-        self.only = W.QCheckBox("Changes only")
-        self.only.setChecked(True)
+        self.only = W.QCheckBox("Show changes only")
         history = self.c.history(row["part_id"])
         if len(history) < 2:
             raise ValueError("Check in another revision to compare.")
         for field in (self.left, self.right):
             for r in history:
-                field.addItem(r["label"] + "   /   " + state(self.c, r), r["id"])
-            field.setMinimumHeight(32)
+                day = r["effective_from"] or r["recorded_at"][:10]
+                field.addItem(f"{r['label']}    /    {state(self.c, r)}    /    {day}", r["id"])
+            field.setMinimumHeight(34)
+        # Comparing a release to its own promoted draft hides the design change.
         index = self.right.findData(row["id"])
-        self.right.setCurrentIndex(index or 1)
-        self.left.setCurrentIndex(max(0, index - 1))
+        previous = [i for i, r in enumerate(history[:index]) if not r["draft"]]
+        following = [i for i, r in enumerate(history) if i > index and not r["draft"]]
+        if not row["draft"] and previous:
+            a, b = previous[-1], index
+        elif not row["draft"] and following:
+            a, b = index, following[0]
+        else:
+            a, b = max(0, index - 1), max(1, index)
+        self.left.setCurrentIndex(a)
+        self.right.setCurrentIndex(b)
         self.body.addLayout(horizontal(self.left, W.QLabel("  to  "), self.right, None, self.only))
-        self.table = table(["Property or occurrence", "Before", "After"])
-        self.table.horizontalHeader().setSectionResizeMode(2, W.QHeaderView.Stretch)
+        self.assembly = any(self.c.bom(r["id"]) for r in history)
+        if self.assembly:
+            self.table = table(["Number", "Component", "Qty", "Before", "After", "Difference"])
+            self.table.horizontalHeader().setMinimumSectionSize(78)
+        else:
+            self.table = table(["Property", "Before", "After"])
+            self.table.horizontalHeader().setSectionResizeMode(2, W.QHeaderView.Stretch)
         self.body.addWidget(self.table)
-        self.body.addLayout(horizontal(button("Open left", lambda: self.open_side(self.left)),
-                                       button("Open right", lambda: self.open_side(self.right)),
-                                       None, button("Close", self.reject, True)))
+        self.change = hint("")
+        self.body.addWidget(self.change)
+        self.first = button("Open left", lambda: self.open_side(self.left))
+        self.second = button("Open right", lambda: self.open_side(self.right), True)
+        self.body.addLayout(horizontal(hint("Each revision opens with its saved components."),
+                                       None, button("Close", self.reject), self.first, self.second))
         self.left.currentIndexChanged.connect(self.sync)
         self.right.currentIndexChanged.connect(self.sync)
         self.only.toggled.connect(self.sync)
@@ -376,20 +393,64 @@ class Compare(Form):
         a, b = self.left.currentData(), self.right.currentData()
         left, right = self.c.revision(a), self.c.revision(b)
         delta = self.c.compare(a, b)
+        self.first.setText("Open " + left["label"])
+        self.second.setText("Open " + right["label"])
         self.table.setRowCount(0)
-        for field in ("part_number", "part_name", "filename", "sha256", "effective_from", "ended_on", "note"):
+        fields = ("part_number", "part_name", "filename", "sha256", "effective_from", "ended_on",
+                  "change_note", "note")
+        details = []
+        for field in fields:
             if self.only.isChecked() and left[field] == right[field]:
                 continue
+            name = field.replace("_", " ").capitalize()
             values = [r[field] or "—" for r in (left, right)]
-            add_row(self.table, [field.replace("_", " ").capitalize()] + values)
-        before, after = self.c.placements(a), self.c.placements(b)
-        def describe(link):
-            return title(self.c.revision(link[1])) + "   /   " + link[0] if link else "—"
-        for i, key in enumerate(sorted(before.keys() | after.keys()), 1):
-            if not self.only.isChecked() or key in delta["placements"]:
-                add_row(self.table, (f"Occurrence {i}", describe(before.get(key)), describe(after.get(key))))
-        self.subtitle.setText(f"{len(delta['placements'])} changed occurrences   /   " +
-                              ("Different CAD files" if "sha256" in delta["fields"] else "Identical CAD files"))
+            details.append(f"{name}    {values[0]} → {values[1]}")
+            if not self.assembly:
+                add_row(self.table, [name] + values)
+        notes = [self.c.change_number(right["change_id"]), right["change_note"], right["note"]]
+        self.change.setText("    /    ".join(s for s in notes if s))
+        summary = ["Root file changed" if "sha256" in delta["fields"] else "Same root file"]
+        if self.assembly:
+            self.table.horizontalHeaderItem(3).setText(left["label"])
+            self.table.horizontalHeaderItem(4).setText(right["label"])
+            items = delta["components"]
+            changed = sum(bool(item["changes"]) for item in items)
+            summary.extend([f"{changed} changed", f"{len(items) - changed} unchanged",
+                            f"Direct links changed   {len(delta['placements'])}"])
+            for item in items:
+                if item["changes"] or not self.only.isChecked():
+                    self.component(item)
+            def describe(link):
+                return title(self.c.revision(link[1])) + "   /   " + link[0] if link else "—"
+
+            for i, (old, new) in enumerate(delta["placements"].values(), 1):
+                details.append(f"Link {i}    {describe(old)} → {describe(new)}")
+        self.subtitle.setText(f"{right['part_number']}    /    {right['part_name']}    /    " +
+                              "    ·    ".join(summary))
+        self.subtitle.setToolTip("\n".join(details))
+        self.change.setToolTip("\n".join(details))
+
+    def component(self, item):
+        before, after = item["before"], item["after"]
+        a, b = (entry["revision"] if entry else {} for entry in (before, after))
+
+        def transition(x, y):
+            return str(x or y) if not x or not y or x == y else f"{x} → {y}"
+
+        number = transition(a.get("part_number"), b.get("part_number"))
+        name = transition(a.get("part_name"), b.get("part_name"))
+        qty = transition(before and before["quantity"], after and after["quantity"])
+        changes = ", ".join(item["changes"]).capitalize() or "Unchanged"
+        i = add_row(self.table, (number, name, qty, a.get("label", "—"), b.get("label", "—"), changes))
+        if item["changes"]:
+            cell = self.table.item(i, 5)
+            font = cell.font()
+            font.setBold(True)
+            cell.setFont(font)
+        for column, row in ((3, a), (4, b)):
+            if row:
+                notes = (title(row), self.c.change_number(row["change_id"]), row["change_note"], row["note"])
+                self.table.item(i, column).setToolTip("\n".join(t for t in notes if t))
 
 
 class Changes(Form):

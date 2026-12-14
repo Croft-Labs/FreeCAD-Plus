@@ -1,0 +1,57 @@
+{
+  "format": "Croft PLM 1",
+  "root": "parent/Frame.cadprt",
+  "files": [
+    {
+      "path": "Parts/Pin.cadprt",
+      "number": "WG-102",
+      "name": "Locating pin",
+      "revision": "V01",
+      "sha256": "8ffec36414d1a1ac23a4283ce2c0cd9bf46f3505ec36e7f394e516839d8c5aeb",
+      "quantity": 2,
+      "children": {}
+    },
+    {
+      "path": "Parts/Shim.cadprt",
+      "number": "HW-020",
+      "name": "Shim",
+      "revision": "V01",
+      "sha256": "b420db46c47af42e01316df876463b619d70d11184b5c74acf5924216fb2fc71",
+      "quantity": 1,
+      "children": {}
+    },
+    {
+      "path": "Parts/Washer.cadprt",
+      "number": "HW-014",
+      "name": "Flat washer",
+      "revision": "V01",
+      "sha256": "427e9d044465c3c543a982dd0efdd9a457ff150c306e32ca9678eebeca8c1c43",
+      "quantity": 1,
+      "children": {}
+    },
+    {
+      "path": "parent/Frame.cadprt",
+      "number": "AS-024",
+      "name": "Test assembly",
+      "revision": "V01",
+      "sha256": "e7126dacd398ee40ab872b515feef9b3da34cad40b68e570f77818dd278fe806",
+      "quantity": 1,
+      "children": {
+        "parent/Wing.cadprt": 1
+      }
+    },
+    {
+      "path": "parent/Wing.cadprt",
+      "number": "WG-100",
+      "name": "Wing assembly",
+      "revision": "V01",
+      "sha256": "e78242becc010490ca3796c6127bfdb7a65c5e42013f788534acd6b52b0e8c7c",
+      "quantity": 1,
+      "children": {
+        "Parts/Pin.cadprt": 2,
+        "Parts/Shim.cadprt": 1,
+        "Parts/Washer.cadprt": 1
+      }
+    }
+  ]
+}

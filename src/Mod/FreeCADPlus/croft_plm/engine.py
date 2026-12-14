@@ -242,23 +242,26 @@ class Catalog:
             "SELECT placement_id,locator,child_id FROM occurrence WHERE parent_id=? ORDER BY placement_id",
             (revision_id,))}
 
-    def where_used(self, revision_id):
+    def where_used(self, revision_id, *, recursive=False):
+        """Count uses of this exact revision in each assembly revision independently."""
+        if recursive:
+            return self._totals(self.dependency_graph(revision_id, reverse=True), revision_id)
         self.revision(revision_id)
         return {r[0]: r[1] for r in self._db.execute(
             "SELECT parent_id,count(*) FROM occurrence WHERE child_id=? GROUP BY parent_id",
             (revision_id,))}
 
-    def dependency_graph(self, root):
-        """Direct quantities by exact revision, with shared children before owners."""
+    def dependency_graph(self, root, *, reverse=False):
+        """Direct quantities by exact revision, leaves first in either direction."""
         edges = {}
         pending = [root]
         while pending:
             key = pending.pop()
             if key not in edges:
-                edges[key] = Counter(child for _, child in self.placements(key).values())
+                edges[key] = self.where_used(key) if reverse else self.bom(key)
                 pending.extend(edges[key])
         try:
-            return {k: dict(edges[k]) for k in TopologicalSorter(edges).static_order()}
+            return {k: edges[k] for k in TopologicalSorter(edges).static_order()}
         except CycleError as exc:
             raise ValueError("Circular assembly") from exc
 
@@ -266,13 +269,28 @@ class Catalog:
         """Quantities per exact revision. Shared subassemblies multiply their children."""
         if not recursive:
             return dict(Counter(child for _, child in self.placements(revision_id).values()))
-        graph = self.dependency_graph(revision_id)
-        totals = Counter({revision_id: 1})
+        return self._totals(self.dependency_graph(revision_id), revision_id)
+
+    @staticmethod
+    def _totals(graph, root):
+        totals = Counter({root: 1})
         for parent in reversed(graph):
             for child, count in graph[parent].items():
                 totals[child] += count * totals[parent]
-        del totals[revision_id]
+        del totals[root]
         return dict(totals)
+
+    def relationships(self, root, *, reverse=False):
+        """One row per revision with direct and rolled-up counts and their sources."""
+        graph = self.dependency_graph(root, reverse=reverse)
+        totals = self._totals(graph, root)
+        rows = {key: dict(revision=self.revision(key), quantity=qty, direct=graph[root].get(key, 0),
+                          via={}) for key, qty in totals.items()}
+        for owner, edges in graph.items():
+            if owner != root:
+                for key, count in edges.items():
+                    rows[key]["via"][owner] = totals[owner] * count
+        return rows
 
     @staticmethod
     def affected_assemblies(graph, targets):
@@ -353,17 +371,62 @@ class Catalog:
                 validate(drafts[root])
         return drafts
 
+    def _component_delta(self, left, right):
+        """Match stable part identity even after renumbering, preserving distinct pins."""
+        sides = [self.relationships(key) for key in (left, right)]
+        grouped = {}
+        for index, side in enumerate(sides):
+            for key, item in side.items():
+                part = item["revision"]["part_id"]
+                grouped.setdefault(part, ([], []))[index].append(key)
+
+        # The same counts can conceal a different parent, occurrence or file path.
+        routes = [{key: set() for key in side} for side in sides]
+        for root, side, route in zip((left, right), sides, routes):
+            for owner in (root, *side):
+                parent = self.revision(owner)["part_id"]
+                for placement, (path, child) in self.placements(owner).items():
+                    route[child].add((parent, placement, path))
+
+        result = []
+        for part, (old, new) in grouped.items():
+            # Pair identical pins first. Never combine multiple revisions of one part.
+            common = set(old).intersection(new)
+            pairs = [(k, k) for k in old if k in common]
+            unmatched = [[k for k in keys if k not in common] for keys in (old, new)]
+            if all(len(keys) == 1 for keys in unmatched):
+                pairs.append((unmatched[0][0], unmatched[1][0]))
+            else:
+                pairs.extend((k, None) for k in unmatched[0])
+                pairs.extend((None, k) for k in unmatched[1])
+            for a, b in pairs:
+                before, after = sides[0].get(a), sides[1].get(b)
+                changes = []
+                if not before or not after:
+                    changes.append("added" if after else "removed")
+                else:
+                    if a != b:
+                        changes.append("revised")
+                    if before["quantity"] != after["quantity"]:
+                        changes.append("quantity")
+                    elif routes[0][a] != routes[1][b]:
+                        changes.append("links")
+                result.append(dict(part_id=part, before=before, after=after, changes=changes))
+        return sorted(result, key=lambda item: (
+            not item["changes"], (item["after"] or item["before"])["revision"]["part_number"].casefold()))
+
     def compare(self, left, right):
         a, b = self.revision(left), self.revision(right)
         if a["part_id"] != b["part_id"]:
             raise ValueError("Choose revisions of the same part")
         fields = ("part_number", "part_name", "filename", "sha256")
         x, y = self.placements(left), self.placements(right)
-        return {"fields": {k: (a[k], b[k]) for k in fields if a[k] != b[k]},
+        return {"components": self._component_delta(left, right),
+                "fields": {k: (a[k], b[k]) for k in fields if a[k] != b[k]},
                 "placements": {k: (x.get(k), y.get(k)) for k in sorted(x.keys() | y.keys())
                                if x.get(k) != y.get(k)}}
 
-    def _layout(self, revision_id):
+    def _paths(self, revision_id):
         """Resolve every native relative path in memory before writing a checkout."""
         entries, names = {}, {}
         root = self.revision(revision_id)["filename"]
@@ -393,7 +456,40 @@ class Catalog:
         prefix = "parent/" * depth
         def rebase(path):
             return posixpath.normpath(prefix + path)
-        return {rebase(p): self.revision(r)["sha256"] for p, r in entries.values()}, rebase(root)
+        return {rebase(p): r for p, r in entries.values()}, rebase(root)
+
+    def _layout(self, revision_id):
+        pins, root = self._paths(revision_id)
+        return {path: self.revision(key)["sha256"] for path, key in pins.items()}, root
+
+    def configuration(self, revision_id):
+        """Portable record of the selected snapshot. Use only its immutable pins."""
+        pins, root = self._paths(revision_id)
+        totals = self.bom(revision_id, recursive=True)
+        files = []
+        for path, key in sorted(pins.items()):
+            row = self.revision(key)
+            children = Counter(posixpath.normpath(posixpath.join(posixpath.dirname(path), rel))
+                               for rel, _ in self.placements(key).values())
+            files.append(dict(path=path, number=row["part_number"], name=row["part_name"],
+                              revision=row["label"], sha256=row["sha256"],
+                              quantity=totals.get(key, 1), children=dict(sorted(children.items()))))
+        return dict(format="Croft PLM 1", root=root, files=files)
+
+    def reconstruct(self, revision_id, destination, *, validate=None):
+        """Publish the saved CAD graph and its inventory together in a new folder."""
+        self.vault.bind(self.workspace)
+        manifest = self.configuration(revision_id)
+        files = {row["path"]: row["sha256"] for row in manifest["files"]}
+        return self.vault.checkout(files, manifest["root"], destination,
+                                   manifest=manifest, validate=validate)
+
+    def reconstruct_at(self, part_id, on, destination, *, validate=None):
+        """Only the root uses effectivity. Children always come from its saved links."""
+        root = self.effective(part_id, on)
+        if root is None:
+            raise ValueError("No release is effective on that date.")
+        return self.reconstruct(root["id"], destination, validate=validate)
 
     def checkout(self, revision_id, destination):
         self.vault.bind(self.workspace)

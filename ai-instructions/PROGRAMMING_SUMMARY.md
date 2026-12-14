@@ -1,3 +1,11 @@
+## Croft PLM historical reports · December 14, 2026
+
+Catalog.relationships counts incoming or outgoing paths over the exact
+revision graph. Compare matches permanent part identity across labels.
+Library.package validates the complete temporary CAD graph before the
+vault publishes the files and inventory together. Internal checkout and
+duplication remain CAD-only. No schema change. [Workflow](CROFT_PLM.md)
+
 ## Croft PLM assembly dependencies · December 14, 2026
 
 Use the exact revision graph for checkout and dependency changes.

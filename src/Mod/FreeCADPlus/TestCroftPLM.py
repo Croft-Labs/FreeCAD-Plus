@@ -2,6 +2,7 @@
 """Run with stock Python. All catalogs, vaults and working copies are disposable."""
 from dataclasses import replace
 from pathlib import Path
+import json
 import sqlite3
 import tempfile
 import unittest
@@ -620,6 +621,108 @@ class TestCroftPLM(unittest.TestCase):
         with self.assertRaises(ValueError):
             c.replace_dependencies(root, {pin: self.pin2}, self.owners)
         self.assertEqual(c.changes(), before)
+
+    def test_rollups_both_directions_across_shared_owners(self):
+        c = self.service
+        root, wing, tail, pin, washer = self.shared_configuration()
+        self.assertEqual(c.where_used(pin), {wing: 2, tail: 1})
+        self.assertEqual(c.where_used(pin, recursive=True), {wing: 2, tail: 1, root: 5})
+        self.assertEqual(c.relationships(root)[pin]["via"], {wing: 4, tail: 1})
+        uses = c.relationships(pin, reverse=True)
+        self.assertEqual(uses[root]["quantity"], 5)
+        self.assertEqual(uses[root]["direct"], 0)
+        self.assertEqual(uses[root]["via"], {wing: 4, tail: 1})
+        self.assertFalse(c.where_used(self.pin2, recursive=True))
+        self.assertNotIn(washer, uses)
+        self.assertFalse(c.relationships(pin))
+        self.assertFalse(c.relationships(root, reverse=True))
+
+    def test_component_comparison_preserves_exact_revision_and_duplicate_names(self):
+        c = self.service
+        root, wing, tail, pin, washer = self.shared_configuration()
+        updated = c.replace_dependencies(root, {pin: self.pin2}, self.owners)[root]
+        delta = c.compare(root, updated)
+        self.assertEqual(delta["fields"], {})
+        self.assertEqual(len(delta["placements"]), 3)
+        by_old = {r["before"]["revision"]["id"]: r for r in delta["components"]}
+        self.assertEqual(set(by_old), {wing, tail, pin, washer})
+        self.assertEqual(by_old[pin]["changes"], ["revised"])
+        self.assertEqual(by_old[pin]["after"]["quantity"], 5)
+        self.assertEqual(by_old[pin]["after"]["revision"]["id"], self.pin2)
+        self.assertFalse(by_old[washer]["changes"])
+        self.assertFalse(any(r["changes"] for r in c.compare(root, root)["components"]))
+        with self.assertRaisesRegex(ValueError, "same part"):
+            c.compare(root, wing)
+
+    def test_comparison_reports_quantity_added_removed_and_relinked(self):
+        c = self.service
+        host, pin = self.assembly()
+        second = self.part("PIN-02")
+        ids = c.check_in([host, pin, second])
+        root = ids[host.part_id]
+        first = replace(host.placements[0], revision_id=ids[pin.part_id])
+        other = Placement(uid(), "PIN-02.cadprt", second.part_id, ids[second.part_id])
+        next_root = self.save(replace(host, expected_head=root, placements=(first, other)))
+        changes = {r["part_id"]: r["changes"] for r in c.compare(root, next_root)["components"]}
+        self.assertEqual(changes, {pin.part_id: ["quantity"], second.part_id: ["added"]})
+        reverse = {r["part_id"]: r for r in c.compare(next_root, root)["components"]}
+        self.assertEqual(reverse[second.part_id]["changes"], ["removed"])
+        self.assertEqual(reverse[pin.part_id]["after"]["quantity"], 2)
+        moved = self.save(replace(host, expected_head=next_root, placements=(
+            replace(first, locator="other/PIN-01.cadprt"), other)))
+        rows = {r["part_id"]: r["changes"] for r in c.compare(next_root, moved)["components"]}
+        self.assertEqual(rows, {pin.part_id: ["links"], second.part_id: []})
+
+    def test_reconstruction_by_date_resolves_only_the_root(self):
+        c = self.service
+        root, wing, tail, pin, washer = self.shared_configuration()
+        drafts = c.replace_dependencies(root, {pin: self.pin2}, self.owners)
+        published = c.release(drafts.values(), on="2026-03-01")
+        part = c.revision(root)["part_id"]
+        self.assertEqual(c.effective(self.pin.part_id, "2026-02-01")["id"], self.pin2)
+        before = c.changes()
+        for day, key, data in (("2026-02-01", root, b"original"),
+                               ("2026-03-01", published[drafts[root]], b"long")):
+            folder = self.root / day
+            filename = c.reconstruct_at(part, day, folder)
+            manifest = json.loads((folder / "croft-plm.json").read_text("utf8"))
+            self.assertEqual(c.configuration(key), manifest)
+            self.assertEqual(folder / manifest["root"], filename)
+            self.assertEqual(len(manifest["files"]), 5)
+            for entry in manifest["files"]:
+                path = folder / entry["path"]
+                self.assertEqual(entry["sha256"], digest(path))
+                self.assertNotIn("auto_number", entry)
+                if entry["number"] == self.pin.number:
+                    self.assertEqual(path.read_bytes(), data)
+                    self.assertEqual(entry["quantity"], 5)
+        self.assertEqual(c.changes(), before)
+        with self.assertRaisesRegex(ValueError, "No release"):
+            c.reconstruct_at(part, "2025-12-31", self.root / "gap")
+        self.assertFalse((self.root / "gap").exists())
+
+    def test_reconstruction_is_all_or_nothing(self):
+        c = self.service
+        root, wing, tail, pin, washer = self.shared_configuration()
+        output = self.root / "Result"
+
+        def reject(path):
+            self.assertTrue(path.is_file())
+            raise ValueError("Validation failed")
+
+        with self.assertRaisesRegex(ValueError, "Validation failed"):
+            c.reconstruct(root, output, validate=reject)
+        self.assertFalse(output.exists())
+        c.vault.blob(c.revision(pin)["sha256"]).write_bytes(b"corrupt")
+        with self.assertRaises(ValueError):
+            c.reconstruct(root, output)
+        self.assertFalse(output.exists())
+        output.mkdir()
+        marker = output / "keep"
+        marker.write_bytes(b"untouched")
+        with self.assertRaises(FileExistsError):
+            c.reconstruct(root, output)
+        self.assertEqual(marker.read_bytes(), b"untouched")
 
     def test_existing_checkout_destination_is_never_replaced(self):
         draft = self.save(self.part())

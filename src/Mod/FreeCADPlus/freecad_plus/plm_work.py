@@ -127,7 +127,7 @@ class Library:
         # Publish its dependencies beside it without a second copy of the source owner.
         with tempfile.TemporaryDirectory(dir=folder.parent) as tmp:
             stage = Path(tmp) / "copy"
-            source = self.package(rid, stage)
+            source = self.catalog.checkout(rid, stage)
             graph = self.graph(rid, source)
             document.check_open_paths(graph)
             with private_document(source, graph) as doc:
@@ -369,20 +369,25 @@ class Library:
         c = self.catalog
         with tempfile.TemporaryDirectory() as tmp:
             path = c.checkout(rid, Path(tmp) / "candidate")
-            expected = self.graph(rid, path)
-            batch = plm.prepare(c, path, include_dependencies=True)
-            if {snap.path for snap in batch} != set(expected):
-                raise ValueError("The native file dependencies differ from the proposed assembly.")
-            for snap in batch:
-                key = expected[snap.path]
-                row = c.revision(key)
-                edges = {occ: (relative, c.revision(child)["part_id"])
-                         for occ, (relative, child) in c.placements(key).items()}
-                native = {p.placement_id: (p.locator, p.child_part) for p in snap.placements}
-                if (snap.part_id != row["part_id"] or snap.document_uid != row["document_uid"]
-                        or snap.sha256 != row["sha256"] or edges != native
-                        or len(native) != len(snap.placements)):
-                    raise ValueError(f"Native links differ from the catalog for {snap.number}.")
+            self.validate_snapshot(rid, path)
+
+    def validate_snapshot(self, rid, path):
+        """Cross-check all native owners, placement IDs and links before use."""
+        c = self.catalog
+        expected = self.graph(rid, path)
+        batch = plm.prepare(c, path, include_dependencies=True)
+        if {snap.path for snap in batch} != set(expected):
+            raise ValueError("The native file dependencies differ from the proposed assembly.")
+        for snap in batch:
+            key = expected[snap.path]
+            row = c.revision(key)
+            edges = {occ: (relative, c.revision(child)["part_id"])
+                     for occ, (relative, child) in c.placements(key).items()}
+            native = {p.placement_id: (p.locator, p.child_part) for p in snap.placements}
+            if (snap.part_id != row["part_id"] or snap.document_uid != row["document_uid"]
+                    or snap.sha256 != row["sha256"] or edges != native
+                    or len(native) != len(snap.placements)):
+                raise ValueError(f"Native links differ from the catalog for {snap.number}.")
 
     def replace_children(self, rid, replacements, note, *, expected_heads, current_only=False):
         drafts = self.catalog.replace_dependencies(
@@ -394,8 +399,9 @@ class Library:
         return self.replace_children(rid, {old: new}, note, expected_heads=self.review_heads(rid))
 
     def package(self, rid, destination):
-        """Export exactly the physical graph, independent of optional indexes."""
-        return self.catalog.checkout(rid, destination)
+        """Publish an exact validated configuration with a portable inventory."""
+        return self.catalog.reconstruct(
+            rid, destination, validate=lambda path: self.validate_snapshot(rid, path))
 
 
 def working_filename(value):
@@ -438,6 +444,7 @@ def inspect_shape(library, rid):
 
     with tempfile.TemporaryDirectory() as tmp:
         path = library.catalog.checkout(rid, Path(tmp) / "inspection")
+        library.validate_snapshot(rid, path)
         existing = open_owner(library, rid)
         if existing:
             return detached(existing)

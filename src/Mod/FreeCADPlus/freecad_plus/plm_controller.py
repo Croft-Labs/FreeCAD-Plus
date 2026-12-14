@@ -426,7 +426,9 @@ class Controller:
         mesh.coordIndex.setValues([v for face in faces for v in (*face, -1)])
         scene.addChild(mesh)
         viewer = Gui.createViewer()
-        viewer.setName(title(self.c.revision(key)) + "    /    Read only")
+        count = len(self.c.bom(key, recursive=True))
+        loaded = f"    /    {count} saved component revisions loaded" if count else ""
+        viewer.setName(title(self.c.revision(key)) + "    /    Read only" + loaded)
         viewer.setAnimationEnabled(False)
         viewer.getSceneGraph().addChild(scene)
         viewer.setCameraOrientation(App.Rotation(App.Vector(1, 1, 0), App.Vector(0, 0, 1),

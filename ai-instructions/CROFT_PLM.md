@@ -40,8 +40,8 @@
    ends a currently effective release today. **Available Updates** offers
    current effective replacements. **Replace Revision** can also use
    an older release. Both create a separate parent draft and leave the
-   original assembly untouched. **Export Package** writes just the
-   selected snapshot and its physical dependencies to a new directory.
+   original assembly untouched. **Export Package** writes the
+   selected snapshot, its physical dependencies and a file inventory.
 8. Right-click a component in Parts or Assembly for revision commands.
    The two identity columns stay unchanged. Disabling the module closes
    the catalog and removes its commands. Existing working files,
@@ -185,6 +185,50 @@ link rolls back every draft in the group. The checks cover file identity
 and structure. Verify fit and clearances in the design before release.
 
 [Native assembly checks and recovery](evidence/croft-plm-assemblies/README.md)
+
+## Step 8 · BOM, where-used, comparison and reconstruction
+
+1. Select a component in **Browser**. In **Revisions**, choose the exact
+   draft or release to inspect. The heading above the detail tabs shows
+   the selected revision. The main list can still show a newer revision.
+2. **BOM** totals physical occurrences across every level. For example,
+   two copies of a mount containing two pins each contribute four pins.
+   A fifth pin placed directly in the top assembly brings the total to
+   five. Multiple placements of one revision share a row. Collections
+   and unused library parts contribute nothing.
+3. **Where used** shows each assembly revision that contains this exact
+   component revision. Quantities are per assembly. Avoid adding the
+   totals of a subassembly and its parent together. Both tabs mark
+   indirect-only rows with ↳. Hover for the direct quantity and each
+   contribution. Double-click to inspect the saved revision on that row.
+4. **Compare** starts with two numbered releases when available. Choose
+   either side to compare any two snapshots of the same part. The assembly
+   table shows number, name, quantity, both revision labels and differences.
+   **Show changes only** removes unchanged rows. A revised assembly can
+   keep the same root file and use different child revisions. Hover over
+   the summary for root file fields and direct link changes, or a revision
+   cell for its change set and notes. Parts without assembly history
+   show property differences. These are file and link comparisons.
+   Use the two **Open** buttons to inspect the actual geometry.
+5. **Open** reconstructs the selected snapshot in a temporary folder
+   for read-only inspection. **More → Export Package** writes the exact
+   files to a new folder. Neither action checks out or changes a part.
+   The export includes `croft-plm.json`. Its `root` field gives the
+   relative path of the CAD file to open. Each entry lists its part
+   number, name, revision, SHA-256, total quantity and direct child paths
+   with counts. A failure during validation leaves no partial package.
+   Keep the folder structure intact to preserve relative CAD links.
+
+The engine keeps direct-only defaults for `bom` and `where_used`.
+Pass `recursive=True` for totals or call `relationships` for the
+breakdown. Use `configuration(revision_id)` for the inventory alone.
+`reconstruct_at(part_id, on, destination)` chooses the effective root
+on a calendar date, then follows its saved pins even when those releases
+are now obsolete. A gap in effectivity returns an error. For releases on
+the same day, use `reconstruct(revision_id, destination)` for an exact
+choice. The browser uses explicit revision selection.
+
+[Native walkthrough and checks](evidence/croft-plm-history/README.md)
 
 The [revision service](../src/Mod/FreeCADPlus/croft_plm/engine.py) uses
 ordinary Python and SQLite. The [adapter](../src/Mod/FreeCADPlus/freecad_plus/plm.py)
