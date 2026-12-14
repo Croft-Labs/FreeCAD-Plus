@@ -22,6 +22,15 @@ def next_label(head):
     return label(head["version"], head["draft"] + 1) if head else "V00-A"
 
 
+class Plan(dict):
+    """A review binds selection to the checkout state observed when it opened."""
+    def __init__(self):
+        super().__init__()
+        self.tokens = {}
+        self.optional = set()
+        self.unavailable = []
+
+
 class Library:
     def __init__(self, catalog, prefs):
         self.catalog = catalog
@@ -31,6 +40,34 @@ class Library:
 
         self.recent_key = "Recent_" + catalog.workspace.replace("-", "")
         self.recent = json.loads(prefs.GetString(self.recent_key, "[]"))
+
+        # Import editable bindings from older profiles exactly once. Never
+        # resurrect a checkout that has since been closed in the database.
+        for path, item in self.files.items():
+            if item.get("edit") and "token" not in item:
+                try:
+                    catalog.begin_work([(path, item["revision"], item["expected"])])
+                except (ValueError, OSError) as exc:
+                    App.Console.PrintWarning(f"Croft PLM kept the local file {path}: {exc}\n")
+        self.sync_work()
+
+    def sync_work(self):
+        for item in self.files.values():
+            item["edit"] = False
+            item.pop("token", None)
+        for part, row in self.catalog.checkouts().items():
+            if row["actor_id"] == self.catalog.actor:
+                self.files[row["working_path"]] = dict(part=part, revision=row["revision_id"],
+                    expected=row["expected_id"], token=row["id"], edit=True)
+        self.persist()
+
+    def end_work(self, path):
+        item = self.binding(path)
+        if not item or not item.get("token"):
+            raise ValueError("No active checkout for that working file.")
+        self.catalog.end_work([item["token"]])
+        self.sync_work()
+        return self.saved()
 
     def remember(self, revision):
         """Most recently opened exact snapshots, isolated by profile and workspace."""
@@ -158,6 +195,9 @@ class Library:
         return result
 
     def checkout(self, revision, destination, *, edit_part=None):
+        part = self.catalog.revision(revision)["part_id"]
+        if part in self.catalog.checkouts():
+            raise ValueError("Already checked out. Resume or end the existing checkout first.")
         path = self.catalog.checkout(revision, destination)
         self.bind(revision, path, edit_part)
         return path
@@ -190,11 +230,16 @@ class Library:
                     if rid not in editing and editing.intersection(c.bom(rid)):
                         editing.add(rid)
                         changed = True
+        pending, entries = {}, []
         for filename, rid in graph.items():
             part = c.revision(rid)["part_id"]
-            self.files[str(filename)] = dict(part=part, revision=rid,
-                                              expected=c.head(part)["id"], edit=rid in editing)
-        self.persist()
+            head = c.head(part)["id"]
+            if rid in editing:
+                entries.append((filename, rid, head))
+            pending[str(filename)] = dict(part=part, revision=rid, expected=head, edit=False)
+        c.begin_work(entries)
+        self.files.update(pending)
+        self.sync_work()
 
     def plan(self, paths):
         """Bind the dialog to the saved bytes and the observed catalog heads."""
@@ -205,7 +250,29 @@ class Library:
             work = self.binding(snap.path)
             if work and work["part"] != snap.part_id:
                 raise ValueError(f"{snap.path.name} was replaced by another part")
-        return {s.part_id: s for s in batch}
+        plan = Plan()
+        for snap in batch:
+            plan[snap.part_id] = snap
+            plan.tokens[snap.part_id] = (self.binding(snap.path) or {}).get("token")
+        return plan
+
+    def review(self, paths):
+        """Offer separate saved checkouts without auto-selecting unrelated work."""
+        plan = self.plan(paths)
+        for path, item in self.files.items():
+            if not item["edit"] or item["part"] in plan:
+                continue
+            try:
+                other = self.plan([path])
+                if any(plan[k].path != other[k].path for k in plan.keys() & other.keys()):
+                    raise ValueError("Conflicting copies")
+            except (OSError, ValueError, RuntimeError):
+                plan.unavailable.append(Path(path).name)
+                continue
+            plan.optional.update(other.keys() - plan.keys())
+            plan.update(other)
+            plan.tokens.update(other.tokens)
+        return plan
 
     def selected(self, snap):
         work = self.binding(snap.path)
@@ -233,15 +300,20 @@ class Library:
             raise ValueError(f"Include {child.name} in this check-in or restore its checked-in copy")
         return matches[-1]["id"]
 
-    def check_in(self, plan, chosen, project, note):
+    def check_in(self, plan, chosen, project, note, *, title=None, reason=""):
         """chosen maps selected part IDs to individual change notes."""
         if not chosen:
             raise ValueError("Select at least one component")
-        paths, pins, bases = [], {}, {}
+        paths, pins, bases, tokens = [], {}, {}, {}
         for part in chosen:
             snap = plan[part]
             paths.append(snap.path)
             work = self.binding(snap.path)
+            token = (work or {}).get("token")
+            if plan.tokens.get(part) != token:
+                raise ValueError("Checkout changed. Reopen Check In.")
+            if token:
+                tokens[part] = token
             if work:
                 if work["expected"] != snap.expected_head:
                     raise ValueError(f"{snap.name} has a newer check-in. Review its history first.")
@@ -259,10 +331,12 @@ class Library:
             old = plan[snap.part_id]
             if old.path != snap.path or old.sha256 != snap.sha256 or old.expected_head != snap.expected_head:
                 raise ValueError("A selected file or its history changed. Reopen Check In.")
-        results = self.catalog.check_in(batch, note=note, project=project)
+        results = self.catalog.check_in(batch, note=note, project=project, title=title,
+                                        reason=reason, checkouts=tokens)
         for snap in batch:
             rid = results[snap.part_id]
             self.files[str(snap.path)] = dict(part=snap.part_id, revision=rid, expected=rid, edit=False)
+        self.sync_work()
         return results, self.saved()
 
     def release(self, ids, **kwargs):

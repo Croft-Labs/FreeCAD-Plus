@@ -1,3 +1,10 @@
+## Croft PLM Step 5 · December 14, 2026
+
+Installed checkout persistence, selective check-in across separate
+working files, numbered change sets and distinct end-checkout and
+abandon-draft actions. [Verification and rollback](evidence/croft-plm-checkin/README.md).
+No owner vault or profile was configured. Step 6 is the next scoped review.
+
 ## Croft PLM browser · December 14, 2026
 
 The nine-step owner plan supersedes the earlier three-item checklist.

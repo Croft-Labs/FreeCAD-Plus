@@ -46,14 +46,91 @@ class TestCroftPLM(unittest.TestCase):
         links = tuple(Placement(uid(), "../Library/PIN-01.cadprt", pin.part_id) for _ in range(2))
         return replace(host, placements=links), pin
 
+    def downgrade(self, version):
+        self.service.close()
+        with sqlite3.connect(self.db) as db:
+            db.executescript("DROP VIEW active_checkout; DROP TABLE checkout_end; "
+                             "DROP TABLE checkout; DROP TABLE change_detail;")
+            if version == 1:
+                db.executescript("DROP TABLE project_part; DROP TABLE project;")
+            db.execute(f"PRAGMA user_version={version}")
+        db.close()
+
+    def test_upgrade_v2_numbered_changes(self):
+        c = self.service
+        a = self.part()
+        first = c.check_in([a], note="Historical note", project="Wing")[a.part_id]
+        self.downgrade(2)
+        with Catalog(self.db, self.vault) as current:
+            self.assertEqual(current.changes()[0]["number"], "CS-000001")
+            self.assertEqual(current.changes()[0]["note"], "Historical note")
+            self.assertEqual(current.projects(), {"Wing": {a.part_id}})
+            current.release([first])
+            self.assertEqual(current.changes()[-1]["number"], "CS-000002")
+            self.assertFalse(current.checkouts())
+            current.verify()
+
+    def test_checkout_persists_and_rejects_wrong_owner_file_or_token(self):
+        c = self.service
+        a = self.part()
+        rid = self.save(a)
+        token = c.begin_work([(a.path, rid, rid)])
+        snap = replace(a, expected_head=rid, based_on=rid)
+        with Catalog(self.db, self.vault) as other:
+            self.assertEqual(other.checkouts()[a.part_id]["id"], token[a.part_id])
+            self.assertEqual(other.begin_work([(a.path, rid, rid)]), token)
+            with self.assertRaisesRegex(ValueError, "already checked out"):
+                other.begin_work([(self.root / "other.cadprt", rid, rid)])
+            with self.assertRaises(ValueError):
+                other.check_in([snap])
+            with self.assertRaises(ValueError):
+                other.check_in([replace(snap, path=self.root / "other.cadprt")], checkouts=token)
+            with self.assertRaises(ValueError):
+                other.release([rid])
+            with self.assertRaises(ValueError):
+                other.abandon(rid)
+            with self.assertRaises(ValueError):
+                other.end_work([token[a.part_id], uid()])
+            self.assertIn(a.part_id, c.checkouts())
+            other.end_work(token.values())
+        self.assertFalse(c.checkouts())
+        self.assertEqual(c.status(rid), "in_work")
+        self.assertEqual(len(c.changes()), 1)
+        with self.assertRaises(ValueError):
+            c.check_in([snap], checkouts=token)
+        with self.assertRaises(sqlite3.IntegrityError):
+            c._db.execute("DELETE FROM checkout_end")
+        c.abandon(rid)
+        with self.assertRaises(ValueError):
+            c.begin_work([(a.path, rid, rid)])
+
+    def test_checkout_group_rollback_and_selective_check_in(self):
+        c = self.service
+        a, b = self.part("A"), self.part("B")
+        ids = c.check_in([a, b])
+        aa, bb = ids[a.part_id], ids[b.part_id]
+        tokens = c.begin_work([(a.path, aa, aa), (b.path, bb, bb)])
+        sa = replace(a, expected_head=aa, based_on=aa)
+        sb = replace(b, expected_head=bb, based_on=bb)
+        with self.assertRaises(ValueError):
+            c.check_in([sa, replace(sb, number="A")], checkouts=tokens)
+        self.assertEqual(set(c.checkouts()), set(ids))
+        self.assertEqual(len(c.history(a.part_id)), 1)
+        result = c.check_in([sa], title="Fit", reason="Hole clearance",
+                            checkouts={a.part_id: tokens[a.part_id]})
+        self.assertEqual(set(c.checkouts()), {b.part_id})
+        event = c.changes()[-1]
+        self.assertEqual((event["title"], event["reason"]), ("Fit", "Hole clearance"))
+        self.assertEqual(event["number"], "CS-000002")
+        self.assertEqual(c.change_number(c.revision(result[a.part_id])["change_id"]), event["number"])
+        self.assertEqual(c._db.execute("SELECT change_id FROM checkout_end").fetchone()[0], event["id"])
+        c.verify()
+
     def test_upgrade_preserves_history_and_pre_upgrade_backup(self):
         c = self.service
         part = self.part()
         original = self.save(part)
-        c.close()
-        with sqlite3.connect(self.db) as db:
-            db.executescript("DROP TABLE project_part; DROP TABLE project; PRAGMA user_version=1;")
-        db.close()
+        self.downgrade(1)
         before = set((self.vault / "backups").glob("*.sqlite"))
         with Catalog(self.db, self.vault) as upgraded:
             self.assertEqual(upgraded.head(part.part_id)["id"], original)

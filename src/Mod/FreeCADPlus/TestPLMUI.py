@@ -176,6 +176,10 @@ class TestPLMUI(unittest.TestCase):
         new = promoted[drafts[self.cid]]
         self.assertEqual(self.lib.updates(parent), {child: new})
         self.fixture.close()
+        # The separate pin replacement must not supersede a checked-out parent.
+        with self.assertRaisesRegex(ValueError, "working copy"):
+            self.lib.replace_child(parent, child, new, "Update both pins")
+        self.lib.end_work(self.path)
         revision, _ = self.lib.replace_child(parent, child, new, "Update both pins")
         self.assertEqual(self.c.bom(revision), {new: 2})
         self.assertEqual(self.c.bom(parent), {child: 2})
@@ -302,3 +306,107 @@ class TestPLMUI(unittest.TestCase):
         exported = {f.name: digest(f) for f in folder.rglob("*.cadprt")}
         self.assertEqual(exported, {"Wing.cadprt": digest(wing.Document.FileName),
                                     "Pin.cadprt": digest(pin.Document.FileName)})
+
+    def independent_checkouts(self):
+        originals = [self.fixture.part(name) for name in ("Lug", "Spacer", "Shaft")]
+        paths = [p.Document.FileName for p in originals]
+        keys = [p.PlusPartId for p in originals]
+        plan = self.lib.plan(paths)
+        drafts, _ = self.lib.check_in(plan, {k: "" for k in keys}, "Aircraft", "Originals")
+        self.fixture.close()
+        working = [self.lib.checkout(drafts[k], self.root / ("Trial" + str(i))) for i, k in enumerate(keys)]
+        return keys, drafts, working
+
+    def test_three_checkouts_two_changes_one_excluded(self):
+        keys, drafts, paths = self.independent_checkouts()
+        a, b, other = keys
+        form = forms.CheckIn(self.ctrl, self.lib.review([paths[0]]))
+        self.assertEqual(form.table.rowCount(), 3)
+        self.assertEqual(set(forms.checked(form.table)), {a})
+        indexes = {form.table.item(i, 0).data(C.Qt.UserRole): i for i in range(3)}
+        form.table.item(indexes[b], 0).setCheckState(C.Qt.Checked)
+        form.table.cellWidget(indexes[b], 4).setText("Adjust fit")
+        form.change.setText("Fit trial")
+        form.reason.setText("Verify clearance")
+        form.submit.click()
+        self.assertFalse(form.error.text())
+        result, _ = form.result_data
+        self.assertEqual(set(result), {a, b})
+        events = self.c.changes()
+        self.assertEqual({e["number"] for e in events[-2:]}, {"CS-000002"})
+        self.assertEqual(self.c.revision(result[b])["note"], "Adjust fit")
+        self.assertEqual(events[-1]["reason"], "Verify clearance")
+        self.assertEqual(set(self.c.checkouts()), {other})
+        self.assertEqual(self.c.head(other)["id"], drafts[other])
+        self.assertFalse(self.lib.binding(paths[0])["edit"])
+        self.assertTrue(self.lib.binding(paths[2])["edit"])
+        b = self.ctrl.show(result[a])
+        self.assertIn("CS-000002", b.details.text())
+        b.select_scope("work")
+        self.assertEqual(b.focus_id, drafts[other])
+        self.assertIn("Checked out", b.details.text())
+        history = forms.Changes(self.ctrl)
+        self.assertIn("CS-000002", history.groups.item(0, 1).text())
+        self.assertEqual(history.parts.rowCount(), 2)
+
+    def test_end_checkout_cancel_confirm_and_reconnect(self):
+        from croft_plm import digest
+        keys, drafts, paths = self.independent_checkouts()
+        row = self.c.revision(drafts[keys[0]])
+        doc = document.open_document(paths[0])
+        with document.transaction(doc, "Trial"):
+            doc.File.Definitions[0].newObject("Part::Box", "Box")
+        document.save_document(doc)
+        before = digest(paths[0])
+        plan = self.lib.plan(paths[0])
+        with patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.No):
+            self.ctrl.retire(row, "Abandon")
+        self.assertEqual(len(self.c.checkouts()), 3)
+        with patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.Yes):
+            self.ctrl.retire(row, "Abandon")
+        self.assertEqual(set(self.c.checkouts()), set(keys[1:]))
+        self.assertEqual(digest(paths[0]), before)
+        self.assertEqual(self.c.status(row["id"]), "in_work")
+        with self.assertRaisesRegex(ValueError, "Checkout changed"):
+            self.lib.check_in(plan, {keys[0]: ""}, "Aircraft", "")
+        self.fixture.close()
+        plm_ui.stop()
+        self.ctrl.prefs.SetString(self.lib.key, "{}")
+        restored = plm_ui.start(str(self.vault), str(self.db)).library
+        self.assertEqual(set(restored.catalog.checkouts()), set(keys[1:]))
+        self.assertTrue(restored.binding(paths[1])["edit"])
+        self.assertFalse(restored.binding(paths[0]))
+        self.assertEqual(digest(paths[0]), before)
+
+    def test_abandon_draft_preserves_history_and_bytes(self):
+        from croft_plm import digest
+        pin = self.fixture.part("Sample")
+        path = pin.Document.FileName
+        plan = self.lib.plan(path)
+        pid = pin.PlusPartId
+        drafts, _ = self.lib.check_in(plan, {pid: ""}, "Trial", "Review")
+        rid = drafts[pid]
+        before = digest(path)
+        def confirm(dialog):
+            dialog.setTextValue("Wrong part")
+            return True
+        with patch.object(W.QInputDialog, "exec", confirm):
+            self.ctrl.retire(self.c.revision(rid), "Abandon")
+        self.assertEqual(self.c.status(rid), "abandoned")
+        self.assertEqual(self.c.changes()[-1]["note"], "Wrong part")
+        self.assertEqual(digest(path), before)
+        self.assertEqual(digest(self.lib.package(rid, self.root / "History")), before)
+        self.assertFalse(self.c.components())
+        with self.assertRaisesRegex(ValueError, "abandoned"):
+            self.ctrl.working_copy(rid)
+
+    def test_unrelated_missing_working_file_does_not_block_check_in(self):
+        keys, drafts, paths = self.independent_checkouts()
+        paths[1].rename(paths[1].with_suffix(".moved"))
+        plan = self.lib.review([paths[0]])
+        self.assertEqual(plan.unavailable, [paths[1].name])
+        self.assertEqual(set(plan), {keys[0], keys[2]})
+        self.lib.check_in(plan, {keys[0]: ""}, "Aircraft", "Only lug")
+        self.assertIn(keys[1], self.c.checkouts())
+        self.lib.end_work(paths[1])
+        self.assertEqual(set(self.c.checkouts()), {keys[2]})

@@ -1,3 +1,12 @@
+## Croft PLM checkout and check-in · December 14, 2026
+
+In Overview show checkout status separately from revision lifecycle,
+along with the stable change set number. Check In offers eligible
+unrelated checkouts unchecked. Include a shared title and reason and
+one note per selected component. Exclusion keeps a checkout active.
+Abandon distinguishes ending a checkout from abandoning a draft.
+Both preserve local files. See [the workflow](../CROFT_PLM.md).
+
 ## Managed file operations · December 14, 2026
 
 Use the approved Croft PLM ribbon and browser. Surface the engineering

@@ -76,11 +76,49 @@ a new folder. Existing destinations are refused.
 
 [Browser checks and screenshots](evidence/croft-plm-browser/README.md)
 
+## Step 5 · Checkout, check-in and change sets
+
+1. Select a revision in the browser and choose **Check Out**. Resume an
+   existing checkout or create a local working copy. **Checked out**
+   lists active work, including unavailable files. A part can have one
+   active checkout. The source revision stays immutable. Ordinary Save
+   writes the working file without creating a change set.
+2. Save the files you want to include. **Check In** starts with the
+   selected owner and its physical dependencies. Other compatible
+   checkouts appear unchecked. Unavailable or unsaved unrelated files
+   are listed as skipped. **Import** stays limited to the chosen inputs
+   and their dependencies.
+3. Select any subset, enter a project, title, reason and individual
+   component notes, then confirm. The selection is one transaction.
+   Remaining checkouts stay active. If a selected assembly relies on an
+   excluded child, that child must still match a valid saved pin. A stale
+   selection, mismatched file or checkout conflict stops the transaction.
+4. **Change Sets** lists recorded changes with stable numbers such as
+   `CS-000124`. **Change History** filters the same records by component.
+   The identifier also appears in Overview. Numbering spans check-ins,
+   releases, obsolescence and draft abandonment. Older notes remain intact.
+5. **Abandon** on a checked-out component offers to end just that
+   checkout and keep the local file. It never resets geometry or closes
+   another checkout. Cancel keeps the checkout. After ending it, **Abandon**
+   on a checked-in draft is a separate confirmation with a reason. The
+   latest active draft leaves the current list, and its history and bytes
+   remain retrievable. End any active checkout before releasing or
+   abandoning a draft.
+
+Schema 3 adds relational checkout and closure records and change details.
+The first connection backs up a version 1 or 2 database before upgrading
+it. Existing profile checkout flags are reconciled with the catalog.
+Working file paths are stored in SQLite and included in its backups.
+Working files themselves remain local until check-in. A restored checkout
+may need its file restored or the checkout ended. Only one owner is
+supported. There is no shared online locking service.
+
+[Native check-in evidence](evidence/croft-plm-checkin/README.md)
+
 The [revision service](../src/Mod/FreeCADPlus/croft_plm/engine.py) uses
 ordinary Python and SQLite. The [adapter](../src/Mod/FreeCADPlus/freecad_plus/plm.py)
 accepts saved independent parts. No Google account access is needed.
-Schema 2 adds project membership. Opening a version 1 catalog first
-writes a verified version 1 backup, then adds tables in a transaction.
+Schema 2 added project membership. Schema 3 preserves those links.
 Keep the local database and vault paired. Prefer a separate local
 database folder for each workspace.
 

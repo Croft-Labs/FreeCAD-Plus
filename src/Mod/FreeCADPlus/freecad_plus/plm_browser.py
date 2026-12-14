@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Modeless FreeCAD library browser. A selection always addresses a revision."""
-from pathlib import Path
 from zipfile import ZipFile
 
 from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
@@ -140,8 +139,8 @@ class Browser(W.QDialog):
         self.projects = self.c.projects()
         self.rows = self.c.components()
         library = self.ctrl.library
-        self.active = {f["revision"] for path, f in library.files.items()
-                       if f["edit"] and Path(path).is_file()}
+        library.sync_work()
+        self.active = {r["revision_id"] for r in self.c.checkouts().values()}
         self.all_rows = {row["id"]: row for row in self.rows}
         # A restored catalog can predate local recent entries or checkouts.
         for key in self.active.union(library.recent):
@@ -287,7 +286,10 @@ class Browser(W.QDialog):
                  if r["effective_from"] else "Draft snapshot")
         notes = "\n\n".join(s for s in (r["change_note"], r["note"]) if s)
         projects = ", ".join(name for name, ids in self.projects.items() if r["part_id"] in ids)
-        lines = [r["filename"], "Projects    " + projects if projects else "",
+        checkout = ("Checked out" if key in self.active else
+                    "Checked in" if self.c.status(key) == "in_work" else "Read-only")
+        lines = [r["filename"], checkout + "    /    " + self.c.change_number(r["change_id"]),
+                 "Projects    " + projects if projects else "",
                  dates, "Recorded    " + r["recorded_at"][:10],
                  f"Used in    {self.parents.rowCount()} assembly revisions", notes]
         self.details.setText("\n\n".join(line for line in lines if line))

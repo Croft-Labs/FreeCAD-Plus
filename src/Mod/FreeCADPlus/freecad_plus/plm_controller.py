@@ -210,6 +210,9 @@ class Controller:
 
     def check_in(self, row, component, browser):
         if browser and row:
+            active = self.c.checkouts().get(row["part_id"])
+            if active and active["revision_id"] == row["id"]:
+                return self.submit([active["working_path"]], related=True)
             paths = [p for p, item in self.library.files.items()
                      if item["revision"] == row["id"] and Path(p).is_file()]
             if len(paths) > 1:
@@ -218,35 +221,42 @@ class Controller:
                     return
                 paths = [path]
             if paths:
-                return self.submit(paths)
+                return self.submit(paths, related=True)
         if not browser and App.ActiveDocument:
             doc = panel.lookup(component.ref).Document if component else App.ActiveDocument
             if not doc.FileName:
                 raise ValueError("Save the working part before checking in.")
-            return self.submit([doc.FileName])
+            return self.submit([doc.FileName], related=True)
+        active = self.c.checkouts()
+        if active:
+            return self.submit([next(iter(active.values()))["working_path"]], related=True)
         self.import_files()
 
-    def submit(self, paths):
-        form = CheckIn(self, self.library.plan(paths))
+    def submit(self, paths, *, related=False):
+        plan = self.library.review(paths) if related else self.library.plan(paths)
+        form = CheckIn(self, plan)
         if form.exec():
             result, warning = form.result_data
-            self.changed(f"Checked in {len(result)} components", warning, next(iter(result.values())))
+            changed = [rid for part, rid in result.items() if plan[part].expected_head != rid]
+            if changed:
+                number = self.c.change_number(self.c.revision(changed[0])["change_id"])
+                message = f"{number}   /   {len(changed)} checked in"
+            else:
+                message = "Existing revisions reused"
+            self.changed(message, warning, next(iter(changed or result.values())))
 
     def retire(self, row, action):
         key = row["id"]
         if action == "Abandon":
-            active = [path for path, binding in self.library.files.items()
-                      if binding["edit"] and binding["revision"] == key]
-            if active:
-                path, ok = W.QInputDialog.getItem(self.window, "End checkout",
-                                                  "Keep files on disk and end this checkout?", active, 0, False)
-                if ok:
-                    for f, r in self.library.graph(key, path).items():
-                        binding = self.library.binding(f)
-                        if binding and binding["revision"] == r:
-                            binding["edit"] = False
-                    self.library.persist()
-                    self.changed("Checkout ended. Files and catalog snapshots are unchanged.")
+            active = self.c.checkouts().get(row["part_id"])
+            if active and active["revision_id"] == key:
+                path = active["working_path"]
+                prompt = (title(row) + "\n\nEnd this component's checkout? The working file stays on disk."
+                          "\nOther checkouts and checked-in revisions will stay unchanged.\n\n" + path)
+                if W.QMessageBox.question(self.window, "End checkout", prompt,
+                                          W.QMessageBox.Yes | W.QMessageBox.No, W.QMessageBox.No) == W.QMessageBox.Yes:
+                    warning = self.library.end_work(path)
+                    self.changed("Checkout ended. Working file retained.", warning)
                 return
             if self.c.status(key) != "in_work":
                 raise ValueError("Only an active draft can be abandoned.")
@@ -298,8 +308,15 @@ class Controller:
             path = self.library.duplicate(key, name)
             return self.open_working(path, key)
 
-        active = [p for p, item in self.library.files.items()
-                  if item["revision"] == key and item["edit"] and Path(p).is_file()]
+        if row["disposition"] == "abandoned":
+            raise ValueError("Choose a revision that was not abandoned.")
+        self.library.sync_work()
+        current = self.c.checkouts().get(row["part_id"])
+        if current and current["revision_id"] != key:
+            raise ValueError("Another revision is checked out. Resume or end that checkout first.")
+        active = [current["working_path"]] if current else []
+        if active and not Path(active[0]).is_file():
+            raise ValueError("Working file missing. Restore the file or end this checkout with Abandon.")
         existing = next((d for d in App.listDocuments().values() if d.FileName and
                          Path(d.FileName).name.casefold() == row["filename"].casefold()), None)
         if active and not child:
@@ -338,7 +355,12 @@ class Controller:
             routes = isolation.occurrences(doc, document.validate(target).Definitions[0])
             editing.edit(routes[0])
         self.library.remember(key)
-        self.changed(f"Working copy    /    {path}")
+        binding = self.library.binding(path)
+        if binding and binding.get("edit"):
+            row = self.c.revision(key)
+            self.changed(f"Checked out    /    {title(row)}    /    {path}")
+        else:
+            self.changed(f"Working copy    /    {path}")
         return doc
 
     def inspect(self, key):

@@ -174,12 +174,12 @@ class CheckIn(Form):
         for part, snap in plan.items():
             draft = next_label(self.c.head(part))
             i = add_row(self.table, ("", snap.number, snap.name, draft, ""), part,
-                        self.library.selected(snap))
+                        part not in plan.optional and self.library.selected(snap))
             field = W.QLineEdit()
             field.setPlaceholderText("Optional note")
             self.table.setCellWidget(i, 4, field)
         self.body.addWidget(self.table)
-        self.finish("Check In", "Unchanged revisions are reused. Other working files stay on disk.")
+        self.finish("Check In", "Excluded checkouts stay open. Working files stay on disk.")
         self.table.itemChanged.connect(self.sync)
         self.sync()
 
@@ -187,7 +187,10 @@ class CheckIn(Form):
         picks = checked(self.table)
         self.submit.setEnabled(bool(picks))
         self.submit.setText(f"Check In ({len(picks)})")
-        self.subtitle.setText(f"{len(picks)} of {len(self.plan)} selected   /   One change set")
+        summary = f"{len(picks)} of {len(self.plan)} selected   /   One change set"
+        if self.plan.unavailable:
+            summary += "\nSkipped unsaved, conflicting or unavailable files: " + ", ".join(self.plan.unavailable)
+        self.subtitle.setText(summary)
         for part, i in ((self.table.item(j, 0).data(C.Qt.UserRole), j)
                         for j in range(self.table.rowCount())):
             self.table.cellWidget(i, 4).setEnabled(part in picks)
@@ -197,7 +200,8 @@ class CheckIn(Form):
                      for part, i in checked(self.table).items()}
         note = "\n".join(s.strip() for s in (self.change.text(), self.reason.text()) if s.strip())
         project = self.project.currentText().strip()
-        result = self.library.check_in(self.plan, selection, project, note)
+        result = self.library.check_in(self.plan, selection, project, note,
+                                       title=self.change.text().strip(), reason=self.reason.text().strip())
         self.ctrl.project = project
         self.ctrl.prefs.SetString("Project", project)
         return result
@@ -367,7 +371,8 @@ class Changes(Form):
         for key, entries in reversed(self.events.items()):
             first = entries[0]
             add_row(self.groups, (first["recorded_at"][:19].replace("T", " "),
-                                  first["note"].replace("\n", "  /  ") or first["action"].capitalize(),
+                                  first["number"] + "    " + (first["note"].replace("\n", "  /  ")
+                                                              or first["action"].capitalize()),
                                   len(entries)), key)
         self.body.addWidget(self.groups)
         self.body.addWidget(self.parts)

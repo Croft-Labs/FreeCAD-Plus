@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Versioned, append-only Croft PLM catalog. No CAD runtime dependencies."""
 
-VERSION = 2
+VERSION = 3
 APPLICATION_ID = 0x43504C4D  # CPLM
 
 PROJECTS = """
@@ -166,6 +166,52 @@ for _table in ("workspace", "actor", "membership", "change_set", "part", "number
                "artifact", "revision", "occurrence", "publication", "disposition"):
     for _action in ("UPDATE", "DELETE"):
         SCHEMA += f"""
+CREATE TRIGGER immutable_{_table}_{_action} BEFORE {_action} ON {_table}
+BEGIN SELECT RAISE(ABORT,'Immutable PLM record'); END;
+"""
+
+# Keep historical UUIDs intact and give change sets stable display numbers.
+WORKFLOW = """
+CREATE TABLE change_detail (
+    sequence INTEGER PRIMARY KEY,
+    change_id TEXT NOT NULL UNIQUE REFERENCES change_set,
+    title TEXT NOT NULL,
+    reason TEXT NOT NULL
+) STRICT;
+INSERT INTO change_detail(change_id,title,reason)
+SELECT id,note,'' FROM change_set ORDER BY rowid;
+
+CREATE TABLE checkout (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL,
+    actor_id TEXT NOT NULL,
+    part_id TEXT NOT NULL REFERENCES part,
+    revision_id TEXT NOT NULL,
+    expected_id TEXT NOT NULL,
+    working_path TEXT NOT NULL CHECK(length(working_path)>0),
+    opened_at TEXT NOT NULL,
+    FOREIGN KEY(workspace_id,actor_id) REFERENCES membership,
+    FOREIGN KEY(revision_id,part_id) REFERENCES revision(id,part_id),
+    FOREIGN KEY(expected_id,part_id) REFERENCES revision(id,part_id)
+) STRICT;
+CREATE INDEX checkout_part ON checkout(part_id);
+CREATE TABLE checkout_end (
+    checkout_id TEXT PRIMARY KEY REFERENCES checkout,
+    closed_at TEXT NOT NULL,
+    outcome TEXT NOT NULL CHECK(outcome IN ('checked_in','abandoned')),
+    change_id TEXT REFERENCES change_set,
+    CHECK((outcome='checked_in')=(change_id IS NOT NULL))
+) STRICT;
+CREATE VIEW active_checkout AS
+SELECT w.* FROM checkout w
+WHERE NOT EXISTS(SELECT 1 FROM checkout_end e WHERE e.checkout_id=w.id);
+CREATE TRIGGER one_active_checkout BEFORE INSERT ON checkout
+WHEN EXISTS(SELECT 1 FROM active_checkout WHERE part_id=NEW.part_id OR working_path=NEW.working_path)
+BEGIN SELECT RAISE(ABORT,'Component or file already checked out'); END;
+"""
+for _table in ("change_detail", "checkout", "checkout_end"):
+    for _action in ("UPDATE", "DELETE"):
+        WORKFLOW += f"""
 CREATE TRIGGER immutable_{_table}_{_action} BEFORE {_action} ON {_table}
 BEGIN SELECT RAISE(ABORT,'Immutable PLM record'); END;
 """

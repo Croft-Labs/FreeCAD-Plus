@@ -92,7 +92,7 @@ class Catalog:
             db.execute("PRAGMA recursive_triggers=ON")
             if new:
                 self.workspace, self.actor = _id(), _id()
-                db.executescript("BEGIN IMMEDIATE;\n" + schema.SCHEMA + schema.PROJECTS)
+                db.executescript("BEGIN IMMEDIATE;\n" + schema.SCHEMA + schema.PROJECTS + schema.WORKFLOW)
                 db.execute(f"PRAGMA application_id={schema.APPLICATION_ID}")
                 db.execute(f"PRAGMA user_version={schema.VERSION}")
                 db.execute("INSERT INTO workspace VALUES (?,?)", (self.workspace, _now()))
@@ -104,9 +104,11 @@ class Catalog:
             else:
                 self.workspace = check_db(db)
                 self.vault.bind(self.workspace)
-                if db.execute("PRAGMA user_version").fetchone()[0] == 1:
+                version = db.execute("PRAGMA user_version").fetchone()[0]
+                if version < schema.VERSION:
                     self.vault.backup(db)
-                    db.executescript("BEGIN IMMEDIATE;\n" + schema.PROJECTS)
+                    migration = (schema.PROJECTS if version == 1 else "") + schema.WORKFLOW
+                    db.executescript("BEGIN IMMEDIATE;\n" + migration)
                     db.execute(f"PRAGMA user_version={schema.VERSION}")
                     db.commit()
                     self._dirty = True
@@ -148,7 +150,7 @@ class Catalog:
                 raise ValueError("Artifact length mismatch")
 
     @contextmanager
-    def _change(self, operation, note):
+    def _change(self, operation, note, title=None, reason=""):
         self.vault.bind(self.workspace)
         change = _id()
         db = self._db
@@ -156,6 +158,8 @@ class Catalog:
         try:
             db.execute("INSERT INTO change_set VALUES (?,?,?,?,?,?)",
                        (change, self.workspace, self.actor, operation, _now(), note))
+            db.execute("INSERT INTO change_detail(change_id,title,reason) VALUES (?,?,?)",
+                       (change, note if title is None else title, reason))
             yield change
             if db.in_transaction:
                 db.commit()
@@ -211,8 +215,8 @@ class Catalog:
 
     def changes(self, part_id=None):
         sql = """
-        SELECT c.*, event.part_id, event.revision_id, event.action, event.part_note
-        FROM change_set c JOIN (
+        SELECT c.*, d.title, d.reason, printf('CS-%06d',d.sequence) AS number, event.part_id, event.revision_id, event.action, event.part_note
+        FROM change_set c JOIN change_detail d ON d.change_id=c.id JOIN (
             SELECT part_id,id AS revision_id,change_id,CASE WHEN draft=0 THEN 'released'
                 ELSE 'checked_in' END AS action,note AS part_note FROM revision
             UNION ALL
@@ -222,7 +226,7 @@ class Catalog:
         """
         if part_id:
             sql += " WHERE event.part_id=?"
-        return [dict(r) for r in self._db.execute(sql + " ORDER BY c.recorded_at,c.id,event.part_id",
+        return [dict(r) for r in self._db.execute(sql + " ORDER BY d.sequence,event.part_id",
                                                    (part_id,) if part_id else ())]
 
     def placements(self, revision_id):
@@ -376,7 +380,66 @@ class Catalog:
                                 [(key, part, change) for part in parts])
         return cursor.rowcount > 0
 
-    def check_in(self, snapshots, *, note="", project=None):
+    def change_number(self, change):
+        row = self._db.execute("SELECT sequence FROM change_detail WHERE change_id=?", (change,)).fetchone()
+        if not row:
+            raise ValueError("Unknown change set")
+        return f"CS-{row[0]:06d}"
+
+    def checkouts(self):
+        return {r["part_id"]: dict(r) for r in self._db.execute(
+            "SELECT * FROM active_checkout WHERE workspace_id=? ORDER BY opened_at", (self.workspace,))}
+
+    @contextmanager
+    def _work_transaction(self):
+        self.vault.bind(self.workspace)
+        self._db.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+            self._db.commit()
+            self._dirty = True
+        except BaseException:
+            self._db.rollback()
+            raise
+
+    def begin_work(self, entries):
+        """Acquire all requested owners together. Materializing files alone never locks them."""
+        result = {}
+        with self._work_transaction():
+            current = self.checkouts()
+            for path, revision, expected in entries:
+                row = self.revision(revision)
+                part = row["part_id"]
+                if row["disposition"] == "abandoned":
+                    raise ValueError("Choose a revision that was not abandoned.")
+                if self.head(part)["id"] != expected:
+                    raise ValueError("The component changed. Review its latest revision.")
+                path = Path(path).resolve()
+                if path.is_relative_to(self.vault.root):
+                    raise ValueError("Keep working files outside the vault.")
+                prior = current.get(part)
+                if prior:
+                    if (prior["actor_id"] != self.actor or prior["revision_id"] != revision
+                            or Path(prior["working_path"]) != path):
+                        raise ValueError(f"{row['part_number']} is already checked out. Resume or end it first.")
+                    result[part] = prior["id"]
+                    continue
+                token = _id()
+                self._db.execute("INSERT INTO checkout VALUES (?,?,?,?,?,?,?,?)",
+                                 (token, self.workspace, self.actor, part, revision, expected, str(path), _now()))
+                result[part] = token
+        return result
+
+    def end_work(self, tokens):
+        """Abandon local editing only. A published draft has a separate lifecycle."""
+        with self._work_transaction():
+            owned = {r["id"] for r in self.checkouts().values() if r["actor_id"] == self.actor}
+            for token in tokens:
+                if token not in owned:
+                    raise ValueError("Checkout changed. Refresh the browser.")
+                self._db.execute("INSERT INTO checkout_end VALUES (?,?,'abandoned',NULL)", (token, _now()))
+
+    def check_in(self, snapshots, *, note="", project=None, title=None, reason="", checkouts=None):
         """Commit selected parts atomically. Return part -> exact revision, including reused pins."""
         batch = {}
         for snap in snapshots:
@@ -392,10 +455,20 @@ class Catalog:
         except CycleError as exc:
             raise ValueError("Circular assembly") from exc
         result = {}
-        with self._change("check_in", note) as change:
+        checkouts = checkouts or {}
+        if checkouts.keys() - batch.keys():
+            raise ValueError("Checkout outside the selected change set")
+        with self._change("check_in", note, title, reason) as change:
+            active = self.checkouts()
             changed = False
             for part in order:
                 snap = batch[part]
+                work = active.get(part)
+                if work or part in checkouts:
+                    if (not work or work["id"] != checkouts.get(part) or work["actor_id"] != self.actor
+                            or Path(work["working_path"]) != snap.path.resolve()
+                            or work["revision_id"] != snap.based_on or work["expected_id"] != snap.expected_head):
+                        raise ValueError(f"Check out or resume the correct working copy of {snap.number}.")
                 head = self._identity(snap, change)
                 placements = {}
                 for item in snap.placements:
@@ -437,6 +510,8 @@ class Catalog:
             for path, code in inspected:
                 if digest(path) != code:
                     raise ValueError("Working file changed since inspection")
+            for token in checkouts.values():
+                self._db.execute("INSERT INTO checkout_end VALUES (?,?,'checked_in',?)", (token, _now(), change))
             if project is not None:
                 changed = self._assign(project, batch, change) or changed
             if not changed:
@@ -446,6 +521,8 @@ class Catalog:
 
     def _draft(self, rid):
         row = self.revision(rid)
+        if row["part_id"] in self.checkouts():
+            raise ValueError("Check in or end the active checkout first.")
         if not row["draft"] or row["disposition"] or self.head(row["part_id"])["id"] != rid:
             raise ValueError("Choose the latest active draft")
         return row

@@ -1,3 +1,11 @@
+## Croft PLM change sets · December 14, 2026
+
+Schema 3 records actor-owned checkouts, their closures and numbered
+change sets. Profile bindings cache local references. SQLite owns active
+checkout state. Validate the session, expected head, path and base in
+the same write transaction that seals the revisions and closes selected
+checkouts. Keep Save local and Import explicit. See [Step 5](CROFT_PLM.md).
+
 ## Croft PLM browser · December 14, 2026
 
 Use the [nine-step sequence](DEVELOPMENT_ROADMAP.md) for future PLM
