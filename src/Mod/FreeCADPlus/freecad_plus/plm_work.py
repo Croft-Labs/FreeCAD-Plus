@@ -1,15 +1,17 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Per-profile PLM working files. Only explicit check-in publishes revisions."""
+from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 import json
+import re
 import tempfile
 from uuid import uuid4
 
 import FreeCAD as App
 
 from croft_plm import digest, label
-from . import document, external, plm
+from . import document, external, independent_files, part_identity, plm
 
 
 def normalized(path):
@@ -26,6 +28,89 @@ class Library:
         self.prefs = prefs
         self.key = "Work_" + catalog.workspace.replace("-", "")
         self.files = json.loads(prefs.GetString(self.key, "{}"))
+
+        self.recent_key = "Recent_" + catalog.workspace.replace("-", "")
+        self.recent = json.loads(prefs.GetString(self.recent_key, "[]"))
+
+    def remember(self, revision):
+        """Most recently opened exact snapshots, isolated by profile and workspace."""
+        self.recent = [revision] + [r for r in self.recent if r != revision][:24]
+        self.prefs.SetString(self.recent_key, json.dumps(self.recent))
+
+    @property
+    def working(self):
+        return self.catalog.vault.database.parent / "Working"
+
+    def folder(self):
+        self.catalog.vault.bind(self.catalog.workspace)
+        if self.working.resolve() != self.working or self.working.is_relative_to(self.catalog.vault.root):
+            raise ValueError("Choose a local working directory outside the vault.")
+        self.working.mkdir(exist_ok=True)
+        return self.working / uuid4().hex[:16]
+
+    def new_part(self, name, number=""):
+        """Save a local owner immediately. Publishing a snapshot remains explicit."""
+        name, number = name.strip(), number.strip()
+        if not name or not name.isprintable():
+            raise ValueError("Enter a part name.")
+        if number and self.catalog.by_number(number):
+            raise ValueError("Enter an unused part number.")
+        folder = self.folder()
+        previous = App.ActiveDocument
+        doc = document.new_document(name, split=True)
+        try:
+            owner = document.validate(doc).Definitions[0]
+            if number:
+                part_identity.renumber(owner, number)
+            file = working_filename(part_identity.number(owner))
+            target = folder / file
+            document.check_open_paths([target])
+            folder.mkdir()
+            document.save_document(doc, target)
+            return doc
+        except Exception:
+            App.closeDocument(doc.Name)
+            if previous and previous.Name in App.listDocuments():
+                App.setActiveDocument(previous.Name)
+            raise
+
+    def duplicate(self, rid, name):
+        """Fork an exact saved owner, preserving the existing child definitions."""
+        name = name.strip()
+        if not name or not name.isprintable():
+            raise ValueError("Enter a part name.")
+        folder = self.folder()
+        filename = working_filename(name)
+        existing = open_owner(self, rid)
+        if existing:
+            # A verified open file is safe to copy. Never close or move it.
+            folder.mkdir()
+            return independent_files.copy_part(existing, folder / filename, part_name=name)
+
+        # Work in private staging until the independent copy has been verified.
+        # Publish its dependencies beside it without a second copy of the source owner.
+        with tempfile.TemporaryDirectory(dir=folder.parent) as tmp:
+            stage = Path(tmp) / "copy"
+            source = self.package(rid, stage)
+            graph = self.graph(rid, source)
+            document.check_open_paths(graph)
+            with private_document(source, graph) as doc:
+                output = independent_files.copy_part(doc, source.with_name(filename), part_name=name)
+            if digest(source) != self.catalog.revision(rid)["sha256"]:
+                raise ValueError("The staged source changed during duplication.")
+            source.unlink()
+            external.archive_graph(output)
+            if folder.exists():
+                raise FileExistsError(folder)
+            stage.rename(folder)
+            path = folder / output.relative_to(stage)
+        for child, key in graph.items():
+            if child != source:
+                part = self.catalog.revision(key)["part_id"]
+                self.files[str(folder / child.relative_to(stage))] = dict(
+                    part=part, revision=key, expected=self.catalog.head(part)["id"], edit=False)
+        self.persist()
+        return path
 
     def persist(self):
         self.prefs.SetString(self.key, json.dumps(self.files, ensure_ascii=False))
@@ -115,6 +200,8 @@ class Library:
         """Bind the dialog to the saved bytes and the observed catalog heads."""
         batch = plm.prepare(self.catalog, paths, include_dependencies=True)
         for snap in batch:
+            if snap.path.is_relative_to(self.catalog.vault.root):
+                raise ValueError("Choose working files outside the managed vault.")
             work = self.binding(snap.path)
             if work and work["part"] != snap.part_id:
                 raise ValueError(f"{snap.path.name} was replaced by another part")
@@ -228,32 +315,50 @@ class Library:
         return self.catalog.checkout(rid, destination)
 
 
+def working_filename(value):
+    # Keep the user-visible part name independent of OS restrictions and
+    # FreeCAD's unique-open-filename constraint, including duplicate labels.
+    stem = re.sub(r'[<>:"/\\|?*]', "_", value)[:60].strip(" .") or "Part"
+    return f"{stem}-{uuid4().hex[:8]}.cadprt"
+
+
+def open_owner(library, rid):
+    filename = library.catalog.revision(rid)["filename"].casefold()
+    for doc in App.listDocuments().values():
+        if doc.FileName and Path(doc.FileName).name.casefold() == filename:
+            library.verify_working(rid, doc.FileName)
+            return doc
+    return None
+
+
+@contextmanager
+def private_document(path, graph):
+    before = set(App.listDocuments())
+    try:
+        yield document.open_document(path, hidden=True)
+    finally:
+        # Timestamp changes can dirty a temporary document during native restore.
+        # Only close this checkout, and never a pre-existing editor.
+        opened = {Path(d.FileName).resolve(): name for name, d in App.listDocuments().items()
+                  if name not in before and d.FileName}
+        for filename in graph:
+            name = opened.get(filename)
+            if name and name in App.listDocuments():
+                App.closeDocument(name)
+
+
 def inspect_shape(library, rid):
-    """Extract a detached shape for a read-only viewer. No vault file is opened in CAD."""
-    c = library.catalog
+    """Return detached geometry without opening any vault file in CAD."""
+    def detached(root):
+        part = document.validate(root).Definitions[0]
+        return part.Shape.copy() if not part.Shape.isNull() else None
+
     with tempfile.TemporaryDirectory() as tmp:
-        path = c.checkout(rid, Path(tmp) / "inspection")
+        path = library.catalog.checkout(rid, Path(tmp) / "inspection")
+        existing = open_owner(library, rid)
+        if existing:
+            return detached(existing)
         graph = library.graph(rid, path)
-        existing = {Path(d.FileName).name.casefold(): d for d in App.listDocuments().values() if d.FileName}
-        root = existing.get(path.name.casefold())
-        if root:
-            # Only reuse a live view when every file in it is exactly the
-            # requested snapshot and the user has no unsaved edits.
-            library.verify_working(rid, root.FileName)
-        before = set(App.listDocuments())
-        try:
-            if not root:
-                document.check_open_paths(graph)
-                root = document.open_document(path, hidden=True)
-            part = document.validate(root).Definitions[0]
-            return part.Shape.copy() if not part.Shape.isNull() else None
-        finally:
-            # A different child timestamp can mark a restored parent modified.
-            # These are private temporary copies. Never promote one to a visible
-            # working document, and never close a pre-existing document.
-            opened = {Path(d.FileName).resolve(): name for name, d in App.listDocuments().items()
-                      if name not in before and d.FileName}
-            for filename in graph:
-                name = opened.get(filename)
-                if name and name in App.listDocuments():
-                    App.closeDocument(name)
+        document.check_open_paths(graph)
+        with private_document(path, graph) as doc:
+            return detached(doc)

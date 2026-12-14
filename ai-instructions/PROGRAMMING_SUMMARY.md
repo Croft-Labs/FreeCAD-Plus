@@ -1,3 +1,12 @@
+## Croft PLM browser · December 14, 2026
+
+Use the [nine-step sequence](DEVELOPMENT_ROADMAP.md) for future PLM
+work. Steps 1–4 cover storage, the engine, opt-in settings and the
+browser. Review existing partial capabilities before starting Steps 5–9.
+Managed file operations reuse independent-file validation. The final
+private copy uses native Save beside its destination so XLinks remain
+relative. Ordinary Save and the native Save Copy command are unchanged.
+
 ## Croft PLM controls — December 14, 2026
 
 Register only the preferences and optional entry points at startup.

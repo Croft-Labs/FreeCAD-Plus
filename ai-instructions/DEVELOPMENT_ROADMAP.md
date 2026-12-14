@@ -1,8 +1,18 @@
 ## Croft PLM for FreeCAD Plus — December 14, 2026
 
-- [ X ] 1. Finish [independent files and collections](PARTS_COLLECTIONS.md).
-- [ X ] 2. Implement the optional [SQLite catalog and revision engine](CROFT_PLM.md).
-- [ X ] 3. Review and connect the [FreeCAD controls](CROFT_PLM.md) for selecting a vault, checking in changes, releasing drafts and opening pinned revisions.
+Use the owner's nine-step sequence. Checkmarks record completed scope.
+Later steps already have some working code. Keep those steps open until
+the complete workflows have been reviewed and verified individually.
+
+- [ X ] 1. Finish [independent part files and collections](PARTS_COLLECTIONS.md).
+- [ X ] 2. Establish the [Croft PLM engine and relational database architecture](CROFT_PLM.md#data-integrity-and-recovery).
+- [ X ] 3. Implement optional [PLM preferences, storage and backups](CROFT_PLM.md).
+- [ X ] 4. Implement the [PLM browser and managed file operations](CROFT_PLM.md).
+- [   ] 5. Implement checkout, check-in, change sets and abandonment.
+- [   ] 6. Implement revisions, releases, obsolescence and effectivity.
+- [   ] 7. Implement revision-controlled assemblies and dependency management.
+- [   ] 8. Implement BOM, where-used, comparison and historical reconstruction.
+- [   ] 9. Complete migration, recovery and regression testing.
 
 ## Parts and collections migration — December 13, 2026
 

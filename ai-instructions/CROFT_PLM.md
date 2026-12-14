@@ -1,13 +1,13 @@
 # Croft PLM in FreeCAD Plus
 
-## Step 3 · Using the controls
+## Using the controls
 
 1. Open **Edit → Preferences → Croft PLM**. Enable the module, select an
    empty dedicated folder for a new vault or the matching existing vault,
    and choose a local SQLite path. Apply. The default is off. A missing
    configured vault or database stops automatic reconnection.
 2. In **Design**, choose **Croft PLM → Browser**. Use **New Part** to
-   start an independent file or **Import** to select one or more saved
+   create a local working file or **Import** to select one or more saved
    `.cadprt` files. Save all affected working files first. Import opens
    a review and leaves the originals in place. Optional collection
    members enter the catalog only when selected or physically referenced.
@@ -46,6 +46,35 @@
    The two identity columns stay unchanged. Disabling the module closes
    the catalog and removes its commands. Existing working files,
    snapshots and profile bindings remain available.
+
+## Step 4 · Browser and managed files
+
+**New Part** saves an independent working file in a unique subfolder of
+`Working` beside the local database. The default number is automatic.
+Turn automatic numbering off to enter the engineering number yourself.
+Duplicate display names are supported. Filenames include an independent
+suffix to avoid conflicting native tabs. The permanent auto-number is
+never a browser column. Unpublished files remain local until Check In.
+Use Import to locate a saved working file if you have already closed it.
+
+**Browser** shows the current component list. Open a project to narrow
+the list, or choose **Collection** to filter by the available members
+of a local index. Project membership and physical usage are shown in
+Overview. **Search** starts a fresh search across the component list.
+**Recent** tracks the last 25 distinct revision snapshots opened or
+used for working copies in this profile and workspace, newest first.
+It does not infer access from modification dates. The Overview thumbnail
+depends on the saved CAD file. Use Open for a full read-only 3D view.
+
+**Duplicate** forks the selected snapshot with a new owner identity
+and part number. A matching open owner must have saved, verified bytes.
+Its child files remain shared. For a closed assembly the engine materializes
+the exact dependencies alongside the new owner, keeping their identities
+and pins. Close conflicting filenames before switching revisions. Use
+**Export Package** to reproduce the existing identity and file graph in
+a new folder. Existing destinations are refused.
+
+[Browser checks and screenshots](evidence/croft-plm-browser/README.md)
 
 The [revision service](../src/Mod/FreeCADPlus/croft_plm/engine.py) uses
 ordinary Python and SQLite. The [adapter](../src/Mod/FreeCADPlus/freecad_plus/plm.py)

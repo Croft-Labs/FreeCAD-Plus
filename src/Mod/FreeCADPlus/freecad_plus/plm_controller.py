@@ -1,13 +1,12 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Single FreeCAD session for an explicitly selected Croft PLM workspace."""
 from pathlib import Path
-from uuid import uuid4
 
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtWidgets as W
 
-from . import document, editing, independent_files, isolation, panel, plm_work
+from . import document, editing, isolation, panel, plm_work
 from .plm_browser import Browser
 from .plm_dialogs import Changes, CheckIn, Compare, Release, Revise, title
 
@@ -41,6 +40,8 @@ class Controller:
     def show(self, rid=None, page=0):
         if self.browser is None:
             self.browser = Browser(self)
+        elif not self.browser.isVisible():
+            self.browser.refresh()
         b = self.browser
         b.show()
         b.raise_()
@@ -85,6 +86,8 @@ class Controller:
     def execute(self, action, rid, component, browser):
         if action in ("Browser", "Search", "Projects", "Collections"):
             b = self.show()
+            if action in ("Search", "Projects"):
+                b.reset_filters()
             if action == "Search":
                 b.search.setFocus()
                 b.search.selectAll()
@@ -166,7 +169,8 @@ class Controller:
         path, _ = W.QFileDialog.getOpenFileName(self.window, "Filter by collection", "", "Collection (*.cadcol)")
         if not path:
             return
-        members = list(collection_store.resolve(collection_store.read(path)))
+        snapshot = collection_store.read(path)
+        members = list(collection_store.resolve(snapshot))
         browser.collection = set()
         while members:
             item = members.pop()
@@ -174,8 +178,9 @@ class Controller:
                 members.extend(item.children)
                 if hasattr(item.reference.target, "part_id"):
                     browser.collection.add(item.reference.target.part_id)
+        browser.collection_name = snapshot.path.stem
+        browser.reset_filters()
         browser.refresh()
-        browser.nav_item("members", Path(path).stem)
         browser.select_scope("members")
 
     def new_part(self):
@@ -190,16 +195,15 @@ class Controller:
             number = number.strip()
             if not number or self.c.by_number(number):
                 raise ValueError("Enter an unused part number.")
-        doc = document.new_document(name.strip(), split=True)
-        if number:
-            with document.transaction(doc, "Assign part number"):
-                doc.File.Definitions[0].Id = number
+        doc = self.library.new_part(name, number)
         if self.browser:
             self.browser.hide()
-        self.changed("Save your part, then use Check In to record its first draft.")
+        self.changed(f"Working file saved. Use Check In to record the first draft.    /    {doc.FileName}")
+        return doc
 
     def import_files(self):
-        paths, _ = W.QFileDialog.getOpenFileNames(self.window, "Choose saved components", "",
+        paths, _ = W.QFileDialog.getOpenFileNames(self.window, "Choose saved components",
+                                                  str(self.library.working) if self.library.working.is_dir() else "",
                                                   "Independent parts and assemblies (*.cadprt)")
         if paths:
             self.submit(paths)
@@ -287,19 +291,25 @@ class Controller:
 
     def working_copy(self, key, child=None, duplicate=False):
         row = self.c.revision(key)
-        folder = self.c.vault.database.parent / "Working" / str(uuid4())
+        if duplicate:
+            name, ok = W.QInputDialog.getText(self.window, "Duplicate", "New independent part name")
+            if not ok:
+                return
+            path = self.library.duplicate(key, name)
+            return self.open_working(path, key)
+
         active = [p for p, item in self.library.files.items()
                   if item["revision"] == key and item["edit"] and Path(p).is_file()]
         existing = next((d for d in App.listDocuments().values() if d.FileName and
                          Path(d.FileName).name.casefold() == row["filename"].casefold()), None)
-        if active and not duplicate and not child:
+        if active and not child:
             path, ok = W.QInputDialog.getItem(self.window, "Check Out",
                                                "Resume a working copy", active, 0, False)
             if not ok:
                 return
             if self.library.plan([path]).get(row["part_id"]) is None:
                 raise ValueError("The working file has been replaced.")
-        elif existing and not duplicate:
+        elif existing:
             path = Path(existing.FileName).resolve()
             if not self.library.binding(path):
                 raise ValueError("Close the other file with this name before checking out a copy.")
@@ -309,26 +319,12 @@ class Controller:
                 return
             self.library.bind(key, path, child)
         else:
-            # Detect conflicts before writing any files.
+            folder = self.library.folder()
             document.check_open_paths(self.library.graph(key, folder / row["filename"]))
-            folder.parent.mkdir(parents=True, exist_ok=True)
-            if not duplicate:
-                path = self.library.checkout(key, folder, edit_part=child)
-        if duplicate:
-            name, ok = W.QInputDialog.getText(self.window, "Duplicate", "New independent part name")
-            if not ok:
-                return
-            name = name.strip()
-            if not name or Path(name).name != name or name in (".", ".."):
-                raise ValueError("Choose a valid new filename.")
-            path = self.library.package(key, folder)
-            dest = path.with_name(name + ".cadprt")
-            document.check_open_paths([dest])
-            doc = document.open_document(path, hidden=True)
-            try:
-                path = independent_files.copy_part(doc, dest)
-            finally:
-                App.closeDocument(doc.Name)
+            path = self.library.checkout(key, folder, edit_part=child)
+        return self.open_working(path, key, child)
+
+    def open_working(self, path, key, child=None):
         doc = document.open_document(path)
         from .collection_panel import _visible
         _visible(doc)
@@ -341,6 +337,7 @@ class Controller:
                           and Path(p.FileName).resolve() in graph)
             routes = isolation.occurrences(doc, document.validate(target).Definitions[0])
             editing.edit(routes[0])
+        self.library.remember(key)
         self.changed(f"Working copy    /    {path}")
         return doc
 
@@ -371,6 +368,7 @@ class Controller:
         viewer.setCameraOrientation(App.Rotation(App.Vector(1, 1, 0), App.Vector(0, 0, 1),
                                                  App.Vector(1, -1, 1), "ZYX").Q)
         viewer.fitAll()
+        self.library.remember(key)
         if self.browser:
             self.browser.hide()
         return viewer

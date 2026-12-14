@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Modeless FreeCAD library browser. A selection always addresses a revision."""
+from pathlib import Path
 from zipfile import ZipFile
 
 from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
@@ -93,6 +94,7 @@ class Browser(W.QDialog):
         body.addLayout(horizontal(self.footer, None, button("Close", self.hide)))
         self.parts.cellDoubleClicked.connect(lambda *args: self.run("Open"))
         self.parts.itemSelectionChanged.connect(self.choose_part)
+        self.parts.horizontalHeader().sectionClicked.connect(self.sort_recent)
         self.parts.setContextMenuPolicy(C.Qt.CustomContextMenu)
         self.parts.customContextMenuRequested.connect(self.menu)
         self.search.textChanged.connect(self.filter)
@@ -123,19 +125,37 @@ class Browser(W.QDialog):
             self.run(picked.text())
         menu.deleteLater()
 
+    def reset_filters(self):
+        self.search.clear()
+        self.kind.setCurrentIndex(0)
+        self.state.setCurrentIndex(0)
+        self.select_scope("all")
+
+    def sort_recent(self, column):
+        if self.scope() == "recent" and not self.parts.isSortingEnabled():
+            self.parts.setSortingEnabled(True)
+            self.parts.sortItems(column, C.Qt.AscendingOrder)
+
     def refresh(self):
         self.projects = self.c.projects()
         self.rows = self.c.components()
-        self.active = {f["revision"] for f in self.ctrl.library.files.values() if f["edit"]}
-        self.all_rows = {}
-        for row in self.rows:
-            self.all_rows[row["id"]] = row
-        for key in self.active:
-            self.all_rows[key] = self.c.revision(key)
+        library = self.ctrl.library
+        self.active = {f["revision"] for path, f in library.files.items()
+                       if f["edit"] and Path(path).is_file()}
+        self.all_rows = {row["id"]: row for row in self.rows}
+        # A restored catalog can predate local recent entries or checkouts.
+        for key in self.active.union(library.recent):
+            if key not in self.all_rows:
+                try:
+                    self.all_rows[key] = self.c.revision(key)
+                except ValueError:
+                    continue
+        self.active.intersection_update(self.all_rows)
         for event in self.c.changes():
             if event["action"] in ("released", "abandoned"):
                 key = event["revision_id"]
-                self.all_rows[key] = self.c.revision(key)
+                if key not in self.all_rows:
+                    self.all_rows[key] = self.c.revision(key)
         self.states = {k: state(self.c, r) for k, r in self.all_rows.items()}
         self.types = {k: "Assembly" if self.c.bom(k) else "Part" for k in self.all_rows}
         old = self.scope()
@@ -148,6 +168,8 @@ class Browser(W.QDialog):
             self.nav_item(key, text)
         for name in self.projects:
             self.nav_item("project:" + name, "    " + name)
+        if self.collection is not None:
+            self.nav_item("members", self.collection_name)
         self.nav.blockSignals(False)
         self.select_scope(old or "all")
         self.footer.setText("Connected   /   " + self.c.vault.root.name)
@@ -195,7 +217,7 @@ class Browser(W.QDialog):
         if scope in ("released", "obsolete", "abandoned"):
             rows = [r for r in rows if self.states[r["id"]].lower() == scope]
         elif scope == "recent":
-            rows = sorted(rows, key=lambda r: r["recorded_at"], reverse=True)[:25]
+            rows = [self.all_rows[k] for k in self.ctrl.library.recent if k in self.all_rows]
         elif scope == "work":
             rows = [self.all_rows[k] for k in self.active]
         elif scope.startswith("project:"):
@@ -217,7 +239,7 @@ class Browser(W.QDialog):
                                      self.types[key], self.states[key], row["recorded_at"][:10]), key)
             if self.states[key] in ("Released", "In work"):
                 self.parts.item(i, 4).setForeground(G.QColor("#198665" if self.states[key] == "Released" else "#247fc0"))
-        self.parts.setSortingEnabled(True)
+        self.parts.setSortingEnabled(scope != "recent")
         self.parts.blockSignals(False)
         count = self.parts.rowCount()
         self.count.setText(f"{count} components" if count else "No matches. Import saved parts or change the filters.")
@@ -264,7 +286,11 @@ class Browser(W.QDialog):
         dates = ("From " + r["effective_from"] + ("   until " + r["ended_on"] if r["ended_on"] else "")
                  if r["effective_from"] else "Draft snapshot")
         notes = "\n\n".join(s for s in (r["change_note"], r["note"]) if s)
-        self.details.setText(f"{r['filename']}\n\n{dates}\n\nRecorded {r['recorded_at'][:10]}\n\n{notes}")
+        projects = ", ".join(name for name, ids in self.projects.items() if r["part_id"] in ids)
+        lines = [r["filename"], "Projects    " + projects if projects else "",
+                 dates, "Recorded    " + r["recorded_at"][:10],
+                 f"Used in    {self.parents.rowCount()} assembly revisions", notes]
+        self.details.setText("\n\n".join(line for line in lines if line))
         pix = G.QPixmap()
         try:
             with ZipFile(self.c.vault.blob(r["sha256"])) as archive:
@@ -273,19 +299,22 @@ class Browser(W.QDialog):
                     pix.loadFromData(archive.read(name), "PNG")
         except Exception:
             pass  # Thumbnails are optional. Open always validates the complete graph.
-        if pix.isNull():
-            self.photo.setText("No preview saved")
+        if pix.isNull() or self.blank_thumbnail(pix):
+            self.photo.setText("Open to inspect the saved geometry")
         else:
             self.photo.setPixmap(pix.scaled(196, 135, C.Qt.KeepAspectRatio, C.Qt.SmoothTransformation))
+
+    @staticmethod
+    def blank_thumbnail(pix):
+        image = pix.toImage().scaled(32, 32)
+        color = image.pixel(0, 0)
+        return all(image.pixel(x, y) == color for x in range(32) for y in range(32))
 
     def show_revision(self, key):
         if not key:
             return
         part = self.c.revision(key)["part_id"]
-        self.search.clear()
-        self.kind.setCurrentIndex(0)
-        self.state.setCurrentIndex(0)
-        self.select_scope("all")
+        self.reset_filters()
         for i in range(self.parts.rowCount()):
             if self.all_rows[self.parts.item(i, 0).data(C.Qt.UserRole)]["part_id"] == part:
                 self.parts.selectRow(i)
@@ -293,7 +322,7 @@ class Browser(W.QDialog):
         else:
             self.select_scope("abandoned")
             for i in range(self.parts.rowCount()):
-                if self.parts.item(i, 0).data(C.Qt.UserRole) == key:
+                if self.all_rows[self.parts.item(i, 0).data(C.Qt.UserRole)]["part_id"] == part:
                     self.parts.selectRow(i)
                     break
         for i in range(self.history.rowCount()):

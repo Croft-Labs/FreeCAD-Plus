@@ -1,3 +1,12 @@
+## Croft PLM browser · December 14, 2026
+
+The nine-step owner plan supersedes the earlier three-item checklist.
+[Step 1 follow-up](evidence/portable-assembly-copy/README.md) fixes
+assembly relocation. [Step 4](evidence/croft-plm-browser/README.md)
+covers creation, reviewed import, browser navigation, opening exact
+revisions, duplication and package export. The next scoped review is
+Step 5. No owner data was configured or migrated.
+
 ## Croft PLM controls — December 14, 2026
 
 Installed [Step 3](CROFT_PLM.md) in the FreeCAD Plus 2.0.0 development

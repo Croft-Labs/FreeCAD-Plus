@@ -1,3 +1,12 @@
+## Managed file operations · December 14, 2026
+
+Use the approved Croft PLM ribbon and browser. Surface the engineering
+part number, part name, exact revision, component type, lifecycle and
+modification date. Preserve the selected revision across actions.
+Recent follows opening order. Show project memberships and physical
+usage in Overview. New Part and Duplicate save working files only.
+Keep the Parts and Assembly columns and ordinary New and Save unchanged.
+
 ## Croft PLM — December 14, 2026
 
 The optional module defaults off in **Edit → Preferences → Croft PLM**.

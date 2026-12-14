@@ -184,3 +184,121 @@ class TestPLMUI(unittest.TestCase):
         self.lib.abandon(revision, "Trial ended")
         self.assertEqual(self.c.status(revision), "abandoned")
         self.assertAlmostEqual(plm_work.inspect_shape(self.lib, parent).Volume, 2400)
+
+    def test_managed_new_duplicate_and_unmanaged_save(self):
+        from croft_plm import digest
+        from freecad_plus import part_identity
+        with patch.object(W.QInputDialog, "getText", return_value=("Bracket", True)):
+            original = self.ctrl.new_part()
+        first = original.File.Definitions[0]
+        path = Path(original.FileName)
+        self.assertTrue(path.is_relative_to(self.lib.working))
+        self.assertTrue(path.is_file())
+        self.assertFalse(self.c.components())
+        plan = self.lib.plan(path)
+        saved, _ = self.lib.check_in(plan, {first.PlusPartId: ""}, "Aircraft", "")
+        key = saved[first.PlusPartId]
+        before = digest(path)
+        with patch.object(W.QInputDialog, "getText", return_value=("Bracket", True)):
+            doc = self.ctrl.working_copy(key, duplicate=True)
+        second = doc.File.Definitions[0]
+        self.assertEqual(part_identity.name(first), part_identity.name(second))
+        self.assertNotEqual(part_identity.number(first), part_identity.number(second))
+        self.assertNotEqual(part_identity.auto_number(first), part_identity.auto_number(second))
+        self.assertNotEqual(first.PlusPartId, second.PlusPartId)
+        self.assertEqual(digest(path), before)
+        self.assertEqual(len(self.c.components()), 1)
+        self.assertIn(original.Name, App.listDocuments())
+        with document.transaction(original, "Unpublished edit"):
+            first.newObject("Part::Box", "Stock")
+        with self.assertRaisesRegex(ValueError, "Save"):
+            self.lib.duplicate(key, "Refuse unsaved changes")
+        self.assertEqual(digest(path), before)
+
+    def test_manual_number_and_cancel(self):
+        self.ctrl.prefs.SetBool("Auto", False)
+        self.addCleanup(self.ctrl.prefs.SetBool, "Auto", True)
+        with patch.object(W.QInputDialog, "getText", side_effect=[("Bracket", True), ("", False)]):
+            self.assertIsNone(self.ctrl.new_part())
+        self.assertFalse(App.listDocuments())
+        with patch.object(W.QInputDialog, "getText", side_effect=[("Bracket", True), ("BR-010", True)]):
+            doc = self.ctrl.new_part()
+        self.assertEqual(doc.File.Definitions[0].Id, "BR-010")
+        plan = self.lib.plan(doc.FileName)
+        self.lib.check_in(plan, {doc.File.Definitions[0].PlusPartId: ""}, "Aircraft", "")
+        with self.assertRaises(ValueError):
+            self.lib.new_part("Other", "br-010")
+        self.assertEqual(len(App.listDocuments()), 1)
+
+    def test_duplicate_closed_assembly_keeps_child_pins(self):
+        parent, child = self.released()
+        self.fixture.close()
+        out = self.lib.duplicate(parent, "Second wing")
+        self.assertFalse(App.listDocuments())
+        self.assertEqual(len(list(self.lib.working.rglob("*.cadprt"))), 2)
+        plan = self.lib.plan(out)
+        self.assertEqual(len(plan), 2)
+        new_id, = set(plan) - {self.cid}
+        self.assertNotEqual(new_id, self.pid)
+        self.assertEqual(plan[new_id].name, "Second wing")
+        result, _ = self.lib.check_in(plan, {new_id: ""}, "Workshop", "Alternate assembly")
+        self.assertEqual(self.c.bom(result[new_id]), {child: 2})
+        self.assertEqual(self.c.bom(parent), {child: 2})
+        self.assertAlmostEqual(plm_work.inspect_shape(self.lib, result[new_id]).Volume, 2400)
+
+    def test_browser_recents_projects_and_collection(self):
+        parent, child = self.released()
+        b = self.ctrl.show(parent)
+        self.assertIn("Wing", b.details.text())
+        self.lib.remember(child)
+        self.lib.remember(parent)
+        self.lib.remember(child)
+        b.refresh()
+        b.select_scope("recent")
+        self.assertEqual(b.parts.rowCount(), 2)
+        self.assertEqual(b.parts.item(0, 0).data(C.Qt.UserRole), child)
+        self.assertEqual(b.parts.item(1, 0).data(C.Qt.UserRole), parent)
+        restored = plm_work.Library(self.c, self.ctrl.prefs)
+        self.assertEqual(restored.recent, [child, parent])
+        path = self.fixture.parts / "Library.cadcol"
+        with patch.object(W.QFileDialog, "getOpenFileName", return_value=(str(path), "")):
+            self.ctrl.collections(b)
+        b.refresh()
+        self.assertEqual(b.scope(), "members")
+        self.assertEqual(b.parts.rowCount(), 1)
+        self.assertEqual(b.focus_id, child)
+        b.search.setText("unmatched")
+        self.assertIsNone(b.focus_id)
+        self.ctrl.execute("Search", None, None, False)
+        self.assertEqual(b.scope(), "all")
+        self.assertEqual(b.parts.rowCount(), 2)
+        b.search.setText(self.c.revision(child)["part_number"].lower())
+        self.assertEqual(b.focus_id, child)
+
+    def test_import_review_and_export_selected_revision(self):
+        from croft_plm import digest
+        wing, pin, washer = self.fixture.assembly()
+        paths = [wing.Document.FileName, washer.Document.FileName]
+        originals = {p: digest(p) for p in paths}
+        with patch.object(W.QFileDialog, "getOpenFileNames", return_value=(paths, "")):
+            with patch.object(forms.CheckIn, "exec", return_value=False):
+                self.ctrl.import_files()
+            self.assertFalse(self.c.components())
+
+            def submit(form):
+                form.submit.click()
+                return form.result()
+            with patch.object(forms.CheckIn, "exec", submit):
+                self.ctrl.import_files()
+        self.assertEqual(len(self.c.components()), 3)
+        self.assertEqual({p: digest(p) for p in paths}, originals)
+        key = self.c.head(wing.PlusPartId)["id"]
+        folder = self.root / "Export"
+        folder.mkdir()
+        with patch.object(W.QFileDialog, "getExistingDirectory", return_value=str(folder)):
+            self.ctrl.execute("Export Package", key, None, True)
+            with self.assertRaises(FileExistsError):
+                self.ctrl.execute("Export Package", key, None, True)
+        exported = {f.name: digest(f) for f in folder.rglob("*.cadprt")}
+        self.assertEqual(exported, {"Wing.cadprt": digest(wing.Document.FileName),
+                                    "Pin.cadprt": digest(pin.Document.FileName)})
