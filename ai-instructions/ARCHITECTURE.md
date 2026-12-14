@@ -1,5 +1,21 @@
 # Component/document architecture
 
+## Design layers
+
+Each defining file can store a versioned `PlusDesignLayers` JSON catalog on
+the file root. Independent objects carry a `PlusLayerId` string. The keys
+are opaque and local to that catalog. Absent metadata and unknown assignment
+keys resolve to Base. Reading an older document adds no properties. Both
+properties are hidden, use NoRecompute and add no dependency links.
+
+`layers.Catalog` resolves native ownership, including separately layered
+sketches and the result family of a multi-solid Extrude. New units take
+the active layer before their native creation transaction closes. The view
+filter combines layer masks with existing component, construction and task
+masks for each occurrence. It writes no visibility flags. The dock uses
+the edited definition's document, including inside a shared assembly view.
+See [validation and scope](evidence/design-layers-20261214/README.md).
+
 ## Legacy conversion
 
 `legacy_split.convert` reads the saved import graph and builds a separate
@@ -2670,8 +2686,7 @@ The standard selection callback marks its viewer only for that tool's lifetime;
 rectangle styling uses this marker so Box Zoom and feature-specific pickers retain
 native visuals. Sketcher uses the same policy for its existing enclosure/touch tests
 and themed solid/dashed feedback. Existing command selection gates are never replaced.
-Operation persistence and Layers remain unimplemented parts of
-the Selection/Layers scope. Curve intent is implemented by the adapter below. Runtime evidence belongs in WORK_STATE.
+Design Layers are described above. Curve intent is implemented by the adapter below. Runtime evidence belongs in WORK_STATE.
 
 ## Plus Design curve intent (TB.2c2a)
 

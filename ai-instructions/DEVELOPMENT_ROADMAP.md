@@ -1819,8 +1819,11 @@ Do not repeat the completed baseline checks without a new relevant concern.
   and opt-in native model/Sketcher enclosure/crossing policy. Preserve Classic, native
   selection gates and distinct rectangle feedback. Native build, twelve toolbar
   cases and independent preference restart passed; WORK_STATE owns exact evidence.
-- [   ] **TB.2c2 — Remaining Selection/Layers controls.** Complete Persistent Selection,
-  Layers and remaining selection behavior through their owning native services.
+- [ X ] **Design Layers — December 14, 2026.** Deliver the approved compact
+  dock, neutral History indicators, toolbar actions and saved assignments.
+  [Approval, checks and scope](evidence/design-layers-20261214/README.md).
+- [   ] **TB.2c2 — Remaining Selection controls.** Complete Persistent Selection
+  and remaining selection behavior through their owning native services.
   Do not introduce nonfunctional toggles.
 - [ X ] **TB.2c2a — Curve Intent.** Add the saved Single/Connected/Tangent split button
   and native viewport traversal within the selected geometry owner. Preserve mapped
@@ -1877,14 +1880,14 @@ Do not repeat the completed baseline checks without a new relevant concern.
   transactions/solver and Classic cleanup; retain rejected/no-op Plus inputs.
   Return safely after invalid Refraction object selection. Native build and all
   51 toolbar tests passed; WORK_STATE owns visual, full Classic inventory and
-  independent restart evidence. Other operation integrations and Layers remain open.
+  independent restart evidence. Other operation integrations remain open.
 
 - [ X ] **TB.2c2i — Preselected contextual Dimension persistence.** Preserve Plus
   inputs through native activation and completed preselected Dimension operations;
   retain Cancel/no-op inputs and preserve native continuous picking, M-key choices,
   dialogs, autoscale transactions and Classic cleanup. Native build and all 57
   toolbar cases passed; WORK_STATE owns final visual, complete Classic inventory,
-  independent restart and geometry-family acceptance limits. Layers, the contextual
+  independent restart and geometry-family acceptance limits. The contextual
   palette and other operation integrations remain unfinished.
 
 - [ X ] **TB.2c2j — B-spline degree elevation persistence.** Connect the native
@@ -1892,7 +1895,7 @@ Do not repeat the completed baseline checks without a new relevant concern.
   native curve identity, helper geometry, warnings, transactions and Classic
   cleanup; retain Plus no-op inputs. Native build, two focused cases and ten
   affected toolbar regressions passed. WORK_STATE owns inventory/restart evidence
-  and limits. Other B-spline operations, Layers and the contextual palette remain open.
+  and limits. Other B-spline operations and the contextual palette remain open.
 
 - [ X ] **TB.2c2k — Delete All Constraints selection cleanup.** Preserve surviving
   Plus geometry inputs after confirmed deletion, remove deleted constraint entries,

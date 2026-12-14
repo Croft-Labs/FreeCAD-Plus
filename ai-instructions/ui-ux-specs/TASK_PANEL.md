@@ -1895,7 +1895,12 @@ and [attachment/Extrude boundary](../ARCHITECTURE.md#python-attachment-and-extru
 
 ### Layers
 
-Open Layers in Tasks from the Design-only toolbar. Support create, rename, delete, assignment and choosing the active layer. Double-click a layer to activate it; show bold text and a check mark. Provide an eye on each row for visibility. Base is permanent and cannot be deleted or renamed; Origin stays on Base. [R03](EVIDENCE_AND_DECISIONS.md#r03)
+The December 14 dock approval supersedes the earlier Tasks placement. Open
+the [Layers dock](COMPONENT_PANEL.md#design-layers--december-14-2026) from
+the Design toolbar and leave Tasks available. Support create, rename, delete,
+assignment and choosing the active layer. Double-click a layer to activate
+it. Show bold text and a check mark. Provide an eye on each row. Protect
+Base from rename and deletion. Origin stays on Base. [R03](EVIDENCE_AND_DECISIONS.md#r03)
 
 Each independent object has one layer. A sketch and a body consuming it are separate units and may use different layers. A body's building operations stay with that body; moving its layer does not move input sketches. Selecting a body-producing operation for assignment resolves its result unit; do not require the user to manage an exposed backend Body container. New independent objects use the active layer; operations on an existing result retain its layer. [R03](EVIDENCE_AND_DECISIONS.md#r03), [current owner direction](EVIDENCE_AND_DECISIONS.md#current)
 

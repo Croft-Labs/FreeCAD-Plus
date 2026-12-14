@@ -1,0 +1,34 @@
+{
+  "rollback": "design-layers-1214",
+  "protected": 310,
+  "files": {
+    "freecad_plus/ui_modes.py": {
+      "before": "2799dce71e2b1e98e32ea7f5f49c442fe78e69bd62a34ebdce8b50c5b945d312",
+      "sha256": "9f6cfebce1e0a852d1e2b0e60048988c897e5614fbaa96ea600c8ab93a00855a"
+    },
+    "freecad_plus/display.py": {
+      "before": "2a0b0452e39604e7324a812f78e24f777f36de315b3ffd8df3ee64e782582163",
+      "sha256": "a3dbfc374ef3741466759b3edc4feeacd384e81071e35807be8dad461e01d065"
+    },
+    "freecad_plus/panel.py": {
+      "before": "bdaae74ee7cd0e549bcadfd27c798cb0c54532936535a8ac326376051fd16f2a",
+      "sha256": "f7c324caeccf4b116438a2b19e94690f455da2755c1bc7cea69d74c815e66f38"
+    },
+    "freecad_plus/toolbars.py": {
+      "before": "70c4fc5f97330424f22fbf5e1e826befd5029e9b63b1eacd3729267b8aec2c0a",
+      "sha256": "bace0fbb3098c9401ad157914c728972c4ca24df76ab1f7ac9924b486830ac28"
+    },
+    "freecad_plus/layers.py": {
+      "before": null,
+      "sha256": "7bf574712e1421967850b01a674b9414dbaf5a2a9e562ac5a3a0a48cbd644c5c"
+    },
+    "freecad_plus/layer_ui.py": {
+      "before": null,
+      "sha256": "7696691cfbf1dc93d30994ce18146d5d6eabca0bfd9abad5cad3b65fa3a677f3"
+    },
+    "TestDesignLayers.py": {
+      "before": null,
+      "sha256": "0782f27ad1e9acecc6ba56fa57329a87df6537b861b68f45a13a9460a597a6a0"
+    }
+  }
+}

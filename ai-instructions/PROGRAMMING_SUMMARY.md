@@ -1,3 +1,11 @@
+## Design Layers — December 14, 2026
+
+`layers.py` owns file-local assignments, creation and visibility masks.
+`layer_ui.py` owns the dock, History column and Design toolbar actions.
+The native coverage is in `TestDesignLayers`. See the
+[storage contract](ARCHITECTURE.md#design-layers) and
+[approval and verification](evidence/design-layers-20261214/README.md).
+
 ## Legacy conversion
 
 Use [legacy_split.convert](PARTS_COLLECTIONS.md#legacy-conversion) with
@@ -1841,7 +1849,7 @@ idle B-spline degree-elevation retention through the existing native identity an
 transaction services. TB.2c2k retains surviving geometry through Delete All Constraints
 and prevents native list refresh from clearing idle Plus selection. Native cleanup
 uses original selection references for deleted constraints, including nested paths.
-WORK_STATE owns targeted acceptance and preservation checks. Other operation integrations, Layers and unfinished Plus workflows remain outstanding.
+WORK_STATE owns targeted acceptance and preservation checks. Other operation integrations and unfinished Plus workflows remain outstanding.
 
 ## Where to go
 

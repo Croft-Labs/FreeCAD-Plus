@@ -1,3 +1,15 @@
+## Design Layers — December 14, 2026
+
+Layers is installed in the existing FreeCAD Plus 2.0.0 development app.
+The Design toolbar opens a compact dock. History separates an object's
+visibility from its layer's visibility using neutral eyes. The eleven
+Layers tests passed, including in the installed runtime. A separate process
+reopened a saved fixture successfully. Nine older component checks failed
+and each failure also occurred without Layers across the comparison runs.
+The installed app retains the pre-conversion storage version. The isolated
+branch check also covered the new part format. See [screenshots, test
+comparison and rollback](evidence/design-layers-20261214/README.md).
+
 ## Parts and collections — phase 8 conversion
 
 Explicit conversion of legacy Plus documents now produces separate

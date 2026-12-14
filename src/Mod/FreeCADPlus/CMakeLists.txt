@@ -213,6 +213,7 @@ set(FreeCADPlus_SRCS
     TestComponentBooleanInputs.py
     TestPartBooleanInputs.py
     TestComponentDisplay.py
+    TestDesignLayers.py
     TestComponentRotate.py
     TestComponentMove.py
     TestMoveWorkflow.py
@@ -229,6 +230,8 @@ set(FreeCADPlus_SRCS
     freecad_plus/selection_scope.py
     freecad_plus/category_selection.py
     freecad_plus/display.py
+    freecad_plus/layers.py
+    freecad_plus/layer_ui.py
     freecad_plus/geometry.py
     freecad_plus/document.py
     freecad_plus/file_contract.py
@@ -356,6 +359,7 @@ install(FILES
     TestCollectionLinks.py
     TestIndependentFiles.py
     TestLegacySplit.py
+    TestDesignLayers.py
     TestFilletWorkflow.py
     TestSketchSymmetry.py
     TestSketchConstraintSymmetry.py
@@ -394,6 +398,8 @@ install(FILES
     freecad_plus/curve_selection.py
     freecad_plus/category_selection.py
     freecad_plus/display.py
+    freecad_plus/layers.py
+    freecad_plus/layer_ui.py
     freecad_plus/geometry.py
     freecad_plus/document.py
     freecad_plus/file_contract.py

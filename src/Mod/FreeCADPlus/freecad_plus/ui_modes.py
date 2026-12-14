@@ -127,6 +127,7 @@ def apply_modes():
             properties.show()
     _property_dock = properties
     _model_mode = model
+    dock.schedule()
     _ensure_task_dock_default(window)
 
 
@@ -140,6 +141,8 @@ def install():
     if _installed:
         return
     _installed = True
+    from . import layers
+    layers.install()
     window = Gui.getMainWindow()
     _timer = QtCore.QTimer(window)
     _timer.setSingleShot(True)

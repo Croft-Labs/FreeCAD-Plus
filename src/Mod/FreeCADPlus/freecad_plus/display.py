@@ -124,9 +124,11 @@ def unused_hidden_paths(definition):
 
 
 def _hidden_paths(root, active, active_path, protected_path=()):
-    from . import hierarchy
+    from . import hierarchy, layers
     hidden = []
+    catalogs = {}
     def visit(owner, path=(), kind='Full Component'):
+        hidden.extend(layers.hidden_paths(owner, hierarchy.subname(path), catalogs))
         if kind == 'Bodies Only':
             hidden.extend(_construction_paths(owner, hierarchy.subname(path)))
         for link in owner.Group:

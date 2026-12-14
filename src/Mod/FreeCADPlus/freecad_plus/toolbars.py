@@ -476,6 +476,10 @@ class Ribbon(QtCore.QObject):
                         row.addWidget(button)
             self._divider(row)
         selection_toolbar.append_controls(row, self.mode_workbench == 'PartDesignWorkbench')
+        if self.mode_workbench == 'PartDesignWorkbench':
+            from .layer_ui import append_controls
+            self._divider(row)
+            append_controls(row)
         self.top_layout.replaceWidget(self.common, common)
         self.common.deleteLater()
         self.common = common

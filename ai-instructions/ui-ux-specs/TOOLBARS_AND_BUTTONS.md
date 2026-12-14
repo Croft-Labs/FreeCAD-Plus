@@ -411,6 +411,11 @@ Its resting appearance follows the current light or dark theme.
 
 ### Layers toolbar
 
+December 14 dock approval. **Layers** opens the [compact dock](COMPONENT_PANEL.md#design-layers--december-14-2026).
+When that dock is closed, include the hidden-layer count on the button in
+its normal colors. Name a hidden destination before moving items there.
+Confirm a visible replacement before hiding the active layer.
+
 Show Layers beside the other top toolbars in Design mode. Include **Layers**, **Move to Layer**, and **Change Active Layer**. The latter two are compact fixed-label buttons opening a full-button dropdown, not wide boxes displaying a current value or split default-action buttons. Move to Layer operates on eligible preselected objects and is disabled without them. Change Active Layer shows a check beside the active layer. The [Layers task](TASK_PANEL.md#layers) owns assignment rules. [R03](EVIDENCE_AND_DECISIONS.md#r03)
 
 ### Modes and other tabs — Needs owner confirmation

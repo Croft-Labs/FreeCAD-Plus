@@ -474,6 +474,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
         layout.addWidget(self.message)
         self._recovery = False
         self._recovery_details = ''
+        from .layer_ui import LayerController
+        self.layers = LayerController(self)
         self.recovery_actions = QtWidgets.QWidget()
         recovery_buttons = QtWidgets.QHBoxLayout(self.recovery_actions)
         inspect = QtWidgets.QPushButton('Inspect import…')
@@ -585,6 +587,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
         if item.data(0, _ROLE).kind == 'history_component':
             return
         try:
+            if self.layers.explain_hidden(item):
+                return
             self.toggle_history_visibility(item.data(0, _ROLE))
         except (ValueError, RuntimeError, ReferenceError) as error:
             self._message(str(error))
@@ -632,6 +636,10 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 tree = self.trees[2]
                 item = tree.itemAt(event.pos())
                 component_row = item is not None and item.data(0, _ROLE).kind == 'history_component'
+                if item and tree.columnAt(event.pos().x()) == 2:
+                    if event.type() == QtCore.QEvent.MouseButtonRelease and event.button() == QtCore.Qt.LeftButton:
+                        self.layers.history_action(item)
+                    return True
                 if item and not component_row and tree.columnAt(event.pos().x()) == 1:
                     if event.type() in (QtCore.QEvent.MouseButtonPress, QtCore.QEvent.MouseButtonDblClick) and event.button() == QtCore.Qt.LeftButton:
                         self._toggle_history_eye(item)
@@ -656,6 +664,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
                                     self._message(str(error))
                         return True
         if self._history_eyes and watched == self.trees[2] and event.type() in (QtCore.QEvent.ShortcutOverride, QtCore.QEvent.KeyPress):
+            if self.layers.history_key(event):
+                return True
             if event.key() == QtCore.Qt.Key_Space and self.trees[2].currentItem():
                 event.accept()
                 if event.type() == QtCore.QEvent.KeyPress and not event.isAutoRepeat():
@@ -855,6 +865,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
 
     def addSelection(self, *args):
         self._sync_selection(reveal=True)
+        self.layers.selection_changed()
 
     removeSelection = addSelection
     setSelection = addSelection
@@ -1005,12 +1016,14 @@ class ComponentPanel(QtWidgets.QDockWidget):
                                         + '\nVisibility: ' + ('Shown' if shown else 'Hidden')
                                         + ('\nExcluded cannot be shown or used as geometry.' if effective == 'Excluded' else '')
                                         + ('\nClone the whole object before using this geometry.' if part_type == 'Reference' else ''))
+            self.layers.sync(current, active)
             if not drawing:
                 self._update_display_views()  # Sketcher owns its editing view overrides.
             self.refresh_count += 1
         except (ValueError, RuntimeError, ReferenceError) as error:
             self._message(str(error))
             self._recovery = True
+            self.layers.sync(None, None)
             self._history_eyes = False
             self.trees[2].setColumnHidden(1, True)
             self.recovery_actions.show()
@@ -1945,6 +1958,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
         if clone_task._active is not None:
             clone_task._active.reject()
         self._closed = True
+        self.layers.dispose()
         isolation.close_all()
         self._timer.stop()
         App.removeDocumentObserver(self)

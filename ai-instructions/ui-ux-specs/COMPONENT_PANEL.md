@@ -1,3 +1,21 @@
+## Design Layers — December 14, 2026
+
+The owner approved the neutral [History and dock preview](../evidence/design-layers-20261214/README.md)
+in chat and requested implementation. Keep the normal History layout when
+only Base exists. With custom layers, show the layer name and a separate
+visibility eye to the right of each assignable History row. Keep the object
+eye at the left. A hidden layer uses bold text and a crossed eye with the
+same neutral colors as a visible layer. Do not use a warning color.
+
+Click a hidden layer cell to see the cause and offer to show the layer.
+Cancel preserves the current view. A shown layer cell opens its dock row.
+Show the dock between Components and Properties with a compact summary,
+an individual Show action for one hidden layer and Show all for several.
+Expanding shows four rows before scrolling, including visibility, active
+choice and object counts. The options menu manages layers and moves the
+current selection. Preserve the History column if the dock is closed.
+See [assignment rules](TASK_PANEL.md#layers).
+
 ## Image Trace — December 13, 2026
 
 Show one named **Image Trace** feature in the active component's History.
