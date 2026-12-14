@@ -1,3 +1,15 @@
+## Parts and collections — phase 5 only, December 14, 2026
+
+The migration branch supports ordered membership, nesting, shared groups,
+cycle checks and optional attachments. Writes check for stale collection
+snapshots. Damaged attachment metadata survives without replacement.
+The isolated runtime passed 21 new tests and 40 existing tests plus a
+fresh-process reopen of a copied folder. The working app matches the
+phase 1 manifest. [Evidence and limits](evidence/parts-collections-phase5/README.md).
+
+Phase 6 will use the resolved member data to organize the Parts panel.
+No interface, default document format, owner CAD files or installer changed.
+
 ## Parts and collections — phase 4 only, December 14, 2026
 
 Save follows the explicit Edit context in split assemblies. Undo and Redo

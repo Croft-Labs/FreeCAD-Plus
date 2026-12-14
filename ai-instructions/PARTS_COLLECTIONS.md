@@ -19,7 +19,8 @@ PLM service or database is required.
   `external.save_definition` writes only the owning document.
 - `document.open_document` checks the saved graph before native restore.
   Native Save, Save As and Save Copy also check live references. Collection
-  metadata is preserved verbatim. Loading and organizing it remain later work.
+  metadata is preserved verbatim. Collection resolution is an explicit,
+  separate operation.
 
 ### Single-tab editing
 
@@ -40,6 +41,39 @@ warnings on reopen. Validate identities first, then refresh the assembly in
 memory. Recheck external clones even if both saves occurred within one
 second. Opening never publishes refreshed files. See the [single-tab
 checks](evidence/parts-collections-phase4/README.md).
+
+### Collection membership
+
+The [collection store](../src/Mod/FreeCADPlus/freecad_plus/collection_store.py)
+provides the phase 5 backend. No panel or file association changes are needed
+to run it. For example, given saved split parts and an open split assembly,
+the following calls create nested hardware collections and attach them.
+
+```python
+from freecad_plus import collection_store as store, collection_links
+
+metric = store.create(folder / "Metric.cadcol", ["M5.cadprt"])
+metric = store.save_members(metric, [*metric.members, "Washer.cadprt"])
+hardware = store.create(folder / "Hardware.cadcol", [metric.path])
+collection_links.set_attachments(assembly, [hardware.path])
+```
+
+- `create` and `save_members` publish one collection at a time. A filename
+  is relative to its owner's directory unless supplied as an absolute path.
+  The stored path is always relative. `read` returns a snapshot. Pass its
+  references in the desired order, retaining any offline entries. Omit a
+  reference to remove membership. This leaves its target file intact.
+- `resolve(snapshot)` checks nested membership. `collection_links.attached(doc)`
+  reads the optional groups for a saved split document without opening their
+  members. Inspect the list-level `error` before treating it as empty. Each
+  member has its own `error`, ordered `children` and original `reference`.
+  Use `binding` for comparisons across groups. It is the verified canonical
+  path and identity, or `None` for an unavailable item.
+- `set_attachments` replaces the ordered list as one Undo step. Include
+  each retained member's `reference` when adding or removing other groups.
+  Save the owning document explicitly. Editing a separate collection file
+  is independent of native Undo. Remove a mismatched reference explicitly
+  before adding a different identity at its path.
 
 ## Two kinds of file
 
@@ -166,8 +200,8 @@ commands. Use the file stem as its default display name.
 
 For example, losing Hardware.cadcol leaves both installed M5 screws in
 Assembly and one definition at the Parts root. Reattaching the verified
-collection moves that row back under Hardware. These are requirements for
-later phases. Phase 3 adds no new UI.
+collection moves that row back under Hardware. Phase 5 supplies the verified
+membership data. The Parts panel presentation belongs to phase 6.
 
 ## Compatibility and rollback
 
@@ -197,5 +231,6 @@ From the repository root run `python -B src/Mod/FreeCADPlus/TestFileContract.py 
 The source-only suite checks the reference records, independent identity
 and placement rules, cycle detection, and reads the four phase 1 archives
 without modifying them. See [phase 3 native checks](evidence/parts-collections-phase3/README.md)
-for persistence and physical reference tests. Collection loading, UI and
-conversion remain separate integration work.
+for persistence and physical reference tests. See [phase 5 checks](evidence/parts-collections-phase5/README.md)
+for collection storage and native attachments. UI and conversion remain
+separate integration work.

@@ -1,5 +1,18 @@
 # Component/document architecture
 
+## Collection membership — December 14, 2026
+
+`collection_store.py` reads and writes ordered, schema 1 `.cadcol` snapshots.
+It resolves owner-relative references by canonical path and verifies every
+expected identity. The resolver visits a shared collection once per request.
+It checks the proposed owner before writing and isolates cyclic groups in
+damaged graphs. Native part preflight ends the membership traversal at a part.
+
+`collection_links.py` reads optional groups on demand. It writes only the
+schema 11 owner's `PlusCollections` text, with native Undo support. No group
+enters `Imports`, creates a component link or changes the assembly graph.
+See [collection membership](PARTS_COLLECTIONS.md#collection-membership).
+
 ## Single-tab storage — December 14, 2026
 
 `View3DInventor::onMsg` asks `single_tab.save_target` to resolve an explicit

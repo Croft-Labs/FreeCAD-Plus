@@ -1,3 +1,11 @@
+## Collection membership — December 14, 2026
+
+Use `collection_store.create/read/save_members/resolve` for independent
+collection files. Use `collection_links.attached/set_attachments` for a
+split owner's ordered groups. Preserve offline reference records and
+compare successful `Member.binding` values across groups. Ordinary New
+remains schema 10. [Implementation checks](evidence/parts-collections-phase5/README.md).
+
 ## Single-tab editing — December 14, 2026
 
 Build the native Save dispatch and install `single_tab.py` together.

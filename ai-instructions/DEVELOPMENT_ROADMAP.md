@@ -4,14 +4,14 @@
 - [ X ] 2. Define [file formats, identities and reference rules](PARTS_COLLECTIONS.md).
 - [ X ] 3. Separate part storage while retaining legacy compatibility. [Native checks](evidence/parts-collections-phase3/README.md).
 - [ X ] 4. Preserve editing, save, Undo/Redo and recomputation across files in one tab. [Native checks](evidence/parts-collections-phase4/README.md).
-- [   ] 5. Implement collection membership, nesting and cycle prevention.
+- [ X ] 5. Implement collection membership, nesting and cycle prevention. [Membership checks](evidence/parts-collections-phase5/README.md).
 - [   ] 6. Organize the Parts panel and handle duplicate and unavailable memberships.
 - [   ] 7. Support independent file and collection operations.
 - [   ] 8. Convert copies of legacy documents and verify references.
 - [   ] 9. Exercise the full modeling, assembly and recovery regression suite.
 
-Phase 4 supports one-tab editing of split assemblies on the migration
-branch. Ordinary New remains schema 10. Collection membership is next.
+Phase 5 adds the collection backend on the migration branch. Ordinary
+New remains schema 10. Organizing the Parts panel is next.
 
 ## Image Trace curve refinement — December 13, 2026
 
