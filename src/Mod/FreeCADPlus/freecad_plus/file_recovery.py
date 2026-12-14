@@ -73,7 +73,11 @@ def relocate_loaded(source, filename):
     missing=external.MissingReference(source.FileName,str(source.Uid),[o.Name for o in source.Objects])
     path=Path(filename).resolve()
     if not verify(path,missing):raise ValueError('Choose the same file identity with all required objects')
-    external.archive_graph(path)
+    graph=external.archive_graph(path)
+    root=document.validate(source)
+    from . import file_contract, split_storage
+    if root.PlusSchema == file_contract.SPLIT_SCHEMA or "part_id" in graph[path]:
+        split_storage.check_file(root,graph[path])
     if any(other!=source and other.FileName and Path(other.FileName).resolve()==path for other in App.listDocuments().values()):
         raise ValueError('That path is already open as another document')
     old=source.FileName

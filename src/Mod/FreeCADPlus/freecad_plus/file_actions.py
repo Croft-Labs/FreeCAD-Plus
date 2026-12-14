@@ -4,7 +4,7 @@ import os
 import tempfile
 from pathlib import Path
 import FreeCAD as App
-from . import document, external, hierarchy, naming
+from . import document, external, file_contract, hierarchy, naming, split_storage
 
 
 def unique_labels(host, definitions):
@@ -18,13 +18,25 @@ def unique_labels(host, definitions):
     return labels
 
 
-def create_linked_file(host, filename):
+def create_linked_file(host, filename, *, owner=None):
+    """Publish a new file exclusively. Split hosts need an explicit placement owner."""
     external._saved(host)
+    parent = document.validate(host)
+    split = parent.PlusSchema == file_contract.SPLIT_SCHEMA
+    if split and owner not in parent.Definitions:
+        raise ValueError("Choose the assembly definition for the new part")
+    if not split and owner is not None:
+        raise ValueError("A placement owner requires a split assembly")
     if host.HasPendingTransaction or App.getActiveTransaction():
         raise ValueError('Finish the current operation first')
-    path=Path(filename).expanduser().resolve()
+    requested=Path(filename).expanduser()
+    if requested.is_symlink():
+        raise ValueError('Choose a new filename; existing links are not replaced')
+    path=requested.resolve()
     if path.suffix.lower()!='.cadprt':raise ValueError('Choose a .cadprt filename')
     if path.exists():raise ValueError('Choose a new filename; existing files are not replaced')
+    if split:
+        document.check_open_paths([path])
     if not path.parent.is_dir():raise ValueError('Choose an existing folder')
     previous=App.ActiveDocument;source=None;published=False
     try:
@@ -32,19 +44,32 @@ def create_linked_file(host, filename):
             staged=Path(temporary)/path.name
             source=App.newDocument('NewPartFile',path.stem,hidden=True);source.UndoMode=1
             with document.transaction(source,'Create part file'):
-                root=document.create_file_root(source)
-                part=hierarchy._create_definition(root,unique_labels(host,[path.stem])[0])
+                root=document.create_file_root(source, split=split)
+                label=unique_labels(host,[path.stem])[0]
+                part=hierarchy._create_definition(root,label)
+                if split and part.Label != label:
+                    raise ValueError("The native document could not retain the requested part name")
                 hierarchy._place_instance(root,part)
+                if split:
+                    split_storage.initialize(root,part)
             document.save_document(source,staged)
+            created = staged.stat()
             if os.name=='nt':os.rename(staged,path)
             else:os.link(staged,path)
             published=True;source.FileName=str(path)
-            external.import_file(host,source)
+            if split:
+                hierarchy.add_child(owner,part)
+            else:
+                external.import_file(host,source)
         return source
     except Exception:
         if source is not None and not source.InList:
             App.closeDocument(source.Name)
-            if published:path.unlink()
+            if published and path.is_file() and not path.is_symlink():
+                current = path.stat()
+                if (os.path.samestat(created, current) and created.st_size == current.st_size
+                        and created.st_mtime_ns == current.st_mtime_ns):
+                    path.unlink()
         raise
     finally:
         if previous and previous.Name in App.listDocuments():App.setActiveDocument(previous.Name)
@@ -120,6 +145,8 @@ def _bake(source, destination, label):
 
 def copy_parts(host, definitions, *, bake=False, name=None):
     root=document.validate(host)
+    if root.PlusSchema == file_contract.SPLIT_SCHEMA:
+        raise ValueError("Use a separate part file for an independent copy")
     selected,all_parts=collect(definitions)
     originals=selected if bake else all_parts
     labels=unique_labels(host,originals)
@@ -151,7 +178,9 @@ def copy_parts(host, definitions, *, bake=False, name=None):
         if any(target not in created for obj in created for target in obj.OutList):
             raise ValueError('Copy retained an external dependency; no parts were imported')
         root.Definitions=[*root.Definitions,*copies]
-        root.PlusSchema=max(root.PlusSchema,*(document.validate(p.Document).PlusSchema for p in selected))
+        # Copying content into a multi-part archive must not switch its layout.
+        root.PlusSchema=max(root.PlusSchema,*(min(document.SCHEMA,document.validate(p.Document).PlusSchema)
+                                              for p in selected))
         host.recompute()
         invalid=[obj for obj in created if 'Invalid' in obj.State]
         if invalid:

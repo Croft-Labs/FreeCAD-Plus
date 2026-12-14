@@ -6,6 +6,7 @@ naming.install()
 FreeCAD.addImportType("FreeCAD Plus document (*.cadprt)", "freecad_plus.document_import")
 FreeCAD.__unit_test__ += ["TestFeatureCenteredModeling"]
 FreeCAD.__unit_test__ += ["TestFileWorkflows"]
+FreeCAD.__unit_test__ += ["TestSplitStorage"]
 FreeCAD.__unit_test__ += ["TestBackupCleanup"]
 FreeCAD.__unit_test__ += ["TestAssemblyConstraintTypes"]
 FreeCAD.__unit_test__ += ["TestFixedToParent"]

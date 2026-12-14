@@ -1,9 +1,25 @@
 # Parts and collections file contract
 
-Phase 2 defines the next on-disk formats. The installed reader and writer
-still use schemas 1–10. [The executable contract](../src/Mod/FreeCADPlus/freecad_plus/file_contract.py)
-validates metadata in memory. It does no file discovery, native restoration,
-editing or conversion. No PLM service or database is required.
+Phase 3 connects the [metadata contract](../src/Mod/FreeCADPlus/freecad_plus/file_contract.py)
+to [native split storage](../src/Mod/FreeCADPlus/freecad_plus/split_storage.py)
+on the migration branch. The installed app still uses schemas 1–10. No
+PLM service or database is required.
+
+### Storage entry points
+
+- `document.new_document(name, split=True)` creates a schema 11 definition.
+  Persist it with `document.save_document`. The file root uses a separate
+  display label so a definition such as M5 retains its exact name.
+- With the parent saved, `file_actions.create_linked_file(host, path, owner=definition)`
+  stages a new child in the destination directory and places it under that
+  definition. Existing destinations are refused. Save the changed parent
+  explicitly. Undo of a placement leaves the independent child file intact.
+- Use `hierarchy.add_child` or `add_children` for existing saved split parts.
+  Last-instance removal drops the direct import in the same transaction.
+  `external.save_definition` writes only the owning document.
+- `document.open_document` checks the saved graph before native restore.
+  Native Save, Save As and Save Copy also check live references. Collection
+  metadata is preserved verbatim. Loading and organizing it remain later work.
 
 ## Two kinds of file
 
@@ -104,7 +120,9 @@ commands. Use the file stem as its default display name.
   the reference. Leading `../` segments allow sibling libraries. Absolute
   paths, drive prefixes, URLs, backslashes and embedded `a/../b` are invalid.
   Require an owner-relative locator before publishing a new relationship.
-  Keep legacy native path handling intact. Resolve each path against its own
+  Native FreeCAD Save Copy can serialize absolute XLinks. Validate these
+  through owner-relative paths without rewriting the native XML. Keep
+  legacy native path handling intact. Resolve each path against its own
   parent, then check the actual target type, schema and identities. Recheck
   duplicate aliases and cycles on canonical paths before binding.
 - Relinking must be explicit and verified. A different identity requires
@@ -129,12 +147,12 @@ commands. Use the file stem as its default display name.
 For example, losing Hardware.cadcol leaves both installed M5 screws in
 Assembly and one definition at the Parts root. Reattaching the verified
 collection moves that row back under Hardware. These are requirements for
-later phases. No UI behavior changes in phase 2.
+later phases. Phase 3 adds no new UI.
 
 ## Compatibility and rollback
 
-1. Keep the current reader and writer active until split-file support is
-   introduced. Never reinterpret a legacy `Imports` entry as optional. Reject
+1. Keep ordinary New and self-contained exports on schema 10. Read both
+   layouts. Never reinterpret a legacy `Imports` entry as optional. Reject
    newer unknown schemas without rewriting them.
 2. For legacy files, preserve the source path, document UUID and native
    definition name together. Reuse the existing object IDs for validation.
@@ -158,5 +176,6 @@ later phases. No UI behavior changes in phase 2.
 From the repository root run `python -B src/Mod/FreeCADPlus/TestFileContract.py -v`.
 The source-only suite checks the reference records, independent identity
 and placement rules, cycle detection, and reads the four phase 1 archives
-without modifying them. Native schema 11 persistence, filesystem resolution,
-collection loading, UI and conversion remain separate integration tests.
+without modifying them. See [phase 3 native checks](evidence/parts-collections-phase3/README.md)
+for persistence and physical reference tests. Collection loading, UI and
+conversion remain separate integration work.

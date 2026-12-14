@@ -207,6 +207,10 @@ def remove(dock, expected, *, include_constraints=False, acknowledge_shared=Fals
         with without_solving(), document.transaction(owner.Document, 'Remove component instance'):
             names = [panel.lookup(ref).Name for ref in current.constraints] + [link.Name]
             for name in names: owner.Document.removeObject(name)
+            from . import external, file_contract, split_storage
+            root = external._root(owner.Document)
+            if root.PlusSchema == file_contract.SPLIT_SCHEMA:
+                split_storage.prune_imports(root)
             if any(owner.Document.getObject(name) is not None for name in names):
                 raise ValueError('The native document could not remove the selected instance and constraints')
             owner.Document.recompute()

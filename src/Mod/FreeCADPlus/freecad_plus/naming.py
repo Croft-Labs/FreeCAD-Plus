@@ -88,10 +88,17 @@ def reserved(doc):
     return {key(part.Label) for _, definitions in scopes(doc) for part in definitions}
 
 
-def validate_for_save(doc):
+def validate_for_save(doc, *, writing=True):
     """Used by native Save/Save As/Save Copy as well as Plus operations."""
     for root, definitions in scopes(doc):
         _check([(part, part.Label, part.Document) for part in definitions], root.Document)
+        if writing and root.Document == doc:
+            from . import document, external, file_contract
+            if root.PlusSchema == file_contract.SPLIT_SCHEMA:
+                document.validate(doc)
+                external.check_saved_targets(root)
+                if doc.FileName and Path(doc.FileName).is_file():
+                    external._saved(doc)
 
 
 class _Observer:

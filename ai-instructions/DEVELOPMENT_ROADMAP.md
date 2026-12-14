@@ -2,7 +2,7 @@
 
 - [ X ] 1. Preserve the source and working app, rehearse recovery and freeze representative [test documents](evidence/parts-collections-phase1/README.md).
 - [ X ] 2. Define [file formats, identities and reference rules](PARTS_COLLECTIONS.md).
-- [   ] 3. Separate part storage while retaining legacy compatibility.
+- [ X ] 3. Separate part storage while retaining legacy compatibility. [Native checks](evidence/parts-collections-phase3/README.md).
 - [   ] 4. Preserve editing, save, Undo/Redo and recomputation across files in one tab.
 - [   ] 5. Implement collection membership, nesting and cycle prevention.
 - [   ] 6. Organize the Parts panel and handle duplicate and unavailable memberships.
@@ -10,8 +10,8 @@
 - [   ] 8. Convert copies of legacy documents and verify references.
 - [   ] 9. Exercise the full modeling, assembly and recovery regression suite.
 
-Phase 2 ends at the tested metadata contract. Storage changes and PLM
-implementation are outside this pass.
+Phase 3 implements the storage backend on the migration branch. Ordinary
+New remains schema 10. Single-tab workflow integration is the next phase.
 
 ## Image Trace curve refinement — December 13, 2026
 

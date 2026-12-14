@@ -1,3 +1,12 @@
+## Parts and collections — phase 3 only, December 13, 2026
+
+Explicit split creation now supports independent native parts and assemblies
+in the migration source. An isolated FreeCAD Plus runtime passed 18 new
+storage checks, 42 existing regressions and fresh-process reopening of
+both layouts. The owner installation remains unchanged. Ordinary New still
+creates multi-part files. No conversion, collection browser, default switch
+or installer changes were made. [Evidence and scope](evidence/parts-collections-phase3/README.md).
+
 ## Parts and collections — phase 2 only, December 13, 2026
 
 The [file contract](PARTS_COLLECTIONS.md) and source-only validation module

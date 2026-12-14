@@ -8,10 +8,12 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import FreeCAD as App
+from . import file_contract
 
-FORMAT = "FreeCADPlus.ComponentDocument"
+FORMAT = file_contract.PART_FORMAT
+# Ordinary New and self-contained exports still use the multi-part layout.
 SCHEMA = 10
-SUPPORTED_SCHEMAS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
+SUPPORTED_SCHEMAS = (*range(1, SCHEMA + 1), file_contract.SPLIT_SCHEMA)
 
 
 @contextmanager
@@ -40,7 +42,7 @@ def transaction(doc, label, *, check_names=True):
         validate(doc)
         if check_names:
             from . import naming
-            naming.validate_for_save(doc)
+            naming.validate_for_save(doc, writing=False)
         feature_visibility.save_transaction(visibility)
     except Exception as error:
         from . import diagnostics
@@ -190,10 +192,11 @@ def _validate_local(doc, external_definitions=()):
     return root
 
 
-def create_file_root(doc):
+def create_file_root(doc, *, split=False):
     """Create metadata/frame only; conversion must not insert a default Part001."""
     root = doc.addObject("App::Part", "File")
-    root.Label = doc.Label
+    # FreeCAD makes object labels unique and would silently rename e.g. M5 to M001.
+    root.Label = f"{doc.Label} (file)" if split else doc.Label
     root.addProperty("App::PropertyString", "PlusFormat", "Component document")
     root.PlusFormat = FORMAT
     root.addProperty("App::PropertyInteger", "PlusSchema", "Component document")
@@ -214,13 +217,13 @@ def show_new_component_frame(definition):
             feature.Visibility = feature.TypeId != "App::Plane"
 
 
-def new_document(name="Unnamed"):
-    """Create once; opening an existing document never calls this initializer."""
+def new_document(name="Unnamed", *, split=False):
+    """Create a new document. Only explicit split creation writes schema 11."""
     doc = App.newDocument(name)
     doc.UndoMode = 1
     try:
         with transaction(doc, "New component document"):
-            root = create_file_root(doc)
+            root = create_file_root(doc, split=split)
             definition = doc.addObject("App::Part", "Part001")
             show_new_component_frame(definition)
             root.Definitions = [definition]
@@ -228,6 +231,12 @@ def new_document(name="Unnamed"):
             instance.setLink(definition)
             instance.LinkTransform = False
             root.addObject(instance)
+            if split:
+                from . import split_storage
+                definition.Label = name
+                if definition.Label != name:
+                    raise ValueError("The native document could not retain the requested part name")
+                split_storage.initialize(root, definition)
             if App.GuiUp:
                 definition.Visibility = False
                 instance.Visibility = True
@@ -419,6 +428,11 @@ def check_open_graph(graph):
         path = Path(existing.FileName).resolve() if existing.FileName else None
         if path in graph and str(existing.Uid) != graph[path]['uid']:
             raise ValueError('An open document conflicts with the saved file identity: ' + str(path))
+        if path in graph:
+            from . import external, split_storage
+            root = external._root(existing)
+            if root.PlusSchema == file_contract.SPLIT_SCHEMA or "part_id" in graph[path]:
+                split_storage.check_file(root, graph[path])
 
 
 def reference_document(uid, preferred=None):
@@ -474,7 +488,7 @@ def save_document(doc, filename=None, *, label=None):
     if doc.HasPendingTransaction:
         raise ValueError("Finish the current operation before saving")
     from . import naming
-    naming.validate_for_save(doc)
+    naming.validate_for_save(doc, writing=False)
     path = Path(filename or doc.FileName)
     if path.suffix.lower() != ".cadprt":
         raise ValueError("Choose a .cadprt filename")
@@ -489,7 +503,10 @@ def save_document(doc, filename=None, *, label=None):
     if path.exists():
         from .file_recovery import pending
         from .external import archive_graph
-        archive_graph(path, pending(doc))  # Retain preflight for explicitly recovered links.
+        previous = archive_graph(path, pending(doc))[path]
+        if root.PlusSchema == file_contract.SPLIT_SCHEMA or "part_id" in previous:
+            from . import split_storage
+            split_storage.check_file(root, previous)
     gui_doc = None
     if App.GuiUp:
         import FreeCADGui as Gui
@@ -499,7 +516,8 @@ def save_document(doc, filename=None, *, label=None):
     old_filename, old_label = doc.FileName, root.Label
     try:
         doc.FileName = str(path)
-        root.Label = label if label is not None else path.stem
+        title = label if label is not None else path.stem
+        root.Label = f"{title} (file)" if root.PlusSchema == file_contract.SPLIT_SCHEMA else title
         doc.recompute()
         doc.save()
         inspect_archive(path)

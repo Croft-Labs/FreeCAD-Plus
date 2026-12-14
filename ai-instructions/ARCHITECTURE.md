@@ -2,10 +2,12 @@
 
 ## Parts and collections — December 13, 2026
 
-The [file contract](PARTS_COLLECTIONS.md) defines the next native part
-schema, the separate collection format and the distinction between direct
-component links and optional Parts organization. This is a source-only
-contract. The current reader, writer and schema 10 defaults are unchanged.
+The [file contract](PARTS_COLLECTIONS.md) defines native split storage,
+the separate collection format and the distinction between direct component
+links and optional Parts organization. Phase 3 enables explicit schema 11
+creation in source and preserves the schema 10 default. File validation runs
+on native open and save paths. Panel refresh and in-memory transactions
+use naming checks without reading the archive graph on every edit.
 
 ## Versioned files and scoped identity — November 29, 2026
 

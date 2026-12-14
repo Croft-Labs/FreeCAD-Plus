@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 import FreeCAD as App
-from . import document
+from . import document, file_contract, split_storage
 
 
 def add_properties(root):
@@ -88,6 +88,8 @@ def validate_graph(doc):
                 raise ValueError("Imported catalog must target the defining file root")
             external.extend(available_definitions(target))
         document._validate_local(current, external)
+        if root.PlusSchema == file_contract.SPLIT_SCHEMA:
+            split_storage.validate_live(root, imports)
         # External dependencies are catalog entries or placed definition links,
         # never unpromoted cross-file modeling inputs.
         for obj in current.Objects:
@@ -125,14 +127,20 @@ def _saved(doc):
         raise ValueError("Save both defining files as .cadprt before importing")
     from .file_recovery import pending
     graph = archive_graph(doc.FileName, pending(doc))
-    if graph[Path(doc.FileName).resolve()]["uid"] != str(doc.Uid):
+    header = graph[Path(doc.FileName).resolve()]
+    if header["uid"] != str(doc.Uid):
         raise ValueError("Saved file identity does not match the open document")
+    root = _root(doc)
+    if root.PlusSchema == file_contract.SPLIT_SCHEMA or "part_id" in header:
+        split_storage.check_file(root, header)
     return graph
 
 
 def prepare_import(doc, source):
     """Validate a saved catalog dependency before its caller starts a transaction."""
     root, target = document.validate(doc), document.validate(source)
+    if root.PlusSchema == file_contract.SPLIT_SCHEMA and target.PlusSchema != root.PlusSchema:
+        raise ValueError("A split assembly requires independently saved schema 11 parts")
     if root.PlusSchema < 4:
         raise ValueError("External definitions require explicit upgrade to schema 4")
     try:
@@ -159,6 +167,8 @@ def import_file(doc, source):
     root, target = prepare_import(doc, source)
     if target in _imports(root):
         return target
+    if root.PlusSchema == file_contract.SPLIT_SCHEMA:
+        raise ValueError("Use Add Component to place a part in a split assembly")
     with document.transaction(doc, "Import component catalog"):
         root.Imports = [*root.Imports, target]
         root.ImportIdentities = json.dumps([str(o.Document.Uid) for o in root.Imports])
@@ -301,6 +311,7 @@ def archive_graph(filename, replacements=None):
         if len(ids) != len(imports) or len({link.get('file') for link in imports}) != len(imports):
             raise ValueError("Missing or mismatched imported file identity")
         allowed = set()
+        direct = {}
         for link, expected in zip(imports, ids):
             original = (path.parent / link.get("file", "")).resolve()
             child = relocated(original)
@@ -309,6 +320,7 @@ def archive_graph(filename, replacements=None):
             info = visit(original, expected, required)
             if info["uid"] != expected or info["root"] != link.get("name"):
                 raise ValueError(f"Imported file identity mismatch: {child}")
+            direct[link.get("file")] = info
             allowed.update([child, *info["dependencies"]])
         # Check every native external XLink, including instance targets, against
         # the declared catalog. A missing definition never falls back to a label.
@@ -332,6 +344,11 @@ def archive_graph(filename, replacements=None):
             "./Properties/Property[@name='Definitions']/LinkList/Link")]
         info = {"uid": uid, "root": root.get("name"), "definitions": definitions,
                 "dependencies": allowed}
+        if int(schema.get("value")) == file_contract.SPLIT_SCHEMA:
+            if len({relocated(path.parent / key) for key in direct}) != len(direct):
+                raise ValueError("Duplicate direct component path")
+            identity = split_storage.validate_archive(path, tree, root, uid, definitions, direct)
+            info["part_id"] = identity.part_id
         active.remove(path)
         done[path] = info
         return info
@@ -342,10 +359,13 @@ def archive_graph(filename, replacements=None):
 def check_saved_targets(root):
     """Saving an importer cannot serialize an unsaved source definition silently."""
     definitions = available_definitions(root)
+    graphs = {}
     saved_paths = set()
     for imported in _imports(root):
-        saved_paths.update(_saved(imported.Document))
-    graphs = {}
+        source = imported.Document
+        graph = _saved(source)
+        saved_paths.update(graph)
+        graphs[source] = graph[Path(source.FileName).resolve()]
     for obj in root.Document.Objects:
         if obj.TypeId != "App::Link" or obj.LinkedObject.Document == root.Document:
             continue

@@ -958,7 +958,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     # can be renamed; saving cannot preserve the conflict.
                     from . import naming
                     try:
-                        naming.validate_for_save(doc)
+                        naming.validate_for_save(doc, writing=False)
                     except ValueError as error:
                         self._message(str(error))
                 except ValueError as error:

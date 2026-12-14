@@ -1,3 +1,12 @@
+## Independent native storage — December 13, 2026
+
+`document.new_document(name, split=True)` and
+`file_actions.create_linked_file(host, path, owner=definition)` create
+schema 11 documents. `split_storage.py` maps native identities and checks
+live and serialized physical dependencies. `external.py` keeps the existing
+graph preflight. The ordinary New command remains schema 10.
+[Native verification](evidence/parts-collections-phase3/README.md).
+
 ## Parts and collections contract — December 13, 2026
 
 `freecad_plus/file_contract.py` defines source-only checks for split part

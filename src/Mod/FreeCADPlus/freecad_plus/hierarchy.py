@@ -2,6 +2,7 @@
 """Definitions and occurrences; placement remains native App::Link data."""
 import FreeCAD as App
 from .document import transaction, validate, show_new_component_frame
+from . import file_contract
 
 
 def _root(doc):
@@ -31,6 +32,8 @@ def create_definition(doc, label):
 
 def _create_definition(root, label):
     """Caller owns validation and the defining-file transaction."""
+    if root.PlusSchema == file_contract.SPLIT_SCHEMA:
+        raise ValueError("Create a separate part file and place its definition")
     definition = root.Document.addObject('App::Part', 'Component')
     show_new_component_frame(definition)
     definition.Label = label
@@ -60,6 +63,11 @@ def _place_instance(owner, definition, placement=None, transform=True, visible=T
     instance.LinkTransform = transform
     instance.LinkPlacement = placement if placement is not None else App.Placement()
     owner.addObject(instance)
+    if "PlusPartId" in owner.PropertiesList:
+        from . import external, split_storage
+        root = external._root(owner.Document)
+        if root.PlusSchema == file_contract.SPLIT_SCHEMA:
+            split_storage.record_placement(root, owner, instance, definition)
     if App.GuiUp:
         instance.Visibility = visible
     return instance
