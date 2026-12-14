@@ -1,3 +1,13 @@
+## Croft PLM — December 14, 2026
+
+The optional module defaults off in **Edit → Preferences → Croft PLM**.
+When enabled, expose the Croft PLM tab in Design, quick access to the
+browser, check-in and release, and a Croft PLM submenu on component
+rows in both Parts and Assembly. Preserve the Part Number and Part Name
+columns, sort menus and concealed auto-number. Collections are filters
+only. Follow the [check-in, release and revision workflow](../CROFT_PLM.md).
+Save continues to write only working files.
+
 ## Independent files and collections — December 14, 2026
 
 **Files & collections** appears below the Parts tree only. Use the

@@ -304,6 +304,11 @@ class Ribbon(QtCore.QObject):
                     action.setProperty('FreeCADPlusObserved', True)
             self.tabs = list(layout.DESIGN_TABS) if self.mode_workbench == 'PartDesignWorkbench' else [
                 ('Home', name), ('Tools', name), ('View', None), ('All Tools', None)]
+            from . import plm_ui
+            if self.mode_workbench == 'PartDesignWorkbench' and plm_ui.enabled():
+                self.tabs.append(('Croft PLM', None))
+            elif self.tab == 'Croft PLM':
+                self.tab = 'Modeling'
             while self.tabbar.count():
                 self.tabbar.removeTab(0)
             for tab, owner in self.tabs:
@@ -480,6 +485,8 @@ class Ribbon(QtCore.QObject):
             from .layer_ui import append_controls
             self._divider(row)
             append_controls(row)
+            from . import plm_ui
+            plm_ui.common(row)
         self.top_layout.replaceWidget(self.common, common)
         self.common.deleteLater()
         self.common = common
@@ -644,7 +651,10 @@ class Ribbon(QtCore.QObject):
         row = QtWidgets.QHBoxLayout(page)
         row.setContentsMargins(0, 2, 0, 0)
         row.setSpacing(0)
-        if self.mode_workbench == 'PartDesignWorkbench' and self.tab == 'Modeling':
+        if self.tab == 'Croft PLM':
+            from . import plm_ui
+            plm_ui.page(row)
+        elif self.mode_workbench == 'PartDesignWorkbench' and self.tab == 'Modeling':
             for title, entries in layout.MODELING:
                 if title == 'Boolean Tools':entries = self._part_boolean_entries()
                 self._group(row, title, entries)

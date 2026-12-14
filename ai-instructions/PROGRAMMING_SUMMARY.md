@@ -1,3 +1,12 @@
+## Croft PLM controls — December 14, 2026
+
+Register only the preferences and optional entry points at startup.
+Keep the engine and FreeCAD adapter lazy. The ribbon and component
+menus call `plm_ui` and `plm_controller`. The `plm_work` module binds
+saved working paths to exact revisions per profile and workspace.
+Preserve the normal Save path, immutable releases and independent
+checkout directories. See [workflow and recovery](CROFT_PLM.md).
+
 ## Croft PLM database and revision engine — December 14, 2026
 
 Keep the standalone `croft_plm` package independent of FreeCAD and Qt.

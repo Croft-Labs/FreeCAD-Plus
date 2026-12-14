@@ -1545,6 +1545,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
         except (ValueError, RuntimeError, ReferenceError):action.setEnabled(False)
         actions[action] = lambda r: self.edit_row(r, mode='assembly')
         actions[menu.addAction('Edit in isolation')] = lambda r: self.edit_row(r, mode='isolation')
+        from . import plm_ui
+        plm_ui.context(menu, actions)
 
     def _confirm_assembly_activation(self, row):
         """Preflight the Parts activation notice without changing either context."""

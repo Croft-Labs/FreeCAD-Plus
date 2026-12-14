@@ -47,7 +47,7 @@ def _publish(stage, target):
 
 def check_db(db):
     if (db.execute("PRAGMA application_id").fetchone()[0] != schema.APPLICATION_ID or
-            db.execute("PRAGMA user_version").fetchone()[0] != schema.VERSION):
+            db.execute("PRAGMA user_version").fetchone()[0] not in (1, schema.VERSION)):
         raise ValueError("Unknown Croft PLM database or schema version")
     if db.execute("PRAGMA integrity_check").fetchone()[0] != "ok" or db.execute(
             "PRAGMA foreign_key_check").fetchone() is not None:

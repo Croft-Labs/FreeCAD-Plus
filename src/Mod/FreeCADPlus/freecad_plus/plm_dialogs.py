@@ -1,0 +1,389 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+"""Croft PLM forms. All displayed numbers are engineering part numbers."""
+from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
+
+from croft_plm import label
+from .plm_work import next_label
+
+
+def button(text, fn, primary=False):
+    b = W.QPushButton(text)
+    b.setAutoDefault(False)
+    b.setMinimumHeight(31)
+    b.clicked.connect(lambda checked=False: fn())
+    if primary:
+        b.setStyleSheet("QPushButton {background:#12679e;color:white;border:none;"
+                        "border-radius:4px;padding:5px 14px;font-weight:600}"
+                        "QPushButton:hover {background:#085680} QPushButton:disabled {background:#899ba6}")
+    return b
+
+
+def heading(text, size=16):
+    w = W.QLabel(text)
+    w.setTextFormat(C.Qt.PlainText)
+    font = w.font()
+    font.setPixelSize(size)
+    font.setBold(True)
+    w.setFont(font)
+    w.setWordWrap(True)
+    return w
+
+
+def hint(text):
+    w = W.QLabel(text)
+    w.setTextFormat(C.Qt.PlainText)
+    w.setWordWrap(True)
+    w.setForegroundRole(G.QPalette.PlaceholderText)
+    return w
+
+
+def horizontal(*widgets):
+    line = W.QHBoxLayout()
+    for widget in widgets:
+        if widget is None:
+            line.addStretch()
+        else:
+            line.addWidget(widget)
+    return line
+
+
+def table(columns, stretch=1):
+    t = W.QTableWidget(0, len(columns))
+    t.setHorizontalHeaderLabels(columns)
+    t.verticalHeader().hide()
+    t.verticalHeader().setDefaultSectionSize(39)
+    t.setShowGrid(False)
+    t.setAlternatingRowColors(True)
+    t.setSelectionBehavior(W.QAbstractItemView.SelectRows)
+    t.setSelectionMode(W.QAbstractItemView.SingleSelection)
+    t.setEditTriggers(W.QAbstractItemView.NoEditTriggers)
+    t.setTextElideMode(C.Qt.ElideRight)
+    h = t.horizontalHeader()
+    h.setDefaultAlignment(C.Qt.AlignLeft | C.Qt.AlignVCenter)
+    h.setMinimumHeight(34)
+    h.setMinimumSectionSize(40)
+    h.setSectionResizeMode(W.QHeaderView.ResizeToContents)
+    h.setSectionResizeMode(stretch, W.QHeaderView.Stretch)
+    if t.palette().window().color().lightness() > 150:
+        t.setStyleSheet("QTableWidget{border:1px solid #d3dce5;alternate-background-color:#f7fafc;"
+                        "selection-background-color:#dbeeff;selection-color:#18334b}"
+                        "QHeaderView::section{color:#465d71;background:#edf3f8;font-weight:600;"
+                        "padding:6px;border:none} QTableWidget::item{padding:4px}")
+    return t
+
+
+def add_row(t, values, key=None, checked=None):
+    i = t.rowCount()
+    t.insertRow(i)
+    for j, text in enumerate(values):
+        cell = W.QTableWidgetItem(str(text))
+        cell.setToolTip(str(text))
+        if j == 0:
+            cell.setData(C.Qt.UserRole, key)
+            if checked is not None:
+                cell.setCheckState(C.Qt.Checked if checked else C.Qt.Unchecked)
+        t.setItem(i, j, cell)
+    return i
+
+
+def selected(t):
+    i = t.currentRow()
+    return t.item(i, 0).data(C.Qt.UserRole) if i >= 0 and t.item(i, 0) else None
+
+
+def checked(t):
+    return {t.item(i, 0).data(C.Qt.UserRole): i for i in range(t.rowCount())
+            if t.item(i, 0).checkState() == C.Qt.Checked}
+
+
+def title(row):
+    return f"{row['part_number']}    {row['part_name']}    /    {row['label']}"
+
+
+def state(c, row):
+    return c.status(row["id"]).replace("_", " ").capitalize()
+
+
+def date_field(day=None):
+    field = W.QDateEdit(day or C.QDate.currentDate())
+    field.setCalendarPopup(True)
+    field.setDisplayFormat("MMM d, yyyy")
+    field.setMinimumHeight(32)
+    return field
+
+
+class Form(W.QDialog):
+    def __init__(self, controller, name, subtitle, width=840, height=545):
+        super().__init__(controller.window)
+        self.ctrl = controller
+        self.library = controller.library
+        self.c = self.library.catalog
+        self.setWindowTitle(name)
+        self.setObjectName("Croft" + name.title().replace(" ", ""))
+        self.resize(width, height)
+        self.body = W.QVBoxLayout(self)
+        self.body.setContentsMargins(22, 18, 22, 17)
+        self.body.setSpacing(10)
+        self.body.addWidget(heading(name, 21))
+        self.subtitle = hint(subtitle)
+        self.body.addWidget(self.subtitle)
+        self.error = W.QLabel()
+        self.error.setTextFormat(C.Qt.PlainText)
+        self.error.setWordWrap(True)
+        self.error.setStyleSheet("color:#bd4a29")
+        self.error.hide()
+        self.result_data = None
+
+    def finish(self, text, help_text=""):
+        self.body.addWidget(self.error)
+        self.submit = button(text, self.apply, True)
+        self.body.addLayout(horizontal(hint(help_text), None, button("Cancel", self.reject), self.submit))
+
+    def apply(self):
+        try:
+            self.result_data = self.commit()
+        except Exception as exc:
+            self.error.setText(str(exc))
+            self.error.show()
+            return
+        self.accept()
+
+
+class CheckIn(Form):
+    def __init__(self, controller, plan):
+        super().__init__(controller, "Check in changes", "Choose the components to record together.", 910, 610)
+        self.plan = plan
+        self.project = W.QComboBox()
+        self.project.setEditable(True)
+        self.project.addItems(sorted(set(self.c.projects()) | {controller.project}))
+        self.project.setCurrentText(controller.project)
+        self.change = W.QLineEdit()
+        self.reason = W.QLineEdit()
+        self.change.setPlaceholderText("Change set title")
+        self.reason.setPlaceholderText("Why are you making this change?")
+        form = W.QFormLayout()
+        for name, widget in (("Project", self.project), ("Change set title", self.change),
+                             ("Reason", self.reason)):
+            widget.setMinimumHeight(32)
+            form.addRow(name, widget)
+        self.body.addLayout(form)
+        self.body.addWidget(heading("Components to check in"))
+        self.table = table(["Include", "Part Number", "Component", "Draft", "Component note"], 4)
+        self.table.horizontalHeader().setSectionResizeMode(2, W.QHeaderView.Interactive)
+        self.table.setColumnWidth(2, 186)
+        for part, snap in plan.items():
+            draft = next_label(self.c.head(part))
+            i = add_row(self.table, ("", snap.number, snap.name, draft, ""), part,
+                        self.library.selected(snap))
+            field = W.QLineEdit()
+            field.setPlaceholderText("Optional note")
+            self.table.setCellWidget(i, 4, field)
+        self.body.addWidget(self.table)
+        self.finish("Check In", "Unchanged revisions are reused. Other working files stay on disk.")
+        self.table.itemChanged.connect(self.sync)
+        self.sync()
+
+    def sync(self, *args):
+        picks = checked(self.table)
+        self.submit.setEnabled(bool(picks))
+        self.submit.setText(f"Check In ({len(picks)})")
+        self.subtitle.setText(f"{len(picks)} of {len(self.plan)} selected   /   One change set")
+        for part, i in ((self.table.item(j, 0).data(C.Qt.UserRole), j)
+                        for j in range(self.table.rowCount())):
+            self.table.cellWidget(i, 4).setEnabled(part in picks)
+
+    def commit(self):
+        selection = {part: self.table.cellWidget(i, 4).text().strip()
+                     for part, i in checked(self.table).items()}
+        note = "\n".join(s.strip() for s in (self.change.text(), self.reason.text()) if s.strip())
+        project = self.project.currentText().strip()
+        result = self.library.check_in(self.plan, selection, project, note)
+        self.ctrl.project = project
+        self.ctrl.prefs.SetString("Project", project)
+        return result
+
+
+class Release(Form):
+    def __init__(self, controller, drafts, focus=None):
+        super().__init__(controller, "Release revisions", "Freeze the exact checked-in snapshots.", 880, 570)
+        self.table = table(["Include", "Number", "Component", "Draft", "Release as", "Type"], 2)
+        by_id = {r["id"]: r for r in drafts}
+        initial = {focus} if focus in by_id else set()
+        if focus in by_id:
+            initial.update(set(self.c.bom(focus, recursive=True)) & by_id.keys())
+        elif len(drafts) == 1:
+            initial = set(by_id)
+        for r in drafts:
+            key = r["id"]
+            add_row(self.table, ("", r["part_number"], r["part_name"], r["label"],
+                                 label(r["version"] + 1), "Assembly" if self.c.bom(key) else "Part"),
+                    key, key in initial)
+        self.body.addWidget(heading("Revisions to freeze"))
+        self.body.addWidget(self.table)
+        self.start = date_field()
+        self.end = date_field(C.QDate.currentDate().addDays(1))
+        self.end.setEnabled(False)
+        self.limited = W.QCheckBox("Effective until")
+        self.limited.toggled.connect(self.end.setEnabled)
+        self.body.addLayout(horizontal(W.QLabel("Effective from"), self.start, None, self.limited, self.end))
+        self.note = W.QLineEdit()
+        self.note.setMinimumHeight(34)
+        self.body.addWidget(heading("Release note", 14))
+        self.body.addWidget(self.note)
+        self.summary = heading("", 14)
+        self.summary.setMinimumHeight(42)
+        self.body.addWidget(self.summary)
+        self.finish("Release", "Releases are immutable. Further edits require a new draft.")
+        self.table.itemChanged.connect(self.sync)
+        self.sync()
+
+    def sync(self, *args):
+        picks = checked(self.table)
+        missing = []
+        for rid in picks:
+            for child in self.c.bom(rid):
+                if child not in picks and self.c.status(child) not in ("released", "obsolete", "scheduled", "promoted"):
+                    missing.append(title(self.c.revision(child)))
+        self.submit.setEnabled(bool(picks) and not missing)
+        self.submit.setText(f"Release ({len(picks)})")
+        message = ("Select the pinned drafts   /   " + ", ".join(missing) if missing else
+                   "All dependencies resolved" if picks else "Select checked-in drafts to release.")
+        self.summary.setText(message)
+        self.summary.setStyleSheet("color:#aa5914" if missing else "color:#168264")
+
+    def commit(self):
+        return self.library.release(list(checked(self.table)), on=self.start.date().toPython(),
+                                    until=self.end.date().toPython() if self.limited.isChecked() else None,
+                                    note=self.note.text().strip())
+
+
+class Revise(Form):
+    def __init__(self, controller, row, parent=None):
+        super().__init__(controller, "Revise component", title(row), 540, 490)
+        self.row, self.parent_revision = row, parent
+        self.body.addWidget(heading("Choose where to use the new draft."))
+        self.assembly = W.QRadioButton("Revise in this assembly")
+        self.independent = W.QRadioButton("Revise this component independently")
+        self.copy = W.QRadioButton("Create an independent part")
+        self.assembly.setEnabled(bool(parent))
+        if parent:
+            self.assembly.setText("Revise in " + parent["part_name"] + " " + parent["label"])
+        for control in (self.assembly, self.independent, self.copy):
+            self.body.addWidget(control)
+            control.toggled.connect(self.sync)
+        self.body.addWidget(heading("Revisions to create"))
+        self.table = table(["Number", "Component", "Current", "Next draft"])
+        self.body.addWidget(self.table)
+        self.finish("Create working copy", "Check In records the new drafts. Other assemblies keep their pins.")
+        (self.assembly if parent else self.independent).setChecked(True)
+
+    def sync(self, *args):
+        if not hasattr(self, "table"):
+            return
+        self.table.setRowCount(0)
+        rows = [self.row]
+        if self.assembly.isChecked():
+            parent = self.parent_revision
+            rows = [parent]
+            for child in self.c.bom(parent["id"], recursive=True):
+                if child == self.row["id"] or self.row["id"] in self.c.bom(child, recursive=True):
+                    rows.append(self.c.revision(child))
+        for r in rows:
+            text = "New identity" if self.copy.isChecked() else next_label(self.c.head(r["part_id"]))
+            add_row(self.table, (r["part_number"], r["part_name"], r["label"], text))
+        self.submit.setText("Duplicate…" if self.copy.isChecked() else "Check Out and Edit")
+
+    def commit(self):
+        if self.copy.isChecked():
+            return "duplicate", self.row["id"], None
+        if self.assembly.isChecked():
+            return "checkout", self.parent_revision["id"], self.row["part_id"]
+        return "checkout", self.row["id"], None
+
+
+
+class Compare(Form):
+    def __init__(self, ctrl, row):
+        super().__init__(ctrl, "Compare revisions", title(row), 860, 500)
+        self.left, self.right = W.QComboBox(), W.QComboBox()
+        self.only = W.QCheckBox("Changes only")
+        self.only.setChecked(True)
+        history = self.c.history(row["part_id"])
+        if len(history) < 2:
+            raise ValueError("Check in another revision to compare.")
+        for field in (self.left, self.right):
+            for r in history:
+                field.addItem(r["label"] + "   /   " + state(self.c, r), r["id"])
+            field.setMinimumHeight(32)
+        index = self.right.findData(row["id"])
+        self.right.setCurrentIndex(index or 1)
+        self.left.setCurrentIndex(max(0, index - 1))
+        self.body.addLayout(horizontal(self.left, W.QLabel("  to  "), self.right, None, self.only))
+        self.table = table(["Property or occurrence", "Before", "After"])
+        self.table.horizontalHeader().setSectionResizeMode(2, W.QHeaderView.Stretch)
+        self.body.addWidget(self.table)
+        self.body.addLayout(horizontal(button("Open left", lambda: self.open_side(self.left)),
+                                       button("Open right", lambda: self.open_side(self.right)),
+                                       None, button("Close", self.reject, True)))
+        self.left.currentIndexChanged.connect(self.sync)
+        self.right.currentIndexChanged.connect(self.sync)
+        self.only.toggled.connect(self.sync)
+        self.sync()
+
+    def open_side(self, field):
+        self.result_data = field.currentData()
+        self.accept()
+
+    def sync(self, *args):
+        a, b = self.left.currentData(), self.right.currentData()
+        left, right = self.c.revision(a), self.c.revision(b)
+        delta = self.c.compare(a, b)
+        self.table.setRowCount(0)
+        for field in ("part_number", "part_name", "filename", "sha256", "effective_from", "ended_on", "note"):
+            if self.only.isChecked() and left[field] == right[field]:
+                continue
+            values = [r[field] or "—" for r in (left, right)]
+            add_row(self.table, [field.replace("_", " ").capitalize()] + values)
+        before, after = self.c.placements(a), self.c.placements(b)
+        def describe(link):
+            return title(self.c.revision(link[1])) + "   /   " + link[0] if link else "—"
+        for i, key in enumerate(sorted(before.keys() | after.keys()), 1):
+            if not self.only.isChecked() or key in delta["placements"]:
+                add_row(self.table, (f"Occurrence {i}", describe(before.get(key)), describe(after.get(key))))
+        self.subtitle.setText(f"{len(delta['placements'])} changed occurrences   /   " +
+                              ("Different CAD files" if "sha256" in delta["fields"] else "Identical CAD files"))
+
+
+class Changes(Form):
+    def __init__(self, ctrl, row=None):
+        super().__init__(ctrl, "Change history" if row else "Change sets",
+                         title(row) if row else "Select a change to review its components and notes.", 940, 630)
+        self.events = {}
+        self.groups = table(["Recorded (UTC)", "Change set", "Components"])
+        self.parts = table(["Number", "Component", "Revision", "Action", "Component note"], 4)
+        self.parts.horizontalHeader().setSectionResizeMode(1, W.QHeaderView.Stretch)
+        for event in self.c.changes(row["part_id"] if row else None):
+            self.events.setdefault(event["id"], []).append(event)
+        for key, entries in reversed(self.events.items()):
+            first = entries[0]
+            add_row(self.groups, (first["recorded_at"][:19].replace("T", " "),
+                                  first["note"].replace("\n", "  /  ") or first["action"].capitalize(),
+                                  len(entries)), key)
+        self.body.addWidget(self.groups)
+        self.body.addWidget(self.parts)
+        self.groups.itemSelectionChanged.connect(self.sync)
+        self.groups.selectRow(0)
+        self.finish("View revision")
+        self.submit.setEnabled(bool(self.events))
+        self.parts.cellDoubleClicked.connect(lambda *args: self.apply())
+
+    def sync(self):
+        self.parts.setRowCount(0)
+        for e in self.events.get(selected(self.groups), []):
+            r = self.c.revision(e["revision_id"])
+            add_row(self.parts, (r["part_number"], r["part_name"], r["label"],
+                                 e["action"], e["part_note"]), r["id"])
+        self.parts.selectRow(0)
+
+    def commit(self):
+        return selected(self.parts)

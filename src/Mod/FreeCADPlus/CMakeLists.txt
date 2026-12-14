@@ -176,6 +176,7 @@ set(FreeCADPlus_SRCS
     TestCollectionPanel.py
     TestCroftPLM.py
     TestPLMAdapter.py
+    TestPLMUI.py
     TestIndependentFiles.py
     TestLegacySplit.py
     TestFileWorkflows.py
@@ -251,6 +252,11 @@ set(FreeCADPlus_SRCS
     freecad_plus/collection_links.py
     freecad_plus/collection_panel.py
     freecad_plus/plm.py
+    freecad_plus/plm_browser.py
+    freecad_plus/plm_controller.py
+    freecad_plus/plm_dialogs.py
+    freecad_plus/plm_ui.py
+    freecad_plus/plm_work.py
     freecad_plus/independent_files.py
     freecad_plus/legacy_split.py
     freecad_plus/file_workflows.py
@@ -380,6 +386,7 @@ install(FILES
     TestCollectionPanel.py
     TestCroftPLM.py
     TestPLMAdapter.py
+    TestPLMUI.py
     TestIndependentFiles.py
     TestLegacySplit.py
     TestDesignLayers.py
@@ -432,6 +439,11 @@ install(FILES
     freecad_plus/collection_links.py
     freecad_plus/collection_panel.py
     freecad_plus/plm.py
+    freecad_plus/plm_browser.py
+    freecad_plus/plm_controller.py
+    freecad_plus/plm_dialogs.py
+    freecad_plus/plm_ui.py
+    freecad_plus/plm_work.py
     freecad_plus/independent_files.py
     freecad_plus/legacy_split.py
     freecad_plus/conversion.py

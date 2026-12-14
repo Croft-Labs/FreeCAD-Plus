@@ -1,0 +1,233 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+"""Opt-in FreeCAD entry points. Never load the catalog during unmanaged use."""
+import os
+from pathlib import Path
+
+import FreeCAD as App
+import FreeCADGui as Gui
+from PySide6 import QtCore as C, QtWidgets as W
+
+
+def preferences():
+    return App.ParamGet("User parameter:BaseApp/Preferences/Mod/FreeCADPlus/CroftPLM")
+
+
+def enabled():
+    return preferences().GetBool("Enabled", False)
+
+
+class Preferences:
+    def __init__(self):
+        self.form = W.QWidget()
+        self.form.setWindowTitle("Croft PLM")
+        body = W.QVBoxLayout(self.form)
+        body.setSpacing(14)
+        self.enable = W.QCheckBox("Enable Croft PLM in FreeCAD Plus")
+        body.addWidget(self.enable)
+        self.storage = W.QGroupBox("Storage")
+        grid = W.QGridLayout(self.storage)
+        self.vault, self.database = W.QLineEdit(), W.QLineEdit()
+        self.vault.setPlaceholderText("Choose an empty folder or your existing Croft PLM vault")
+        for i, (key, field) in enumerate((("Managed files", self.vault), ("Local database", self.database))):
+            grid.addWidget(W.QLabel(key), i, 0)
+            grid.addWidget(field, i, 1)
+            browse = W.QPushButton("Browse…")
+            browse.clicked.connect(lambda checked=False, f=field: self.browse(f))
+            grid.addWidget(browse, i, 2)
+        info = W.QLabel("The vault may be on Google Drive. Keep the live SQLite file on this computer, "
+                        "outside synced folders. A new catalog requires an empty vault.")
+        info.setWordWrap(True)
+        grid.addWidget(info, 2, 0, 1, 3)
+        body.addWidget(self.storage)
+        self.options = W.QGroupBox("Workflow")
+        choices = W.QVBoxLayout(self.options)
+        self.flags = {}
+        for key, text in (("Startup", "Open the PLM browser at startup"),
+                          ("Auto", "Assign part numbers automatically for New Part"),
+                          ("Backup", "Back up after each check-in and lifecycle change")):
+            box = W.QCheckBox(text)
+            choices.addWidget(box)
+            self.flags[key] = box
+        note = W.QLabel("Save writes working files. Check In records a snapshot. Closing a changed catalog "
+                        "also backs it up to the vault.")
+        note.setWordWrap(True)
+        choices.addWidget(note)
+        body.addWidget(self.options)
+        body.addStretch()
+        self.enable.toggled.connect(self.storage.setEnabled)
+        self.enable.toggled.connect(self.options.setEnabled)
+        self.loadSettings()
+
+    def browse(self, field):
+        folder = W.QFileDialog.getExistingDirectory(self.form, "Select folder", field.text() if field is self.vault
+                                                    else str(Path(field.text()).parent))
+        if folder:
+            field.setText(folder if field is self.vault else str(Path(folder) / "catalog.sqlite"))
+
+    def loadSettings(self):
+        p = preferences()
+        self.enable.setChecked(enabled())
+        self.storage.setEnabled(enabled())
+        self.options.setEnabled(enabled())
+        self.vault.setText(p.GetString("Vault", ""))
+        local = Path(os.environ.get("LOCALAPPDATA") or App.getUserAppDataDir())
+        self.database.setText(p.GetString("Database", str(local / "Croft PLM" / "catalog.sqlite")))
+        for key, box in self.flags.items():
+            box.setChecked(p.GetBool(key, key != "Startup"))
+
+    def saveSettings(self):
+        p = preferences()
+        active = self.enable.isChecked()
+        if active:
+            try:
+                start(self.vault.text().strip(), self.database.text().strip(), setup=True)
+            except Exception as exc:
+                W.QMessageBox.warning(self.form, "Croft PLM settings unchanged", str(exc))
+                self.loadSettings()
+                return
+            p.SetString("Vault", str(_controller.library.catalog.vault.root))
+            p.SetString("Database", str(_controller.library.catalog.vault.database))
+        elif not enabled():
+            return
+        else:
+            stop()
+        for key, box in self.flags.items():
+            p.SetBool(key, box.isChecked())
+        p.SetBool("Enabled", active)
+        C.QTimer.singleShot(0, refresh)
+
+
+_controller = None
+
+
+def refresh():
+    from . import toolbars
+    if toolbars._controller:
+        toolbars._controller.refresh()
+
+
+def start(vault, database, *, setup=False):
+    global _controller
+    if not vault or not database or not Path(database).is_absolute() or not Path(vault).is_absolute():
+        raise ValueError("Choose a vault folder and an absolute path for the local database.")
+    if not Path(vault).is_dir() or (not setup and not Path(database).is_file()):
+        raise ValueError("Vault or catalog unavailable. Check Edit → Preferences → Croft PLM.")
+    if _controller:
+        old = _controller.library.catalog
+        if old.vault.database == Path(database).resolve() and old.vault.root == Path(vault).resolve():
+            old.vault.bind(old.workspace)
+            return _controller
+    from . import plm, plm_work
+    catalog = plm.open_catalog(vault, database=database)
+    try:
+        library = plm_work.Library(catalog, preferences())
+        from .plm_controller import Controller
+        new = Controller(library)
+    except Exception:
+        catalog.close()
+        raise
+    stop()
+    _controller = new
+    return new
+
+
+def stop():
+    global _controller
+    if _controller:
+        current, _controller = _controller, None
+        try:
+            current.close()
+        except Exception as exc:
+            App.Console.PrintError(f"Croft PLM close or backup failed: {exc}\n")
+
+
+def launch(name, row=None, startup=False):
+    if not enabled():
+        return
+    try:
+        p = preferences()
+        ctrl = _controller or start(p.GetString("Vault"), p.GetString("Database"))
+        if name:
+            ctrl.dispatch(name, component=row)
+    except Exception as exc:
+        if startup:
+            App.Console.PrintError(f"Croft PLM unavailable: {exc}\n")
+        else:
+            W.QMessageBox.warning(Gui.getMainWindow(), "Croft PLM", str(exc))
+
+
+def install():
+    Gui.addPreferencePage(Preferences, "Croft PLM")
+    W.QApplication.instance().aboutToQuit.connect(stop)
+    if enabled():
+        C.QTimer.singleShot(600, lambda: launch("Browser" if preferences().GetBool("Startup", False)
+                                               else None, startup=True))
+
+
+def context(menu, actions):
+    if not enabled():
+        return
+    submenu = menu.addMenu("Croft PLM")
+    for action in ("Properties", "Open", "Check Out", "Check In", "Revise", "Release", "Compare",
+                   "Change History", "BOM", "Where Used", "Available Updates", "Export Package"):
+        actions[submenu.addAction(action)] = lambda r, name=action: launch(name, r)
+
+
+_GROUPS = (
+    ("Manage", (("Browser", "DirOpen"), ("Projects", "Dir"), ("Search", "FileDialogContentsView"),
+                ("Import", "ArrowDown"))),
+    ("Component", (("New Part", "File"), ("Open", "DialogOpenButton"), ("Properties", "FileDialogInfoView"),
+                   ("Duplicate", "FileDialogNewFolder"))),
+    ("Revision", (("Revise", "BrowserReload"), ("Check Out", "ArrowDown"),
+                  ("Check In", "ArrowUp"), ("Abandon", "DialogCancelButton"))),
+    ("Lifecycle", (("Release", "DialogApplyButton"), ("Obsolete", "DialogDiscardButton"),
+                   ("Effectivity", "FileDialogDetailedView"))),
+    ("Assembly", (("BOM", "FileDialogListView"), ("Where Used", "ArrowUp"),
+                  ("Available Updates", "BrowserReload"), ("Replace Revision", "ArrowRight"))),
+    ("Review", (("Compare", "FileDialogDetailedView"), ("Change History", "FileDialogInfoView"),
+                ("Change Sets", "Dir"))),
+    ("Exchange", (("Export Package", "DriveHD"),)),
+)
+
+
+def tool(name, icon, large=False):
+    widget = W.QToolButton()
+    widget.setObjectName("Croft" + name.replace(" ", ""))
+    widget.setAutoRaise(True)
+    widget.setText(name)
+    widget.setToolTip("Croft PLM  /  " + name)
+    widget.setIcon(widget.style().standardIcon(getattr(W.QStyle, "SP_" + icon + "Icon", None)
+                                               or getattr(W.QStyle, "SP_" + icon)))
+    widget.setIconSize(C.QSize(31, 31) if large else C.QSize(16, 16))
+    widget.setToolButtonStyle(C.Qt.ToolButtonTextUnderIcon if large else C.Qt.ToolButtonTextBesideIcon)
+    widget.clicked.connect(lambda checked=False: launch(name))
+    return widget
+
+
+def common(row):
+    if enabled():
+        for name, icon in (("Browser", "DirOpen"), ("Check In", "ArrowUp"), ("Release", "DialogApplyButton")):
+            widget = tool(name, icon)
+            if name == "Browser":
+                widget.setText("Croft PLM")
+            row.addWidget(widget)
+
+
+def page(row):
+    for title, entries in _GROUPS:
+        panel = W.QWidget()
+        grid = W.QGridLayout(panel)
+        grid.setContentsMargins(6, 0, 6, 0)
+        grid.setSpacing(1)
+        for i, (name, icon) in enumerate(entries):
+            if not i:
+                grid.addWidget(tool(name, icon, True), 0, 0, 3, 1)
+            else:
+                grid.addWidget(tool(name, icon), i - 1, 1, C.Qt.AlignLeft)
+        caption = W.QLabel(title)
+        caption.setAlignment(C.Qt.AlignCenter)
+        grid.addWidget(caption, 3, 0, 1, 2)
+        row.addWidget(panel)
+        line = W.QFrame()
+        line.setFrameShape(W.QFrame.VLine)
+        row.addWidget(line)

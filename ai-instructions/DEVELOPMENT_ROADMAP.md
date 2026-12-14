@@ -2,7 +2,7 @@
 
 - [ X ] 1. Finish [independent files and collections](PARTS_COLLECTIONS.md).
 - [ X ] 2. Implement the optional [SQLite catalog and revision engine](CROFT_PLM.md).
-- [   ] 3. Review and connect the FreeCAD controls for selecting a vault, checking in changes, releasing drafts and opening pinned revisions.
+- [ X ] 3. Review and connect the [FreeCAD controls](CROFT_PLM.md) for selecting a vault, checking in changes, releasing drafts and opening pinned revisions.
 
 ## Parts and collections migration — December 13, 2026
 

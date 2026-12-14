@@ -1,0 +1,54 @@
+{
+  "InitGui.py": {
+    "previous": "a58aafdbae59b5022597e478610143fe9c5fc23cecbf0908151ef0207fb7ca63",
+    "installed": "ea6f4cc430c4b6afb0ed35078da12def206271516d646899d1df760f457ef072"
+  },
+  "TestCroftPLM.py": {
+    "previous": "200ffa5156e494b0f9ede54d90e4a6db4e82f64814760077b0be28139557f324",
+    "installed": "c60cc01634b28cc75ff45442fdf761d9e3b7f1f66bba0eb39a777ae1270bd34d"
+  },
+  "croft_plm/engine.py": {
+    "previous": "212a60913d30a65a94bb96a466a94e681c9c557850c640f623c1c184811a4d18",
+    "installed": "a9983fa9ee75a809bd5f6a78f361faac7f864440847b3f88d0cd13d4ceba5a42"
+  },
+  "croft_plm/schema.py": {
+    "previous": "1970f423d0f06d4f847ccd31b3bfa115c0d3408b42e6030d2b5683b59b7aebf2",
+    "installed": "974c715d89feb5381138e28278bef5783f3d22d922e5b5c5145c7e9ae2558c48"
+  },
+  "croft_plm/vault.py": {
+    "previous": "8b835ac7d03d2a07cfa70753b9b99cc5fa20b642a06dc120f0c3db26f015f6ed",
+    "installed": "a2b6f6c1e3277878a7e97b46ccd46ed6daaccd8a8b1faff6179ec25472fb3c10"
+  },
+  "freecad_plus/panel.py": {
+    "previous": "9b850fe3cdc460ebe293bfc4674273e23495d77f0b0bbc744dbb57969b17373a",
+    "installed": "b8586938803725661a90da3cd7a0a4a26a201dcc3d729e71e874893aefb21446"
+  },
+  "freecad_plus/toolbars.py": {
+    "previous": "bace0fbb3098c9401ad157914c728972c4ca24df76ab1f7ac9924b486830ac28",
+    "installed": "fe53052a2ac30be6ebcee6cbeb1d813f158d95bbae29fbe863a023edfed1aec7"
+  },
+  "TestPLMUI.py": {
+    "previous": null,
+    "installed": "269681e0dc370a1f266e157ede6d3c34464681ae1416f5ea25c6a6da5506f024"
+  },
+  "freecad_plus/plm_browser.py": {
+    "previous": null,
+    "installed": "e6dc9604ebb25fa48a782e4d8b3aaa43feaa4acb1be3c776071aa84feacac909"
+  },
+  "freecad_plus/plm_controller.py": {
+    "previous": null,
+    "installed": "cea3c0d199ba575071e5759cb48e8b8edcec6851c4303eb8d37691dd6d036d33"
+  },
+  "freecad_plus/plm_dialogs.py": {
+    "previous": null,
+    "installed": "89d2450a9b26c5ddfad2348fd46bbff50b19d3d4f7b2e49b1dd39d99deecd47d"
+  },
+  "freecad_plus/plm_ui.py": {
+    "previous": null,
+    "installed": "9e233c3c9d9d7719ef6e0173365b4e4002d405e5f575c7a3df1bfd513a62905a"
+  },
+  "freecad_plus/plm_work.py": {
+    "previous": null,
+    "installed": "b54ef9c08a0e19d4b544f426f5fb9b5a3ef20ca9ec78cca82d4f343cac37d897"
+  }
+}

@@ -1,10 +1,61 @@
-# Croft PLM · Step 2
+# Croft PLM in FreeCAD Plus
 
-The [revision service](../src/Mod/FreeCADPlus/croft_plm/engine.py) runs in
-ordinary Python with SQLite. The [FreeCAD adapter](../src/Mod/FreeCADPlus/freecad_plus/plm.py)
-accepts saved independent parts. Loading FreeCAD Plus leaves PLM off. This
-step adds no toolbar, dialog, Save interception, file conversion, Google
-account access or background process.
+## Step 3 · Using the controls
+
+1. Open **Edit → Preferences → Croft PLM**. Enable the module, select an
+   empty dedicated folder for a new vault or the matching existing vault,
+   and choose a local SQLite path. Apply. The default is off. A missing
+   configured vault or database stops automatic reconnection.
+2. In **Design**, choose **Croft PLM → Browser**. Use **New Part** to
+   start an independent file or **Import** to select one or more saved
+   `.cadprt` files. Save all affected working files first. Import opens
+   a review and leaves the originals in place. Optional collection
+   members enter the catalog only when selected or physically referenced.
+3. **Check In** records the selected components as one change set.
+   Enter a project, a shared title and reason, and optional component
+   notes. A new project name creates a project at check-in. A component
+   can belong to more than one. Unselected physical children must match
+   their exact pins. An edited working copy stays on disk until you
+   decide what to check in. Save alone never publishes a revision.
+4. **Release** lists active drafts. Selecting a parent initially checks
+   its pending dependencies. Review the proposed labels, start date and
+   optional exclusive end date. A release seals checked-in snapshots,
+   regardless of subsequent changes to working files.
+5. Search by number or name. **Revisions** selects an exact snapshot.
+   **BOM** and **Where used** follow its physical links. Double-click
+   a related row for its details. **Compare** shows metadata, file hash
+   and placement differences. **Change History** and **Change Sets**
+   include per-component notes. **Collections** filters by local
+   `.cadcol` membership without adding anything to the BOM.
+6. **Open** displays a read-only 3D view of the revision's faces.
+   Use **Check Out** for editable features or non-solid content.
+   Working copies live under `Working` beside the database. A matching
+   open, registered working file can be reused after verification and
+   confirmation. Close conflicting filenames first. Use **Revise**
+   to include the parent route when changing a part in an open assembly.
+   An explicit checkout can create a draft even if the bytes match.
+   **Duplicate** gives a copy a new identity. Only check-in records it.
+7. **Abandon** ends an active checkout without deleting local files, or
+   records abandonment of the latest checked-in draft. **Obsolete**
+   ends an open-ended release today. **Available Updates** offers
+   current effective replacements. **Replace Revision** can also use
+   an older release. Both create a separate parent draft and leave the
+   original assembly untouched. **Export Package** writes just the
+   selected snapshot and its physical dependencies to a new directory.
+8. Right-click a component in Parts or Assembly for revision commands.
+   The two identity columns stay unchanged. Disabling the module closes
+   the catalog and removes its commands. Existing working files,
+   snapshots and profile bindings remain available.
+
+The [revision service](../src/Mod/FreeCADPlus/croft_plm/engine.py) uses
+ordinary Python and SQLite. The [adapter](../src/Mod/FreeCADPlus/freecad_plus/plm.py)
+accepts saved independent parts. No Google account access is needed.
+Schema 2 adds project membership. Opening a version 1 catalog first
+writes a verified version 1 backup, then adds tables in a transaction.
+Keep the local database and vault paired. Prefer a separate local
+database folder for each workspace.
+
+[Installed controls and checks](evidence/croft-plm-ui/README.md)
 
 ## Use from a FreeCAD Python client
 
@@ -109,4 +160,4 @@ foreign keys and hashes before publishing. Never run two active copies of
 a restored catalog as independent writers. Never open a synced backup
 directly as the live database.
 
-[Installed checks and rollback](evidence/croft-plm-engine/README.md)
+[Step 2 engine checks and rollback](evidence/croft-plm-engine/README.md)

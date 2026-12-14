@@ -1,8 +1,31 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Versioned, append-only Croft PLM catalog. No CAD runtime dependencies."""
 
-VERSION = 1
+VERSION = 2
 APPLICATION_ID = 0x43504C4D  # CPLM
+
+PROJECTS = """
+CREATE TABLE project (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL REFERENCES workspace,
+    name TEXT NOT NULL CHECK(length(trim(name))>0),
+    name_key TEXT NOT NULL,
+    UNIQUE(workspace_id,name_key)
+) STRICT;
+CREATE TABLE project_part (
+    project_id TEXT NOT NULL REFERENCES project,
+    part_id TEXT NOT NULL REFERENCES part,
+    assigned_in TEXT NOT NULL REFERENCES change_set,
+    PRIMARY KEY(project_id,part_id)
+) STRICT;
+CREATE INDEX part_projects ON project_part(part_id);
+"""
+for _table in ("project", "project_part"):
+    for _action in ("UPDATE", "DELETE"):
+        PROJECTS += f"""
+CREATE TRIGGER immutable_{_table}_{_action} BEFORE {_action} ON {_table}
+BEGIN SELECT RAISE(ABORT,'Immutable PLM record'); END;
+"""
 
 SCHEMA = """
 CREATE TABLE workspace (

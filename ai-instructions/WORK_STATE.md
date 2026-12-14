@@ -1,3 +1,11 @@
+## Croft PLM controls — December 14, 2026
+
+Installed [Step 3](CROFT_PLM.md) in the FreeCAD Plus 2.0.0 development
+app. It remains off by default. Enable it under Edit → Preferences →
+Croft PLM. No owner profile, CAD file, database or Drive folder was
+configured. [Native validation and local rollback](evidence/croft-plm-ui/README.md)
+cover this Python module update. Packaging and cloud sync are separate.
+
 ## Croft PLM database and revision engine — December 14, 2026
 
 Installed the optional [step 2 engine](CROFT_PLM.md) with a saved-archive

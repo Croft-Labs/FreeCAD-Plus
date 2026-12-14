@@ -1,0 +1,303 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+"""Modeless FreeCAD library browser. A selection always addresses a revision."""
+from zipfile import ZipFile
+
+from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
+
+from .plm_dialogs import add_row, button, heading, hint, horizontal, selected, state, table
+
+
+class Browser(W.QDialog):
+    def __init__(self, ctrl):
+        super().__init__(ctrl.window)
+        self.setWindowTitle("Croft PLM  /  Component browser")
+        self.setObjectName("CroftBrowser")
+        self.resize(1310, 730)
+        self.ctrl = ctrl
+        self.c = ctrl.library.catalog
+        self.collection = None
+        self.focus_id = None
+        body = W.QVBoxLayout(self)
+        body.setContentsMargins(16, 14, 16, 14)
+        body.setSpacing(12)
+        self.search = W.QLineEdit()
+        self.search.setClearButtonEnabled(True)
+        self.search.setPlaceholderText("Search by part number or name")
+        self.search.setMinimumHeight(34)
+        self.search.setMinimumWidth(225)
+        self.kind = W.QComboBox()
+        self.kind.addItems(["All types", "Part", "Assembly"])
+        self.state = W.QComboBox()
+        self.state.addItems(["All states", "In work", "Released", "Scheduled", "Obsolete", "Abandoned"])
+        for field in (self.kind, self.state):
+            field.setMinimumHeight(34)
+        body.addLayout(horizontal(heading("Croft PLM", 21), self.search, self.kind, self.state,
+                                  None, self.action("Import"), self.action("New Part", True)))
+        panes = W.QSplitter()
+        body.addWidget(panes, 1)
+        self.nav = W.QListWidget()
+        self.nav.setMinimumWidth(135)
+        self.nav.setSpacing(3)
+        panes.addWidget(self.nav)
+        middle = W.QWidget()
+        mid = W.QVBoxLayout(middle)
+        mid.setContentsMargins(8, 0, 8, 0)
+        self.caption = heading("Components")
+        mid.addLayout(horizontal(self.caption, None, self.action("Check In"), self.action("Release")))
+        self.parts = table(["Part Number", "Part Name", "Revision", "Type", "Lifecycle", "Modified"])
+        self.parts.horizontalHeader().setSortIndicator(0, C.Qt.AscendingOrder)
+        self.parts.horizontalHeader().setMinimumSectionSize(86)
+        self.parts.horizontalHeader().setSectionResizeMode(0, W.QHeaderView.Interactive)
+        self.parts.setColumnWidth(0, 145)
+        mid.addWidget(self.parts)
+        self.count = hint("")
+        mid.addWidget(self.count)
+        panes.addWidget(middle)
+
+        right = W.QWidget()
+        side = W.QVBoxLayout(right)
+        side.setContentsMargins(8, 0, 0, 0)
+        self.name = heading("", 18)
+        self.meta = hint("")
+        side.addWidget(self.name)
+        side.addWidget(self.meta)
+        self.tabs = W.QTabWidget()
+        side.addWidget(self.tabs, 1)
+        info = W.QWidget()
+        layout = W.QVBoxLayout(info)
+        self.photo = W.QLabel()
+        self.photo.setAlignment(C.Qt.AlignCenter)
+        self.photo.setMinimumHeight(96)
+        layout.addWidget(self.photo, 1)
+        self.details = heading("", 13)
+        self.details.setTextInteractionFlags(C.Qt.TextSelectableByMouse)
+        area = W.QScrollArea()
+        area.setWidgetResizable(True)
+        area.setFrameShape(W.QFrame.NoFrame)
+        area.setWidget(self.details)
+        layout.addWidget(area, 2)
+        self.tabs.addTab(info, "Overview")
+        self.history = table(["Rev", "Lifecycle", "Date"])
+        self.bom = table(["Qty", "Component", "Rev"])
+        self.parents = table(["Qty", "Assembly", "Rev"])
+        for name, widget in (("Revisions", self.history), ("BOM", self.bom), ("Where used", self.parents)):
+            self.tabs.addTab(widget, name)
+            widget.cellDoubleClicked.connect(lambda i, j, t=widget: self.show_revision(selected(t)))
+        self.history.itemSelectionChanged.connect(self.choose_revision)
+        side.addLayout(horizontal(self.action("Open", True), self.action("Revise"), self.action("Check Out")))
+        side.addLayout(horizontal(self.action("Compare"), self.action("Change History"), self.action("More")))
+        panes.addWidget(right)
+        panes.setChildrenCollapsible(False)
+        panes.setSizes([172, 756, 355])
+        self.footer = hint("")
+        body.addLayout(horizontal(self.footer, None, button("Close", self.hide)))
+        self.parts.cellDoubleClicked.connect(lambda *args: self.run("Open"))
+        self.parts.itemSelectionChanged.connect(self.choose_part)
+        self.parts.setContextMenuPolicy(C.Qt.CustomContextMenu)
+        self.parts.customContextMenuRequested.connect(self.menu)
+        self.search.textChanged.connect(self.filter)
+        self.state.currentTextChanged.connect(self.filter)
+        self.kind.currentTextChanged.connect(self.filter)
+        self.nav.currentRowChanged.connect(self.navigate)
+        self.refresh()
+
+    def action(self, text, primary=False):
+        return button(text, lambda: self.menu() if text == "More" else self.run(text), primary)
+
+    def run(self, action):
+        self.ctrl.dispatch(action, self.focus_id, browser=True)
+
+    def menu(self, pos=None):
+        if pos is not None:
+            index = self.parts.indexAt(pos)
+            if not index.isValid():
+                return
+            self.parts.selectRow(index.row())
+        menu = W.QMenu(self)
+        for name in ("Open", "Revise", "Duplicate", "Check Out", "Check In", "Release",
+                     "Abandon", "Obsolete", "Available Updates", "Replace Revision",
+                     "Compare", "Change History", "Export Package"):
+            menu.addAction(name)
+        picked = menu.exec(G.QCursor.pos())
+        if picked:
+            self.run(picked.text())
+        menu.deleteLater()
+
+    def refresh(self):
+        self.projects = self.c.projects()
+        self.rows = self.c.components()
+        self.active = {f["revision"] for f in self.ctrl.library.files.values() if f["edit"]}
+        self.all_rows = {}
+        for row in self.rows:
+            self.all_rows[row["id"]] = row
+        for key in self.active:
+            self.all_rows[key] = self.c.revision(key)
+        for event in self.c.changes():
+            if event["action"] in ("released", "abandoned"):
+                key = event["revision_id"]
+                self.all_rows[key] = self.c.revision(key)
+        self.states = {k: state(self.c, r) for k, r in self.all_rows.items()}
+        self.types = {k: "Assembly" if self.c.bom(k) else "Part" for k in self.all_rows}
+        old = self.scope()
+        self.nav.blockSignals(True)
+        self.nav.clear()
+        for key, text in (("all", "All components"), ("recent", "Recent"), ("work", "Checked out"),
+                          ("changes", "Change sets…"), ("collection", "Collection…"),
+                          ("released", "Released"), ("obsolete", "Obsolete"), ("abandoned", "Abandoned"),
+                          ("projects", "Projects")):
+            self.nav_item(key, text)
+        for name in self.projects:
+            self.nav_item("project:" + name, "    " + name)
+        self.nav.blockSignals(False)
+        self.select_scope(old or "all")
+        self.footer.setText("Connected   /   " + self.c.vault.root.name)
+        self.footer.setToolTip(str(self.c.vault.root))
+
+    def scope(self):
+        item = self.nav.currentItem()
+        return item.data(C.Qt.UserRole) if item else None
+
+    def nav_item(self, key, text):
+        item = W.QListWidgetItem(text, self.nav)
+        item.setData(C.Qt.UserRole, key)
+        item.setToolTip(text)
+        item.setSizeHint(C.QSize(120, 32))
+        if key == "projects":
+            font = item.font()
+            font.setBold(True)
+            item.setFont(font)
+
+    def select_scope(self, key):
+        self.nav.setCurrentRow(next((i for i in range(self.nav.count())
+                                    if self.nav.item(i).data(C.Qt.UserRole) == key), 0))
+
+    def navigate(self, *args):
+        scope = self.scope()
+        if scope in ("changes", "collection"):
+            self.select_scope("all")
+            if scope == "changes":
+                self.run("Change Sets")
+            else:
+                self.run("Collections")
+            return
+        if scope and scope.startswith("project:"):
+            self.ctrl.project = scope[8:]
+        self.filter()
+
+    def filter(self, *args):
+        scope, query = self.scope() or "all", self.search.text().strip().casefold()
+        self.caption.setText(self.nav.currentItem().text().strip() if self.nav.currentItem() else "Components")
+        current = self.focus_id
+        rows = self.rows
+        status = self.state.currentText()
+        if scope in ("released", "obsolete", "abandoned") or status in ("Released", "Obsolete", "Abandoned", "Scheduled"):
+            rows = list(self.all_rows.values())
+        if scope in ("released", "obsolete", "abandoned"):
+            rows = [r for r in rows if self.states[r["id"]].lower() == scope]
+        elif scope == "recent":
+            rows = sorted(rows, key=lambda r: r["recorded_at"], reverse=True)[:25]
+        elif scope == "work":
+            rows = [self.all_rows[k] for k in self.active]
+        elif scope.startswith("project:"):
+            rows = [r for r in rows if r["part_id"] in self.projects.get(scope[8:], set())]
+        elif scope == "members":
+            rows = [r for r in rows if r["part_id"] in self.collection]
+        self.parts.blockSignals(True)
+        self.parts.setSortingEnabled(False)
+        self.parts.setRowCount(0)
+        for row in rows:
+            key = row["id"]
+            if query not in (row["part_number"] + " " + row["part_name"]).casefold():
+                continue
+            if self.kind.currentIndex() and self.types[key] != self.kind.currentText():
+                continue
+            if self.state.currentIndex() and self.states[key] != status:
+                continue
+            i = add_row(self.parts, (row["part_number"], row["part_name"], row["label"],
+                                     self.types[key], self.states[key], row["recorded_at"][:10]), key)
+            if self.states[key] in ("Released", "In work"):
+                self.parts.item(i, 4).setForeground(G.QColor("#198665" if self.states[key] == "Released" else "#247fc0"))
+        self.parts.setSortingEnabled(True)
+        self.parts.blockSignals(False)
+        count = self.parts.rowCount()
+        self.count.setText(f"{count} components" if count else "No matches. Import saved parts or change the filters.")
+        index = next((i for i in range(count) if self.parts.item(i, 0).data(C.Qt.UserRole) == current), 0)
+        if count:
+            self.parts.selectRow(index)
+        else:
+            self.choose_part()
+
+    def choose_part(self):
+        key = selected(self.parts)
+        self.history.blockSignals(True)
+        self.history.setRowCount(0)
+        if key:
+            for r in reversed(self.c.history(self.c.revision(key)["part_id"])):
+                i = add_row(self.history, (r["label"], state(self.c, r), r["recorded_at"][:10]), r["id"])
+                if r["id"] == key:
+                    self.history.selectRow(i)
+        self.history.blockSignals(False)
+        self.details_for(key)
+
+    def choose_revision(self):
+        key = selected(self.history)
+        if key:
+            self.details_for(key)
+
+    def details_for(self, key):
+        self.focus_id = key
+        self.name.setText("Select a component")
+        self.photo.clear()
+        self.meta.clear()
+        self.details.clear()
+        for t in (self.bom, self.parents):
+            t.setRowCount(0)
+        if not key:
+            return
+        r = self.c.revision(key)
+        self.name.setText(r["part_name"])
+        self.meta.setText(f"{r['part_number']}    /    {r['label']}    /    {state(self.c, r)}")
+        for t, links in ((self.bom, self.c.bom(key)), (self.parents, self.c.where_used(key))):
+            for other, qty in links.items():
+                child = self.c.revision(other)
+                add_row(t, (qty, child["part_number"] + "   " + child["part_name"], child["label"]), other)
+        dates = ("From " + r["effective_from"] + ("   until " + r["ended_on"] if r["ended_on"] else "")
+                 if r["effective_from"] else "Draft snapshot")
+        notes = "\n\n".join(s for s in (r["change_note"], r["note"]) if s)
+        self.details.setText(f"{r['filename']}\n\n{dates}\n\nRecorded {r['recorded_at'][:10]}\n\n{notes}")
+        pix = G.QPixmap()
+        try:
+            with ZipFile(self.c.vault.blob(r["sha256"])) as archive:
+                name = "thumbnails/Thumbnail.png"
+                if archive.getinfo(name).file_size < 2000000:
+                    pix.loadFromData(archive.read(name), "PNG")
+        except Exception:
+            pass  # Thumbnails are optional. Open always validates the complete graph.
+        if pix.isNull():
+            self.photo.setText("No preview saved")
+        else:
+            self.photo.setPixmap(pix.scaled(196, 135, C.Qt.KeepAspectRatio, C.Qt.SmoothTransformation))
+
+    def show_revision(self, key):
+        if not key:
+            return
+        part = self.c.revision(key)["part_id"]
+        self.search.clear()
+        self.kind.setCurrentIndex(0)
+        self.state.setCurrentIndex(0)
+        self.select_scope("all")
+        for i in range(self.parts.rowCount()):
+            if self.all_rows[self.parts.item(i, 0).data(C.Qt.UserRole)]["part_id"] == part:
+                self.parts.selectRow(i)
+                break
+        else:
+            self.select_scope("abandoned")
+            for i in range(self.parts.rowCount()):
+                if self.parts.item(i, 0).data(C.Qt.UserRole) == key:
+                    self.parts.selectRow(i)
+                    break
+        for i in range(self.history.rowCount()):
+            if self.history.item(i, 0).data(C.Qt.UserRole) == key:
+                self.history.selectRow(i)
+                break
+        self.tabs.setCurrentIndex(0)

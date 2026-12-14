@@ -46,6 +46,48 @@ class TestCroftPLM(unittest.TestCase):
         links = tuple(Placement(uid(), "../Library/PIN-01.cadprt", pin.part_id) for _ in range(2))
         return replace(host, placements=links), pin
 
+    def test_upgrade_preserves_history_and_pre_upgrade_backup(self):
+        c = self.service
+        part = self.part()
+        original = self.save(part)
+        c.close()
+        with sqlite3.connect(self.db) as db:
+            db.executescript("DROP TABLE project_part; DROP TABLE project; PRAGMA user_version=1;")
+        db.close()
+        before = set((self.vault / "backups").glob("*.sqlite"))
+        with Catalog(self.db, self.vault) as upgraded:
+            self.assertEqual(upgraded.head(part.part_id)["id"], original)
+            self.assertEqual(upgraded.projects(), {})
+            snapshot, = set((self.vault / "backups").glob("*.sqlite")) - before
+            db = sqlite3.connect(snapshot)
+            try:
+                self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 1)
+                self.assertEqual(db.execute("SELECT id FROM revision").fetchone()[0], original)
+            finally:
+                db.close()
+            upgraded.verify()
+
+    def test_project_membership_reuse_and_effectivity(self):
+        c = self.service
+        pin = self.part()
+        first = c.check_in([pin], project="Wing")[pin.part_id]
+        saved = replace(pin, expected_head=first)
+        self.assertEqual(c.check_in([saved], project="wing")[pin.part_id], first)
+        c.check_in([saved], project="Hardware")
+        self.assertEqual(c.projects(), {"Wing": {pin.part_id}, "Hardware": {pin.part_id}})
+        self.assertEqual(len(c.history(pin.part_id)), 1)
+        with self.assertRaises(ValueError):
+            c.release([first], on="2026-06-05", until="2026-06-05")
+        rid = c.release([first], on="2026-06-05", until="2026-06-10")[first]
+        self.assertEqual(c.status(rid, "2026-06-09"), "released")
+        self.assertEqual(c.status(rid, "2026-06-10"), "obsolete")
+        draft = self.save(self.edit(pin, b"new"))
+        c.abandon(draft)
+        self.assertEqual([r["id"] for r in c.components()], [rid])
+        with self.assertRaises(sqlite3.IntegrityError):
+            c._db.execute("DELETE FROM project_part")
+        c.verify()
+
     def test_draft_abandon_release_and_old_revision_rework(self):
         c = self.service
         part = self.part()

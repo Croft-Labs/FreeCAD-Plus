@@ -92,7 +92,7 @@ class Catalog:
             db.execute("PRAGMA recursive_triggers=ON")
             if new:
                 self.workspace, self.actor = _id(), _id()
-                db.executescript("BEGIN IMMEDIATE;\n" + schema.SCHEMA)
+                db.executescript("BEGIN IMMEDIATE;\n" + schema.SCHEMA + schema.PROJECTS)
                 db.execute(f"PRAGMA application_id={schema.APPLICATION_ID}")
                 db.execute(f"PRAGMA user_version={schema.VERSION}")
                 db.execute("INSERT INTO workspace VALUES (?,?)", (self.workspace, _now()))
@@ -104,6 +104,12 @@ class Catalog:
             else:
                 self.workspace = check_db(db)
                 self.vault.bind(self.workspace)
+                if db.execute("PRAGMA user_version").fetchone()[0] == 1:
+                    self.vault.backup(db)
+                    db.executescript("BEGIN IMMEDIATE;\n" + schema.PROJECTS)
+                    db.execute(f"PRAGMA user_version={schema.VERSION}")
+                    db.commit()
+                    self._dirty = True
                 self.actor = db.execute("SELECT actor_id FROM membership WHERE role='owner'").fetchone()[0]
             db.execute("PRAGMA journal_mode=WAL")
             db.execute("PRAGMA synchronous=FULL")
@@ -333,7 +339,44 @@ class Catalog:
             raise ValueError(f"Part number {snapshot.number} already belongs to another part")
         return head
 
-    def check_in(self, snapshots, *, note=""):
+    def components(self):
+        """One current row per part, retaining previous releases after abandonment."""
+        rows = self._db.execute(
+            "SELECT h.* FROM history h JOIN (SELECT part_id,max(ordinal) AS n FROM history "
+            "WHERE disposition IS NOT 'abandoned' GROUP BY part_id) latest "
+            "ON h.part_id=latest.part_id AND h.ordinal=latest.n ORDER BY h.number_key")
+        result = []
+        for row in rows:
+            if row["draft"] and self.head(row["part_id"])["id"] != row["id"]:
+                row = self._find(row["part_id"], "draft=0")
+                if row is None:
+                    continue
+            result.append(dict(row, label=label(row["version"], row["draft"])))
+        return result
+
+    def projects(self):
+        result = {}
+        for name, part in self._db.execute(
+                "SELECT p.name,m.part_id FROM project p JOIN project_part m ON p.id=m.project_id "
+                "ORDER BY p.name_key"):
+            result.setdefault(name, set()).add(part)
+        return result
+
+    def _assign(self, project, parts, change):
+        name = project.strip()
+        if not name or not name.isprintable():
+            raise ValueError("Choose a project name")
+        db = self._db
+        db.execute("INSERT INTO project VALUES (?,?,?,?) ON CONFLICT(workspace_id,name_key) DO NOTHING",
+                   (_id(), self.workspace, name, _key(name)))
+        key = db.execute("SELECT id FROM project WHERE workspace_id=? AND name_key=?",
+                         (self.workspace, _key(name))).fetchone()[0]
+        cursor = db.executemany("INSERT INTO project_part VALUES (?,?,?) "
+                                "ON CONFLICT(project_id,part_id) DO NOTHING",
+                                [(key, part, change) for part in parts])
+        return cursor.rowcount > 0
+
+    def check_in(self, snapshots, *, note="", project=None):
         """Commit selected parts atomically. Return part -> exact revision, including reused pins."""
         batch = {}
         for snap in snapshots:
@@ -394,6 +437,8 @@ class Catalog:
             for path, code in inspected:
                 if digest(path) != code:
                     raise ValueError("Working file changed since inspection")
+            if project is not None:
+                changed = self._assign(project, batch, change) or changed
             if not changed:
                 # Do not leave a phantom change set on repeated Save.
                 self._db.rollback()
@@ -421,9 +466,12 @@ class Catalog:
                 raise ValueError("Choose a current release and valid end date")
             self._end(revision_id, change, "obsolete", day, note)
 
-    def release(self, revision_ids, *, on=None, note="", notes=None):
+    def release(self, revision_ids, *, on=None, until=None, note="", notes=None):
         """Promote only selected drafts. No implicit release of a pending dependency."""
         day = _day(on)
+        end = _day(until) if until is not None else None
+        if end and end <= day:
+            raise ValueError("The end date must follow the start date")
         ids = tuple(revision_ids)
         if not ids or len(set(ids)) != len(ids):
             raise ValueError("Select distinct drafts")
@@ -461,4 +509,6 @@ class Catalog:
                     change, part, row["ordinal"] + 1, row["version"] + 1, 0, rid,
                     (notes or {}).get(part, ""), row["part_number"], row["part_name"],
                     row["document_uid"], row["filename"], row["sha256"], day, children)
+                if end:
+                    self._end(promoted[rid], change, "obsolete", end, "End of effectivity")
         return promoted
