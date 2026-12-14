@@ -479,10 +479,15 @@ def refresh_restored(doc, existing):
             view.Modified = False
 
 
-def open_document(filename, *, hidden=False):
+def open_document(filename, *, hidden=False, expected=None):
     from .external import archive_graph
     graph = archive_graph(filename)
     path = Path(filename).resolve()
+    if expected is not None:
+        header = graph[path]
+        if ("part_id" not in header or
+                file_contract.PartIdentity(header["part_id"], header["uid"]) != expected):
+            raise ValueError("Part identity changed while opening")
     before = set(App.listDocuments())
     # Native XLinks resolve by file path. UUID equality alone does not make two
     # independently opened revisions the same document.
@@ -495,6 +500,10 @@ def open_document(filename, *, hidden=False):
                 return existing
         doc = App.openDocument(str(path), hidden=hidden)
         refresh_restored(doc, before)
+        if expected is not None:
+            from . import split_storage
+            if split_storage._identity(validate(doc)) != expected:
+                raise ValueError("Part identity changed while opening")
         if App.GuiUp and not hidden:
             from . import editing
             editing.initialize_document(doc)

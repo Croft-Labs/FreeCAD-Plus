@@ -75,6 +75,49 @@ collection_links.set_attachments(assembly, [hardware.path])
   is independent of native Undo. Remove a mismatched reference explicitly
   before adding a different identity at its path.
 
+### Independent file operations
+
+The [file services](../src/Mod/FreeCADPlus/freecad_plus/independent_files.py)
+are opt-in Python calls. For example, given an existing empty folder,
+
+```python
+from freecad_plus import collection_store as store, file_actions, independent_files as files
+
+pin = file_actions.create_part(folder / "Pin.cadprt")
+metric = store.create(folder / "Metric.cadcol", [pin.FileName])
+kit = store.create(folder / "Hardware.cadcol", [metric.path])
+opened = files.open_file(kit.path)
+owner = files.open_member(opened, [opened.members[0], metric.members[0]])
+fork = files.copy_part(owner, folder / "Long pin.cadprt")
+backup = store.copy_collection(kit, folder / "Saved.cadcol", preserve_identity=True)
+```
+
+- Creating a part leaves a saved, hidden owner with no placement in any
+  assembly. Opening a collection only reads its index. Pass the actual
+  references along a route to open a nested group or part. The service
+  checks each reference and reuses a loaded owner. Native members open
+  hidden by default. Save edits with `document.save_document(owner)`.
+- `copy_part` snapshots the current state of a previously saved split
+  document, including finished edits since Save. It returns the new path.
+  An independent part uses the destination stem as its definition name.
+  It gets new document, part and local occurrence UUIDs. Its children
+  remain shared. Local dimension references follow the new document.
+  `copy_collection` gives a group its own ID and returns a new snapshot.
+  It copies only the index. Both operations refuse occupied destinations.
+- For recovery or relocation, use `preserve_identity=True`. The original
+  stays in place. Both copy modes recalculate relative collection locators
+  across folders, including missing targets. Unreadable attachment text
+  survives same-folder copies and blocks a cross-folder copy. Native Save
+  Copy can serialize absolute physical links. Use the explicit copy service
+  for these operations. Ordinary Save As and Save Copy commands are unchanged.
+- Update each affected owner explicitly with
+  `store.relink_member(snapshot, old_reference, replacement_path)` or
+  `collection_links.relink_attachment(doc, old_reference, replacement_path)`.
+  Both verify the original identity at the chosen path. The first returns
+  a saved snapshot, the second is undoable and needs a separate Save.
+  Physical links still use the native recovery service. No copying or
+  relinking operation deletes the old files or updates other users of them.
+
 ## Two kinds of file
 
 | File | Payload | Owns | Opens on its own |
@@ -232,5 +275,5 @@ The source-only suite checks the reference records, independent identity
 and placement rules, cycle detection, and reads the four phase 1 archives
 without modifying them. See [phase 3 native checks](evidence/parts-collections-phase3/README.md)
 for persistence and physical reference tests. See [phase 5 checks](evidence/parts-collections-phase5/README.md)
-for collection storage and native attachments. UI and conversion remain
-separate integration work.
+for collection storage and native attachments and [phase 7 checks](evidence/parts-collections-phase7/README.md)
+for independent file operations. Panel integration and conversion remain separate work.

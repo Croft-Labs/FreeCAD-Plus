@@ -228,6 +228,10 @@ struct ApplicationP
 
     /// list of all handled documents
     std::map<const App::Document*, Gui::Document*> documents;
+    // A deferred close must identify one open session. Even the same file,
+    // UUID, internal name and memory address can recur after a close/reopen.
+    std::size_t nextSession {0};
+    std::map<const App::Document*, std::size_t> documentSessions;
     /// Active document
     Gui::Document* activeDocument {nullptr};
     Gui::Document* editDocument {nullptr};
@@ -1072,6 +1076,7 @@ void Application::slotNewDocument(const App::Document& Doc, bool isMainDoc)
 #endif
     auto pDoc = new Gui::Document(const_cast<App::Document*>(&Doc), this);
     d->documents[&Doc] = pDoc;
+    d->documentSessions[&Doc] = ++d->nextSession;
 
     // NOLINTBEGIN
     //  connect the signals to the application for the new document
@@ -1100,23 +1105,22 @@ void Application::slotDeleteDocument(const App::Document& Doc)
     struct Candidate
     {
         std::string name;
-        bool hadViews;
+        std::size_t session;
     };
     std::vector<Candidate> candidates;
 
     try {
         std::vector<App::Document*> deps = const_cast<App::Document&>(Doc).getDependentDocuments();
 
-        for (auto d : deps) {
-            if (d == &Doc) {  // Skip self
+        for (auto dependency : deps) {
+            if (dependency == &Doc) {  // Skip self
                 continue;
             }
 
-            // Check if this dependency currently has a visible tab/view
-            Gui::Document* gDoc = getDocument(d);
-            bool hasViews = (gDoc && !gDoc->getMDIViews().empty());
-
-            candidates.push_back({d->getName(), hasViews});
+            Gui::Document* gDoc = getDocument(dependency);
+            if (gDoc && gDoc->getMDIViews().empty()) {
+                candidates.push_back({dependency->getName(), d->documentSessions.at(dependency)});
+            }
         }
     }
     catch (Base::Exception& e) {
@@ -1152,12 +1156,22 @@ void Application::slotDeleteDocument(const App::Document& Doc)
     // For exception-safety use a smart pointer
     unique_ptr<Document> delDoc(doc->second);
     d->documents.erase(doc);
+    d->documentSessions.erase(&Doc);
 
     if (!candidates.empty()) {
         QTimer::singleShot(0, [candidates]() {
+            if (!Application::Instance) {
+                return;
+            }
+            const auto& sessions = Application::Instance->d->documentSessions;
             for (const auto& cand : candidates) {
                 App::Document* child = App::GetApplication().getDocument(cand.name.c_str());
-                if (!child || child->isTouched() || cand.hadViews) {
+                auto session = sessions.find(child);
+                if (session == sessions.end() || session->second != cand.session) {
+                    continue;
+                }
+                auto gui = Application::Instance->getDocument(child);
+                if (!gui || !gui->getMDIViews().empty() || gui->isModified() || child->isTouched()) {
                     continue;
                 }
 

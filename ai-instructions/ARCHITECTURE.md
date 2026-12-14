@@ -1,5 +1,21 @@
 # Component/document architecture
 
+## Independent file operations — December 14, 2026
+
+`file_actions.create_part` shares the exclusive creation path with
+`create_linked_file`. The standalone call has no host. `independent_files`
+opens a collection as an index and verifies a selected part again at
+native restore. Copies use a private native snapshot. The service edits
+only that snapshot, validates the resulting dependency graph and reopens
+the output to check objects, placement targets and attachment text before
+publishing. Collection copies rebase direct references to the new owner.
+Nested references still belong to their existing child collections.
+
+The native GUI assigns each loaded document a transient session number.
+Queued orphan cleanup checks that number before closing an unreferenced
+hidden child. Saved UUIDs and names can recur during the same event loop.
+Session numbers never enter files. See [independent file operations](PARTS_COLLECTIONS.md#independent-file-operations).
+
 ## Collection membership — December 14, 2026
 
 `collection_store.py` reads and writes ordered, schema 1 `.cadcol` snapshots.

@@ -1,3 +1,16 @@
+## Parts and collections — phase 7 backend, December 14, 2026
+
+Independent file creation, lazy collection opens, verified copies and
+explicit relinking are available on the migration branch. A delayed
+native close now checks the document session before releasing a hidden
+dependency. The isolated build passed 82 tests and a fresh process
+reopened two assemblies with four placements of one shared M5. The
+working app still matches the phase 1 manifest.
+[Evidence and rollback](evidence/parts-collections-phase7/README.md).
+
+Phase 6 remains open for approval of the Parts panel screenshots.
+Phase 8 conversion has not started. No installation or owner file changed.
+
 ## Parts and collections — phase 5 only, December 14, 2026
 
 The migration branch supports ordered membership, nesting, shared groups,

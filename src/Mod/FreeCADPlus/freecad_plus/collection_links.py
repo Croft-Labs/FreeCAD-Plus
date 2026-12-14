@@ -2,6 +2,7 @@
 """Optional Parts-tab attachment metadata. Never create native links or placements."""
 
 from dataclasses import dataclass
+from pathlib import Path
 
 from . import collection_store, document, file_contract
 
@@ -56,3 +57,21 @@ def set_attachments(doc, targets):
         root.setPropertyStatus("PlusCollections", "Output")
         root.PlusCollections = text
     return True
+
+
+def relink_attachment(doc, selected, filename):
+    """Retarget one saved collection without touching placements or saving the owner."""
+    refs = _references(_root(doc))
+    return set_attachments(doc, collection_store.relinked(
+        Path(doc.FileName).resolve(), refs, selected, filename))
+
+
+def rebased_text(root, source, destination):
+    """Preserve optional data verbatim unless the owner changes directory."""
+    text = getattr(root, "PlusCollections", "[]")
+    if source.parent == destination.parent:
+        return text
+    refs = _references(root)
+    if not refs:
+        return text
+    return file_contract.encode_attachments(collection_store.rebase(source, destination, refs))

@@ -225,14 +225,18 @@ def _publish(path, data, previous=None):
             os.replace(staged, path)
 
 
-def create(filename, targets=()):
-    """Create a new collection. Relative target names use the collection's directory."""
+def _destination(filename):
     requested = Path(filename)
     if requested.suffix.lower() != ".cadcol":
         raise ValueError("Expected a .cadcol filename")
     if requested.is_symlink() or requested.exists():
         raise FileExistsError(requested)
-    path = requested.resolve()
+    return requested.resolve()
+
+
+def create(filename, targets=()):
+    """Create a new collection. Relative target names use the collection's directory."""
+    path = _destination(filename)
     identity = contract.CollectionIdentity(str(uuid4()))
     members, data = _prepare(path, (), targets, identity)
     _publish(path, data)
@@ -247,3 +251,66 @@ def save_members(collection, targets):
     members, data = _prepare(collection.path, collection.members, targets, collection.identity)
     _publish(collection.path, data, collection._source)
     return Collection(collection.path, collection.identity, members, data)
+
+
+def rebase(owner, destination, refs):
+    """Change the owner directory without following or repinning offline references."""
+    paths = _locations(owner, refs)
+    rebased = tuple(contract.Reference(Path(os.path.relpath(path, destination.parent)).as_posix(),
+                                       ref.target) for path, ref in zip(paths, refs))
+    if _locations(destination, rebased) != paths:
+        raise ValueError("The destination cannot preserve the original references")
+    return rebased
+
+
+def _check_current(collection):
+    if read(collection.path) != collection:
+        raise ValueError("Collection changed on disk. Reload before continuing.")
+
+
+def copy_collection(collection, filename, *, preserve_identity=False):
+    """Fork a collection or make a recovery copy. Members stay in their own files."""
+    path = _destination(filename)
+    _check_current(collection)
+    identity = collection.identity if preserve_identity else contract.CollectionIdentity(str(uuid4()))
+    refs = rebase(collection.path, path, collection.members)
+    if path in _locations(path, refs):
+        raise ValueError("Cannot publish over a collection's own missing member")
+    data = contract.encode_collection(identity, refs)
+    result = Collection(path, identity, refs, data)
+    resolve(result)  # Check back edges using the proposed path and identity.
+    _check_current(collection)
+    _publish(path, data)
+    return result
+
+
+def relinked(owner, refs, selected, filename):
+    """Replace one locator in place, accepting only the same saved target."""
+    if selected not in refs:
+        raise ValueError("The selected reference is no longer present")
+    replacement = _Resolver().reference(owner, Path(filename))
+    if replacement.target != selected.target:
+        raise ValueError("Reference identity mismatch at the replacement location")
+    return tuple(replacement if ref == selected else ref for ref in refs)
+
+
+def relink_member(collection, selected, filename):
+    refs = relinked(collection.path, collection.members, selected, filename)
+    return save_members(collection, refs)
+
+
+def member_at(collection, route):
+    """Recheck the saved reference chain, never a mutable row number or label."""
+    _check_current(collection)
+    rows = resolve(collection)
+    selected = None
+    for ref in route:
+        selected = next((item for item in rows if item.reference == ref), None)
+        if selected is None:
+            raise ValueError("The selected member is no longer present")
+        if selected.error:
+            raise ValueError(selected.error)
+        rows = selected.children
+    if selected is None:
+        raise ValueError("Choose a collection member")
+    return selected

@@ -5,13 +5,13 @@
 - [ X ] 3. Separate part storage while retaining legacy compatibility. [Native checks](evidence/parts-collections-phase3/README.md).
 - [ X ] 4. Preserve editing, save, Undo/Redo and recomputation across files in one tab. [Native checks](evidence/parts-collections-phase4/README.md).
 - [ X ] 5. Implement collection membership, nesting and cycle prevention. [Membership checks](evidence/parts-collections-phase5/README.md).
-- [   ] 6. Organize the Parts panel and handle duplicate and unavailable memberships.
-- [   ] 7. Support independent file and collection operations.
+- [   ] 6. Organize the Parts panel and handle duplicate and unavailable memberships. Screenshot review pending.
+- [ X ] 7. Support independent file and collection operations. [Backend checks](evidence/parts-collections-phase7/README.md).
 - [   ] 8. Convert copies of legacy documents and verify references.
 - [   ] 9. Exercise the full modeling, assembly and recovery regression suite.
 
-Phase 5 adds the collection backend on the migration branch. Ordinary
-New remains schema 10. Organizing the Parts panel is next.
+Phase 7 runs independently of the proposed phase 6 panel. Ordinary
+New remains schema 10. No legacy conversion has run.
 
 ## Image Trace curve refinement — December 13, 2026
 

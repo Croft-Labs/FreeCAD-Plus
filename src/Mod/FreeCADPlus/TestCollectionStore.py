@@ -166,6 +166,74 @@ class TestCollectionStore(unittest.TestCase):
             store.save_members(updated, "")
         self.assertEqual(store.read(first.path), updated)
 
+    def test_copy_rebases_live_and_missing_members_without_substitution(self):
+        first = self.group("Library/First")
+        missing = self.group("Library/Second")
+        kit = self.group("Library/Kit", first.path, missing.path)
+        missing.path.rename(self.folder / "Away.cadcol")
+        wrong = self.group("Other/Second")
+        copied = store.copy_collection(kit, self.folder / "Other/Kit.cadcol")
+        self.assertNotEqual(copied.identity, kit.identity)
+        self.assertEqual(store.read(copied.path), copied)
+        live, offline = store.resolve(copied)
+        self.assertEqual(live.binding, (first.path, first.identity))
+        self.assertEqual(offline.path, missing.path)
+        self.assertEqual(offline.reference.target, missing.identity)
+        self.assertIsNone(offline.binding)
+        self.assertEqual(store.read(wrong.path), wrong)
+        self.assertEqual(store.read(kit.path), kit)
+        recovered = store.copy_collection(kit, self.folder / "Saved.cadcol", preserve_identity=True)
+        self.assertEqual(recovered.identity, kit.identity)
+        self.assertEqual(store.resolve(recovered)[0].binding, live.binding)
+
+    def test_copy_refuses_collisions_stale_inputs_and_back_edges(self):
+        first = self.group("First")
+        kit = self.group("Kit", first.path)
+        with self.assertRaises(FileExistsError):
+            store.copy_collection(kit, first.path)
+        with self.assertRaises(ValueError):
+            store.copy_collection(kit, self.folder / "Wrong.cadprt")
+        target = self.folder / "Moved.cadcol"
+        edge = contract.Reference(target.name, kit.identity)
+        first.path.write_bytes(contract.encode_collection(first.identity, [edge]))
+        with self.assertRaisesRegex(ValueError, "Circular"):
+            store.copy_collection(kit, target, preserve_identity=True)
+        updated = store.save_members(kit, [])
+        with self.assertRaisesRegex(ValueError, "changed on disk"):
+            store.copy_collection(kit, target)
+        self.assertFalse(target.exists())
+        self.assertEqual(store.read(kit.path), updated)
+
+    def test_relink_retains_slot_and_checks_identity_and_stale_selection(self):
+        a, b = self.group("A"), self.group("B")
+        kit = self.group("Kit", a.path, b.path)
+        moved = self.folder / "Moved.cadcol"
+        a.path.rename(moved)
+        ref = kit.members[0]
+        with self.assertRaisesRegex(ValueError, "identity mismatch"):
+            store.relink_member(kit, ref, b.path)
+        self.assertEqual(store.read(kit.path), kit)
+        fixed = store.relink_member(kit, ref, moved)
+        self.assertEqual(store.resolve(fixed)[0].binding, (moved, a.identity))
+        self.assertEqual(fixed.members[1], kit.members[1])
+        with self.assertRaisesRegex(ValueError, "no longer present"):
+            store.relink_member(fixed, ref, moved)
+
+    def test_route_requires_current_nested_references(self):
+        pin, nut = self.group("Pin"), self.group("Nut")
+        metric = self.group("Metric", pin.path, nut.path)
+        kit = self.group("Kit", metric.path)
+        route = (kit.members[0], metric.members[1])
+        self.assertEqual(store.member_at(kit, route).binding, (nut.path, nut.identity))
+        store.save_members(metric, [pin.path])
+        with self.assertRaisesRegex(ValueError, "no longer present"):
+            store.member_at(kit, route)
+        with self.assertRaises(ValueError):
+            store.member_at(kit, ())
+        store.save_members(kit, [])
+        with self.assertRaisesRegex(ValueError, "changed on disk"):
+            store.member_at(kit, route[:1])
+
     def test_publish_failure_leaves_only_the_original_files(self):
         first = self.group("First")
         other = self.group("Other")

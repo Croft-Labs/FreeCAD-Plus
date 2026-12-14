@@ -27,7 +27,16 @@ def create_linked_file(host, filename, *, owner=None):
         raise ValueError("Choose the assembly definition for the new part")
     if not split and owner is not None:
         raise ValueError("A placement owner requires a split assembly")
-    if host.HasPendingTransaction or App.getActiveTransaction():
+    return _create_file(filename, host, owner, split)
+
+
+def create_part(filename):
+    """Create a saved schema 11 part without adding it to any assembly or collection."""
+    return _create_file(filename, None, None, True)
+
+
+def _create_file(filename, host, owner, split):
+    if (host and host.HasPendingTransaction) or App.getActiveTransaction():
         raise ValueError('Finish the current operation first')
     requested=Path(filename).expanduser()
     if requested.is_symlink():
@@ -45,7 +54,7 @@ def create_linked_file(host, filename, *, owner=None):
             source=App.newDocument('NewPartFile',path.stem,hidden=True);source.UndoMode=1
             with document.transaction(source,'Create part file'):
                 root=document.create_file_root(source, split=split)
-                label=unique_labels(host,[path.stem])[0]
+                label=unique_labels(host,[path.stem])[0] if host else path.stem
                 part=hierarchy._create_definition(root,label)
                 if split and part.Label != label:
                     raise ValueError("The native document could not retain the requested part name")
@@ -57,9 +66,9 @@ def create_linked_file(host, filename, *, owner=None):
             if os.name=='nt':os.rename(staged,path)
             else:os.link(staged,path)
             published=True;source.FileName=str(path)
-            if split:
+            if owner is not None:
                 hierarchy.add_child(owner,part)
-            else:
+            elif host is not None:
                 external.import_file(host,source)
         return source
     except Exception:
