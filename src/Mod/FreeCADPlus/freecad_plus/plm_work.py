@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Per-profile PLM working files. Only explicit check-in publishes revisions."""
 from contextlib import contextmanager
+from hashlib import sha256
 from pathlib import Path
 import json
 import re
@@ -28,17 +29,59 @@ class Plan(dict):
         self.tokens = {}
         self.optional = set()
         self.unavailable = []
+        self.conversion = None
 
 
 class Library:
     def __init__(self, catalog, prefs):
         self.catalog = catalog
         self.prefs = prefs
-        self.key = "Work_" + catalog.workspace.replace("-", "")
-        self.files = json.loads(prefs.GetString(self.key, "{}"))
+        # A recovered copy can share a workspace with a later catalog. Keep its
+        # optional caches separate and rebuild active work from SQLite alone.
+        workspace = catalog.workspace.replace("-", "")
+        location = sha256(str(catalog.vault.database).encode("utf8")).hexdigest()[:24]
+        original = "Original_" + workspace
+        if not prefs.GetString(original, ""):
+            prefs.SetString(original, location)
+        suffix = workspace if prefs.GetString(original) == location else workspace + "_" + location
+        self.key = "Work_" + suffix
+        self.recent_key = "Recent_" + suffix
+        self.files = {}
+        self.recent = []
 
-        self.recent_key = "Recent_" + catalog.workspace.replace("-", "")
-        self.recent = json.loads(prefs.GetString(self.recent_key, "[]"))
+        def cache(key, default):
+            raw = prefs.GetString(key, json.dumps(default))
+            try:
+                value = json.loads(raw)
+                if isinstance(value, type(default)):
+                    return value
+            except ValueError:
+                pass
+            prefs.SetString("Invalid_" + key, raw)
+            App.Console.PrintWarning("Croft PLM rebuilt an invalid local file list.\n")
+            return default
+
+        for path, item in cache(self.key, {}).items():
+            if not isinstance(item, dict) or not Path(path).is_absolute():
+                continue
+            if not all(isinstance(item.get(k), str) for k in ("part", "revision", "expected")):
+                continue
+            try:
+                if any(catalog.revision(item[k])["part_id"] != item["part"]
+                       for k in ("revision", "expected")):
+                    continue
+            except ValueError:
+                continue
+            self.files[path] = item
+        for rid in cache(self.recent_key, []):
+            if isinstance(rid, str) and rid not in self.recent:
+                try:
+                    catalog.revision(rid)
+                except ValueError:
+                    continue
+                self.recent.append(rid)
+        self.recent = self.recent[:25]
+        prefs.SetString(self.recent_key, json.dumps(self.recent))
 
         # Import editable bindings from older profiles exactly once. Never
         # resurrect a checkout that has since been closed in the database.
@@ -260,6 +303,40 @@ class Library:
             plan.tokens[snap.part_id] = (self.binding(snap.path) or {}).get("token")
         return plan
 
+    def import_plan(self, paths):
+        maps = [Path(p) for p in paths if Path(p).suffix.lower() == ".json"]
+        if not maps:
+            return self.plan(paths)
+        if len(paths) != 1:
+            raise ValueError("Review one conversion map at a time.")
+        manifest = maps[0].resolve()
+        code = digest(manifest)
+        records = plm.conversion_sources(manifest)
+        plan = self.plan(list(records))
+        plm.verify_conversion(records, plan.values())
+        active = self.catalog.checkouts()
+        for snap in plan.values():
+            if snap.part_id in active:
+                raise ValueError(f"{snap.number} is checked out. Finish the checkout first.")
+            if snap.expected_head:
+                head = self.catalog.revision(snap.expected_head)
+                pins = {item.placement_id: (item.locator, plan[item.child_part].expected_head)
+                        for item in snap.placements}
+                if (head["sha256"] != snap.sha256 or head["document_uid"] != snap.document_uid
+                        or self.catalog.placements(snap.expected_head) != pins):
+                    raise ValueError(f"{snap.number} has newer work. Review the current revision first.")
+        plan.conversion = manifest, code
+        self.verify_import(plan)
+        return plan
+
+    def verify_import(self, plan):
+        if plan.conversion:
+            manifest, code = plan.conversion
+            if digest(manifest) != code:
+                raise ValueError("Conversion map changed. Reopen Import.")
+            records = plm.conversion_sources(manifest)
+            plm.verify_conversion(records, plan.values())
+
     def review(self, paths):
         """Offer separate saved checkouts without auto-selecting unrelated work."""
         plan = self.plan(paths)
@@ -308,6 +385,7 @@ class Library:
         """chosen maps selected part IDs to individual change notes."""
         if not chosen:
             raise ValueError("Select at least one component")
+        self.verify_import(plan)
         paths, pins, bases, tokens = [], {}, {}, {}
         for part in chosen:
             snap = plan[part]

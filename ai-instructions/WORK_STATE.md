@@ -1,3 +1,11 @@
+## Croft PLM Step 9 · December 14, 2026
+
+All nine FreeCAD steps are complete in the development runtime. Import
+accepts a verified conversion map. Catalog upgrades and recovery validate
+historical links and stored files. [Checks and rollback](evidence/croft-plm-recovery/README.md)
+cover isolated profiles, four schema versions and a simulated crash.
+Owner documents, live vault, database and preferences were left alone.
+
 ## Croft PLM Step 8 · December 14, 2026
 
 Installed multilevel BOM and where-used totals, revision comparison and

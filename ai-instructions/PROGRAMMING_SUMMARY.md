@@ -1,3 +1,11 @@
+## Croft PLM Step 9 · December 14, 2026
+
+Legacy split maps now enter the existing Import and Check In flow.
+Schema 4 is unchanged. The engine validates previous schemas before
+upgrading and provides backup inventory and verified restore to a new
+local path. Restored catalogs isolate their local file lists and rebuild
+active checkout state from SQLite. [Workflow and recovery](CROFT_PLM.md#legacy-migration-and-restore).
+
 ## Croft PLM historical reports · December 14, 2026
 
 Catalog.relationships counts incoming or outgoing paths over the exact

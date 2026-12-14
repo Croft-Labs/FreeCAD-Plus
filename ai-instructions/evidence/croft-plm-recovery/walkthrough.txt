@@ -1,0 +1,10 @@
+Recovery functions available without manual path setup
+Converted ['Aircraft.cadcol', 'Frame.cadcol', 'Gear.cadcol', 'P01 - Hinge pin.cadprt', 'P02 - Mounting plate.cadprt', 'P03 - Unused spacer.cadprt', 'P04 - Frame assembly.cadprt', 'P05 - Carrier.cadprt', 'P06 - Landing gear.cadprt', 'P07 - Aircraft assembly.cadprt', 'Pin.cadcol', 'conversion.json']
+Imported [('Carrier', 'V00-A'), ('Frame assembly', 'V00-A'), ('Aircraft assembly', 'V00-A'), ('Unused spacer', 'V00-A'), ('Landing gear', 'V00-A'), ('Mounting plate', 'V00-A'), ('Hinge pin', 'V00-A')]
+Backup 4 14 None
+Backup 4 14 None
+Backup 4 7 None
+Preferences saved, restart reconnected and original catalog hash preserved
+Files 6
+Restored volume 2552.6990816987245
+SUCCESS

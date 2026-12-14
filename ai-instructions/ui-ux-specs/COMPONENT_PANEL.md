@@ -1,3 +1,10 @@
+## Croft PLM Step 9 · December 14, 2026
+
+**Convert legacy files…** in Parts still writes copies. In the PLM
+browser choose **Import → Legacy conversion (conversion.json)** to
+review all converted parts in Check In. Collection indexes stay in
+Parts. Cancel leaves the catalog unchanged. [Native screenshots](../evidence/croft-plm-recovery/README.md).
+
 ## Croft PLM historical reports · December 14, 2026
 
 BOM and Where used show direct and nested totals per exact revision.

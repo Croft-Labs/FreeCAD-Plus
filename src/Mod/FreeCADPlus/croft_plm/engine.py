@@ -12,7 +12,7 @@ import unicodedata
 from uuid import UUID, uuid4
 
 from . import schema
-from .vault import Vault, check_db, digest, locator
+from .vault import Vault, _standalone, check_db, digest, locator, resolve_paths
 
 
 def _id():
@@ -83,6 +83,7 @@ class Catalog:
         if new and self.vault.root.exists() and any(self.vault.root.iterdir()):
             raise ValueError("Choose an empty vault or restore an existing backup")
         if new:
+            _standalone(path)
             path.touch(exist_ok=False)
         self._db = db = sqlite3.connect(path, isolation_level=None, timeout=5)
         db.row_factory = sqlite3.Row
@@ -107,6 +108,7 @@ class Catalog:
                 self.vault.bind(self.workspace)
                 version = db.execute("PRAGMA user_version").fetchone()[0]
                 if version < schema.VERSION:
+                    self.vault.verify_catalog(db)
                     self.vault.backup(db)
                     migration = (schema.PROJECTS if version == 1 else "")
                     if version < 3:
@@ -114,6 +116,8 @@ class Catalog:
                     migration += schema.EFFECTIVITY
                     db.executescript("BEGIN IMMEDIATE;\n" + migration)
                     db.execute(f"PRAGMA user_version={schema.VERSION}")
+                    if check_db(db) != self.workspace:
+                        raise ValueError("Migration changed workspace identity")
                     db.commit()
                     self._dirty = True
                 self.actor = db.execute("SELECT actor_id FROM membership WHERE role='owner'").fetchone()[0]
@@ -148,10 +152,7 @@ class Catalog:
         return result
 
     def verify(self):
-        self.vault.bind(check_db(self._db))
-        for code, size in self._db.execute("SELECT sha256,byte_count FROM artifact"):
-            if self.vault.verify(code).stat().st_size != size:
-                raise ValueError("Artifact length mismatch")
+        self.vault.verify_catalog(self._db)
 
     @contextmanager
     def _change(self, operation, note, title=None, reason=""):
@@ -427,36 +428,7 @@ class Catalog:
                                if x.get(k) != y.get(k)}}
 
     def _paths(self, revision_id):
-        """Resolve every native relative path in memory before writing a checkout."""
-        entries, names = {}, {}
-        root = self.revision(revision_id)["filename"]
-
-        def visit(rid, path, ancestry):
-            rev = self.revision(rid)
-            if rev["part_id"] in ancestry:
-                raise ValueError("Circular assembly ancestry")
-            key = _key(path)
-            if key in entries:
-                if entries[key] != (path, rid):
-                    raise ValueError("Conflicting pinned revisions at one path")
-                return
-            filename = posixpath.basename(path)
-            if names.setdefault(_key(filename), path) != path:
-                raise ValueError("Ambiguous FreeCAD filename in checkout")
-            entries[key] = path, rid
-            for relative, child in self.placements(rid).values():
-                locator(relative)
-                target = posixpath.normpath(posixpath.join(posixpath.dirname(path), relative))
-                visit(child, target, ancestry | {rev["part_id"]})
-
-        locator(root, filename=True)
-        visit(revision_id, root, set())
-        # Start far enough below the new directory for sibling ../ paths.
-        depth = max(path.split("/").count("..") for path, _ in entries.values())
-        prefix = "parent/" * depth
-        def rebase(path):
-            return posixpath.normpath(prefix + path)
-        return {rebase(p): r for p, r in entries.values()}, rebase(root)
+        return resolve_paths(revision_id, self.revision, self.placements)
 
     def _layout(self, revision_id):
         pins, root = self._paths(revision_id)

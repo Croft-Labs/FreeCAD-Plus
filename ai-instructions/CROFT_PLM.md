@@ -230,6 +230,79 @@ choice. The browser uses explicit revision selection.
 
 [Native walkthrough and checks](evidence/croft-plm-history/README.md)
 
+## Legacy migration and restore
+
+### Import a converted project
+
+1. Close the legacy documents. In **Parts → Convert legacy files…** select
+   related top-level files together. Choose a new folder for the copies.
+   Keep the original files and the generated `conversion.json` map.
+2. In **Croft PLM → Browser → Import**, change the file type to **Legacy
+   conversion (conversion.json)**. Select that one map. Use the normal
+   `.cadprt` filter for independent files that have already been edited.
+3. Review the initial drafts in **Check In**. The map includes unused
+   parts. Keep the complete selection to migrate them too. Enter a project,
+   title, reason and any component notes. Cancel to leave the catalog as it
+   was. Check In records the selected files together. Release is separate.
+4. Review the BOM and open the assembly. Keep the `.cadcol` indexes for
+   Parts organization. The physical assembly uses only its pinned parts.
+
+Import reads converted files beside the map. It checks file hashes, part
+and document identities and placement targets before review and submission.
+A changed map, missing required file, active checkout or conflicting newer
+content stops migration. Review changes using the normal working files.
+
+### Recover a catalog
+
+Keep the vault including its hidden marker, objects and backups available
+locally. Preserve the original database, any SQLite sidecar files and your
+working folders separately. **Unpublished edits are only in working files.**
+Use a separate local folder outside Drive for the restored catalog.
+
+1. Close working documents and disable Croft PLM in **Edit → Preferences**.
+   Close other instances using this catalog. Open the FreeCAD Python console.
+2. Substitute the actual vault path. The inventory shows the newest file
+   first. Check the last change time, revision count and checkout count.
+   Rows with an error cannot be used. Inventory checks database structure.
+   Restore also checks every historical assembly layout and CAD file.
+
+```python
+from croft_plm import list_backups, restore_database
+vault = r"G:\My Drive\Croft PLM"
+choices = list_backups(vault)
+for i, item in enumerate(choices):
+    print(i, item)
+
+```
+
+3. Choose the required snapshot by index. Replace the example index and
+   destination below. The destination must be a new file. Restoration
+   refuses to overwrite a database or attach to leftover SQLite sidecars.
+
+```python
+index = 0
+destination = r"C:\CroftRecovery\catalog.sqlite"
+recovered = restore_database(choices[index]["path"], destination, vault)
+print(recovered)
+```
+
+4. In **Edit → Preferences → Croft PLM**, select the same vault and the
+   returned local path. Enable and apply. Check the latest change set,
+   exact assembly revision, BOM and checked-out paths before editing.
+   Use only one catalog for further work. To return to the original,
+   disable the module and reconnect its original database and vault.
+
+Opening a schema 1, 2 or 3 catalog verifies the vault and saves a standalone
+pre-upgrade snapshot before upgrading inside one transaction. An interrupted
+upgrade rolls back. Restoring an old backup preserves the source snapshot.
+Active checkouts in the snapshot retain their original working paths.
+An unavailable working file can be recovered separately or its checkout
+ended. The database cannot supply changes made since the last check-in.
+
+[Migration screenshots and verification](evidence/croft-plm-recovery/README.md)
+
+## Revision service
+
 The [revision service](../src/Mod/FreeCADPlus/croft_plm/engine.py) uses
 ordinary Python and SQLite. The [adapter](../src/Mod/FreeCADPlus/freecad_plus/plm.py)
 accepts saved independent parts. No Google account access is needed.

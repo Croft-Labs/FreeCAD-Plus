@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Real FreeCAD controls, synthetic independent files and a disposable profile."""
 from pathlib import Path
+import json
 import os
+import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -708,3 +710,119 @@ class TestPLMUI(unittest.TestCase):
         self.assertFalse(output.exists())
         self.assertFalse(App.listDocuments())
         self.assertFalse(self.c.checkouts())
+
+    def converted(self):
+        from TestFileContract import BASELINE
+        from croft_plm import digest
+        from freecad_plus import legacy_split
+        source = self.root / "Original"
+        shutil.copytree(BASELINE, source)
+        manifest = legacy_split.convert(source / "Aircraft.cadprt", self.root / "Converted")
+        hashes = json.loads((source / "sha256.json").read_text("utf-8"))
+        self.assertEqual({p.name: digest(p) for p in source.glob("*.cadprt")}, hashes)
+        source.rename(self.root / "OriginalOffline")
+        return manifest
+
+    def test_conversion_review_cancel_import_release_restore_and_export(self):
+        from croft_plm import restore_database
+        manifest = self.converted()
+        data = json.loads(manifest.read_text("utf-8"))
+        filename = next(s["primary"] for s in data["sources"] if Path(s["path"]).name == "Aircraft.cadprt")
+
+        def accept(dialog):
+            dialog.change.setText("Migrate")
+            dialog.project.setCurrentText("Aircraft")
+            dialog.submit.click()
+            self.assertTrue(dialog.result_data, dialog.error.text())
+            return dialog.result()
+
+        with patch.object(W.QFileDialog, "getOpenFileNames", return_value=([str(manifest)], "")):
+            with patch.object(forms.CheckIn, "exec", return_value=0):
+                self.ctrl.import_files()
+            self.assertFalse(self.c.components())
+            with patch.object(forms.CheckIn, "exec", accept):
+                self.ctrl.import_files()
+        rows = self.c.components()
+        self.assertEqual(len(rows), 7)
+        self.assertEqual(len(self.c.projects()["Aircraft"]), 7)
+        plan = self.lib.import_plan([manifest])
+        self.assertFalse(any(self.lib.selected(snap) for snap in plan.values()))
+        primary = next(r["id"] for r in rows if r["filename"] == filename)
+        released, _ = self.lib.release([r["id"] for r in rows])
+        top = released[primary]
+        before = self.c.revision(top)
+        bom = self.c.bom(top, recursive=True)
+        self.assertEqual(len(bom), 5)
+        backup = self.c.backup()
+        plm_ui.stop()
+        manifest.parent.rename(self.root / "ConvertedOffline")
+        restored = restore_database(backup, self.root / "Recovered" / "db.sqlite", self.vault)
+        library = plm_ui.start(str(self.vault), str(restored)).library
+        library.catalog.verify()
+        self.assertEqual(library.catalog.revision(top), before)
+        self.assertEqual(library.catalog.bom(top, recursive=True), bom)
+        target = self.root / "Reconstructed"
+        library.package(top, target)
+        self.assertEqual(len(list(target.rglob("*.cadprt"))), 6)
+        self.assertAlmostEqual(plm_work.inspect_shape(library, top).Volume, 2552.6990816987245, places=5)
+        self.assertFalse(App.listDocuments())
+
+    def test_conversion_rejects_changed_map_identity_and_content(self):
+        manifest = self.converted()
+        original = manifest.read_bytes()
+        data = json.loads(original)
+        record = data["sources"][0]["parts"][0]
+        path = manifest.parent / record["file"]
+        with self.assertRaisesRegex(ValueError, "one conversion"):
+            self.lib.import_plan([manifest, path])
+        plan = self.lib.import_plan([manifest])
+        record["part_id"] = "wrong"
+        manifest.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "map changed"):
+            self.lib.check_in(plan, dict.fromkeys(plan, ""), "Aircraft", "Migrate")
+        with self.assertRaisesRegex(ValueError, "identity"):
+            self.lib.import_plan([manifest])
+        record["file"] = "../Unexpected.cadprt"
+        manifest.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "filename"):
+            self.lib.import_plan([manifest])
+        manifest.write_bytes(original)
+        path.write_bytes(b"edited after review")
+        with self.assertRaisesRegex(ValueError, "changed after conversion"):
+            self.lib.check_in(plan, dict.fromkeys(plan, ""), "Aircraft", "Migrate")
+        self.assertFalse(self.c.components())
+
+    def test_restored_catalog_does_not_inherit_newer_recents_or_bindings(self):
+        from croft_plm import restore_database
+        parent, child = self.assembly()
+        self.fixture.close()
+        backup = self.c.backup()
+        released, _ = self.lib.release([parent, child])
+        self.lib.remember(released[parent])
+        plm_ui.stop()
+        restored = restore_database(backup, self.root / "Recovery" / "catalog.sqlite", self.vault)
+        library = plm_ui.start(str(self.vault), str(restored)).library
+        self.assertFalse(library.recent)
+        self.assertIsNone(library.binding(self.path))
+        self.assertEqual(library.catalog.head(self.pid)["id"], parent)
+        plm_ui.stop()
+        old = plm_ui.start(str(self.vault), str(self.db)).library
+        self.assertEqual(old.recent[0], released[parent])
+        self.assertEqual(old.binding(self.path)["revision"], released[parent])
+
+    def test_rebuild_checkout_from_catalog_after_local_cache_damage(self):
+        parent, _ = self.released()
+        self.fixture.close()
+        path = self.lib.checkout(parent, self.root / "Trial")
+        token = self.lib.binding(path)["token"]
+        prefs = self.lib.prefs
+        plm_ui.stop()
+        prefs.SetString(self.lib.key, "[invalid")
+        prefs.SetString(self.lib.recent_key, '["stale"]')
+        lib = plm_ui.start(str(self.vault), str(self.db)).library
+        self.assertEqual(prefs.GetString("Invalid_" + self.lib.key), "[invalid")
+        self.assertFalse(lib.recent)
+        self.assertEqual(lib.binding(path)["token"], token)
+        path.rename(path.with_suffix(".offline"))
+        lib.end_work(path)
+        self.assertFalse(lib.catalog.checkouts())

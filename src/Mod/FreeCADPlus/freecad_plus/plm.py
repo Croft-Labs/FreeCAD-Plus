@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Explicit Croft PLM adapter for saved schema 11 archives. No automatic Save hook."""
 
+import json
 import os
 from pathlib import Path
 from uuid import UUID, uuid5
@@ -20,6 +21,54 @@ def open_catalog(vault, *, database=None, owner="Local owner"):
         local = os.environ.get("LOCALAPPDATA") or App.getUserAppDataDir()
         database = Path(local) / "Croft PLM" / "catalog.sqlite"
     return Catalog(database, vault, owner=owner)
+
+
+def conversion_sources(manifest):
+    """Read a legacy split map without following any original source paths."""
+    path = Path(manifest).resolve()
+    if path.name.casefold() != "conversion.json":
+        raise ValueError("Choose the conversion.json from Convert legacy files.")
+    with path.open(encoding="utf-8") as stream:
+        data = json.load(stream)
+    if (not isinstance(data, dict) or data.get("format") != "FreeCADPlus.LegacySplit"
+            or data.get("schema") != 1):
+        raise ValueError("Unsupported legacy conversion map.")
+    records = {}
+    try:
+        outputs = data["outputs"]
+        for source in data["sources"]:
+            for record in source["parts"]:
+                name = record["file"]
+                locator(name, filename=True)
+                file = path.parent / name
+                if file in records or file.resolve() != file:
+                    raise ValueError("Duplicate or redirected part in conversion map.")
+                if digest(file) != outputs[name]:
+                    raise ValueError(f"{name} changed after conversion. Review the original conversion.")
+                records[file] = record
+        listed = {name for name in outputs if name.lower().endswith(".cadprt")}
+        if not records or listed != {p.name for p in records}:
+            raise ValueError("Incomplete list of converted parts.")
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise ValueError("Invalid legacy conversion map.") from exc
+    return records
+
+
+def verify_conversion(records, snapshots):
+    """Require a complete one-to-one match with the converter's identity map."""
+    if {s.path for s in snapshots} != set(records):
+        raise ValueError("Converted dependencies do not match the conversion map.")
+    for snap in snapshots:
+        record = records[snap.path]
+        actual = {(item.placement_id, item.locator) for item in snap.placements}
+        try:
+            expected = [(p["occurrence_id"], p["target"]) for p in record["placements"]]
+            matches = len(expected) == len(actual) and set(expected) == actual
+        except (KeyError, TypeError) as exc:
+            raise ValueError("Invalid conversion map placements.") from exc
+        if (record.get("part_id") != snap.part_id or record.get("document_uid") != snap.document_uid
+                or not matches):
+            raise ValueError(f"Converted identity or links changed for {snap.path.name}.")
 
 
 def _saved(paths):

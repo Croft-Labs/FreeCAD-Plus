@@ -1,13 +1,16 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Immutable blobs, online SQLite backups and non-destructive checkout."""
 from contextlib import closing
+from functools import lru_cache
 from hashlib import sha256
 import json
 import os
+import posixpath
 from pathlib import Path, PureWindowsPath
 import shutil
 import sqlite3
 import tempfile
+import unicodedata
 from uuid import uuid4
 
 from . import schema
@@ -39,6 +42,66 @@ def locator(value, *, filename=False):
     return parts
 
 
+def resolve_paths(revision_id, revision, placements):
+    """Resolve every native relative path in memory before writing a checkout."""
+    def _key(path):
+        return unicodedata.normalize("NFC", path).casefold()
+
+    entries, names = {}, {}
+    root = revision(revision_id)["filename"]
+
+    def visit(rid, path, ancestry):
+        rev = revision(rid)
+        if rev["part_id"] in ancestry:
+            raise ValueError("Circular assembly ancestry")
+        key = _key(path)
+        if key in entries:
+            if entries[key] != (path, rid):
+                raise ValueError("Conflicting pinned revisions at one path")
+            return
+        filename = posixpath.basename(path)
+        if names.setdefault(_key(filename), path) != path:
+            raise ValueError("Ambiguous FreeCAD filename in checkout")
+        entries[key] = path, rid
+        for relative, child in placements(rid).values():
+            locator(relative)
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(path), relative))
+            visit(child, target, ancestry | {rev["part_id"]})
+
+    locator(root, filename=True)
+    visit(revision_id, root, set())
+    # Start far enough below the new directory for sibling ../ paths.
+    depth = max(path.split("/").count("..") for path, _ in entries.values())
+    prefix = "parent/" * depth
+    def rebase(path):
+        return posixpath.normpath(prefix + path)
+    return {rebase(p): r for p, r in entries.values()}, rebase(root)
+
+def _verify_links(db):
+    """Rehearse every historical layout, including drafts and obsolete assemblies."""
+    rows = {rid: dict(part_id=part, filename=name, draft=draft, base=base, sha256=code)
+            for rid, part, name, draft, base, code in db.execute(
+                "SELECT id,part_id,filename,draft,base_id,sha256 FROM revision")}
+    links = {rid: {} for rid in rows}
+    for parent, placement, path, child in db.execute(
+            "SELECT parent_id,placement_id,locator,child_id FROM occurrence"):
+        links[parent][placement] = path, child
+    for rid, row in rows.items():
+        resolve_paths(rid, rows.__getitem__, links.__getitem__)
+        if row["draft"]:
+            continue
+        base = row["base"]
+        if (base not in rows or not rows[base]["draft"] or rows[base]["part_id"] != row["part_id"]
+                or rows[base]["sha256"] != row["sha256"]
+                or links[base].keys() != links[rid].keys()):
+            raise ValueError("Release differs from its checked-in snapshot")
+        for placement, (path, child) in links[rid].items():
+            original, pin = links[base][placement]
+            if (original != path or rows[child]["draft"]
+                    or (pin != child and rows[child]["base"] != pin)):
+                raise ValueError("Release contains a mismatched child revision")
+
+
 def _publish(stage, target):
     if os.name == "nt":
         os.rename(stage, target)  # Windows refuses an occupied destination.
@@ -46,26 +109,68 @@ def _publish(stage, target):
         os.link(stage, target)
 
 
+def _structure(db):
+    return {(kind, name): " ".join(sql.split()) for kind, name, sql in db.execute(
+        "SELECT type,name,sql FROM sqlite_schema WHERE sql IS NOT NULL AND name NOT GLOB 'sqlite_*'")}
+
+
+@lru_cache(maxsize=4)
+def _required(version):
+    # A version stamp and intact pages alone do not guarantee the foreign keys,
+    # sealing triggers, unique indexes and history views still exist.
+    with closing(sqlite3.connect(":memory:")) as model:
+        model.executescript(schema.SCHEMA)
+        for level, script in ((2, schema.PROJECTS), (3, schema.WORKFLOW), (4, schema.EFFECTIVITY)):
+            if version >= level:
+                model.executescript(script)
+        return _structure(model)
+
+
 def check_db(db):
+    version = db.execute("PRAGMA user_version").fetchone()[0]
     if (db.execute("PRAGMA application_id").fetchone()[0] != schema.APPLICATION_ID or
-            db.execute("PRAGMA user_version").fetchone()[0] not in (1, 2, 3, schema.VERSION)):
+            version not in (1, 2, 3, schema.VERSION)):
         raise ValueError("Unknown Croft PLM database or schema version")
+    actual = _structure(db)
+    for key, sql in _required(version).items():
+        if actual.get(key) != sql:
+            raise ValueError(f"Missing or incompatible catalog {key[0]}: {key[1]}")
     if db.execute("PRAGMA integrity_check").fetchone()[0] != "ok" or db.execute(
             "PRAGMA foreign_key_check").fetchone() is not None:
         raise ValueError("Catalog integrity check failed")
+    owners = db.execute("SELECT workspace_id FROM membership WHERE role='owner'").fetchall()
+    if len(owners) != 1:
+        raise ValueError("Expected one local catalog owner")
     if db.execute("SELECT 1 FROM revision r LEFT JOIN publication p ON r.id=p.revision_id "
                   "WHERE p.revision_id IS NULL").fetchone():
         raise ValueError("Incomplete revision")
-    return db.execute("SELECT id FROM workspace").fetchone()[0]
+    if version >= 3:
+        if db.execute("SELECT 1 FROM change_set c LEFT JOIN change_detail d ON c.id=d.change_id "
+                      "WHERE d.change_id IS NULL").fetchone():
+            raise ValueError("Incomplete change history")
+        for field in ("part_id", "working_path"):
+            if db.execute(f"SELECT 1 FROM active_checkout GROUP BY {field} HAVING count(*)>1").fetchone():
+                raise ValueError("Conflicting active checkouts")
+    return owners[0][0]
 
 
-def _backup(db, target):
+def _standalone(path):
+    for suffix in ("-wal", "-shm", "-journal"):
+        if os.path.lexists(str(path) + suffix):
+            raise ValueError(f"SQLite sidecar present. Use a closed backup and a fresh destination: {path}")
+
+
+def _backup(db, target, *, verify=None):
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         stage = Path(tmp) / "catalog.sqlite"
         with closing(sqlite3.connect(stage)) as snapshot:
             db.backup(snapshot)
             snapshot.execute("PRAGMA journal_mode=DELETE")
-            check_db(snapshot)
+            if verify is None:
+                check_db(snapshot)
+            else:
+                verify(snapshot)
+        _standalone(target)
         _publish(stage, target)
     return target
 
@@ -101,6 +206,15 @@ class Vault:
         if not path.is_file() or digest(path) != code:
             raise ValueError(f"Missing or damaged PLM content {code}")
         return path
+
+    def verify_catalog(self, db):
+        workspace = check_db(db)
+        self.bind(workspace)
+        _verify_links(db)
+        for code, size in db.execute("SELECT sha256,byte_count FROM artifact"):
+            if self.verify(code).stat().st_size != size:
+                raise ValueError("Artifact length mismatch")
+        self.bind(workspace)
 
     def put(self, source, code):
         source = Path(source).resolve()
@@ -162,15 +276,51 @@ class Vault:
         return dest / root_file
 
 
+def _open_snapshot(path):
+    _standalone(path)
+    if not path.is_file() or path.is_symlink():
+        raise ValueError("Choose a standalone Croft PLM backup")
+    return sqlite3.connect(path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)
+
+
+def list_backups(vault):
+    """Inventory standalone backups newest first. Report unreadable files individually.
+
+    The timestamp is a sorting aid. Only restore_database verifies all CAD content.
+    """
+    root = Path(vault).expanduser().resolve()
+    marker = (root / ".croft-plm").read_text("ascii")
+    folder = root / "backups"
+    if folder.resolve() != folder:
+        raise ValueError("Unexpected backup directory redirect")
+    result = []
+    for path in folder.glob("*.sqlite"):
+        info = dict(path=path, modified=0, error=None)
+        try:
+            info["modified"] = path.stat().st_mtime_ns
+            with closing(_open_snapshot(path)) as db:
+                if check_db(db) != marker:
+                    raise ValueError("Backup belongs to another vault")
+                info["schema"] = db.execute("PRAGMA user_version").fetchone()[0]
+                info["revisions"] = db.execute("SELECT count(*) FROM revision").fetchone()[0]
+                info["changes"], info["last_change"] = db.execute(
+                    "SELECT count(*),max(recorded_at) FROM change_set").fetchone()
+                info["checkouts"] = (db.execute("SELECT count(*) FROM active_checkout").fetchone()[0]
+                                     if info["schema"] >= 3 else 0)
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            info["error"] = str(exc)
+        result.append(info)
+    return sorted(result, key=lambda item: item["modified"], reverse=True)
+
+
 def restore_database(snapshot, database, vault):
-    """Validate a closed snapshot and every referenced blob before publishing."""
-    storage = Vault(vault, database)
-    if os.path.lexists(storage.database):
-        raise FileExistsError(storage.database)
-    path = Path(snapshot).resolve()
-    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+    """Validate the staged copy and every referenced blob before publishing it."""
+    requested = Path(database).expanduser()
+    if os.path.lexists(requested):
+        raise FileExistsError(requested)
+    storage = Vault(vault, requested)
+    _standalone(storage.database)
+    with closing(_open_snapshot(Path(snapshot).expanduser())) as db:
         storage.bind(check_db(db))
-        for code, in db.execute("SELECT sha256 FROM artifact"):
-            storage.verify(code)
         storage.database.parent.mkdir(parents=True, exist_ok=True)
-        return _backup(db, storage.database)
+        return _backup(db, storage.database, verify=storage.verify_catalog)

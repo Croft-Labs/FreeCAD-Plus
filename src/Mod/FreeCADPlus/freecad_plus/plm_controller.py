@@ -212,7 +212,7 @@ class Controller:
     def import_files(self):
         paths, _ = W.QFileDialog.getOpenFileNames(self.window, "Choose saved components",
                                                   str(self.library.working) if self.library.working.is_dir() else "",
-                                                  "Independent parts and assemblies (*.cadprt)")
+                                                  "Independent parts and assemblies (*.cadprt);;Legacy conversion (conversion.json)")
         if paths:
             self.submit(paths)
 
@@ -241,7 +241,7 @@ class Controller:
         self.import_files()
 
     def submit(self, paths, *, related=False):
-        plan = self.library.review(paths) if related else self.library.plan(paths)
+        plan = self.library.review(paths) if related else self.library.import_plan(paths)
         form = CheckIn(self, plan)
         if form.exec():
             result, warning = form.result_data

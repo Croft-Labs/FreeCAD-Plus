@@ -1,8 +1,8 @@
 ## Croft PLM for FreeCAD Plus — December 14, 2026
 
 Use the owner's nine-step sequence. Checkmarks record completed scope.
-Later steps already have some working code. Keep those steps open until
-the complete workflows have been reviewed and verified individually.
+All nine steps have been checked with isolated FreeCAD profiles.
+Migration of personal files is an explicit user action.
 
 - [ X ] 1. Finish [independent part files and collections](PARTS_COLLECTIONS.md).
 - [ X ] 2. Establish the [Croft PLM engine and relational database architecture](CROFT_PLM.md#data-integrity-and-recovery).
@@ -12,7 +12,7 @@ the complete workflows have been reviewed and verified individually.
 - [ X ] 6. Implement revisions, releases, obsolescence and effectivity.
 - [ X ] 7. Implement revision-controlled assemblies and dependency management.
 - [ X ] 8. Implement BOM, where-used, comparison and historical reconstruction.
-- [   ] 9. Complete migration, recovery and regression testing.
+- [ X ] 9. Complete [migration, recovery and regression testing](evidence/croft-plm-recovery/README.md).
 
 ## Parts and collections migration — December 13, 2026
 

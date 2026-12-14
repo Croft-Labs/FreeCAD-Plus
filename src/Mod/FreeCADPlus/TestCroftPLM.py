@@ -724,6 +724,136 @@ class TestCroftPLM(unittest.TestCase):
             c.reconstruct(root, output)
         self.assertEqual(marker.read_bytes(), b"untouched")
 
+    def test_inventory_reports_incomplete_and_wrong_vault_without_hiding_healthy_backups(self):
+        from croft_plm import list_backups
+        c = self.service
+        part = self.part()
+        draft = self.save(part)
+        first = c.backup()
+        c.begin_work([(part.path, draft, draft)])
+        second = c.backup()
+        broken = first.with_name("incomplete.sqlite")
+        broken.write_bytes(b"incomplete snapshot")
+        other = first.with_name("wrong-vault.sqlite")
+        with Catalog(self.root / "Other.db", self.root / "Other") as alternate:
+            other.write_bytes(alternate.backup().read_bytes())
+        entries = {r["path"]: r for r in list_backups(self.vault)}
+        self.assertEqual(set(entries), {first, second, broken, other})
+        self.assertTrue(entries[broken]["error"])
+        self.assertIn("another vault", entries[other]["error"])
+        self.assertIsNone(entries[first]["error"])
+        self.assertEqual(entries[first]["checkouts"], 0)
+        self.assertEqual(entries[second]["checkouts"], 1)
+        self.assertEqual(entries[second]["revisions"], 1)
+        self.assertEqual(entries[second]["changes"], 1)
+        self.assertEqual(entries[second]["schema"], 4)
+        self.assertEqual(c.head(part.part_id)["id"], draft)
+
+    def test_recovery_rejects_sidecars_and_never_replaces_local_files(self):
+        c = self.service
+        self.save(self.part())
+        snapshot = c.backup()
+        before = digest(snapshot)
+        for i, suffix in enumerate(("-wal", "-journal", "-shm")):
+            dest = self.root / f"Recovered{i}.sqlite"
+            sidecar = Path(str(dest) + suffix)
+            sidecar.write_bytes(b"existing")
+            with self.assertRaisesRegex(ValueError, "sidecar"):
+                restore_database(snapshot, dest, self.vault)
+            self.assertFalse(dest.exists())
+            self.assertEqual(sidecar.read_bytes(), b"existing")
+        Path(str(snapshot) + "-wal").write_bytes(b"unflushed")
+        with self.assertRaisesRegex(ValueError, "sidecar"):
+            restore_database(snapshot, self.root / "NoCopy.db", self.vault)
+        self.assertEqual(digest(snapshot), before)
+
+    def test_incomplete_schema_or_history_blocks_restore(self):
+        self.save(self.part())
+        snapshot = self.service.backup()
+        for i, sql in enumerate((
+                "DROP TRIGGER immutable_revision_update",
+                "DROP INDEX one_promotion",
+                "DROP TRIGGER immutable_change_detail_delete; DELETE FROM change_detail; "
+                "CREATE TRIGGER immutable_change_detail_delete BEFORE DELETE ON change_detail "
+                "BEGIN SELECT RAISE(ABORT,'Immutable PLM record'); END;")):
+            with self.subTest(sql=sql):
+                copy = self.root / f"copy{i}.db"
+                copy.write_bytes(snapshot.read_bytes())
+                db = sqlite3.connect(copy)
+                try:
+                    db.executescript(sql)
+                finally:
+                    db.close()
+                destination = self.root / "failed.db"
+                with self.assertRaises(ValueError):
+                    restore_database(copy, destination, self.vault)
+                self.assertFalse(destination.exists())
+
+    def test_restore_refuses_changed_byte_count_or_unsafe_historical_links(self):
+        host, child = self.assembly()
+        self.service.check_in([host, child])
+        original = self.service.backup()
+        for table, sql, reason in (
+                ("occurrence", "UPDATE occurrence SET locator='C:/outside.cadprt'", "locator"),
+                ("artifact", "UPDATE artifact SET byte_count=byte_count+1", "length mismatch")):
+            with self.subTest(table=table):
+                copy = self.root / (table + ".sqlite")
+                copy.write_bytes(original.read_bytes())
+                db = sqlite3.connect(copy)
+                try:
+                    name = "immutable_" + table + "_UPDATE"
+                    trigger = db.execute("SELECT sql FROM sqlite_schema WHERE name=?", (name,)).fetchone()[0]
+                    db.execute("DROP TRIGGER " + name)
+                    db.execute(sql)
+                    db.execute(trigger)
+                    db.commit()
+                finally:
+                    db.close()
+                destination = self.root / "Rejected.sqlite"
+                with self.assertRaisesRegex(ValueError, reason):
+                    restore_database(copy, destination, self.vault)
+                self.assertFalse(destination.exists())
+
+    def test_interrupted_migration_rolls_back_and_preserves_preupgrade_copy(self):
+        from croft_plm import schema, list_backups
+        from unittest.mock import patch
+        original = self.save(self.part())
+        self.downgrade(2)
+        before = {item["path"] for item in list_backups(self.vault)}
+        with patch.object(schema, "EFFECTIVITY", "CREATE TABLE interrupted (x); INVALID STATEMENT;"):
+            with self.assertRaises(sqlite3.Error):
+                Catalog(self.db, self.vault)
+        db = sqlite3.connect(self.db)
+        try:
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 2)
+            names = {r[0] for r in db.execute("SELECT name FROM sqlite_schema")}
+            self.assertFalse(names & {"interrupted", "checkout", "earlier_end"})
+        finally:
+            db.close()
+        pre, = [item for item in list_backups(self.vault) if item["path"] not in before]
+        self.assertEqual(pre["schema"], 2)
+        recovered = restore_database(pre["path"], self.root / "Recovered.sqlite", self.vault)
+        with Catalog(recovered, self.vault) as upgraded:
+            self.assertEqual(upgraded.revision(original)["label"], "V00-A")
+            upgraded.verify()
+
+    def test_missing_vault_object_blocks_upgrade_without_changing_old_catalog(self):
+        part = self.part()
+        self.save(part)
+        blob = self.service.vault.blob(part.sha256)
+        self.downgrade(3)
+        blob.rename(blob.with_suffix(".offline"))
+        with self.assertRaisesRegex(ValueError, "Missing or damaged"):
+            Catalog(self.db, self.vault)
+        db = sqlite3.connect(self.db)
+        try:
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
+        finally:
+            db.close()
+        blob.with_suffix(".offline").rename(blob)
+        with Catalog(self.db, self.vault) as upgraded:
+            upgraded.verify()
+
     def test_existing_checkout_destination_is_never_replaced(self):
         draft = self.save(self.part())
         dest = self.root / "existing"
