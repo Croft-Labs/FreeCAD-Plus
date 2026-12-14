@@ -1,3 +1,17 @@
+## Parts and collections migration — December 13, 2026
+
+- [ X ] 1. Preserve the source and working app, rehearse recovery and freeze representative [test documents](evidence/parts-collections-phase1/README.md).
+- [   ] 2. Define file formats, identities and reference rules.
+- [   ] 3. Separate part storage while retaining legacy compatibility.
+- [   ] 4. Preserve editing, save, Undo/Redo and recomputation across files in one tab.
+- [   ] 5. Implement collection membership, nesting and cycle prevention.
+- [   ] 6. Organize the Parts panel and handle duplicate and unavailable memberships.
+- [   ] 7. Support independent file and collection operations.
+- [   ] 8. Convert copies of legacy documents and verify references.
+- [   ] 9. Exercise the full modeling, assembly and recovery regression suite.
+
+Only phase 1 is authorized in this pass. No PLM implementation is included.
+
 ## Image Trace curve refinement — December 13, 2026
 
 - [ X ] Merge neighboring segments and fit smooth tangent joins within tolerance.

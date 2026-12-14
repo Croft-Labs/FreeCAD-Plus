@@ -1,3 +1,13 @@
+## Parts and collections — phase 1 only, December 13, 2026
+
+Work continues on `codex/parts-collections` from the annotated source tag
+`rollback/pre-collections-959fa965a3`. The prior development branch remains
+at its original commit. The local app recovery archive is outside the
+checkout. The restored executable opened the four synthetic baseline files
+and passed the linked edit, recompute, Undo/Redo and reference checks.
+No application code, file formats or owner documents changed.
+[Recovery procedure and evidence](evidence/parts-collections-phase1/README.md).
+
 ## Image Trace curve fitting — December 13, 2026
 
 Installed the refined fitter. The sharp and blurred gasket examples each
