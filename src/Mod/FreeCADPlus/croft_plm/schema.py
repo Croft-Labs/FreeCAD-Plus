@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Versioned, append-only Croft PLM catalog. No CAD runtime dependencies."""
 
-VERSION = 5
+VERSION = 6
 APPLICATION_ID = 0x43504C4D  # CPLM
 
 PROJECTS = """
@@ -318,4 +318,67 @@ for _table in ("managed_file", "workspace_item", "project_state", "project_link"
         WORKSPACE += f"""
 CREATE TRIGGER immutable_{_table}_{_action} BEFORE {_action} ON {_table}
 BEGIN SELECT RAISE(ABORT,'Immutable PLM record'); END;
+"""
+
+SLICER = """
+CREATE TABLE plate_source(
+    id TEXT PRIMARY KEY, file_id TEXT NOT NULL REFERENCES managed_file,
+    parent TEXT REFERENCES plate_source, original TEXT REFERENCES artifact,
+    member TEXT NOT NULL, metadata TEXT NOT NULL, actor TEXT NOT NULL REFERENCES actor,
+    created TEXT NOT NULL
+) STRICT;
+CREATE TABLE plate_setup(
+    id TEXT PRIMARY KEY, project_seq INTEGER NOT NULL REFERENCES project_state,
+    project_id TEXT NOT NULL REFERENCES project, seq INTEGER NOT NULL CHECK(seq>0),
+    parent TEXT REFERENCES plate_setup, fingerprint TEXT NOT NULL,
+    plate TEXT NOT NULL REFERENCES artifact, config TEXT NOT NULL REFERENCES artifact,
+    note TEXT NOT NULL, actor TEXT NOT NULL REFERENCES actor, created TEXT NOT NULL,
+    UNIQUE(project_id,seq), UNIQUE(project_id,fingerprint)
+) STRICT;
+CREATE TABLE plate_volume(
+    setup TEXT NOT NULL REFERENCES plate_setup, object_no INTEGER NOT NULL,
+    volume_no INTEGER NOT NULL, source TEXT REFERENCES plate_source,
+    geometry TEXT NOT NULL REFERENCES artifact,
+    PRIMARY KEY(setup,object_no,volume_no)
+) STRICT;
+CREATE TABLE plate_instance(
+    setup TEXT NOT NULL REFERENCES plate_setup, object_no INTEGER NOT NULL,
+    instance_no INTEGER NOT NULL, placement TEXT NOT NULL,
+    PRIMARY KEY(setup,object_no,instance_no)
+) STRICT;
+CREATE TABLE slice_run(
+    id TEXT PRIMARY KEY, setup TEXT NOT NULL REFERENCES plate_setup,
+    build TEXT NOT NULL, processing TEXT NOT NULL, note TEXT NOT NULL,
+    actor TEXT NOT NULL REFERENCES actor, created TEXT NOT NULL, UNIQUE(id,setup)
+) STRICT;
+CREATE TABLE slice_failure(
+    run TEXT PRIMARY KEY REFERENCES slice_run, reason TEXT NOT NULL, created TEXT NOT NULL
+) STRICT;
+CREATE TABLE plate_output(
+    id TEXT PRIMARY KEY, run TEXT UNIQUE NOT NULL, setup TEXT NOT NULL,
+    seq INTEGER NOT NULL CHECK(seq>0), gcode TEXT NOT NULL REFERENCES artifact,
+    manifest TEXT NOT NULL REFERENCES artifact, estimate TEXT NOT NULL, created TEXT NOT NULL,
+    UNIQUE(setup,seq), FOREIGN KEY(run,setup) REFERENCES slice_run(id,setup)
+) STRICT;
+CREATE TABLE output_export(
+    id TEXT PRIMARY KEY, output TEXT NOT NULL REFERENCES plate_output,
+    filename TEXT NOT NULL, actor TEXT NOT NULL REFERENCES actor, created TEXT NOT NULL
+) STRICT;
+CREATE TABLE export_result(
+    request TEXT PRIMARY KEY REFERENCES output_export, success INTEGER NOT NULL CHECK(success IN (0,1)),
+    detail TEXT NOT NULL, created TEXT NOT NULL
+) STRICT;
+CREATE TRIGGER completed_run BEFORE INSERT ON slice_failure
+WHEN EXISTS(SELECT 1 FROM plate_output WHERE run=NEW.run)
+BEGIN SELECT RAISE(ABORT,'Already archived'); END;
+CREATE TRIGGER failed_run BEFORE INSERT ON plate_output
+WHEN EXISTS(SELECT 1 FROM slice_failure WHERE run=NEW.run)
+BEGIN SELECT RAISE(ABORT,'Run did not complete'); END;
+"""
+for _table in ("plate_source", "plate_setup", "plate_volume", "plate_instance",
+               "slice_run", "slice_failure", "plate_output", "output_export", "export_result"):
+    for _action in ("UPDATE", "DELETE"):
+        SLICER += f"""
+CREATE TRIGGER immutable_{_table}_{_action} BEFORE {_action} ON {_table}
+BEGIN SELECT RAISE(ABORT,'Immutable slicer history'); END;
 """

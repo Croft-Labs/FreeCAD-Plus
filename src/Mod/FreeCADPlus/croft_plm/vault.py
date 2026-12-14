@@ -121,7 +121,7 @@ def _required(version):
     with closing(sqlite3.connect(":memory:")) as model:
         model.executescript(schema.SCHEMA)
         for level, script in ((2, schema.PROJECTS), (3, schema.WORKFLOW), (4, schema.EFFECTIVITY),
-                              (5, schema.WORKSPACE)):
+                              (5, schema.WORKSPACE), (6, schema.SLICER)):
             if version >= level:
                 model.executescript(script)
         return _structure(model)
@@ -130,7 +130,7 @@ def _required(version):
 def check_db(db):
     version = db.execute("PRAGMA user_version").fetchone()[0]
     if (db.execute("PRAGMA application_id").fetchone()[0] != schema.APPLICATION_ID or
-            version not in (1, 2, 3, 4, schema.VERSION)):
+            version not in (1, 2, 3, 4, 5, schema.VERSION)):
         raise ValueError("Unknown Croft PLM database or schema version")
     actual = _structure(db)
     for key, sql in _required(version).items():
@@ -180,6 +180,56 @@ def _backup(db, target, *, verify=None):
     return target
 
 
+def catalog_lease(workspace, database):
+    """Hold a shared local lease on one active path per workspace.
+
+    Different restored copies may be inspected concurrently, but only clients
+    holding the same path can write. OS handles are released even after a crash.
+    """
+    root = Path(os.getenv("LOCALAPPDATA") or tempfile.gettempdir()) / "Croft PLM" / "leases"
+    root.mkdir(parents=True, exist_ok=True)
+    token = sha256(workspace.encode()).hexdigest()
+    path = root / token
+    key = sha256(os.fsencode(os.path.normcase(str(database)))).digest()
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes as w
+        import msvcrt
+        create = ctypes.WinDLL('kernel32', use_last_error=True).CreateFileW
+        create.argtypes = [w.LPCWSTR, w.DWORD, w.DWORD, w.LPVOID, w.DWORD, w.DWORD, w.HANDLE]
+        create.restype = w.HANDLE
+        def acquire(write):
+            handle = create(str(path), 0xc0000000 if write else 0x80000000,
+                            0 if write else 1, None, 4, 0x80, None)
+            if handle == w.HANDLE(-1).value:
+                if ctypes.get_last_error() == 32:
+                    return None
+                raise ctypes.WinError(ctypes.get_last_error())
+            flags = os.O_BINARY | (os.O_RDWR if write else os.O_RDONLY)
+            return os.fdopen(msvcrt.open_osfhandle(handle, flags), 'r+b' if write else 'rb')
+    else:
+        import fcntl
+        def acquire(write):
+            h = path.open("a+b")
+            try:
+                fcntl.flock(h, fcntl.LOCK_NB | (fcntl.LOCK_EX if write else fcntl.LOCK_SH))
+            except BlockingIOError:
+                h.close()
+                return None
+            return h
+    stream = acquire(True)
+    if stream:
+        with stream:
+            stream.truncate(0)
+            stream.write(key)
+    stream = acquire(False)
+    if stream and stream.read() == key:
+        return stream
+    if stream:
+        stream.close()
+    return None
+
+
 class Vault:
     def __init__(self, directory, database):
         self.root = Path(directory).expanduser().resolve()
@@ -216,6 +266,9 @@ class Vault:
         workspace = check_db(db)
         self.bind(workspace)
         _verify_links(db)
+        if db.execute("PRAGMA user_version").fetchone()[0] >= 6:
+            from .slicing import verify_history
+            verify_history(db, self)
         for code, size in db.execute("SELECT sha256,byte_count FROM artifact"):
             if self.verify(code).stat().st_size != size:
                 raise ValueError("Artifact length mismatch")

@@ -23,6 +23,7 @@ set(FreeCADPlus_SRCS
     croft_plm/__init__.py
     croft_plm/engine.py
     croft_plm/schema.py
+    croft_plm/slicing.py
     croft_plm/vault.py
     croft_plm/workspace.py
     croft_plm/widget.py
@@ -376,6 +377,7 @@ install(FILES
     croft_plm/__init__.py
     croft_plm/engine.py
     croft_plm/schema.py
+    croft_plm/slicing.py
     croft_plm/vault.py
     croft_plm/workspace.py
     croft_plm/widget.py

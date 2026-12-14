@@ -113,6 +113,7 @@ class WorkspaceTab(W.QWidget):
         self.scope = catalog.workspace + "/" + catalog.actor + "/"
         self.w = Workspace(catalog)
         self.cad, self.publish, self.plate, self.advanced = cad, publish, plate, advanced
+        self.slicer = None
         self.project = self.focus = None
         self.view = "Projects"
         self.selection = None
@@ -275,6 +276,10 @@ class WorkspaceTab(W.QWidget):
             action("Import STL or 3MF", self.import_file)
         if self.advanced:
             action("CAD file manager", lambda: self.advanced(self.focus))
+        if self.slicer:
+            action("Import STL or ZIP", self.slicer.download)
+            action("Plate sources", self.slicer.sources)
+            action("Backups and recovery", self.slicer.recovery)
         action("Refresh", self.refresh)
 
     def refresh(self, reset=False):
@@ -292,6 +297,8 @@ class WorkspaceTab(W.QWidget):
             p, view = self.project, self.view
             self.navigation()
             self.title.setText(p['name'] + "  /  " + view if p else view)
+            if self.w.c.read_only:
+                self.title.setText(self.title.text() + "  ·  Read-only recovery copy")
             self.new_project.setVisible(not p)
             self.listing = view in ("Projects", "Archived projects")
             tree = view == "Components"
@@ -315,7 +322,8 @@ class WorkspaceTab(W.QWidget):
             self.tree.setRootIsDecorated(tree)
             self.tree.header().setSectionResizeMode(W.QHeaderView.Interactive)
             self.graph = self.w.structure(p['root_id']) if p else {}
-            self.totals = self.w.c.bom(p['root_id'], recursive=True) if p and p['root_id'] else {}
+            self.totals = (self.w.c.bom(p['root_id'], recursive=True)
+                           if self.graph and self.graph[p['root_id']].get('part_id') else {})
             def add(parent, row, values):
                 node = W.QTreeWidgetItem(parent, values)
                 node.setData(0, ROLE, row)
@@ -353,6 +361,15 @@ class WorkspaceTab(W.QWidget):
                         "SELECT item_id FROM print_record GROUP BY item_id ORDER BY max(recorded_at) DESC")
                             if not p or k[0] in self.graph)
                 elif view == "Print setups":
+                    for uid, seq, name, created, project_id in self.w.db.execute(
+                        "SELECT s.id,s.seq,p.name,s.created,s.project_id FROM plate_setup s "
+                        "JOIN project p ON s.project_id=p.id ORDER BY s.created DESC"):
+                        if not p or project_id == p['id']:
+                            label = f"S{seq:02}"
+                            count = self.w.db.execute("SELECT count(*) FROM plate_output WHERE setup=?", (uid,)).fetchone()[0]
+                            add(self.tree, dict(id=uid,kind='3MF',managed=True,label=label,latest=label,
+                                                project_id=project_id,children={}),
+                                [label,name,created[:10],"3MF",f"{count} outputs"])
                     rows = (self.w.item(k[0]) for k in self.w.db.execute(
                         "SELECT id,origin_id FROM managed_file WHERE kind='3MF' ORDER BY rowid DESC")
                             if not p or k[0] in self.graph or k[1] in self.graph)
@@ -413,6 +430,10 @@ class WorkspaceTab(W.QWidget):
         r = self.selection
         if not r:
             return
+        if r.get('managed'):
+            if self.slicer:
+                self.slicer.outputs(r['id'])
+            return
         if self.listing:
             if not r['root_id']:
                 return self.choose_root(r)
@@ -442,6 +463,31 @@ class WorkspaceTab(W.QWidget):
         def action(label, fn, primary=False):
             layout.addWidget(button(label, lambda: self.safe(fn), primary))
         chosen = self.selection
+        if chosen and chosen.get('managed'):
+            from .slicing import Library
+            library = Library(self.w.c)
+            uid = chosen['id']
+            row = library.one('plate_setup', uid)
+            line(chosen['label'] + "   /   Print setup", "heading")
+            line(row['note'] or "No change note", "hint")
+            line(row['created'])
+            for source, qty in library.db.execute(
+                "SELECT s.file_id,count(*) FROM plate_volume v JOIN plate_source s ON s.id=v.source "
+                "WHERE v.setup=? GROUP BY s.file_id", (uid,)):
+                f = library.item(source)
+                if f['kind'] == 'Mesh':
+                    f = library.item(f['origin_id'])
+                line(f['part_number']+"   "+f['part_name']+"   "+f['label'])
+            line("Archived outputs", "heading")
+            for out in library.outputs(uid):
+                line(f"G{out['seq']:02}   {out['estimate']}   ·   {len([e for e in library.exports(out['id']) if e['success']])} exports")
+            if self.slicer:
+                action("Archived outputs",lambda: self.slicer.outputs(uid),True)
+                action("Compare setups",lambda: self.slicer.compare(uid))
+                action("Open working copy",lambda: self.slicer.open_copy(uid))
+            layout.addStretch()
+            self.details.setWidget(content)
+            return
         if not chosen:
             line("No results" if self.search.text() else "No files in this view", "heading")
             if self.listing:
@@ -658,7 +704,10 @@ class WorkspaceTab(W.QWidget):
                                         ("Project", text(self.project['name'] if self.project else "Library")),
                                         ("", text("Opens a verified working copy. No print is recorded."))],
                 "Open on Plater"):
-            self.plate(self.w.plate(r['id']))
+            if self.slicer:
+                self.slicer.prepare(r)
+            else:
+                self.plate(self.w.plate(r['id']))
 
     def record(self, r):
         setup = combo([("No saved setup", None)] + [(s['label'] + "   " + s['filename'], s['id'])

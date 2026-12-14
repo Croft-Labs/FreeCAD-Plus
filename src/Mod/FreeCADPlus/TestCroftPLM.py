@@ -51,6 +51,9 @@ class TestCroftPLM(unittest.TestCase):
         self.service.close()
         with sqlite3.connect(self.db) as db:
             from croft_plm import schema
+            for table in ('export_result','output_export','plate_output','slice_failure','slice_run',
+                          'plate_instance','plate_volume','plate_setup','plate_source'):
+                db.execute('DROP TABLE ' + table)
             db.executescript("DROP TRIGGER workspace_revision; DROP TRIGGER workspace_file; "
                              "DROP TABLE print_record; DROP TABLE project_link; DROP TABLE project_state; "
                              "DROP TABLE workspace_item; DROP TABLE managed_file;")
@@ -750,7 +753,7 @@ class TestCroftPLM(unittest.TestCase):
         self.assertEqual(entries[second]["checkouts"], 1)
         self.assertEqual(entries[second]["revisions"], 1)
         self.assertEqual(entries[second]["changes"], 1)
-        self.assertEqual(entries[second]["schema"], 5)
+        self.assertEqual(entries[second]["schema"], 6)
         self.assertEqual(c.head(part.part_id)["id"], draft)
 
     def test_recovery_rejects_sidecars_and_never_replaces_local_files(self):

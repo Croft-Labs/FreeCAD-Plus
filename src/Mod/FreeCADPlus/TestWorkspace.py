@@ -99,4 +99,4 @@ class TestWorkspace(unittest.TestCase):
             self.assertIsNone(w.projects()[0]['root_id'])
             self.assertEqual(w.item(key)['part_id'], snap.part_id)
             self.assertEqual(w.related(w.projects()[0])[0]['id'], key)
-            self.assertEqual(upgraded._db.execute("PRAGMA user_version").fetchone()[0], 5)
+            self.assertEqual(upgraded._db.execute("PRAGMA user_version").fetchone()[0], 6)

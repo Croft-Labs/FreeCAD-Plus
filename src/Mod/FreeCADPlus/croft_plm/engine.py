@@ -12,7 +12,7 @@ import unicodedata
 from uuid import UUID, uuid4
 
 from . import schema
-from .vault import Vault, _standalone, check_db, digest, locator, resolve_paths
+from .vault import Vault, _standalone, check_db, digest, locator, resolve_paths, catalog_lease
 
 
 def _id():
@@ -88,13 +88,17 @@ class Catalog:
         self._db = db = sqlite3.connect(path, isolation_level=None, timeout=5)
         db.row_factory = sqlite3.Row
         self._dirty = False
+        self._lease = None
         try:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("PRAGMA recursive_triggers=ON")
             if new:
                 self.workspace, self.actor = _id(), _id()
+                self._lease = catalog_lease(self.workspace, path)
+                if not self._lease:
+                    raise ValueError("Could not reserve the new catalog")
                 db.executescript("BEGIN IMMEDIATE;\n" + schema.SCHEMA + schema.PROJECTS + schema.WORKFLOW
-                                 + schema.EFFECTIVITY + schema.WORKSPACE)
+                                 + schema.EFFECTIVITY + schema.WORKSPACE + schema.SLICER)
                 db.execute(f"PRAGMA application_id={schema.APPLICATION_ID}")
                 db.execute(f"PRAGMA user_version={schema.VERSION}")
                 db.execute("INSERT INTO workspace VALUES (?,?)", (self.workspace, _now()))
@@ -106,8 +110,11 @@ class Catalog:
             else:
                 self.workspace = check_db(db)
                 self.vault.bind(self.workspace)
+                self._lease = catalog_lease(self.workspace, path)
                 version = db.execute("PRAGMA user_version").fetchone()[0]
                 if version < schema.VERSION:
+                    if not self._lease:
+                        raise ValueError("Close clients using a different copy before upgrading")
                     self.vault.verify_catalog(db)
                     self.vault.backup(db)
                     migration = (schema.PROJECTS if version == 1 else "")
@@ -115,7 +122,9 @@ class Catalog:
                         migration += schema.WORKFLOW
                     if version < 4:
                         migration += schema.EFFECTIVITY
-                    migration += schema.WORKSPACE
+                    if version < 5:
+                        migration += schema.WORKSPACE
+                    migration += schema.SLICER
                     db.executescript("BEGIN IMMEDIATE;\n" + migration)
                     db.execute(f"PRAGMA user_version={schema.VERSION}")
                     if check_db(db) != self.workspace:
@@ -123,10 +132,15 @@ class Catalog:
                     db.commit()
                     self._dirty = True
                 self.actor = db.execute("SELECT actor_id FROM membership WHERE role='owner'").fetchone()[0]
-            db.execute("PRAGMA journal_mode=WAL")
+            if self._lease:
+                db.execute("PRAGMA journal_mode=WAL")
+            else:
+                db.execute("PRAGMA query_only=ON")
             db.execute("PRAGMA synchronous=FULL")
         except BaseException:
             db.close()
+            if self._lease:
+                self._lease.close()
             if new and not path.stat().st_size:
                 path.unlink()
             raise
@@ -146,6 +160,18 @@ class Catalog:
         finally:
             self._db.close()
             self._db = None
+            if self._lease:
+                self._lease.close()
+
+    @property
+    def read_only(self):
+        return not self._lease or self._lease.closed
+
+    def require_writer(self):
+        if self.read_only:
+            raise ValueError("Read-only recovery copy. Close both applications and reconnect to the same catalog.")
+        if self._db.execute("PRAGMA user_version").fetchone()[0] != schema.VERSION:
+            raise ValueError("Catalog schema changed. Reopen both applications.")
 
     def backup(self):
         self.vault.bind(self.workspace)
@@ -158,6 +184,7 @@ class Catalog:
 
     @contextmanager
     def _change(self, operation, note, title=None, reason=""):
+        self.require_writer()
         self.vault.bind(self.workspace)
         change = _id()
         db = self._db
@@ -563,6 +590,7 @@ class Catalog:
 
     @contextmanager
     def _work_transaction(self):
+        self.require_writer()
         self.vault.bind(self.workspace)
         self._db.execute("BEGIN IMMEDIATE")
         try:

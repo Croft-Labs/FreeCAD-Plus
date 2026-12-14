@@ -66,7 +66,9 @@ class Controller:
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / (Path(row['filename']).stem + "-" + row["label"] + ".stl")
             shape.exportStl(str(path))
-            return Workspace(self.c).add_file(path, "FreeCAD Plus", origin=rid, mesh=True)
+            return Workspace(self.c).add_file(
+                path, "FreeCAD Plus · whole definition · Shape.exportStl defaults · mm",
+                origin=rid, mesh=True)
 
     def close(self):
         if self.workspace:

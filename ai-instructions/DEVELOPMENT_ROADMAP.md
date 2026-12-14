@@ -1,5 +1,6 @@
 ## Croft PLM for FreeCAD Plus — December 14, 2026
 
+- [x] [Managed plate history](CROFT_WORKSPACE.md) with protected setup copies, FFF outputs, verified local export and schema 6 recovery.
 - [x] Shared [project workspace](CROFT_WORKSPACE.md), explicit project roots,
   related files, downstream artifact storage and pinned CAD mesh publication.
 

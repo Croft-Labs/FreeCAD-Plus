@@ -1,3 +1,9 @@
+## Managed slicing · December 14, 2026
+
+The optional [Croft PLM workspace](CROFT_WORKSPACE.md) now shares schema 6. Both clients read project setups and archived output summaries. PrusaSlicerPlus owns plate capture, protected drafts, local FFF slicing and verified file export. Physical print records stay separate.
+
+Updated the shared package and native module lists with rollback copies of the previous development files. The isolated native FreeCAD run passed 91 tests across catalog, workspace, adapter and GUI. The separate cross-package test opens the same published CAD pin and verifies the restored setup and output.
+
 ## Croft PLM native backup and recovery · December 14, 2026
 
 Subsequent [shared workspace](CROFT_WORKSPACE.md) work adds schema 5 and a document tab.

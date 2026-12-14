@@ -17,6 +17,7 @@ class Workspace:
 
     @contextmanager
     def write(self):
+        self.c.require_writer()
         self.c.vault.bind(self.c.workspace)
         self.db.execute("BEGIN IMMEDIATE")
         try:
@@ -130,6 +131,7 @@ class Workspace:
         return [p for p in self.projects() if p['root_id'] in ancestors]
 
     def add_file(self, path, source='', *, origin=None, mesh=False):
+        self.c.require_writer()
         path = Path(path)
         kind = path.suffix[1:].upper()
         if kind not in ('STL', '3MF') or not path.is_file() or not path.stat().st_size:
