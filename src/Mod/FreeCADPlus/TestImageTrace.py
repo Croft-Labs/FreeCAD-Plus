@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Test in an isolated FreeCAD Plus GUI profile with synthetic rasters."""
+import math
 import os
 from pathlib import Path
 import unittest
@@ -31,6 +32,33 @@ def raster(blur=0, extra=False, slots=False):
     return QtGui.QImage(a.data,240,160,240,QtGui.QImage.Format_Grayscale8).copy()
 
 
+def curved_raster(kind):
+    """Analytical silhouettes sampled at 8 px per mm on a 120 × 80 mm field."""
+    import cv2 as cv
+    import numpy as np
+    y,x = np.mgrid[:640,:960]
+    x=(x-479.5)/8
+    y=(319.5-y)/8
+    if kind=='ellipse':
+        c,s = math.cos(.5),math.sin(.5)
+        f = np.hypot((c*x+s*y)/35, (-s*x+c*y)/15)-1
+    elif kind=='slot':
+        f = np.hypot(x-np.clip(x,-24,24),y)-11
+    elif kind=='rounded':
+        x=np.abs(x)-23
+        y=np.abs(y)-13
+        f=np.hypot(np.maximum(x,0),np.maximum(y,0))-6
+    elif kind=='organic':
+        t = np.arctan2(y,x)
+        f = np.hypot(x,y)-25-3*np.cos(3*t)-2*np.sin(5*t)
+    elif kind=='circle':
+        f = np.hypot(x,y)-22
+    else:
+        raise ValueError(kind)
+    arr = cv.GaussianBlur((f>0).astype(np.uint8)*255,(0,0),2.)
+    return QtGui.QImage(arr.data,960,640,960,QtGui.QImage.Format_Grayscale8).copy()
+
+
 class TraceTests(unittest.TestCase):
     def setUp(self):
         TestFeatureCenteredModeling.setUp(self)
@@ -52,6 +80,139 @@ class TraceTests(unittest.TestCase):
 
     def extrude(self, obj):
         return extrusion.save(self.doc,[(obj,'')],{},dict(extrusion.DEFAULTS))
+
+    def assert_smooth_wire(self, wire):
+        self.assertTrue(wire.isClosed() and wire.isValid())
+        edges = wire.OrderedEdges
+        for a,b in zip(edges,edges[1:]+edges[:1]):
+            self.assertLess((a.valueAt(a.LastParameter)-b.valueAt(b.FirstParameter)).Length,1e-7)
+            self.assertLess((a.tangentAt(a.LastParameter)-b.tangentAt(b.FirstParameter)).Length,1e-7)
+
+    def test_native_whole_curves(self):
+        for kind,curve in (('circle',Part.Circle), ('ellipse',Part.Ellipse),
+                           ('organic',Part.BSplineCurve)):
+            with self.subTest(kind=kind):
+                result = trace.calculate(curved_raster(kind),trace.DEFAULTS)
+                self.assertEqual(len(result.shape.Edges),1)
+                edge = result.shape.Edges[0]
+                self.assertIsInstance(edge.Curve,curve)
+                if kind == 'ellipse':
+                    self.assertAlmostEqual(edge.Curve.MajorRadius,35,delta=.1)
+                    self.assertAlmostEqual(edge.Curve.MinorRadius,15,delta=.1)
+                    self.assertAlmostEqual(abs(edge.Curve.XAxis.x),math.cos(.5),delta=.01)
+                if kind == 'organic':
+                    self.assertTrue(edge.Curve.isPeriodic())
+                    self.assertEqual(edge.Curve.Degree,3)
+                self.assert_smooth_wire(result.shape.Wires[0])
+                face = Part.makeFace(result.shape.Wires,'Part::FaceMakerBullseye')
+                self.assertTrue(face.extrude(App.Vector(0,0,5)).isValid())
+
+    def test_merge_and_tangency(self):
+        for kind, count in (('slot',4), ('rounded',8)):
+            with self.subTest(kind=kind):
+                image = curved_raster(kind)
+                before = trace.calculate(image,dict(trace.DEFAULTS,fit_version=1))
+                after = trace.calculate(image,trace.DEFAULTS)
+                self.assertEqual(len(after.shape.Edges),count)
+                if kind == 'slot':
+                    self.assertGreater(len(before.shape.Edges),count)
+                else:
+                    self.assertGreater(sum(isinstance(e.Curve,Part.Circle)
+                                           for e in before.shape.Edges),count//2)
+                self.assertEqual(sum(isinstance(e.Curve,Part.Circle) for e in after.shape.Edges),count//2)
+                self.assert_smooth_wire(after.shape.Wires[0])
+
+    def test_merge_across_seam_and_protected_turns(self):
+        import numpy as np
+        from freecad_plus import trace_fit
+        pts = np.array([(1,0),(2,0),(2,1),(0,1),(0,0)],dtype=float)
+        path = trace_fit.simplify(pts,[(i,0.) for i in range(5)],{1,2,3,4},.02)
+        self.assertEqual(len(path),4)
+        self.assertEqual({(x,y) for x,y,b in path},set(map(tuple,pts[1:])))
+        self.assertTrue(all(b==0 for x,y,b in path))
+        # Two collinear spans separated by a protected point cannot merge.
+        self.assertEqual(len(trace_fit.simplify(pts,[(i,0.) for i in range(5)],set(range(5)),.02)),5)
+
+    def test_native_and_exported_deviation(self):
+        from freecad_plus import trace_geometry as geometry
+        for kind in ('ellipse','organic','slot','rounded'):
+            with self.subTest(kind=kind):
+                image = curved_raster(kind)
+                result = trace.calculate(image,trace.DEFAULTS)
+                gray = geometry.grayscale(image)
+                ring, = geometry._rings(gray,result.threshold,False,result.blur)
+                dxf = geometry._wire(result.paths[0])
+                self.assert_smooth_wire(dxf)
+                # Check against the original subpixel crossings using OCCT,
+                # independently of the numerical fit's own residuals.
+                for x,y in ring[::11]:
+                    vertex = Part.Vertex(App.Vector(x/8-60,40-y/8,0))
+                    for wire in (result.shape.Wires[0],dxf):
+                        self.assertLessEqual(vertex.distToShape(wire)[0],trace.DEFAULTS['tolerance']+1e-7)
+
+    def test_ellipse_spline_roundtrip(self):
+        from freecad_plus.trace_geometry import export_dxf
+        import Import
+        for kind in ('ellipse','organic'):
+            result = trace.calculate(curved_raster(kind),trace.DEFAULTS)
+            for units in ('mm','in'):
+                path = self.folder/(kind+'-'+units+'.dxf')
+                export_dxf(path,result.paths,units)
+                doc = App.newDocument('ImportedCurves')
+                try:
+                    Import.readDXF(str(path),doc.Name,False)
+                    doc.recompute()
+                    wire, = [w for obj in doc.Objects if hasattr(obj,'Shape') for w in obj.Shape.Wires]
+                    self.assertTrue(wire.isClosed() and wire.isValid())
+                    face = Part.makeFace([wire],'Part::FaceMakerBullseye')
+                    self.assertTrue(face.extrude(App.Vector(0,0,5)).isValid())
+                    original = Part.makeFace(result.shape.Wires,'Part::FaceMakerBullseye')
+                    self.assertAlmostEqual(face.Area/original.Area,1.,delta=.001)
+                finally:
+                    App.closeDocument(doc.Name)
+
+    def test_preserve_saved_profile(self):
+        import json
+        curved_raster('circle').save(str(self.path))
+        obj = self.make(fit_version=1)
+        f = self.extrude(obj)
+        original = obj.TraceOutlineID
+        saved = json.loads(obj.TraceSettings)
+        del saved['fit_version']
+        obj.TraceSettings = json.dumps(saved)
+        obj.touch()
+        self.doc.recompute()
+        self.assertEqual(obj.TraceOutlineID,original)
+        self.assertEqual(len(obj.Shape.Edges),2)
+        self.assertFalse(f.ExtrudeError)
+        task = editing.edit_feature(self.doc,obj)
+        self.assertTrue(task.accept(),task.shared.controller.issues)
+        self.assertEqual(len(obj.Shape.Edges),1)
+        self.assertTrue(f.Shape.isValid())
+        self.assertFalse(f.ExtrudeError)
+        self.doc.undo()
+        self.doc.recompute()
+        self.assertEqual(obj.TraceOutlineID,original)
+        self.assertEqual(len(obj.Shape.Edges),2)
+
+    def test_curve_feature_extrude(self):
+        for kind in ('ellipse','organic'):
+            curved_raster(kind).save(str(self.path))
+            obj = self.make()
+            f = self.extrude(obj)
+            self.assertTrue(f.Shape.isValid())
+            self.assertEqual(len(f.Shape.Solids),1)
+            self.assertEqual(len(obj.Shape.Edges),1)
+            self.assertFalse(f.ExtrudeError)
+        document.save_document(self.doc,self.folder/'TraceCurves.cadprt')
+
+    def test_invalid_optimization_falls_back(self):
+        from freecad_plus import trace_fit
+        with patch.object(trace_fit,'simplify',return_value=[(0,0,0.),(1,0,0.),(0,0,0.)]):
+            result = trace.calculate(curved_raster('slot'),trace.DEFAULTS)
+        self.assertTrue(result.shape.Wires[0].isClosed())
+        self.assertTrue(result.shape.isValid())
+        self.assertGreater(len(result.shape.Edges),4)
 
     def test_model(self):
         raster(extra=True).save(str(self.path))
@@ -470,5 +631,19 @@ def reopen(folder):
         parts = [feature,*extrude_outputs.others(feature)]
         assert len(parts)==2 and len(obj.Shape.Wires)==3
         assert all(not p.Shape.isNull() and p.Shape.isValid() and len(p.Shape.Solids)==1 for p in parts)
+    finally:
+        App.closeDocument(doc.Name)
+    doc = App.openDocument(str(folder/'TraceCurves.cadprt'))
+    try:
+        owner = document.validate(doc).Definitions[0]
+        ellipse, first, spline, second = document.history(doc,owner)
+        for obj,f,kind in ((ellipse,first,Part.Ellipse),(spline,second,Part.BSplineCurve)):
+            signature = obj.TraceOutlineID
+            obj.touch()
+            doc.recompute()
+            assert obj.TraceOutlineID == signature
+            assert isinstance(obj.Shape.Edges[0].Curve,kind)
+            assert obj.Shape.Wires[0].isClosed() and not obj.TraceError
+            assert not f.ExtrudeError and f.Shape.isValid() and len(f.Shape.Solids)==1
     finally:
         App.closeDocument(doc.Name)

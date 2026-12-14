@@ -1,3 +1,10 @@
+## Image Trace curve refinement — December 13, 2026
+
+- [ X ] Merge neighboring segments and fit smooth tangent joins within tolerance.
+- [ X ] Produce true circles, ellipses and compact periodic splines where suitable.
+- [ X ] Preserve older profiles on recompute and verify closed DXF, editing and extrusion.
+[Results](evidence/trace-fit-20261213/README.md).
+
 ## Image Trace — December 13, 2026
 
 - [ X ] Review the task and separate blur, threshold and smoothing controls.

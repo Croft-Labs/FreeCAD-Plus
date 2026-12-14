@@ -8,7 +8,7 @@ import FreeCAD as App
 import Part
 from . import document, modeling, quantity_links, reference_image as images, result_names
 
-DEFAULTS = dict(width=120., height=80., aspect=True, anchor=[.5,.5], custom=False,
+DEFAULTS = dict(fit_version=2, width=120., height=80., aspect=True, anchor=[.5,.5], custom=False,
                 x=0., y=0., z=0., angle=0., threshold=128, auto_threshold=True,
                 blur=8, auto_blur=True, invert=False, specks=12, tolerance=.1, corners=True)
 DIMENSIONS = ('width','height','x','y','z','angle','tolerance')
@@ -61,12 +61,16 @@ class Profile:
         try:
             owner = obj.getParentGeoFeatureGroup()
             place,cfg = layout(owner, obj.TraceSource, obj.TracePlane, settings(obj))
+            # Saved first-generation profiles retain their topology and mapped
+            # names on recompute. Explicit task edits opt into the new fitter.
+            cfg.setdefault('fit_version',1)
             path = obj.TraceSource.ImageFile if cfg['linked'] else obj.TraceFile
             result = calculate(images.read_image(str(path)),cfg)
             result.shape.Placement = place
             obj.Shape = result.shape
             obj.Placement = place
-            obj.TraceOutlineID = hashlib.sha256(json.dumps(result.paths).encode()).hexdigest()
+            outline = (result.paths,result.models) if cfg['fit_version'] >= 2 else result.paths
+            obj.TraceOutlineID = hashlib.sha256(json.dumps(outline).encode()).hexdigest()
             obj.TraceError = ''
         except Exception as exc:
             obj.Shape = Part.Shape()

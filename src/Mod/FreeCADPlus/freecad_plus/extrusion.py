@@ -177,8 +177,12 @@ def profile_shape(definition, refs):
     if is_wire_profile(sketch):
         shape = planes.shape(definition, (sketch, ''))
         frame = definition.getGlobalPlacement().inverse().multiply(sketch.getGlobalPlacement())
-        faces = Part.makeFace(shape.Wires, 'Part::FaceMakerBullseye')
-        if not faces.Faces or not faces.isValid() or len(faces.Wires) != len(shape.Wires):
+        wires = shape.Wires
+        # getShape may unwrap a one-edge trace into its underlying curve.
+        if not wires and image_trace.is_trace(sketch) and len(shape.Edges) == 1 and shape.Edges[0].isClosed():
+            wires = [Part.Wire(shape.Edges)]
+        faces = Part.makeFace(wires, 'Part::FaceMakerBullseye')
+        if not faces.Faces or not faces.isValid() or len(faces.Wires) != len(wires):
             raise ValueError('Repair the profile before extruding.')
         return faces, frame, shape.Edges
     if not sketch.isDerivedFrom('Sketcher::SketchObject'):

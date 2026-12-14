@@ -23,6 +23,7 @@ class Trace:
     regions: int
     threshold: int
     blur: int
+    models: list
 
     @property
     def holes(self):
@@ -180,8 +181,9 @@ def _segment(points, tol):
     return math.copysign(length/2 / (radius+abs(offset)), offset)
 
 
-def _fit(points, tol, corners, scale):
+def _fit(points, tol, corners, scale, improve=True):
     """Each vertex stores its outgoing bulge. Fit between protected turns."""
+    from . import trace_fit
     if corners and tol > 0:
         # A pixel corner produces two adjacent half-step crossings. For an
         # axis-aligned rectangular edge recover the actual four intersections.
@@ -191,9 +193,9 @@ def _fit(points, tol, corners, scale):
         if edge_dist.min(axis=1).max() <= margin:
             box = [(x,y,0.) for x,y in (low, (low[0],high[1]), high, (high[0],low[1]))]
             if all(np.linalg.norm(points-[x,y],axis=1).min() <= margin for x,y,_ in box):
-                return box
+                return box, None
     # Detect intentional corners at the pixel scale before larger smoothing.
-    anchors = {0}
+    protected = set()
     if corners:
         coarse = cv.approxPolyDP(points.astype('f'), min(.65*scale, tol), True).reshape(-1,2)
         if len(coarse) >= 3:
@@ -201,12 +203,18 @@ def _fit(points, tol, corners, scale):
             directions /= np.maximum(np.linalg.norm(directions,axis=1,keepdims=True),1e-12)
             sharp = (directions*np.roll(directions,-1,axis=0)).sum(axis=1) < .65
             indices = {tuple(p): i for i,p in enumerate(points.astype('f'))}
-            anchors.update(indices[tuple(p)] for p in coarse[sharp])
+            protected.update(indices[tuple(p)] for p in coarse[sharp])
+    anchors = protected | {0}
     if len(anchors) == 1:
         circle = _circle(points, tol)
         if circle is not None:
             (x,y),r = circle
-            return [(x+r,y,1.), (x-r,y,1.)]
+            model = ('circle', x, y, r) if improve and not protected else None
+            return [(x+r,y,1.), (x-r,y,1.)], model
+        if improve and not protected:
+            model = trace_fit.ellipse(points,tol)
+            if model:
+                return _dxf_path(model,tol), model
     # Start with four spans so even high tolerances cannot erase a small loop.
     if len(anchors) < 3:
         anchors.update([len(points)//4, len(points)//2, 3*len(points)//4])
@@ -219,7 +227,7 @@ def _fit(points, tol, corners, scale):
         span = closed[i:j+1]
         bulge = _segment(span,tol)
         if bulge is not None:
-            result.append((*span[0],bulge))
+            result.append((i,bulge))
             continue
         chord = span[-1]-span[0]
         errors = abs((span-span[0]) @ np.array([-chord[1],chord[0]]))
@@ -227,10 +235,42 @@ def _fit(points, tol, corners, scale):
         if split < len(span)*.1 or split > len(span)*.9:
             split = len(span)//2
         stack.extend([(i+split,j),(i,i+split)])
-    return result
+    if improve and tol > 0:
+        path = trace_fit.simplify(points, result, protected, tol)
+        if not protected:
+            model = trace_fit.periodic_spline(points,path,tol)
+            if model:
+                return _dxf_path(model,tol), model
+        return path, None
+    return [(*points[i],b) for i,b in result], None
 
 
-def _wire(path):
+def _whole_curve(model):
+    if model[0] == 'circle':
+        _,x,y,r = model
+        return Part.makeCircle(r, V(x,y,0))
+    if model[0] == 'ellipse':
+        _,x,y,a,b,theta = model
+        center = V(x,y,0)
+        c, s = math.cos(theta), math.sin(theta)
+        return Part.Ellipse(center+V(a*c,a*s,0), center+V(-b*s,b*c,0), center).toShape()
+    poles = [V(x,y,0) for x,y in model[1]]
+    curve = Part.BSplineCurve()
+    count = len(poles)+1
+    curve.buildFromPolesMultsKnots(poles, [1]*count, list(range(count)), True, 3)
+    return curve.toShape()
+
+
+def _dxf_path(model,tol):
+    # Keep the closed LWPOLYLINE contract. Reserve part of the tolerance
+    # for approximating a native ellipse or periodic spline by DXF arcs.
+    from .trace_fit import dxf_arcs
+    return dxf_arcs(_whole_curve(model), .15*tol)
+
+
+def _wire(path,model=None):
+    if model:
+        return Part.Wire([_whole_curve(model)])
     edges = []
     for (x,y,b), (u,v,_) in zip(path, path[1:]+path[:1]):
         p,q = V(x,y,0), V(u,v,0)
@@ -242,8 +282,8 @@ def _wire(path):
     return Part.Wire(edges)
 
 
-def _validated(paths):
-    wires = [_wire(path) for path in paths]
+def _validated(paths,models=None):
+    wires = [_wire(path,models[i] if models else None) for i,path in enumerate(paths)]
     if not all(w.isClosed() and w.isValid() for w in wires):
         raise ValueError('A contour is open or invalid. Adjust line smoothing.')
     # A compound alone can be valid even if two distinct loops intersect.
@@ -273,22 +313,41 @@ def trace(image, cfg):
     if not cfg['auto_blur'] and span > blur+.5:
         raise ValueError(f'Edges span about {math.ceil(span)} px. Increase blur tolerance or choose Auto.')
     scale = np.array((width/image.width(), -height/image.height()))
-    paths = []
-    segments = 0
+    contours = []
     for ring in _rings(gray,threshold,cfg['invert'],blur):
         if abs(cv.contourArea(ring.astype('f'))) < cfg['specks']:
             continue
-        pts = ring*scale - [width/2, -height/2]
-        paths.append(_fit(pts, tol, cfg['corners'], max(abs(scale))))
-        segments += len(paths[-1])
-        if segments > 6000:
-            raise ValueError('Too many segments. Increase line smoothing or filter smaller regions.')
-        if len(paths) > 512:
+        contours.append(ring*scale - [width/2, -height/2])
+        if len(contours) > 512:
             raise ValueError('Too many contours. Increase the minimum region area.')
-    if not paths:
+    if not contours:
         raise ValueError('No closed outlines found. Adjust the threshold or minimum region area.')
-    shape, regions = _validated(paths)
-    return Trace(shape, paths, regions, threshold, blur)
+
+    def build(improve):
+        paths, models = [], []
+        segments = 0
+        for points in contours:
+            path,model = _fit(points,tol,cfg['corners'],max(abs(scale)),improve)
+            paths.append(path)
+            models.append(model)
+            segments += len(path)
+            if segments > 6000:
+                raise ValueError('Too many segments. Increase line smoothing or filter smaller regions.')
+        shape, regions = _validated(paths,models)
+        if any(model and model[0] != 'circle' for model in models):
+            _, exported = _validated(paths)
+            if regions != exported:
+                raise ValueError('DXF regions differ from the traced profile.')
+        return Trace(shape, paths, regions, threshold, blur, models)
+
+    if cfg.get('fit_version',2) >= 2 and tol > 0:
+        try:
+            return build(True)
+        except (ValueError, Part.OCCError, cv.error, np.linalg.LinAlgError):
+            # If simplification would touch a neighboring hole or make an
+            # invalid wire, keep the original validated line/arc fit instead.
+            pass
+    return build(False)
 
 
 def export_dxf(filename, paths, unit):

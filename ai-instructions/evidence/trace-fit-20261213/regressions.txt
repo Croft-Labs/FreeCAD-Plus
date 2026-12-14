@@ -1,0 +1,34 @@
+test_change_body_count (TestTextProfile.TextTests.test_change_body_count) ... ok
+test_change_operation (TestTextProfile.TextTests.test_change_operation) ... ok
+test_custom_anchor (TestTextProfile.TextTests.test_custom_anchor) ... ok
+test_face_attachment (TestTextProfile.TextTests.test_face_attachment) ... ok
+test_formula_and_recovery (TestTextProfile.TextTests.test_formula_and_recovery) ... ok
+test_joined_marks (TestTextProfile.TextTests.test_joined_marks) ... ok
+test_layout (TestTextProfile.TextTests.test_layout) ... ok
+test_missing_all_cutters (TestTextProfile.TextTests.test_missing_all_cutters) ... ok
+test_other_profiles (TestTextProfile.TextTests.test_other_profiles) ... ok
+test_panel (TestTextProfile.TextTests.test_panel) ... ok
+test_placement (TestTextProfile.TextTests.test_placement) ... ok
+test_protect_used_output (TestTextProfile.TextTests.test_protect_used_output) ... ok
+test_sketch (TestTextProfile.TextTests.test_sketch) ... ok
+test_target_and_text_changes (TestTextProfile.TextTests.test_target_and_text_changes) ... ok
+test_text (TestTextProfile.TextTests.test_text) ... ok
+test_viewport_and_keyboard (TestTextProfile.TextTests.test_viewport_and_keyboard) ... ok
+test_bilinear_planarity_does_not_flatten_twisted_faces (TestExtrudeFaces.TestExtrudeFaces.test_bilinear_planarity_does_not_flatten_twisted_faces) ... ok
+test_disconnected_open_sheets_and_rotated_profiles (TestExtrudeFaces.TestExtrudeFaces.test_disconnected_open_sheets_and_rotated_profiles) ... ok
+test_holes_and_curved_sides_are_preserved (TestExtrudeFaces.TestExtrudeFaces.test_holes_and_curved_sides_are_preserved) ... ok
+test_offset_rounded_profile_merges_flat_and_conical_sides (TestExtrudeFaces.TestExtrudeFaces.test_offset_rounded_profile_merges_flat_and_conical_sides) ... ok
+test_real_draft_creases_and_profile_corners_remain (TestExtrudeFaces.TestExtrudeFaces.test_real_draft_creases_and_profile_corners_remain) ... ok
+test_refine_off_retains_segments_without_changing_geometry (TestExtrudeFaces.TestExtrudeFaces.test_refine_off_retains_segments_without_changing_geometry) ... ok
+test_refinement_preserves_projection_names_through_edit_and_reopen (TestExtrudeFaces.TestExtrudeFaces.test_refinement_preserves_projection_names_through_edit_and_reopen) ... ok
+test_saved_feature_recompute_undo_reopen_and_downstream_face (TestExtrudeFaces.TestExtrudeFaces.test_saved_feature_recompute_undo_reopen_and_downstream_face) ... ok
+test_segmented_sides_and_continuous_two_direction_draft (TestExtrudeFaces.TestExtrudeFaces.test_segmented_sides_and_continuous_two_direction_draft) ... ok
+test_holes_curves_and_open_profile_errors (TestExtrudeWorkflow.TestExtrudeWorkflow.test_holes_curves_and_open_profile_errors) ... ok
+test_add_subtract_identity_and_target_routing (TestExtrudeWorkflow.TestExtrudeWorkflow.test_add_subtract_identity_and_target_routing) ... ok
+test_preview_is_read_only_and_new_result_is_associative (TestExtrudeWorkflow.TestExtrudeWorkflow.test_preview_is_read_only_and_new_result_is_associative) ... ok
+test_real_commands_and_in_place_accept (TestExtrudeWorkflow.TestExtrudeWorkflow.test_real_commands_and_in_place_accept) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 39.703s
+
+OK

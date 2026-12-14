@@ -1,3 +1,14 @@
+## Image Trace curve fitting — December 13, 2026
+
+The second fitter merges line and arc runs across the loop seam and uses
+constrained least squares to match tangents at smooth joins. It recognizes
+closed circles and ellipses. A periodic cubic B-spline is eligible only for a
+smooth, fragmented loop where its poles use fewer parameters. DXF keeps
+closed polylines with arc bulges. A single closed native edge can drive
+Extrude even when component selection unwraps the wire. Unversioned profiles
+retain the original fitter on recompute until an explicit Image Trace edit.
+[Comparison and validation](evidence/trace-fit-20261213/README.md).
+
 ## Image Trace — December 13, 2026
 
 `image_trace` stores the reference link or an included raster and plane.

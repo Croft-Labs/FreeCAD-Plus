@@ -1,5 +1,15 @@
 # Task panel
 
+## Image Trace curve quality — December 13, 2026
+
+Prefer simple geometry within **Line smoothing**. Join compatible straight
+runs and arcs, protect intentional corners and fit tangent transitions where
+the samples allow it. Recognize whole circles and ellipses. Use a periodic
+spline for smooth freeform outlines only when simpler primitives fragment.
+Keep DXF contours closed using line and arc segments. Existing saved traces
+keep their original fit during ordinary recompute. Accepting an edit in
+Image Trace applies the improved fit. [Examples and limits](../evidence/trace-fit-20261213/README.md).
+
 ## Image Trace — December 13, 2026
 
 Choose **Reference image** to follow an image in the active component or

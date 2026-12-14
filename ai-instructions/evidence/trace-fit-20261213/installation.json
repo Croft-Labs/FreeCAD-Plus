@@ -1,0 +1,26 @@
+{
+  "files": {
+    "TestImageTrace.py": {
+      "before": "4b4ee992e53f599e1cece337f702415357c366241d93cbac3883c2a3cb8c28d1",
+      "sha256": "6501ad1aa2ed45864ea333c05455b86d4962755b00fb358645261250427dd4ff"
+    },
+    "freecad_plus/extrusion.py": {
+      "before": "69de4cb19515944df3917fef859f3a6d780cf63b9473544edcb41ed011fe176f",
+      "sha256": "7b854252dacc5c2692071f09cd7b60321f3b5d611471a57e7d5b6f20527d593b"
+    },
+    "freecad_plus/image_trace.py": {
+      "before": "19b66db36c3a770444c1d6e0b9b98a212358482861693d8a6f3cddb612acbeaa",
+      "sha256": "7132a57e678d697de433da326c147829c2edb5d8d0a1f4605ba3bca6550a3ebf"
+    },
+    "freecad_plus/trace_fit.py": {
+      "before": null,
+      "sha256": "bb274b8c9af4e740625a75cfc0b06180d6b3f76af72eee814b4417f65dad0cfe"
+    },
+    "freecad_plus/trace_geometry.py": {
+      "before": "16ae0b835d02a123579243ac5d900b839a595304425522853bd7b98a81f1d7ac",
+      "sha256": "843cdf6c658965daf0b0c7cfa29d05964d6f96c4ed151bea8da30be17017ca61"
+    }
+  },
+  "protected": 308,
+  "rollback": "trace-fit-20261213"
+}

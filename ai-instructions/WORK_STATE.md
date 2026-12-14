@@ -1,3 +1,11 @@
+## Image Trace curve fitting — December 13, 2026
+
+Installed the refined fitter. The sharp and blurred gasket examples each
+dropped from 44 edges to 19. All 32 installed Image Trace checks and 29
+related regressions passed. Existing profiles keep their original fit until
+the next accepted task edit. Restart Plus to load the changes.
+[Measurements and checks](evidence/trace-fit-20261213/README.md).
+
 ## Image Trace — December 13, 2026
 
 Installed **View → Reference → Image Trace**. All 24 installed checks,
