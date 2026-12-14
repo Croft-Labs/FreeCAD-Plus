@@ -21,6 +21,26 @@ PLM service or database is required.
   Native Save, Save As and Save Copy also check live references. Collection
   metadata is preserved verbatim. Loading and organizing it remain later work.
 
+### Single-tab editing
+
+Open the top-level assembly normally. Its required children load in the
+background. Editing an occurrence or an isolated definition keeps the
+assembly tab active. Selecting another row alone leaves the edit target
+unchanged.
+
+| Command | Split assembly behavior |
+| --- | --- |
+| Save | Use the file that owns the active Edit target. At file level use the assembly. If the occurrence is stale, stop without writing. An edited subassembly retains the normal prompt for modified dependencies. |
+| Save All | Use the native command across open files, including hidden owners. |
+| Save As and Save Copy | Keep the visible document as the target. |
+| Undo and Redo | Follow the tab's chronological native history across part switches. Recompute the linked graph after the entire transaction group. |
+
+After a child-only save, an older assembly can produce native link timestamp
+warnings on reopen. Validate identities first, then refresh the assembly in
+memory. Recheck external clones even if both saves occurred within one
+second. Opening never publishes refreshed files. See the [single-tab
+checks](evidence/parts-collections-phase4/README.md).
+
 ## Two kinds of file
 
 | File | Payload | Owns | Opens on its own |

@@ -1,3 +1,12 @@
+## Single-tab editing — December 14, 2026
+
+Build the native Save dispatch and install `single_tab.py` together.
+The explicit component Edit path controls Save for split documents.
+Native transaction groups keep the active assembly's history in order.
+Refresh cross-file geometry after group completion and on restore.
+Run [TestSingleTabStorage](evidence/parts-collections-phase4/README.md)
+with a fresh GUI profile and synthetic files.
+
 ## Independent native storage — December 13, 2026
 
 `document.new_document(name, split=True)` and

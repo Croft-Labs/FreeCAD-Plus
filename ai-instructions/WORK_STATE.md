@@ -1,3 +1,15 @@
+## Parts and collections — phase 4 only, December 14, 2026
+
+Save follows the explicit Edit context in split assemblies. Undo and Redo
+use native transaction order. The assembly refreshes linked results after
+edits and on restore, including same-second source saves. In an isolated
+runtime 11 new and 71 existing native tests passed. All 15 file-contract
+checks passed under both Python runtimes. [Evidence and rollback](evidence/parts-collections-phase4/README.md).
+
+The working installation still matches the phase 1 manifest. Ordinary New
+remains schema 10. No conversion or owner document changes. Phase 5 covers
+collection membership, nesting and cycle checks.
+
 ## Parts and collections — phase 3 only, December 13, 2026
 
 Explicit split creation now supports independent native parts and assemblies

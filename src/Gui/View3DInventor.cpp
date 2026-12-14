@@ -452,7 +452,30 @@ bool View3DInventor::onMsg(const char* pMsg, const char** ppReturn)
         return true;
     }
     else if (strcmp("Save", pMsg) == 0) {
-        getGuiDocument()->save();
+        auto* target = getGuiDocument();
+        if (hasActiveObject("PlusEdit")) {
+            // Only the explicit edit context may redirect Save. Keep the native
+            // document's validation, dependency prompts and error handling.
+            Base::PyGILStateLocker lock;
+            try {
+                Py::Module module(PyImport_ImportModule("freecad_plus.single_tab"), true);
+                auto name = module.callMemberFunction(
+                    "save_target",
+                    Py::TupleN(Py::Object(getAppDocument()->getPyObject(), true))
+                );
+                target = Application::Instance->getDocument(Py::String(name).as_std_string().c_str());
+            }
+            catch (Py::Exception&) {
+                Base::PyException error;
+                error.reportException();
+                return true;  // Never fall back to saving the host on a stale path.
+            }
+            if (!target) {
+                Base::Console().error("The edited document is no longer open\n");
+                return true;
+            }
+        }
+        target->save();
         return true;
     }
     else if (strcmp("SaveAs", pMsg) == 0) {

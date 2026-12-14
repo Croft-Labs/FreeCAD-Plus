@@ -166,6 +166,7 @@ set(FreeCADPlus_SRCS
     TestAssemblyConstraints.py
     TestPartTransfer.py
     TestSplitStorage.py
+    TestSingleTabStorage.py
     TestFileWorkflows.py
     TestComponentImport.py
     TestMeshImport.py
@@ -228,6 +229,7 @@ set(FreeCADPlus_SRCS
     freecad_plus/document.py
     freecad_plus/file_contract.py
     freecad_plus/split_storage.py
+    freecad_plus/single_tab.py
     freecad_plus/file_workflows.py
     freecad_plus/conversion.py
     freecad_plus/hierarchy.py
@@ -341,6 +343,7 @@ install(FILES
     TestAddComponent.py
     TestPartTransfer.py
     TestSplitStorage.py
+    TestSingleTabStorage.py
     TestFilletWorkflow.py
     TestSketchSymmetry.py
     TestSketchConstraintSymmetry.py
@@ -383,6 +386,7 @@ install(FILES
     freecad_plus/document.py
     freecad_plus/file_contract.py
     freecad_plus/split_storage.py
+    freecad_plus/single_tab.py
     freecad_plus/conversion.py
     freecad_plus/hierarchy.py
     freecad_plus/legacy_hierarchy.py

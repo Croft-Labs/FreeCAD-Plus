@@ -161,6 +161,7 @@ def open_resolved(filename, replacements, *, hidden=False):
                     gui=Gui.getDocument(doc.Name)
                     if gui:gui.Modified=changed
             result=opened[path]
+            document.refresh_restored(result, before)
             if App.GuiUp and not hidden:
                 import FreeCADGui as Gui
                 App.setActiveDocument(result.Name)

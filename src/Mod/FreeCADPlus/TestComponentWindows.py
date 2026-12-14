@@ -124,10 +124,18 @@ class TestComponentWindows(unittest.TestCase):
         self.assertFalse(first.closed)
         self.assertEqual(Gui.activeDocument().activeView(), original)
         self.assertEqual(editing.context_path(self.doc), (self.unused, ()))
+        managed = getattr(self.widget, '_ui_mode_managed', False)
         self.widget.close(); settle()
+        if managed:
+            # The mode manager hides the dock without ending its edit session.
+            self.assertTrue(self.widget.isHidden())
+            self.assertIs(isolation.current(original), first)
+            self.assertFalse(first.closed)
+            self.widget.dispose(); settle()
         self.assertTrue(first.closed)
         self.assertFalse(isolation._sessions)
         self.widget = panel.show_panel()
+        self.widget._ui_mode_managed = managed
 
     def test_external_tab_edits_save_to_source_and_no_persistent_window_objects(self):
         source, definition = self.external_fixture()

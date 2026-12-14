@@ -1,5 +1,15 @@
 # Component/document architecture
 
+## Single-tab storage — December 14, 2026
+
+`View3DInventor::onMsg` asks `single_tab.save_target` to resolve an explicit
+`PlusEdit` context for Save. The native GUI document performs the write.
+Only schema 11 redirects to an external owner. The view keeps its native
+transaction group and Undo/Redo order. The application observer waits for
+group completion before recomputing the active split assembly.
+`document.refresh_restored` also refreshes external clones after validation
+on normal and relocated opens. See the [command rules](PARTS_COLLECTIONS.md#single-tab-editing).
+
 ## Parts and collections — December 13, 2026
 
 The [file contract](PARTS_COLLECTIONS.md) defines native split storage,

@@ -447,6 +447,38 @@ def reference_document(uid, preferred=None):
     return None
 
 
+def refresh_restored(doc, existing):
+    """Rebuild external results only after the complete graph passes validation."""
+    root = validate(doc)
+    if root.PlusSchema != file_contract.SPLIT_SCHEMA:
+        return
+    from . import derived_geometry, external
+
+    # Native XLink time stamps have one-second resolution. A child saved
+    # independently in the same second can leave a perfectly valid but
+    # obsolete cached clone, including downstream meshes, in its parent.
+    clean = []
+    for part in external.available_definitions(root):
+        owner = part.Document
+        if owner.Name in existing:
+            continue
+        if App.GuiUp:
+            import FreeCADGui as Gui
+            view = Gui.getDocument(owner.Name)
+            if view and not view.Modified:
+                clean.append(view)
+        for obj in owner.Objects:
+            if (derived_geometry.is_derived(obj) and obj.SourceObject is not None
+                    and obj.SourceObject.Document != owner):
+                obj.touch()
+    if doc.mustExecute():
+        doc.recompute()
+        # Rebuilding caches is part of Open. Retain native modification
+        # flags for recovered links and never clear edits in existing files.
+        for view in clean:
+            view.Modified = False
+
+
 def open_document(filename, *, hidden=False):
     from .external import archive_graph
     graph = archive_graph(filename)
@@ -462,7 +494,7 @@ def open_document(filename, *, hidden=False):
                 validate(existing)
                 return existing
         doc = App.openDocument(str(path), hidden=hidden)
-        validate(doc)
+        refresh_restored(doc, before)
         if App.GuiUp and not hidden:
             from . import editing
             editing.initialize_document(doc)

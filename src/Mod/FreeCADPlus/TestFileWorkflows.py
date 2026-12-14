@@ -42,6 +42,9 @@ class TestFileWorkflows(unittest.TestCase):
         controller.draft();App.setActiveDocument(self.plus.Name)
         self.assertEqual(dimension_formula.context(field)[0],other)
         controller.close();field.close()
+        # Dispose the temporary editor while its Qt event filters are still alive.
+        controller.deleteLater()
+        QtCore.QCoreApplication.sendPostedEvents(controller, QtCore.QEvent.DeferredDelete)
         for doc in (self.plus,other):
             part=document.validate(doc).Definitions[0];assembly.remember(doc,part)
             self.assertEqual(assembly.recalled(doc),part)
