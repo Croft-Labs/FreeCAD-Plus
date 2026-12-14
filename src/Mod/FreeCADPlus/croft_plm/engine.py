@@ -1,0 +1,464 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+"""Single-writer revision service shared by optional CAD and downstream clients."""
+from collections import Counter
+from contextlib import contextmanager
+from dataclasses import dataclass
+from datetime import date, datetime, timezone
+from graphlib import CycleError, TopologicalSorter
+from pathlib import Path
+import posixpath
+import sqlite3
+import unicodedata
+from uuid import UUID, uuid4
+
+from . import schema
+from .vault import Vault, check_db, digest, locator
+
+
+def _id():
+    return str(uuid4())
+
+
+def _now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _day(value):
+    if value is None:
+        return date.today().isoformat()
+    return date.fromisoformat(str(value)).isoformat()
+
+
+def _key(number):
+    return unicodedata.normalize("NFC", number.strip()).casefold()
+
+
+def _uuid(value):
+    parsed = UUID(value)
+    if not parsed.int or str(parsed) != value:
+        raise ValueError("Expected a permanent UUID")
+
+
+def label(version, draft=0):
+    suffix = ""
+    while draft > 0:
+        draft, letter = divmod(draft - 1, 26)
+        suffix = chr(65 + letter) + suffix
+    return f"V{version:02}" + ("-" + suffix if suffix else "")
+
+
+@dataclass(frozen=True)
+class Placement:
+    placement_id: str
+    locator: str
+    child_part: str
+    # None resolves only within this same explicitly submitted change set.
+    revision_id: str | None = None
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    part_id: str
+    auto_number: str
+    number: str
+    name: str
+    document_uid: str
+    path: Path
+    sha256: str
+    expected_head: str | None
+    placements: tuple[Placement, ...] = ()
+    note: str = ""
+    based_on: str | None = None
+    dependencies: tuple[tuple[Path, str], ...] = ()
+
+
+class Catalog:
+    """Open explicitly. Importing this package never creates a database or vault."""
+
+    def __init__(self, database, vault, *, owner="Local owner"):
+        self.vault = Vault(vault, database)
+        path = self.vault.database
+        path.parent.mkdir(parents=True, exist_ok=True)
+        new = not path.exists()
+        if new and self.vault.root.exists() and any(self.vault.root.iterdir()):
+            raise ValueError("Choose an empty vault or restore an existing backup")
+        if new:
+            path.touch(exist_ok=False)
+        self._db = db = sqlite3.connect(path, isolation_level=None, timeout=5)
+        db.row_factory = sqlite3.Row
+        self._dirty = False
+        try:
+            db.execute("PRAGMA foreign_keys=ON")
+            db.execute("PRAGMA recursive_triggers=ON")
+            if new:
+                self.workspace, self.actor = _id(), _id()
+                db.executescript("BEGIN IMMEDIATE;\n" + schema.SCHEMA)
+                db.execute(f"PRAGMA application_id={schema.APPLICATION_ID}")
+                db.execute(f"PRAGMA user_version={schema.VERSION}")
+                db.execute("INSERT INTO workspace VALUES (?,?)", (self.workspace, _now()))
+                db.execute("INSERT INTO actor VALUES (?,?)", (self.actor, owner.strip()))
+                db.execute("INSERT INTO membership VALUES (?,?,'owner')", (self.workspace, self.actor))
+                self.vault.bind(self.workspace, create=True)
+                db.commit()
+                self._dirty = True
+            else:
+                self.workspace = check_db(db)
+                self.vault.bind(self.workspace)
+                self.actor = db.execute("SELECT actor_id FROM membership WHERE role='owner'").fetchone()[0]
+            db.execute("PRAGMA journal_mode=WAL")
+            db.execute("PRAGMA synchronous=FULL")
+        except BaseException:
+            db.close()
+            if new and not path.stat().st_size:
+                path.unlink()
+            raise
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+    def close(self):
+        if self._db is None:
+            return
+        try:
+            if self._dirty:
+                self.backup()
+        finally:
+            self._db.close()
+            self._db = None
+
+    def backup(self):
+        self.vault.bind(self.workspace)
+        result = self.vault.backup(self._db)
+        self._dirty = False
+        return result
+
+    def verify(self):
+        self.vault.bind(check_db(self._db))
+        for code, size in self._db.execute("SELECT sha256,byte_count FROM artifact"):
+            if self.vault.verify(code).stat().st_size != size:
+                raise ValueError("Artifact length mismatch")
+
+    @contextmanager
+    def _change(self, operation, note):
+        self.vault.bind(self.workspace)
+        change = _id()
+        db = self._db
+        db.execute("BEGIN IMMEDIATE")
+        try:
+            db.execute("INSERT INTO change_set VALUES (?,?,?,?,?,?)",
+                       (change, self.workspace, self.actor, operation, _now(), note))
+            yield change
+            if db.in_transaction:
+                db.commit()
+                self._dirty = True
+        except BaseException:
+            db.rollback()
+            raise
+
+    def revision(self, revision_id):
+        row = self._db.execute("SELECT * FROM history WHERE id=?", (revision_id,)).fetchone()
+        if not row:
+            raise ValueError("Unknown revision")
+        return dict(row, label=label(row["version"], row["draft"]))
+
+    def _find(self, part_id, condition="1", args=()):
+        row = self._db.execute(f"SELECT id FROM history WHERE part_id=? AND {condition} "
+                               "ORDER BY ordinal DESC LIMIT 1", (part_id, *args)).fetchone()
+        return self.revision(row[0]) if row else None
+
+    def head(self, part_id):
+        """Latest recorded revision, including an abandoned tip for stale-write checks."""
+        return self._find(part_id)
+
+    def effective(self, part_id, on=None):
+        day = _day(on)
+        return self._find(part_id, "draft=0 AND effective_from<=? AND (ended_on IS NULL OR ended_on>?)",
+                          (day, day))
+
+    def by_number(self, number):
+        """Look up current or historically reserved numbers."""
+        row = self._db.execute("SELECT part_id FROM number_reservation WHERE number_key=?",
+                               (_key(number),)).fetchone()
+        return self.head(row[0]) if row else None
+
+    def status(self, revision_id, on=None):
+        row = self.revision(revision_id)
+        if row["draft"]:
+            if row["disposition"]:
+                return row["disposition"]
+            if self._find(row["part_id"], "draft=0 AND base_id=?", (revision_id,)):
+                return "promoted"
+            return "in_work" if self.head(row["part_id"])["id"] == revision_id else "superseded"
+        day = _day(on)
+        if day < row["effective_from"]:
+            return "scheduled"
+        if row["ended_on"] and day >= row["ended_on"]:
+            return "obsolete"
+        return "released"
+
+    def history(self, part_id):
+        return [self.revision(row[0]) for row in self._db.execute(
+            "SELECT id FROM revision WHERE part_id=? ORDER BY ordinal", (part_id,))]
+
+    def changes(self, part_id=None):
+        sql = """
+        SELECT c.*, event.part_id, event.revision_id, event.action, event.part_note
+        FROM change_set c JOIN (
+            SELECT part_id,id AS revision_id,change_id,CASE WHEN draft=0 THEN 'released'
+                ELSE 'checked_in' END AS action,note AS part_note FROM revision
+            UNION ALL
+            SELECT r.part_id,r.id,d.change_id,d.kind,d.note FROM disposition d
+                JOIN revision r ON r.id=d.revision_id
+        ) event ON c.id=event.change_id
+        """
+        if part_id:
+            sql += " WHERE event.part_id=?"
+        return [dict(r) for r in self._db.execute(sql + " ORDER BY c.recorded_at,c.id,event.part_id",
+                                                   (part_id,) if part_id else ())]
+
+    def placements(self, revision_id):
+        self.revision(revision_id)
+        return {r[0]: (r[1], r[2]) for r in self._db.execute(
+            "SELECT placement_id,locator,child_id FROM occurrence WHERE parent_id=? ORDER BY placement_id",
+            (revision_id,))}
+
+    def where_used(self, revision_id):
+        self.revision(revision_id)
+        return {r[0]: r[1] for r in self._db.execute(
+            "SELECT parent_id,count(*) FROM occurrence WHERE child_id=? GROUP BY parent_id",
+            (revision_id,))}
+
+    def bom(self, revision_id, *, recursive=False):
+        """Quantities per exact revision. Shared subassemblies multiply their children."""
+        totals = Counter()
+        def walk(parent, quantity):
+            for child, count in Counter(child for _, child in self.placements(parent).values()).items():
+                totals[child] += count * quantity
+                if recursive:
+                    walk(child, count * quantity)
+        walk(revision_id, 1)
+        return dict(totals)
+
+    def compare(self, left, right):
+        a, b = self.revision(left), self.revision(right)
+        if a["part_id"] != b["part_id"]:
+            raise ValueError("Choose revisions of the same part")
+        fields = ("part_number", "part_name", "filename", "sha256")
+        x, y = self.placements(left), self.placements(right)
+        return {"fields": {k: (a[k], b[k]) for k in fields if a[k] != b[k]},
+                "placements": {k: (x.get(k), y.get(k)) for k in sorted(x.keys() | y.keys())
+                               if x.get(k) != y.get(k)}}
+
+    def _layout(self, revision_id):
+        """Resolve every native relative path in memory before writing a checkout."""
+        entries, names = {}, {}
+        root = self.revision(revision_id)["filename"]
+
+        def visit(rid, path, ancestry):
+            rev = self.revision(rid)
+            if rev["part_id"] in ancestry:
+                raise ValueError("Circular assembly ancestry")
+            key = _key(path)
+            if key in entries:
+                if entries[key] != (path, rid):
+                    raise ValueError("Conflicting pinned revisions at one path")
+                return
+            filename = posixpath.basename(path)
+            if names.setdefault(_key(filename), path) != path:
+                raise ValueError("Ambiguous FreeCAD filename in checkout")
+            entries[key] = path, rid
+            for relative, child in self.placements(rid).values():
+                locator(relative)
+                target = posixpath.normpath(posixpath.join(posixpath.dirname(path), relative))
+                visit(child, target, ancestry | {rev["part_id"]})
+
+        locator(root, filename=True)
+        visit(revision_id, root, set())
+        # Start far enough below the new directory for sibling ../ paths.
+        depth = max(path.split("/").count("..") for path, _ in entries.values())
+        prefix = "parent/" * depth
+        def rebase(path):
+            return posixpath.normpath(prefix + path)
+        return {rebase(p): self.revision(r)["sha256"] for p, r in entries.values()}, rebase(root)
+
+    def checkout(self, revision_id, destination):
+        self.vault.bind(self.workspace)
+        files, root = self._layout(revision_id)
+        return self.vault.checkout(files, root, destination)
+
+    def _record(self, change, part, ordinal, version, draft, base, note, number, name,
+                uid, filename, code, effective_from, placements):
+        rid = _id()
+        self._db.execute(
+            "INSERT INTO revision(id,part_id,ordinal,version,draft,base_id,change_id,note,"
+            "number_key,part_number,part_name,document_uid,filename,sha256,effective_from) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (rid, part, ordinal, version, draft, base, change, note, _key(number), number, name,
+             uid, filename, code, effective_from))
+        self._db.executemany("INSERT INTO occurrence(parent_id,placement_id,locator,child_id) "
+                             "VALUES (?,?,?,?)", [(rid, k, *v) for k, v in placements.items()])
+        self._db.execute("INSERT INTO publication VALUES (?)", (rid,))
+        files, _ = self._layout(rid)
+        for digest_code in set(files.values()):
+            self.vault.verify(digest_code)
+        return rid
+
+    def _identity(self, snapshot, change):
+        db = self._db
+        part = snapshot.part_id
+        _uuid(part)
+        _uuid(snapshot.document_uid)
+        locator(snapshot.path.name, filename=True)
+        if (not snapshot.auto_number.isascii() or not snapshot.auto_number.isdecimal()
+                or str(int(snapshot.auto_number)) != snapshot.auto_number
+                or not 0 < int(snapshot.auto_number) < 2**128):
+            raise ValueError("Invalid permanent auto-number")
+        if any(not text.strip() or not text.isprintable() for text in (snapshot.name, snapshot.number)):
+            raise ValueError("Enter a valid part name and number")
+        head = self.head(part)
+        if (head["id"] if head else None) != snapshot.expected_head:
+            raise ValueError("Stale revision. Review the latest check-in.")
+        if head:
+            if head["auto_number"] != snapshot.auto_number:
+                raise ValueError("Part auto-number changed")
+        else:
+            db.execute("INSERT INTO part VALUES (?,?,?)", (part, snapshot.auto_number, change))
+        key = _key(snapshot.number)
+        db.execute("INSERT INTO number_reservation VALUES (?,?,?) ON CONFLICT(number_key) DO NOTHING",
+                   (key, part, change))
+        if db.execute("SELECT part_id FROM number_reservation WHERE number_key=?", (key,)).fetchone()[0] != part:
+            raise ValueError(f"Part number {snapshot.number} already belongs to another part")
+        return head
+
+    def check_in(self, snapshots, *, note=""):
+        """Commit selected parts atomically. Return part -> exact revision, including reused pins."""
+        batch = {}
+        for snap in snapshots:
+            if snap.part_id in batch:
+                raise ValueError("Only one snapshot per part in a change set")
+            batch[snap.part_id] = snap
+        edges = {s.part_id: {p.child_part for p in s.placements if p.revision_id is None}
+                 for s in batch.values()}
+        if not batch or any(not targets <= batch.keys() for targets in edges.values()):
+            raise ValueError("Select parts and pin each child or include it in this check-in")
+        try:
+            order = tuple(TopologicalSorter(edges).static_order())
+        except CycleError as exc:
+            raise ValueError("Circular assembly") from exc
+        result = {}
+        with self._change("check_in", note) as change:
+            changed = False
+            for part in order:
+                snap = batch[part]
+                head = self._identity(snap, change)
+                placements = {}
+                for item in snap.placements:
+                    _uuid(item.placement_id)
+                    locator(item.locator)
+                    child = result[item.child_part] if item.revision_id is None else item.revision_id
+                    target = self.revision(child)
+                    if target["part_id"] != item.child_part or target["disposition"] == "abandoned":
+                        raise ValueError("Incorrect or abandoned pinned part")
+                    if item.placement_id in placements:
+                        raise ValueError("Duplicate placement")
+                    placements[item.placement_id] = item.locator, child
+                base = snap.based_on or snap.expected_head
+                if snap.based_on:
+                    if self.revision(base)["part_id"] != part:
+                        raise ValueError("Wrong base part")
+                elif head and head["disposition"] == "abandoned":
+                    prior = self._find(part, "draft=0")
+                    base = prior["id"] if prior else None
+                if (head and not snap.based_on and head["disposition"] != "abandoned"
+                        and head["sha256"] == snap.sha256 and head["filename"] == snap.path.name
+                        and head["document_uid"] == snap.document_uid
+                        and head["part_number"] == snap.number and head["part_name"] == snap.name
+                        and self.placements(head["id"]) == placements):
+                    self.vault.verify(snap.sha256)
+                    result[part] = head["id"]
+                    continue
+                size = self.vault.put(snap.path, snap.sha256)
+                self._db.execute("INSERT INTO artifact VALUES (?,?) ON CONFLICT(sha256) DO NOTHING",
+                                 (snap.sha256, size))
+                result[part] = self._record(
+                    change, part, head["ordinal"] + 1 if head else 1, head["version"] if head else 0,
+                    head["draft"] + 1 if head else 1, base, snap.note, snap.number, snap.name,
+                    snap.document_uid, snap.path.name, snap.sha256, None, placements)
+                changed = True
+            inspected = {(snap.path, snap.sha256) for snap in batch.values()}
+            for snap in batch.values():
+                inspected.update(snap.dependencies)
+            for path, code in inspected:
+                if digest(path) != code:
+                    raise ValueError("Working file changed since inspection")
+            if not changed:
+                # Do not leave a phantom change set on repeated Save.
+                self._db.rollback()
+        return result
+
+    def _draft(self, rid):
+        row = self.revision(rid)
+        if not row["draft"] or row["disposition"] or self.head(row["part_id"])["id"] != rid:
+            raise ValueError("Choose the latest active draft")
+        return row
+
+    def _end(self, rid, change, kind, day, note):
+        self._db.execute("INSERT INTO disposition VALUES (?,?,?,?,?)", (rid, change, kind, day, note))
+
+    def abandon(self, revision_id, *, note=""):
+        with self._change("abandon", note) as change:
+            self._draft(revision_id)
+            self._end(revision_id, change, "abandoned", _day(None), note)
+
+    def obsolete(self, revision_id, *, on=None, note=""):
+        day = _day(on)
+        with self._change("obsolete", note) as change:
+            row = self.revision(revision_id)
+            if row["draft"] or row["disposition"] or day < row["effective_from"]:
+                raise ValueError("Choose a current release and valid end date")
+            self._end(revision_id, change, "obsolete", day, note)
+
+    def release(self, revision_ids, *, on=None, note="", notes=None):
+        """Promote only selected drafts. No implicit release of a pending dependency."""
+        day = _day(on)
+        ids = tuple(revision_ids)
+        if not ids or len(set(ids)) != len(ids):
+            raise ValueError("Select distinct drafts")
+        promoted = {}
+        with self._change("release", note) as change:
+            rows = {rid: self._draft(rid) for rid in ids}
+            if set(notes or {}) - {r["part_id"] for r in rows.values()}:
+                raise ValueError("Release note refers to an unselected part")
+            pins = {rid: self.placements(rid) for rid in rows}
+            edges = {rid: {child for _, child in deps.values() if child in rows}
+                     for rid, deps in pins.items()}
+            for rid in TopologicalSorter(edges).static_order():
+                row = rows[rid]
+                part = row["part_id"]
+                children = {}
+                for key, (path, child) in pins[rid].items():
+                    target = self.revision(child)
+                    if target["draft"]:
+                        # If already promoted, accept only the release of that exact draft.
+                        release = self._find(target["part_id"], "draft=0 AND base_id=?", (child,))
+                        if not release:
+                            raise ValueError("Release the pinned child draft first or in this change set")
+                        child = release["id"]
+                        target = release
+                    if target["effective_from"] > day:
+                        raise ValueError("Release date precedes the pinned child")
+                    children[key] = path, child
+                previous = self._find(part, "draft=0")
+                if previous:
+                    if day < (previous["ended_on"] or previous["effective_from"]):
+                        raise ValueError("Release dates would overlap")
+                    if not previous["ended_on"]:
+                        self._end(previous["id"], change, "obsolete", day, "Superseded by release")
+                promoted[rid] = self._record(
+                    change, part, row["ordinal"] + 1, row["version"] + 1, 0, rid,
+                    (notes or {}).get(part, ""), row["part_number"], row["part_name"],
+                    row["document_uid"], row["filename"], row["sha256"], day, children)
+        return promoted

@@ -1,3 +1,12 @@
+## Croft PLM database and revision engine — December 14, 2026
+
+Installed the optional [step 2 engine](CROFT_PLM.md) with a saved-archive
+adapter. The development app leaves PLM off at startup. No owner catalog or
+Drive folder was created. The engine supports check-ins, draft promotion,
+abandonment, date effectivity, pinned assemblies, comparison, recovery
+and historical checkout. User-facing controls remain a separate step.
+[Checks](evidence/croft-plm-engine/README.md)
+
 ## Independent files and collections — December 14, 2026
 
 Installed the approved Parts controls in the FreeCAD Plus 2.0.0 development

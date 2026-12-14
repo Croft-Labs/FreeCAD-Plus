@@ -1,0 +1,18 @@
+{
+  "added": {
+    "croft_plm/__init__.py": "fcd461332071db7c422a1b0eca365337fe4144eb8fd7ff81e1e2ec070f1d644d",
+    "croft_plm/schema.py": "1970f423d0f06d4f847ccd31b3bfa115c0d3408b42e6030d2b5683b59b7aebf2",
+    "croft_plm/vault.py": "8b835ac7d03d2a07cfa70753b9b99cc5fa20b642a06dc120f0c3db26f015f6ed",
+    "croft_plm/engine.py": "212a60913d30a65a94bb96a466a94e681c9c557850c640f623c1c184811a4d18",
+    "freecad_plus/plm.py": "84ca6862cdb4610c53301b6def0937f23399ca025528df657f74205c77fcda66",
+    "TestPLMAdapter.py": "f0a7b62eccb6c3f872458adef9a13ab9af33d1054010ebe67db4dad2b10ae5b1",
+    "TestCroftPLM.py": "200ffa5156e494b0f9ede54d90e4a6db4e82f64814760077b0be28139557f324"
+  },
+  "unchanged": {
+    "InitGui.py": "a58aafdbae59b5022597e478610143fe9c5fc23cecbf0908151ef0207fb7ca63",
+    "Init.py": "d373d0e235e5c5339f3f0512a5814aa13c02056a1b1439fccb20670ea31e99c8",
+    "freecad_plus/panel.py": "9b850fe3cdc460ebe293bfc4674273e23495d77f0b0bbc744dbb57969b17373a",
+    "freecad_plus/part_identity.py": "c02326eaa3508b5442813decfc54abbd635bf1e3899cd3e7a7bbe947f9743dd6",
+    "freecad_plus/document.py": "d3ceda76942b5bd3c79a64593d00be079045f83c18cb1293c52cea742dd85683"
+  }
+}

@@ -1,3 +1,12 @@
+## Croft PLM database and revision engine — December 14, 2026
+
+Keep the standalone `croft_plm` package independent of FreeCAD and Qt.
+Use `freecad_plus.plm.prepare` to inspect saved schema 11 archives and
+`Catalog.check_in` to publish the selected change set. Keep optional
+collections out of physical references and never open a vault object as
+a working file. See [the API and storage rules](CROFT_PLM.md) and
+[the installed verification](evidence/croft-plm-engine/README.md).
+
 ## Part numbers and component columns — December 14, 2026
 
 Use `part_identity.number`, `part_identity.name`, and

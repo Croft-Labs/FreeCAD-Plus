@@ -20,6 +20,10 @@ set(FreeCADPlusTaskPanel_SRCS
     freecad_plus/task_panel/symmetry_panel.py
 )
 set(FreeCADPlus_SRCS
+    croft_plm/__init__.py
+    croft_plm/engine.py
+    croft_plm/schema.py
+    croft_plm/vault.py
     ${FreeCADPlusTaskPanel_SRCS}
     freecad_plus/backup_cleanup.py
     TestBackupCleanup.py
@@ -170,6 +174,8 @@ set(FreeCADPlus_SRCS
     TestCollectionStore.py
     TestCollectionLinks.py
     TestCollectionPanel.py
+    TestCroftPLM.py
+    TestPLMAdapter.py
     TestIndependentFiles.py
     TestLegacySplit.py
     TestFileWorkflows.py
@@ -244,6 +250,7 @@ set(FreeCADPlus_SRCS
     freecad_plus/collection_store.py
     freecad_plus/collection_links.py
     freecad_plus/collection_panel.py
+    freecad_plus/plm.py
     freecad_plus/independent_files.py
     freecad_plus/legacy_split.py
     freecad_plus/file_workflows.py
@@ -355,6 +362,12 @@ install(FILES TestMeshImport.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestPartIdentity.py DESTINATION Mod/FreeCADPlus)
 install(FILES freecad_plus/naming.py freecad_plus/part_identity.py freecad_plus/component_columns.py DESTINATION Mod/FreeCADPlus/freecad_plus)
 fc_copy_sources(FreeCADPlusScripts "${CMAKE_BINARY_DIR}/Mod/FreeCADPlus" ${FreeCADPlus_SRCS})
+install(FILES
+    croft_plm/__init__.py
+    croft_plm/engine.py
+    croft_plm/schema.py
+    croft_plm/vault.py
+    DESTINATION Mod/FreeCADPlus/croft_plm)
 install(FILES Init.py InitGui.py TestPlusToolbars.py TestComponentPilot.py TestLegacyConversion.py TestLegacyBooleanConversion.py TestComponentHierarchy.py TestExternalDefinitions.py TestComponentPanel.py TestComponentRename.py TestComponentImport.py TestUnusedModels.py TestComponentWindows.py TestComponentClipboard.py TestComponentMove.py TestComponentRotate.py TestComponentDisplay.py TestComponentVisibility.py TestComponentBodiesOnly.py TestComponentEligibility.py TestComponentExport.py TestComponentExternalExport.py TestComponentModeling.py TestComponentReferences.py TestComponentInputEditors.py TestComponentSweepInputs.py TestComponentDressUpInputs.py TestComponentCommandInputs.py TestComponentBooleanOwnership.py TestComponentBooleanInputs.py TestPartBooleanInputs.py TestComponentFading.py DESTINATION Mod/FreeCADPlus)
 install(FILES
     TestAssemblyConstraints.py
@@ -365,6 +378,8 @@ install(FILES
     TestCollectionStore.py
     TestCollectionLinks.py
     TestCollectionPanel.py
+    TestCroftPLM.py
+    TestPLMAdapter.py
     TestIndependentFiles.py
     TestLegacySplit.py
     TestDesignLayers.py
@@ -416,6 +431,7 @@ install(FILES
     freecad_plus/collection_store.py
     freecad_plus/collection_links.py
     freecad_plus/collection_panel.py
+    freecad_plus/plm.py
     freecad_plus/independent_files.py
     freecad_plus/legacy_split.py
     freecad_plus/conversion.py

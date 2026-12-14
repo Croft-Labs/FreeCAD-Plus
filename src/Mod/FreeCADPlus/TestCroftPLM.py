@@ -1,0 +1,289 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+"""Run with stock Python. All catalogs, vaults and working copies are disposable."""
+from dataclasses import replace
+from pathlib import Path
+import sqlite3
+import tempfile
+import unittest
+from uuid import uuid4
+
+from croft_plm import Catalog, Placement, Snapshot, digest, label, restore_database
+
+
+def uid():
+    return str(uuid4())
+
+
+class TestCroftPLM(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.db = self.root / "Local" / "catalog.sqlite"
+        self.vault = self.root / "Drive" / "Croft PLM"
+        self.service = Catalog(self.db, self.vault)
+        self.addCleanup(self.service.close)
+
+    def part(self, number="PIN-01", name="Pin", content=b"original"):
+        path = self.root / (number + ".cadprt")
+        path.write_bytes(content)
+        return Snapshot(uid(), str(uuid4().int), number, name, uid(), path, digest(path), None)
+
+    def edit(self, snap, content):
+        snap.path.write_bytes(content)
+        head = self.service.head(snap.part_id)
+        return replace(snap, sha256=digest(snap.path), expected_head=head["id"])
+
+    def save(self, snap):
+        return self.service.check_in([snap])[snap.part_id]
+
+    def release(self, draft, day="2026-01-01"):
+        return self.service.release([draft], on=day)[draft]
+
+    def assembly(self):
+        pin = self.part()
+        host = self.part("Wing", "Wing", b"host")
+        links = tuple(Placement(uid(), "../Library/PIN-01.cadprt", pin.part_id) for _ in range(2))
+        return replace(host, placements=links), pin
+
+    def test_draft_abandon_release_and_old_revision_rework(self):
+        c = self.service
+        part = self.part()
+        initial = self.save(part)
+        first = self.release(initial)
+        a = self.save(self.edit(part, b"narrow"))
+        c.abandon(a, note="Wrong part")
+        self.assertEqual(c.status(a), "abandoned")
+        with self.assertRaises(ValueError):
+            self.release(a)
+        b = self.save(self.edit(part, b"corrected"))
+        self.assertEqual(c.revision(b)["base_id"], first)
+        second = self.release(b, "2026-01-12")
+        self.assertEqual(c.effective(part.part_id, "2026-01-11")["id"], first)
+        self.assertEqual(c.effective(part.part_id, "2026-01-12")["id"], second)
+        self.assertEqual(c.status(first, "2026-01-12"), "obsolete")
+        self.assertEqual(c.status(second, "2026-01-11"), "scheduled")
+        c.obsolete(second, on="2026-02-01", note="No longer used")
+        self.assertIsNone(c.effective(part.part_id, "2026-02-01"))
+        rework = self.save(replace(self.edit(part, b"rework"), based_on=first))
+        self.assertEqual(c.revision(rework)["base_id"], first)
+        self.assertEqual(c.status(rework), "in_work")
+        self.assertEqual([r["label"] for r in c.history(part.part_id)],
+                         ["V00-A", "V01", "V01-A", "V01-B", "V02", "V02-A"])
+        self.assertEqual(c.checkout(first, self.root / "old").read_bytes(), b"original")
+        self.assertEqual(c.checkout(second, self.root / "new").read_bytes(), b"corrected")
+        self.assertEqual(label(3, 27), "V03-AA")
+        self.assertEqual(label(100), "V100")
+
+    def test_multiple_same_day_releases_keep_exact_content(self):
+        c = self.service
+        part = self.part()
+        old = self.release(self.save(part))
+        new = self.release(self.save(self.edit(part, b"version two")))
+        self.assertEqual(c.effective(part.part_id, "2026-01-01")["id"], new)
+        self.assertEqual(c.status(old), "obsolete")
+        self.assertEqual(c.checkout(old, self.root / "earlier").read_bytes(), b"original")
+
+    def test_notes_and_renumbering_keep_all_prior_reservations(self):
+        c = self.service
+        a, b = self.part(), self.part("PIN-02")
+        ids = c.check_in([replace(a, note="Bolt hole"), b], note="Hardware")
+        events = c.changes()
+        self.assertEqual(len({e["id"] for e in events}), 1)
+        self.assertEqual(c.changes(a.part_id)[0]["part_note"], "Bolt hole")
+        self.assertEqual(c.changes(a.part_id)[0]["note"], "Hardware")
+        new = self.save(replace(self.edit(a, b"renumbered"), number="P-03"))
+        self.assertEqual(c.revision(ids[a.part_id])["part_number"], a.number)
+        self.assertEqual(c.by_number("pin-01")["id"], new)
+        self.assertEqual(c.by_number(" P-03 ")["id"], new)
+        with self.assertRaisesRegex(ValueError, "already belongs"):
+            self.save(replace(self.edit(b, b"collision"), number="pin-01"))
+        with self.assertRaises(ValueError):
+            self.save(replace(self.edit(a, b"wrong"), auto_number="12"))
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.save(replace(self.part("P-04"), auto_number=a.auto_number))
+
+    def test_repeated_save_is_a_noop_and_stale_writer_is_rejected(self):
+        c = self.service
+        part = self.part()
+        draft = self.save(part)
+        self.assertEqual(self.save(replace(part, expected_head=draft)), draft)
+        self.assertEqual(len(c.changes()), 1)
+        with Catalog(self.db, self.vault) as other:
+            next_draft = self.edit(part, b"updated")
+            other.check_in([next_draft])
+            with self.assertRaisesRegex(ValueError, "Stale"):
+                self.save(next_draft)
+            with self.assertRaises(ValueError):
+                self.release(draft)
+        self.assertEqual(len(c.history(part.part_id)), 2)
+
+    def test_parent_release_requires_exact_child_and_stays_pinned(self):
+        c = self.service
+        host, pin = self.assembly()
+        drafts = c.check_in([host, pin])
+        top, child = drafts[host.part_id], drafts[pin.part_id]
+        with self.assertRaisesRegex(ValueError, "pinned child"):
+            self.release(top)
+        approved = c.release([top, child], on="2026-01-01", notes={pin.part_id: "Fits"})
+        parent, pin1 = approved[top], approved[child]
+        self.assertEqual(c.revision(pin1)["note"], "Fits")
+        self.assertEqual(c.bom(parent), {pin1: 2})
+        self.assertEqual(c.where_used(pin1), {parent: 2})
+        self.assertEqual(c.bom(top), {child: 2})
+        pin2 = self.release(self.save(self.edit(pin, b"changed")), "2026-02-01")
+        self.assertEqual(c.bom(parent), {pin1: 2})
+        self.assertEqual(c.where_used(pin2), {})
+        upgrade = replace(host, expected_head=parent, placements=tuple(
+            replace(p, revision_id=pin2) for p in host.placements))
+        revised = self.save(upgrade)
+        self.assertEqual(c.compare(parent, revised)["fields"], {})
+        self.assertEqual(len(c.compare(parent, revised)["placements"]), 2)
+        pin.path.unlink()
+        host.path.unlink()
+        original = c.checkout(parent, self.root / "restored")
+        self.assertEqual((original.parent / host.placements[0].locator).read_bytes(), b"original")
+        self.assertEqual(original.read_bytes(), b"host")
+
+    def test_child_promotion_then_parent_never_substitutes_latest(self):
+        c = self.service
+        host, pin = self.assembly()
+        drafts = c.check_in([host, pin])
+        old = self.release(drafts[pin.part_id])
+        self.release(self.save(self.edit(pin, b"new")))
+        top = self.release(drafts[host.part_id])
+        self.assertEqual(c.bom(top), {old: 2})
+
+    def test_recursive_quantities_and_placement_identity(self):
+        host, pin = self.assembly()
+        parent = self.part("Top")
+        parent = replace(parent, placements=tuple(
+            Placement(uid(), "Assembly/Wing.cadprt", host.part_id) for _ in range(3)))
+        ids = self.service.check_in([pin, parent, host])
+        self.assertEqual(self.service.bom(ids[parent.part_id], recursive=True),
+                         {ids[host.part_id]: 3, ids[pin.part_id]: 6})
+
+    def test_failed_change_set_rolls_back_all_parts_and_numbers(self):
+        a, b = self.part(), self.part("P2")
+        b.path.write_bytes(b"changed during review")
+        with self.assertRaises(ValueError):
+            self.service.check_in([a, b])
+        self.assertIsNone(self.service.head(a.part_id))
+        self.assertFalse(self.service.changes())
+        self.save(replace(a, part_id=uid(), auto_number="15"))
+
+    def test_immutable_rows_closed_placements_foreign_keys_and_integrity(self):
+        host, pin = self.assembly()
+        c = self.service
+        drafts = c.check_in([host, pin])
+        child = drafts[pin.part_id]
+        top = drafts[host.part_id]
+        c.release([child, top])
+        self.assertEqual(c._db.execute("PRAGMA foreign_keys").fetchone()[0], 1)
+        for table in ("revision", "occurrence", "change_set", "part", "number_reservation", "publication"):
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "Immutable"):
+                c._db.execute(f"DELETE FROM {table}")
+        with self.assertRaises(sqlite3.IntegrityError):
+            c._db.execute("UPDATE revision SET part_number='rewrite'")
+        with self.assertRaises(sqlite3.IntegrityError):
+            c._db.execute("INSERT INTO occurrence VALUES (?,?,?,?)", (top, uid(), child, "extra.cadprt"))
+        with self.assertRaises(sqlite3.IntegrityError):
+            c._db.execute("INSERT INTO number_reservation VALUES (?,?,?)", ("ghost", uid(), uid()))
+        c.verify()
+
+    def test_invalid_graph_never_commits(self):
+        host, pin = self.assembly()
+        with self.assertRaises(ValueError):
+            self.save(host)
+        with self.assertRaisesRegex(ValueError, "Circular"):
+            self.service.check_in([host, replace(pin, placements=(Placement(uid(), "host.cadprt", host.part_id),))])
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            self.service.check_in([pin, replace(host, placements=(host.placements[0],) * 2)])
+        for path in ("/bad.cadprt", "D:/bad.cadprt", "x/../../bad.cadprt", "a\\b.cadprt", "CON.cadprt"):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                self.service.check_in([pin, replace(host, placements=(replace(host.placements[0], locator=path),))])
+        self.assertFalse(self.service.changes())
+
+    def test_backup_restore_integrity_and_wrong_vault(self):
+        c = self.service
+        draft = self.save(self.part())
+        backup = c.backup()
+        destination = self.root / "restored.sqlite"
+        restore_database(backup, destination, self.vault)
+        with Catalog(destination, self.vault) as restored:
+            self.assertEqual(restored.revision(draft), c.revision(draft))
+            restored.verify()
+        with self.assertRaises(FileExistsError):
+            restore_database(backup, destination, self.vault)
+        with self.assertRaises(ValueError):
+            Catalog(self.db, self.root / "Wrong vault")
+        with self.assertRaises(ValueError):
+            Catalog(self.vault / "live.sqlite", self.vault)
+        c.close()
+        self.assertTrue(backup.is_file())
+
+    def test_damaged_content_blocks_release_checkout_and_restore(self):
+        c = self.service
+        part = self.part()
+        draft = self.save(part)
+        backup = c.backup()
+        c.vault.blob(part.sha256).write_bytes(b"damage")
+        with self.assertRaises(ValueError):
+            self.release(draft)
+        with self.assertRaises(ValueError):
+            c.checkout(draft, self.root / "bad")
+        with self.assertRaises(ValueError):
+            restore_database(backup, self.root / "failed.sqlite", self.vault)
+        self.assertFalse((self.root / "failed.sqlite").exists())
+        self.assertFalse((self.root / "bad").exists())
+        self.assertEqual(c.head(part.part_id)["id"], draft)
+
+    def test_other_databases_and_newer_schemas_are_rejected(self):
+        path = self.root / "other.sqlite"
+        db = sqlite3.connect(path)
+        db.execute("CREATE TABLE untouched (id INTEGER)")
+        db.close()
+        before = digest(path)
+        with self.assertRaises(ValueError):
+            Catalog(path, self.root / "other")
+        self.assertEqual(digest(path), before)
+        self.service._db.execute("PRAGMA user_version=999")
+        with self.assertRaises(ValueError):
+            Catalog(self.db, self.vault)
+        self.service._db.execute("PRAGMA user_version=1")
+
+    def test_interrupted_release_cannot_leave_half_promoted_children(self):
+        c = self.service
+        host, pin = self.assembly()
+        items = c.check_in([host, pin])
+        c.vault.blob(host.sha256).write_bytes(b"lost")
+        with self.assertRaises(ValueError):
+            c.release(items.values())
+        self.assertEqual(c.head(pin.part_id)["id"], items[pin.part_id])
+        self.assertIsNone(c.effective(pin.part_id))
+        self.assertEqual(c.status(items[host.part_id]), "in_work")
+        self.assertEqual(len(c.changes()), 2)
+
+    def test_close_writes_consistent_backup_and_schema_reopens(self):
+        c = self.service
+        part = self.part()
+        self.save(part)
+        c.close()
+        backup, = (self.vault / "backups").glob("*.sqlite")
+        path = restore_database(backup, self.root / "recovered.sqlite", self.vault)
+        with Catalog(path, self.vault) as copy:
+            self.assertEqual(copy.head(part.part_id)["label"], "V00-A")
+        with Catalog(self.db, self.vault) as reopened:
+            self.assertEqual(reopened.actor, c.actor)
+        self.assertEqual(list((self.vault / "backups").glob("*.sqlite")), [backup])
+
+    def test_existing_checkout_destination_is_never_replaced(self):
+        draft = self.save(self.part())
+        dest = self.root / "existing"
+        dest.mkdir()
+        with self.assertRaises(FileExistsError):
+            self.service.checkout(draft, dest)
+
+
+if __name__ == "__main__":
+    unittest.main()
