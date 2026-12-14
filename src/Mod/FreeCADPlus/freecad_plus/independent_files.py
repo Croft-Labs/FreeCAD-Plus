@@ -56,11 +56,13 @@ def _local_refs(value, old, new):
 def _fork(root, label):
     renew_document_identity(root.Document)
     part = root.Definitions[0]
+    from . import part_identity
     part.PlusPartId = str(uuid4())
+    part_identity.initialize(part, independent=True)
     for link in part.Group:
         if link.TypeId == "App::Link":
             link.PlusOccurrenceId = str(uuid4())
-    part.Label = label
+    part_identity.set_name(part, label)
     if part.Label != label:
         raise ValueError("The native document could not retain the requested part name")
 

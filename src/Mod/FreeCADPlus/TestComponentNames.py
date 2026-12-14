@@ -40,16 +40,26 @@ class TestComponentNames(unittest.TestCase):
         try: obj.Label = label
         finally: naming._observer.reverting = False
 
+    def force_number(self, obj, value):
+        # Simulate two independently authored files without a common registry.
+        naming._observer.reverting = True
+        try:
+            obj.Id = value
+        finally:
+            naming._observer.reverting = False
+
     def test_local_create_rename_case_and_unicode(self):
         doc,root,part=self.file('CaseScope','Machine')
         bolt=hierarchy.create_definition(doc,'Café')
-        before=self.state(doc)
-        for label in ('MACHINE',' machine ','Cafe\u0301',' '):
-            with self.assertRaisesRegex(ValueError,'unique within this file'):
-                hierarchy.create_definition(doc,label)
-        self.assertEqual(self.state(doc),before)
-        with self.assertRaises(ValueError):hierarchy.rename_definition(bolt,'machine')
-        self.assertEqual(self.state(doc),before)
+        from freecad_plus import part_identity
+        for label in ('MACHINE',' machine ','Cafe\u0301'):
+            other = hierarchy.create_definition(doc, label)
+            self.assertEqual(part_identity.name(other), label.strip())
+            self.assertNotEqual(other.Id, bolt.Id)
+        with self.assertRaisesRegex(ValueError,'part name'):
+            hierarchy.create_definition(doc, ' ')
+        hierarchy.rename_definition(bolt,'machine')
+        self.assertEqual(part_identity.name(bolt),'machine')
         hierarchy.rename_definition(bolt,'Fastener')
         doc.undo();self.assertEqual(bolt.Label,'Café')
         doc.redo();self.assertEqual(bolt.Label,'Fastener')
@@ -57,6 +67,7 @@ class TestComponentNames(unittest.TestCase):
     def test_import_collision_reports_both_files_before_mutation(self):
         host,hr,h=self.file('Host','Bolt')
         source,sr,s=self.file('Hardware','bolt')
+        self.force_number(s, h.Id.lower())
         before=self.state(host);src=self.state(source)
         with self.assertRaisesRegex(ValueError,'Hardware.cadprt') as failure:
             external.import_file(host,source)
@@ -66,15 +77,20 @@ class TestComponentNames(unittest.TestCase):
     def test_two_imports_collide_even_when_unused_or_nested(self):
         host,hr,h=self.file('Host')
         a,ar,ap=self.file('A','Bolt');b,br,bp=self.file('B','bolt')
+        self.force_number(bp, ap.Id.lower())
         external.import_file(host,a);before=self.state(host)
         with self.assertRaises(ValueError):external.import_file(host,b)
         self.assertEqual(self.state(host),before)
-        wrapper,wr,wp=self.file('Wrapper');external.import_file(wrapper,b);document.save_document(wrapper)
+        wrapper,wr,wp=self.file('Wrapper')
+        self.force_number(bp, 'SpareB')
+        external.import_file(wrapper,b);document.save_document(wrapper)
+        self.force_number(bp, ap.Id)
         with self.assertRaises(ValueError):external.import_file(host,wrapper)
         self.assertEqual(self.state(host),before)
 
     def test_batch_collisions_are_preflighted_together(self):
         host,hr,h=self.file('Host');a,ar,ap=self.file('A','Bolt');b,br,bp=self.file('B','bolt')
+        self.force_number(bp, ap.Id)
         before=self.state(host)
         with self.assertRaises(ValueError):hierarchy.add_children(h,[ap,bp])
         self.assertEqual(self.state(host),before);self.assertEqual(hr.Imports,[])
@@ -88,12 +104,15 @@ class TestComponentNames(unittest.TestCase):
         more=hierarchy.add_instance(h,s);self.assertEqual(more.LinkedObject,links[0].LinkedObject)
         naming.validate_for_save(host);document.save_document(host)
 
-    def test_reverse_importers_block_source_rename_and_creation(self):
+    def test_reverse_importers_allow_shared_display_names(self):
         source,sr,s=self.file('Source','Bolt');host,hr,h=self.file('Host','Motor')
-        external.import_file(host,source);before=self.state(source)
-        with self.assertRaises(ValueError):hierarchy.rename_definition(s,'MOTOR')
-        with self.assertRaises(ValueError):hierarchy.create_definition(source,'motor')
-        self.assertEqual(self.state(source),before)
+        from freecad_plus import part_identity
+        external.import_file(host,source)
+        hierarchy.rename_definition(s,'MOTOR')
+        second = hierarchy.create_definition(source,'motor')
+        self.assertEqual(part_identity.name(s),'MOTOR')
+        self.assertEqual(part_identity.name(second),'motor')
+        self.assertEqual(len({s.Id,second.Id,h.Id}),3)
         other,orr,o=self.file('Unrelated','Screw')
         hierarchy.rename_definition(s,'Screw') # Unrelated open files are not one scope.
         self.assertEqual(s.Label,o.Label)
@@ -116,9 +135,12 @@ class TestComponentNames(unittest.TestCase):
     def test_independent_copy_checks_imported_names(self):
         host,hr,h=self.file('Host');source,sr,s=self.file('Source','Bolt')
         external.import_file(host,source);before=self.state(host)
-        with self.assertRaises(ValueError):external.copy_definition(s,host,'BOLT',placements_to_replace=())
+        with self.assertRaises(ValueError):external.copy_definition(s,host,' ',placements_to_replace=())
         self.assertEqual(self.state(host),before)
-        copied=external.copy_definition(s,host,'Spare bolt',placements_to_replace=())
+        from freecad_plus import part_identity
+        copied=external.copy_definition(s,host,'BOLT',placements_to_replace=())
+        self.assertEqual(part_identity.name(copied), 'BOLT')
+        self.assertNotEqual(s.Id, copied.Id)
         self.assertNotEqual(copied,s);naming.validate_for_save(host)
 
     def test_legacy_conflict_is_repairable_but_native_saves_refuse_it(self):

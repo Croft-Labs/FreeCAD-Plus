@@ -1,3 +1,12 @@
+## Part numbers and component columns — December 14, 2026
+
+Use `part_identity.number`, `part_identity.name`, and
+`part_identity.auto_number` with the definition. Use `renumber` or
+`hierarchy.rename_definition` for undoable edits. Keep the hidden
+auto-number stable for placements and recovery copies. Renew it for
+independent copies. Use `TestPartIdentity` with an isolated profile.
+[Installed screenshots and verification](evidence/part-identity-20261214/README.md).
+
 ## Design Layers — December 14, 2026
 
 `layers.py` owns file-local assignments, creation and visibility masks.

@@ -1,0 +1,2 @@
+Fresh installed process checked the saved four-part fixture, two identical names, independent IDs, shared links, ledger integrity and cross-session number rejection.
+SUCCESS

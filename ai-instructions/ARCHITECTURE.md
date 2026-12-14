@@ -1,3 +1,27 @@
+## Part numbers and component columns — December 14, 2026
+
+[part_identity.py](../src/Mod/FreeCADPlus/freecad_plus/part_identity.py)
+owns the read-only, hidden decimal PlusAutoNumber, the native App::Part Id
+used as Part Number, and the display name. The name follows the native Label
+unless a duplicate needs an independent PlusPartName entry in the native
+metadata map. Do not use a name or a part number as a link key. Split file
+and occurrence IDs retain their existing storage roles. An independent copy
+receives fresh identifiers. An extra placement retains the original part.
+
+A legacy part without metadata derives its key deterministically from the
+document UUID, native object name and part UUID. Merely viewing the columns
+does not write CAD files. An explicit renumber records that key on the part.
+A profile-local SQLite ledger retains normalized number reservations for
+earlier saved states and Undo. The primary key on the normalized number
+prevents conflicting assignments across saved parts within that profile.
+Existing independent libraries meet at import or save. No central server
+or synchronization between profiles is involved.
+
+[component_columns.py](../src/Mod/FreeCADPlus/freecad_plus/component_columns.py)
+orders sibling rows during reconciliation. Logical index 0 still holds
+the label and row reference. The header displays index 1 first for the part
+number. This keeps selection and occurrence references independent of order.
+
 # Component/document architecture
 
 ## Design layers

@@ -74,14 +74,9 @@ def check_name(doc, label, definition=None):
 def check_imports(doc, targets):
     from .external import available_definitions
     incoming = [part for root in targets for part in available_definitions(root)]
-    for root, definitions in scopes(doc):
-        _check([(part, part.Label, part.Document) for part in [*definitions, *incoming]], root.Document)
-
-
-def check_copies(doc, labels):
-    additions = [(object(), label, doc) for label in labels]
-    for root, definitions in scopes(doc):
-        _check([*((part, part.Label, part.Document) for part in definitions), *additions], root.Document)
+    from . import part_identity
+    for _, definitions in scopes(doc):
+        part_identity.check([*definitions, *incoming])
 
 
 def reserved(doc):
@@ -90,8 +85,12 @@ def reserved(doc):
 
 def validate_for_save(doc, *, writing=True):
     """Used by native Save/Save As/Save Copy as well as Plus operations."""
+    from . import part_identity
     for root, definitions in scopes(doc):
-        _check([(part, part.Label, part.Document) for part in definitions], root.Document)
+        # Native expression labels stay unique within their document. Display
+        # names may repeat, including across independently authored imports.
+        _check([(part, part.Label, part.Document) for part in root.Definitions], root.Document)
+        part_identity.check(definitions)
         if writing and root.Document == doc:
             from . import document, external, file_contract
             if root.PlusSchema == file_contract.SPLIT_SCHEMA:
@@ -99,6 +98,8 @@ def validate_for_save(doc, *, writing=True):
                 external.check_saved_targets(root)
                 if doc.FileName and Path(doc.FileName).is_file():
                     external._saved(doc)
+            part_identity.reserve([(part_identity.auto_number(p), part_identity.number(p))
+                                   for p in definitions])
 
 
 class _Observer:
@@ -107,23 +108,27 @@ class _Observer:
         self.reverting = False
 
     def slotBeforeChangeObject(self, obj, prop):
-        if self.reverting or prop != 'Label' or obj.Document.Restoring or obj.Document.Transacting:
+        if self.reverting or prop not in ('Label', 'Id') or obj.Document.Restoring or obj.Document.Transacting:
             return
         roots = [root for root in obj.Document.Objects if 'Definitions' in root.PropertiesList
                  and getattr(root, 'PlusFormat', None) == 'FreeCADPlus.ComponentDocument']
         if any(obj in root.Definitions for root in roots):
-            self.before[obj] = obj.Label
+            self.before[obj, prop] = getattr(obj, prop)
 
     def slotChangedObject(self, obj, prop):
-        if self.reverting or prop != 'Label' or obj not in self.before:
+        if self.reverting or (obj, prop) not in self.before:
             return
-        previous = self.before.pop(obj)
+        previous = self.before.pop((obj, prop))
         try:
-            check_name(obj.Document, obj.Label, obj)
+            if prop == 'Id':
+                from .part_identity import check_number
+                check_number(obj, obj.Id)
+            else:
+                check_name(obj.Document, obj.Label, obj)
         except ValueError as error:
             self.reverting = True
             try:
-                obj.Label = previous
+                setattr(obj, prop, previous)
             finally:
                 self.reverting = False
             App.Console.PrintError(str(error) + '\n')
@@ -134,7 +139,8 @@ class _Observer:
                 module._panel._message(str(error))
 
     def slotDeletedObject(self, obj):
-        self.before.pop(obj, None)
+        for prop in ('Label', 'Id'):
+            self.before.pop((obj, prop), None)
 
 
 _observer = None

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Naming-only popup for an independent editable part copy."""
 from PySide6 import QtWidgets,QtCore
-from . import naming, part_copy
+from . import part_identity, part_copy
 
 
 class CopyPartDialog(QtWidgets.QDialog):
@@ -10,7 +10,7 @@ class CopyPartDialog(QtWidgets.QDialog):
         self.host=host;self.source=source;self.guard=guard;self.copied=None
         self.setWindowTitle('Copy part');self.setMinimumWidth(380)
         root=QtWidgets.QVBoxLayout(self)
-        self.source_label=QtWidgets.QLabel('Copying: '+source.Label)
+        self.source_label=QtWidgets.QLabel('Copying: '+part_identity.name(source))
         self.source_label.setTextFormat(QtCore.Qt.PlainText);self.source_label.setWordWrap(True)
         root.addWidget(self.source_label)
         root.addWidget(QtWidgets.QLabel('New part name'))
@@ -25,9 +25,8 @@ class CopyPartDialog(QtWidgets.QDialog):
         self.name.textChanged.connect(self.sync);self.sync();self.name.selectAll();self.name.setFocus()
 
     def sync(self):
-        try:naming.check_name(self.host,self.name.text().strip())
-        except (ValueError,RuntimeError,ReferenceError) as error:
-            self.create.setEnabled(False);self.status.setError(str(error));self.status.show()
+        if not self.name.text().strip():
+            self.create.setEnabled(False);self.status.setError('Enter a part name.');self.status.show()
         else:self.create.setEnabled(True);self.status.hide()
 
     def accept(self):

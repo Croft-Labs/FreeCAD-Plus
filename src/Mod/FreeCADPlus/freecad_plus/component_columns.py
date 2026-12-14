@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+"""Two display columns. Tree clients still find labels and row identities at index 0."""
+from PySide6 import QtCore, QtWidgets
+
+from . import naming, part_identity
+
+NAME, NUMBER = 0, 1
+PART_ROWS = frozenset(("model", "assembly", "occurrence", "instance_group", "unused"))
+ASC, DESC = QtCore.Qt.AscendingOrder, QtCore.Qt.DescendingOrder
+
+
+def configure(panel, tree, assembly):
+    tree.setColumnCount(2)
+    tree.setHeaderLabels(["Part Name", "Part Number"])
+    tree.setHeaderHidden(False)
+    tree.setAlternatingRowColors(True)
+    tree.setStyleSheet("QTreeView::item { min-height: 26px; }")
+    tree.setTreePosition(NUMBER)
+    tree.setIndentation(16)
+    header = tree.header()
+    header.setStretchLastSection(False)
+    header.moveSection(NUMBER, 0)
+    header.setSectionsMovable(False)
+    header.setSectionResizeMode(NUMBER, QtWidgets.QHeaderView.Interactive)
+    header.setSectionResizeMode(NAME, QtWidgets.QHeaderView.Stretch)
+    header.setMinimumSectionSize(85)
+    tree.setColumnWidth(NUMBER, max(132, tree.fontMetrics().horizontalAdvance('P-WWWWWWWW') +
+                                    (60 if assembly else 37)))
+    header.setMinimumHeight(30)
+    if header.palette().window().color().lightness() > 150:
+        header.setStyleSheet("QHeaderView::section {background:#eef1f4; color:#1b2835;"
+                             "font-weight:600; padding-left:7px; border:0;"
+                             "border-right:1px solid #bbc7d2; border-bottom:1px solid #c4ced7;}")
+    header.setDefaultAlignment(QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter)
+    header.setSortIndicator(NAME if assembly else NUMBER, ASC)
+    header.setSortIndicatorShown(True)
+    header.setSectionsClickable(False)
+    header.setContextMenuPolicy(QtCore.Qt.CustomContextMenu)
+    header.customContextMenuRequested.connect(lambda point: sort_menu(panel, tree, point))
+
+
+def sort_menu(panel, tree, point):
+    header = tree.header()
+    column = header.logicalIndexAt(point)
+    if column not in (NAME, NUMBER):
+        return
+    menu = QtWidgets.QMenu(header)
+    try:
+        choices = {}
+        for title, direction in (('Sort A–Z', ASC), ('Sort Z–A', DESC)):
+            action = menu.addAction(title)
+            action.setCheckable(True)
+            action.setChecked(column == header.sortIndicatorSection() and
+                              direction == header.sortIndicatorOrder())
+            choices[action] = direction
+        chosen = menu.exec(header.viewport().mapToGlobal(point))
+        if chosen in choices and not panel._closed:
+            header.setSortIndicator(column, choices[chosen])
+            panel.refresh()
+    finally:
+        menu.deleteLater()
+
+
+def ordered(header, rows, lookup):
+    """Only reorder sibling definitions. Keep collectors and instance ordinals fixed."""
+    if len(rows) < 2:
+        return rows
+    items = [(row, lookup(row.ref)) for row in rows if row.kind in PART_ROWS]
+    if len(items) < 2:
+        return rows
+    # Stable ties by part number even for descending name order. Occurrences
+    # of one part stay in the same relative order as the source assembly.
+    by_name = header.sortIndicatorSection() == NAME
+    descending = header.sortIndicatorOrder() == DESC
+    items.sort(key=lambda pair: naming.key(part_identity.number(pair[1])),
+               reverse=descending and not by_name)
+    if by_name:
+        items.sort(key=lambda pair: naming.key(part_identity.name(pair[1])), reverse=descending)
+    sorted_rows = iter(row for row, part in items)
+    return [next(sorted_rows) if row.kind in PART_ROWS else row for row in rows]

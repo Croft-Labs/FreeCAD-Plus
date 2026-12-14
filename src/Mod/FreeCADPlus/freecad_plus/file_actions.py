@@ -161,9 +161,10 @@ def copy_parts(host, definitions, *, bake=False, name=None):
     labels=unique_labels(host,originals)
     if name is not None:
         if len(selected)!=1 or bake:raise ValueError('Choose one editable part to copy')
-        name=name.strip();naming.check_name(host,name)
-        labels[0]=name
-        used=naming.reserved(host)|{naming.key(name)}
+        name=name.strip()
+        if not name:raise ValueError('Enter a part name.')
+        labels[0]=unique_labels(host,[name])[0]
+        used=naming.reserved(host)|{naming.key(labels[0])}
         for i,part in enumerate(originals[1:],1):
             label=part.Label;suffix=2
             while naming.key(label) in used:label=f'{part.Label} ({suffix})';suffix+=1
@@ -186,6 +187,10 @@ def copy_parts(host, definitions, *, bake=False, name=None):
         created=set(host.Objects)-before
         if any(target not in created for obj in created for target in obj.OutList):
             raise ValueError('Copy retained an external dependency; no parts were imported')
+        from . import part_identity
+        for copied, label in zip(copies, labels):
+            part_identity.initialize(copied, independent=True)
+            part_identity.set_name(copied, name if name and copied == copies[0] else label)
         root.Definitions=[*root.Definitions,*copies]
         # Copying content into a multi-part archive must not switch its layout.
         root.PlusSchema=max(root.PlusSchema,*(min(document.SCHEMA,document.validate(p.Document).PlusSchema)

@@ -211,6 +211,8 @@ def create_file_root(doc, *, split=False):
 
 def show_new_component_frame(definition):
     """Creation-only default; opening/importing/copying never resets saved visibility."""
+    from . import part_identity
+    part_identity.initialize(definition)
     if App.GuiUp:
         definition.Origin.Visibility = True
         for feature in definition.Origin.OriginFeatures:

@@ -43,7 +43,8 @@ def counts(definitions):
 
 def label(part, current):
     from pathlib import Path
-    return part.Label if part.Document == current else part.Label + ' (' + (Path(part.Document.FileName).stem if part.Document.FileName else part.Document.Label) + ')'
+    from .part_identity import name
+    return name(part) if part.Document == current else name(part) + ' (' + (Path(part.Document.FileName).stem if part.Document.FileName else part.Document.Label) + ')'
 
 
 BOOKMARK = 'FreeCADPlus.ActiveAssembly'

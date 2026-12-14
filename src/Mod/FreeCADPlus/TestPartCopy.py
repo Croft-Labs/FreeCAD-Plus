@@ -99,7 +99,7 @@ class TestPartCopy(unittest.TestCase):
 
     def test_names_and_rollback(self):
         before=set(self.doc.Objects);undo=self.doc.UndoCount
-        for name in ('','  ',' BRACKET '):
+        for name in ('','  '):
             with self.assertRaises(ValueError):part_copy.copy(self.doc,self.source,name)
         self.assertEqual(set(self.doc.Objects),before);self.assertEqual(undo,self.doc.UndoCount)
         part_copy.copy(self.doc,self.source,part_copy.default_name(self.doc,self.source))
@@ -151,7 +151,9 @@ class TestPartCopy(unittest.TestCase):
         self.assertEqual(len(form.findChildren(QtWidgets.QLineEdit)),1)
         self.assertFalse(form.findChildren(QtWidgets.QCheckBox));self.assertFalse(form.findChildren(QtWidgets.QListWidget))
         self.assertEqual(form.name.text(),'Bracket copy');form.name.setText(' bracket ')
-        self.assertFalse(form.create.isEnabled());form.name.setText('Variant');self.assertTrue(form.create.isEnabled())
+        self.assertTrue(form.create.isEnabled())
+        form.name.setText(' ');self.assertFalse(form.create.isEnabled())
+        form.name.setText('Variant');self.assertTrue(form.create.isEnabled())
         form.reject();self.assertEqual(set(self.doc.Objects),before);self.assertEqual(undo,self.doc.UndoCount)
         form=CopyPartDialog(self.doc,self.source,lambda:None);form.accept()
         self.assertEqual(form.result(),QtWidgets.QDialog.Accepted);self.assertEqual(form.copied.Label,'Bracket copy')

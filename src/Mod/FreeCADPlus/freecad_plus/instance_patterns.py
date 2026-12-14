@@ -118,8 +118,8 @@ def prepare(owner, definitions=(), label=None):
     root = document.validate(owner.Document)
     if owner not in root.Definitions: raise ValueError('Edit the destination component first')
     if label is not None:
-        from . import naming
-        naming.check_name(owner.Document, label)
+        if not label.strip():
+            raise ValueError('Enter a part name.')
         if definitions: raise ValueError('Choose existing components or a new component')
         return root, (), ()
     definitions = tuple(dict.fromkeys(definitions))

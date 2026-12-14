@@ -85,7 +85,7 @@ class TestAssemblyVisibility(unittest.TestCase):
         self.dock.refresh();self.assertTrue(root.isExpanded());self.assertFalse(branch.isExpanded())
         self.tree.setCurrentItem(root);QtTest.QTest.keyClick(self.tree,QtCore.Qt.Key_Space);settle();self.assertFalse(display.state(self.owner)[1])
         QtTest.QTest.keyClick(self.tree,QtCore.Qt.Key_Space);settle();self.assertTrue(display.state(self.owner)[1])
-        controls=self.tree.itemWidget(root,1).findChildren(QtWidgets.QToolButton);self.assertEqual(len(controls),4)
+        controls=self.dock.assembly_tools.findChildren(QtWidgets.QToolButton);self.assertEqual(len(controls),4)
 
     def test_isolated_unused_root_respects_visibility(self):
         unused=hierarchy.create_definition(self.doc,'Unused assembly');hierarchy.add_instance(unused,self.parts[0])

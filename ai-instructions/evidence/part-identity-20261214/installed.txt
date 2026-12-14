@@ -1,0 +1,10 @@
+test_closed_file_conflict (TestPartIdentity.TestPartIdentity.test_closed_file_conflict) ... ok
+test_duplicate_names_roundtrip (TestPartIdentity.TestPartIdentity.test_duplicate_names_roundtrip) ... ok
+test_independent_copy (TestPartIdentity.TestPartIdentity.test_independent_copy) ... ok
+test_numberless_legacy (TestPartIdentity.TestPartIdentity.test_numberless_legacy) ... ok
+test_renumber_and_undo (TestPartIdentity.TestPartIdentity.test_renumber_and_undo) ... ok
+test_shared_name_copy_and_selection (TestPartIdentity.TestPartIdentity.test_shared_name_copy_and_selection) ... ok
+test_sort_both_headers (TestPartIdentity.TestPartIdentity.test_sort_both_headers) ... ok
+Ran 7 tests in 7.505s
+OK
+SUCCESS

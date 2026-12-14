@@ -23,8 +23,6 @@ def upgrade(doc):
 
 def create_definition(doc, label):
     root = _root(doc)
-    from . import naming
-    naming.check_name(doc, label)
     with transaction(doc, "Create domestic component"):
         definition = _create_definition(root, label)
     return definition
@@ -36,7 +34,8 @@ def _create_definition(root, label):
         raise ValueError("Create a separate part file and place its definition")
     definition = root.Document.addObject('App::Part', 'Component')
     show_new_component_frame(definition)
-    definition.Label = label
+    from . import part_identity
+    part_identity.set_name(definition, label)
     root.Definitions = [*root.Definitions, definition]
     if App.GuiUp:
         definition.Visibility = False
@@ -85,8 +84,8 @@ def add_child(owner, definition=None, *, label=None):
     imported = None
     if definition is None:
         label = label.strip()
-        from . import naming
-        naming.check_name(owner.Document, label)
+        if not label:
+            raise ValueError('Enter a part name.')
     else:
         if definition not in validate(definition.Document).Definitions:
             raise ValueError('The selected component is no longer available')
@@ -176,16 +175,15 @@ def rename_definition(definition, label):
     root = validate(doc)
     if definition not in root.Definitions:
         raise ValueError('Choose a component definition to rename')
-    from . import naming
-    naming.check_name(doc, label, definition)
-    if label == definition.Label:
+    from . import part_identity
+    if not label.strip():
+        raise ValueError('Enter a part name.')
+    if label.strip() == part_identity.name(definition):
         return False
     if any(flag in definition.getPropertyStatus('Label') for flag in ('ReadOnly', 'Immutable')):
         raise ValueError('This component name is read-only')
     with transaction(doc, 'Rename component', check_names=False):
-        definition.Label = label
-        if definition.Label != label:
-            raise ValueError('The native document could not retain the requested component name')
+        part_identity.set_name(definition, label)
     return True
 
 

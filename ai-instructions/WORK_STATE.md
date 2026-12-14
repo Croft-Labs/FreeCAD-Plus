@@ -1,3 +1,12 @@
+## Part numbers and component columns — December 14, 2026
+
+Installed the two sortable columns in FreeCAD Plus 2.0.0 while keeping
+the installed schema 10 storage and the separate branch storage contract.
+Seven installed checks passed and an independent process reopened the
+assembly and verified stored identities. Three older panel checks also
+fail on the unchanged source. [Evidence and rollback](evidence/part-identity-20261214/README.md).
+The broader PLM lifecycle and the collection panel remain separate work.
+
 ## Design Layers — December 14, 2026
 
 Layers is installed in the existing FreeCAD Plus 2.0.0 development app.

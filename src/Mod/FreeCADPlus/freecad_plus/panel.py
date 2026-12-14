@@ -16,6 +16,7 @@ except ImportError:
     QtWidgets = QtGui
 
 from . import document, editing, external, hierarchy, isolation, display, assembly, constraints
+from . import component_columns, part_identity
 
 _ROLE = QtCore.Qt.UserRole
 _ACTIVE = _ROLE + 1
@@ -322,6 +323,11 @@ class _Delegate(QtWidgets.QStyledItemDelegate):
             option = QtWidgets.QStyleOptionViewItem(option)
             option.state &= ~QtWidgets.QStyle.State_Selected
         super().paint(painter, option, index)
+        if index.column() == 1 and index.model().columnCount() == 2 and not self.parent().isHeaderHidden():
+            painter.save()
+            painter.setPen(option.palette.mid().color())
+            painter.drawLine(option.rect.topRight(), option.rect.bottomRight())
+            painter.restore()
         if selected or index.data(_EDITED):
             painter.save()
             pen = QtGui.QPen(option.palette.highlight().color(), 2)
@@ -460,9 +466,12 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 from . import assembly_ui
                 assembly_ui.configure(self, page, tree)
                 layout.addWidget(tree)
+                assembly_ui.add_tools(self, page, tree)
                 self.tabs.addTab(page, 'Assembly')
             else:
                 self.tabs.addTab(tree, 'Parts' if label == 'Models' else label)
+            if label != 'History':
+                component_columns.configure(self, tree, label == 'Part Tree')
             self.trees.append(tree)
         self.message = QtWidgets.QLabel()
         self.message.setWordWrap(True)
@@ -1006,6 +1015,12 @@ class ComponentPanel(QtWidgets.QDockWidget):
                               (row.kind == 'file' or (row.kind == 'occurrence' and not row.anchor)))
                     item.setForeground(0, QtGui.QBrush(QtGui.QColor(128, 128, 128))
                                        if dimmed else QtGui.QBrush())
+                    if index < 2:
+                        for role in (_ACTIVE, _EDITED):
+                            item.setData(1, role, item.data(0, role))
+                        item.setFont(1, font)
+                        item.setBackground(1, item.background(0))
+                        item.setForeground(1, item.foreground(0))
                     if index == 1 and row.kind in ('occurrence', 'unused'):
                         obj = lookup(row.path[-1]) if row.path else lookup(row.ref)
                         if row.path == target or row.kind == 'unused': obj = lookup(row.ref)
@@ -1222,7 +1237,10 @@ class ComponentPanel(QtWidgets.QDockWidget):
 
     def _reconcile(self, index, rows):
         tree, previous, current = self.trees[index], self._maps[index], {}
+        current_item = tree.currentItem()
         def sync(parent, entries, coordinate_branch=False):
+            if index < 2:
+                entries = component_columns.ordered(tree.header(), entries, lookup)
             for position, row in enumerate(entries):
                 item = previous.get(row.key)
                 fresh = item is None
@@ -1238,6 +1256,10 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 item.setData(0, _ROLE, row)
                 item.setText(0, row.label)
                 obj = lookup(row.ref)
+                if index < 2:
+                    value = part_identity.number(obj) if row.kind in component_columns.PART_ROWS else ''
+                    item.setText(1, value)
+                    item.setToolTip(1, value)
                 if row.kind == 'recovery':
                     item.setIcon(0, QtGui.QIcon())
                     item.setIcon(1, QtGui.QIcon())
@@ -1302,6 +1324,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 parent = item.parent() or tree.invisibleRootItem()
                 parent.takeChild(parent.indexOfChild(item))
         self._maps[index] = current
+        if index < 2 and current_item is not None and current_item.treeWidget() is tree:
+            tree.setCurrentItem(current_item, 0, QtCore.QItemSelectionModel.NoUpdate)
         if index == 1:
             from .assembly_ui import attach
             attach(self, tree)
@@ -1411,7 +1435,10 @@ class ComponentPanel(QtWidgets.QDockWidget):
         preferred = self._state(self._binding)['last'].get(row.ref)
         return preferred if preferred in options else (options[0] if options else ())
 
-    def rename_row(self, row):
+    def renumber_row(self, row):
+        return self.rename_row(row, renumber=True)
+
+    def rename_row(self, row, *, renumber=False):
         self._clipboard_guard()
         if Gui.Control.activeDialog():
             raise ValueError('Finish the current task first')
@@ -1427,9 +1454,11 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     raise ValueError('The active component changed; reopen Rename')
             return obj
         definition = target()
-        binding, previous = self._binding, definition.Label
+        field = part_identity.number if renumber else part_identity.name
+        binding, previous = self._binding, field(definition)
         label, accepted = QtWidgets.QInputDialog.getText(
-            self, 'Rename Component', 'Component name (all instances):',
+            self, 'Edit Part Number' if renumber else 'Rename Component',
+            'Part number (all instances):' if renumber else 'Part name (all instances):',
             QtWidgets.QLineEdit.Normal, previous)
         if not accepted:
             return False
@@ -1439,9 +1468,11 @@ class ComponentPanel(QtWidgets.QDockWidget):
         if self._current() != binding:
             raise ValueError('The active file tab changed; reopen Rename')
         target()
-        if definition.Label != previous:
-            raise ValueError('The component name changed; reopen Rename')
-        changed = hierarchy.rename_definition(definition, label)
+        if field(definition) != previous:
+            raise ValueError('The part number changed; reopen Edit Part Number' if renumber else
+                             'The component name changed; reopen Rename')
+        change = part_identity.renumber if renumber else hierarchy.rename_definition
+        changed = change(definition, label)
         self.refresh()
         return changed
 
@@ -1731,6 +1762,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
             if row.kind != 'file':
                 actions[menu.addAction('Open in new window')] = self.open_row
                 actions[menu.addAction('Rename')] = self.rename_row
+                actions[menu.addAction('Edit Part Number…')] = self.renumber_row
         if tree == self.trees[1]:
             from .assembly_ui import members
             selected = members(tuple(entry.data(0, _ROLE) for entry in tree.selectedItems()) if item.isSelected() else (group or row,))

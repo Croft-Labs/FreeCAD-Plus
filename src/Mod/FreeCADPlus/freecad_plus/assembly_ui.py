@@ -8,9 +8,7 @@ def configure(panel, page, tree):
     from .assembly_visibility import install_delegate,keep_root_open
     install_delegate(tree)
     panel._assembly_empty=None
-    tree.setColumnCount(2);tree.header().setStretchLastSection(False)
-    tree.header().setSectionResizeMode(0,QtWidgets.QHeaderView.Stretch)
-    tree.header().setSectionResizeMode(1,QtWidgets.QHeaderView.Fixed);tree.setColumnWidth(1,112)
+    tree.setColumnCount(2)
     tree.setTextElideMode(QtCore.Qt.ElideRight)
     tree.itemExpanded.connect(keep_group_folded)
     # Qt bulk expansion finishes updating its internal state after signals fire.
@@ -53,12 +51,27 @@ def attach(panel, tree):
     root.setToolTip(0,root.text(0))
     from .assembly_visibility import keep_root_open
     keep_root_open(root)
-    existing=tree.itemWidget(root,1)
-    if existing is not None:
-        for control in existing.findChildren(QtWidgets.QToolButton):control.setEnabled(panel._binding is not None)
-        panel.assembly_button.setText('Active assembly: '+root.text(0)+'...')
-        return
-    host=QtWidgets.QWidget(tree);row=QtWidgets.QHBoxLayout(host);row.setContentsMargins(0,0,0,0);row.setSpacing(1)
+    panel.assembly_tools.setEnabled(panel._binding is not None)
+    panel.assembly_button.setText('Active assembly: '+root.text(0)+'...' if panel._maps[1] else 'Choose active assembly...')
+    from .panel import _ROLE
+    owner = root.data(0, _ROLE)
+    direct = []
+    if owner:
+        for row in owner.children:
+            if row.kind == 'occurrence':
+                direct.append(row.ref)
+            elif row.kind == 'instance_group':
+                direct.extend(child.ref for child in row.children)
+    parts = len(set(direct))
+    count = len(direct)
+    panel.assembly_summary.setText(f"{parts} part{'s' if parts != 1 else ''}  ·  "
+                                   f"{count} instance{'s' if count != 1 else ''}" if owner else '')
+
+
+def add_tools(panel, page, tree):
+    host=QtWidgets.QWidget(page);row=QtWidgets.QHBoxLayout(host);row.setContentsMargins(0,0,0,0);row.setSpacing(1)
+    panel.assembly_summary = QtWidgets.QLabel()
+    row.addWidget(panel.assembly_summary, 1)
     def button(name,icon,callback):
         item=QtWidgets.QToolButton();item.setObjectName(name.replace(' ',''));item.setIcon(icon)
         item.setToolTip(name);item.setAccessibleName(name);item.setAutoRaise(True);item.setFixedSize(26,26)
@@ -68,9 +81,8 @@ def attach(panel, tree):
     panel.condense_all=button('Condense all instances',style.standardIcon(QtWidgets.QStyle.SP_ArrowRight),lambda:set_all(panel,True))
     panel.assembly_button=button('Choose active assembly',Gui.getIcon('Assembly_ActivateAssembly'),panel.choose_assembly)
     panel.move_button=button('Move Components',Gui.getIcon('Std_TransformManip'),panel.move_selected)
-    for control in host.findChildren(QtWidgets.QToolButton):control.setEnabled(panel._binding is not None)
-    panel.assembly_button.setText('Active assembly: '+root.text(0)+'...' if panel._maps[1] else 'Choose active assembly...')
-    tree.setItemWidget(root,1,host)
+    panel.assembly_tools = host
+    page.layout().addWidget(host)
 
 
 def group_key(item):

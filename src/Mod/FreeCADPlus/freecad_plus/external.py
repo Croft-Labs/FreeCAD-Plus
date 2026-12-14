@@ -117,9 +117,10 @@ def catalog(doc):
 def qualified_label(definition, viewing_doc):
     if definition not in available_definitions(document.validate(viewing_doc)):
         raise ValueError("Definition is not available in this file")
+    from .part_identity import name
     if definition.Document == viewing_doc:
-        return definition.Label
-    return f"{definition.Label} ({Path(definition.Document.FileName).stem})"
+        return name(definition)
+    return f"{name(definition)} ({Path(definition.Document.FileName).stem})"
 
 
 def _saved(doc):
@@ -402,8 +403,8 @@ def copy_definition(source, destination, label, *, placements_to_replace, child_
                 collect(child.LinkedObject)
     collect(source)
     names = [label] + [(child_labels or {}).get(d, d.Label) for d in definitions[1:]]
-    from . import naming
-    naming.check_copies(destination, names)
+    if any(not value.strip() for value in names):
+        raise ValueError("Enter a part name.")
     replacements = tuple(placements_to_replace)
     owners = [root, *root.Definitions]
     for instance in replacements:
@@ -418,8 +419,10 @@ def copy_definition(source, destination, label, *, placements_to_replace, child_
         created = set(destination.Objects) - before
         if any(target not in created for obj in created for target in obj.OutList):
             raise ValueError("Native copy retained a source dependency; copy was rolled back")
+        from . import part_identity
         for copied, name in zip(copies, names):
-            copied.Label = name
+            part_identity.initialize(copied, independent=True)
+            part_identity.set_name(copied, name)
             if App.GuiUp:
                 copied.Visibility = False
         if any(any(name in obj.PropertiesList for name in ('PlusSelfPartType','PlusChildPartType')) for obj in created):

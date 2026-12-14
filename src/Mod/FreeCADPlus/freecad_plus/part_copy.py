@@ -8,7 +8,8 @@ from . import document, external, file_actions, naming, variables
 
 
 def default_name(host, source):
-    return file_actions.unique_labels(host,[source.Label+' copy'])[0]
+    from .part_identity import name
+    return file_actions.unique_labels(host,[name(source)+' copy'])[0]
 
 
 def copy(host, source, name):

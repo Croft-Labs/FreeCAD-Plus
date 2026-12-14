@@ -21,6 +21,7 @@ def parts_menu(panel, tree, point, item, row):
     actions[copy_action]=lambda chosen:copy_part(panel,chosen)
     actions[menu.addAction('Open in new window')] = panel.open_row
     actions[menu.addAction('Rename')] = panel.rename_row
+    actions[menu.addAction('Edit Part Number…')] = panel.renumber_row
     menu.addSeparator()
     initial = getattr(panel, '_appearance_selection', None)
     panel._appearance_selection = None

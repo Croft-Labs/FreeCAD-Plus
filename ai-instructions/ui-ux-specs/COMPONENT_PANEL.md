@@ -1,3 +1,21 @@
+## Part numbers and component columns — December 14, 2026
+
+The owner approved separate **Part Number** and **Part Name** columns in
+Parts and Assembly. Each definition has a hidden permanent auto-number and a
+unique, editable part number. Different parts may share a name. A placement
+reads both fields from its definition. Right-click the part to use **Rename**
+or **Edit Part Number…**. Both actions edit the defining document.
+
+Right-click either column heading for **Sort A–Z** or **Sort Z–A**. Parts
+initially sorts by number and Assembly by name. Keep independent orders
+during the panel session. Break name ties by ascending part number. Sort
+only siblings and retain occurrence order, assembly parents, constraints,
+visibility eyes, and expansion. Keep the four Assembly controls below the
+list. History retains its existing layout. Earlier requirements for unique
+user-facing component names are superseded.
+
+[Native captures and checks](../evidence/part-identity-20261214/README.md)
+
 ## Design Layers — December 14, 2026
 
 The owner approved the neutral [History and dock preview](../evidence/design-layers-20261214/README.md)

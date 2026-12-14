@@ -1,0 +1,74 @@
+{
+  "files": {
+    "appearance_ui.py": {
+      "before": "ba65d85f95295ede5bfa214dad0ad886e0ce7ff771b35cc5e7ae5e7cfdd52c6e",
+      "after": "6b7b3a8dc93f616afc04c4926dcbbcb3f7bfe377b03679d936d8e8c9aabd1c86"
+    },
+    "assembly.py": {
+      "before": "10b5462d1ebc812678fe2fa3172b7d5dcf2740589a123bf7f2711ac188b10be0",
+      "after": "afaac8cfc5f0c871459ee18cbcef3a2767e74c5adffcd2b095166bef2dbe5505"
+    },
+    "assembly_ui.py": {
+      "before": "e8346b2d71bf484741e40c7551cfd330374804ee5e95b41ff908a57e93a3b6a9",
+      "after": "8a3c0f557c92f9ea2549e92aacd92ef586f85fc1550db6289778013429e26bc3"
+    },
+    "assembly_visibility.py": {
+      "before": "79ff4692d2d4a5719f087fc2dda17b2baff0e0e64e4414becb8cd518fe7b21b4",
+      "after": "656ec60fddd8edd7485890e6d5e32d1e86ece9d873b93ecb55c57d0f93c8a1de"
+    },
+    "document.py": {
+      "before": "7d40dac64112d39f0b71ec1c11e1f8f3d00e3854bb20a17846873eaf81e82101",
+      "after": "98fac965848285dfc30e09a5515b6ea9ed4b70c10a062b0d5327ee1cda833ae2"
+    },
+    "external.py": {
+      "before": "db05ca86295838b625f6735ff9849d478ac7860db867c990a02e78a1b8bbb375",
+      "after": "c70084cea27375a24839edd77f5ea1a30847aed18ad96c603aaef11e9e712e33"
+    },
+    "file_actions.py": {
+      "before": "ff3ec11d68d3b79e1a632d706e37bffdb023b1db5269d86650ca4259095586f7",
+      "after": "e9d8e32199153415e44d32fbc229700d6b1e211633e7df8ebe0b77a54bfb3631"
+    },
+    "hierarchy.py": {
+      "before": "abd194e0d0965e668654805d61e1e8ad652ded0e42f5180f9cf0f931f8789402",
+      "after": "6329d611d6ed0153ddd89d667ef6ad26572f8c64acc05ff7e002aea6cf12d81c"
+    },
+    "instance_patterns.py": {
+      "before": "77b5e4d329a840650e7c3d2ab58bd8f6ff530d8f3475aab2e3e0487d9c5cd3f2",
+      "after": "cc83a2ec2c2a9da603e9801c2ffef310e5ff70a5d33be40deeff0a840bba0de0"
+    },
+    "naming.py": {
+      "before": "010986485228125bc951bc034aafb79c4e62658a51b9200b63419d9081b210ed",
+      "after": "cd8606185a28df11fb6282f0f4a23be34539d29f9b7b1549e371bf11ed43ee88"
+    },
+    "panel.py": {
+      "before": "f7c324caeccf4b116438a2b19e94690f455da2755c1bc7cea69d74c815e66f38",
+      "after": "93e772d9c7f9c882b41a4033750a4d1366121a8a9551893cc41859e14c535d42"
+    },
+    "shape_import.py": {
+      "before": "771cf8009a3094e2e2b808529e01bd77c97bf90a372d9b95dd25066f570bf3aa",
+      "after": "b2ee4dbb676516faba64c21c3b3d9c61af0625cc47aba8f369eb44f196070c3a"
+    },
+    "part_copy.py": {
+      "before": "444bb12ddeb4e6f43ecd599055322f833d6add35e7c00306a3674e3b1f99cef2",
+      "after": "7be0a5d0c5c0eda3fb146837cc709e7226cb02de32335205578ac671eced8580"
+    },
+    "part_copy_ui.py": {
+      "before": "c52ce6746452d067cb0feb5db10b824df704b53332e554c689dc4f298c319639",
+      "after": "57fadd746823165b231abd215eff50369c710b1a9743936901df0e70b3f15570"
+    },
+    "part_identity.py": {
+      "before": null,
+      "after": "c02326eaa3508b5442813decfc54abbd635bf1e3899cd3e7a7bbe947f9743dd6"
+    },
+    "component_columns.py": {
+      "before": null,
+      "after": "41cce4eb3db20e8a1634eb5f91a3011357bdff53e9d1a63c5256177caa395ed7"
+    }
+  },
+  "protected": {
+    "Launch FreeCAD Plus.bat": "93fc8ae0d07d4cc868f9322a36767b14f78a7fc099cbbb4d0b8d07121511330e",
+    "FreeCAD.exe": "e4e069ac01443f1ea0c7ed19841292fd7ef56b6a553ca682f9ef2171d9661a1a",
+    "FreeCADGui.dll": "1d7f74435ce58fc0c7f76b5407381384e7983d09d21f8b4d2f804c864f051197",
+    "FreeCAD Plus 2.0.0.lnk": "09e387cda7dfc9ceec6a82c728ade0cf1d48f7330d411690ca68b936db9d791b"
+  }
+}

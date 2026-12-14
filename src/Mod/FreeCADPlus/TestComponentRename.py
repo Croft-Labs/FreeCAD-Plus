@@ -89,11 +89,16 @@ class TestComponentRename(unittest.TestCase):
         instance = hierarchy.add_instance(self.root, definition); settle()
         ids = [{o.Name:o.ID for o in d.Objects} for d in (self.doc,source)]
         original = definition.Label
-        # Imported and domestic definitions now share the viewing file's scope.
+        # A duplicate display name must leave both native definitions intact.
+        from freecad_plus import part_identity
         undo = source.UndoCount
         self.rename(0, self.model(definition), self.child.Label)
         self.assertEqual(definition.Label, original)
-        self.assertEqual(source.UndoCount, undo)
+        self.assertEqual(source.UndoCount, undo+1)
+        self.assertEqual(part_identity.name(definition), self.child.Label)
+        self.assertNotEqual(definition.Id, self.child.Id)
+        source.undo(); settle()
+        self.assertEqual(part_identity.name(definition), original)
         label = 'Imported shared child'
         self.rename(0, self.model(definition), label)
         self.assertEqual(definition.Label, label)
@@ -112,10 +117,9 @@ class TestComponentRename(unittest.TestCase):
         self.rename(0, self.model(self.parent), 'Cancelled', cancel=True)
         self.rename(0, self.model(self.parent), label)
         self.assertEqual(self.parent.Label, label); self.assertEqual(self.doc.UndoCount, undo)
-        for invalid in ('   ', self.child.Label):
-            self.rename(0, self.model(self.parent), invalid)
-            self.assertIn('unique within this file', self.widget.message.text())
-            self.assertEqual(self.parent.Label, label); self.assertEqual(self.doc.UndoCount, undo)
+        self.rename(0, self.model(self.parent), '   ')
+        self.assertIn('part name', self.widget.message.text())
+        self.assertEqual(self.parent.Label, label); self.assertEqual(self.doc.UndoCount, undo)
         with self.assertRaisesRegex(ValueError, 'definition'):
             hierarchy.rename_definition(self.root, 'File renamed')
         self.parent.setPropertyStatus('Label', 'ReadOnly')
@@ -188,10 +192,9 @@ class TestComponentRename(unittest.TestCase):
     def test_history_rename_validation_and_stale_context(self):
         heading = self.widget.trees[2].topLevelItem(0)
         name = self.child.Label; undo = self.doc.UndoCount
-        for label in (' ', self.parent.Label):
-            self.rename(2, heading, label, context_x=8)
-            self.assertEqual(self.child.Label, name); self.assertEqual(self.doc.UndoCount, undo)
-            self.assertIn('unique within this file', self.widget.message.text())
+        self.rename(2, heading, ' ', context_x=8)
+        self.assertEqual(self.child.Label, name); self.assertEqual(self.doc.UndoCount, undo)
+        self.assertIn('part name', self.widget.message.text())
         with patch.object(self.widget, '_message', wraps=self.widget._message) as feedback:
             self.rename(2, heading, 'Stale', before_accept=lambda:editing.edit((self.first,)))
         self.assertEqual(self.child.Label, name)

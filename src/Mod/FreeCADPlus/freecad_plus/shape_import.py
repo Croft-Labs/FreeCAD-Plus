@@ -281,6 +281,8 @@ class Plan:
                     # identity. Ordinary shape leaves remain in their source part.
                     for source in self.components:
                         part = self.owner.addObject('App::Part', 'ImportedPart')
+                        from . import part_identity
+                        part_identity.initialize(part)
                         part.Label = self.names[source]
                         part.Placement = getattr(source, 'Placement', App.Placement())
                         definitions[source] = part
@@ -341,6 +343,8 @@ def make_solid_parts(doc, sources):
             while naming.key(f'Solid{number:03}') in reserved:number+=1
             label=f'Solid{number:03}';reserved.add(naming.key(label));number+=1
             part=doc.addObject('App::Part','ImportedSolidPart');part.Label=label
+            from . import part_identity
+            part_identity.initialize(part)
             feature=part.newObject('Part::Feature','ImportedSolid')
             feature.Label=source.Label+f' · Solid{index+1}'
             feature.Shape=solid.copy()

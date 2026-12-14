@@ -182,8 +182,9 @@ def install_delegate(tree):
     from .panel import _Delegate, _ROLE, _eye_icon
     class Delegate(_Delegate):
         def paint(self, painter, option, index):
-            value = index.data(_ROLE + 4) if index.column() == 0 else None
-            row=index.data(_ROLE)
+            source = index.siblingAtColumn(0)
+            value = source.data(_ROLE + 4) if index.column() == 1 else None
+            row=source.data(_ROLE)
             if row and row.kind=='assembly':return super().paint(painter,option,index)
             if value is None:return super().paint(painter, option, index)
             shifted = QtWidgets.QStyleOptionViewItem(option);shifted.rect.adjust(26, 0, 0, 0)
@@ -196,8 +197,9 @@ def install_delegate(tree):
 
         def sizeHint(self, option, index):
             size = super().sizeHint(option, index)
-            row=index.data(_ROLE)
-            if index.column() == 0 and index.data(_ROLE + 4) is not None and row.kind!='assembly':size.setWidth(size.width()+26)
+            source = index.siblingAtColumn(0)
+            row=source.data(_ROLE)
+            if index.column() == 1 and source.data(_ROLE + 4) is not None and row.kind!='assembly':size.setWidth(size.width()+26)
             return size
     tree.setItemDelegate(Delegate(tree))
 
@@ -205,9 +207,10 @@ def install_delegate(tree):
 class AssemblyTree(QtWidgets.QTreeWidget):
     def drawBranches(self,painter,rect,index):
         from .panel import _ROLE,_eye_icon
-        row=index.data(_ROLE)
+        source = index.siblingAtColumn(0)
+        row=source.data(_ROLE)
         if not row or row.kind!='assembly':return super().drawBranches(painter,rect,index)
-        value=index.data(_ROLE+4)
+        value=source.data(_ROLE+4)
         if value is None:return
         option=QtWidgets.QStyleOptionViewItem();option.initFrom(self);option.rect=rect
         background=index.data(QtCore.Qt.BackgroundRole)
