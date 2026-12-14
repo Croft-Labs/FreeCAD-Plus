@@ -1,3 +1,11 @@
+## Image Trace — December 13, 2026
+
+Installed **View → Reference → Image Trace**. All 24 installed checks,
+28 noisy and blurred gasket variants, four DXF round trips and a fresh
+document reopen passed. Two broader 137-test runs each missed two
+different GUI interactions. All four passed on isolated reruns. Restart
+Plus to load the feature. [Delivery and checks](evidence/image-trace-20261213/README.md).
+
 ## Text, placement and multi-body Extrude — December 13, 2026
 
 Installed the approved Text task, shared Reference Image anchors and separate

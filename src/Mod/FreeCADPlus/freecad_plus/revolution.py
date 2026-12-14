@@ -112,7 +112,7 @@ def rotation_axis(definition, refs, links, v):
                                 'Component Z axis': (0, 0, 1)}[v['axis']])
     else:
         obj = refs[0][0]
-        if not obj.isDerivedFrom('Sketcher::SketchObject') and not extrusion.text_profile.is_text(obj):
+        if not obj.isDerivedFrom('Sketcher::SketchObject') and not extrusion.is_wire_profile(obj):
             raise ValueError('For a face profile, select a component axis or a straight reference.')
         frame = definition.getGlobalPlacement().inverse().multiply(obj.getGlobalPlacement())
         base = frame.Base

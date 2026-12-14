@@ -1,0 +1,320 @@
+{
+  "opencv": "4.10.0",
+  "numpy": "1.26.4",
+  "roundtrips": [
+    {
+      "source": "candidate",
+      "unit": "mm",
+      "area": 3179.9510328637857,
+      "error": 1.3642420526593924e-12,
+      "wires": 6,
+      "arcs": 34
+    },
+    {
+      "source": "candidate",
+      "unit": "in",
+      "area": 3179.9510328637753,
+      "error": 1.1823431123048067e-11,
+      "wires": 6,
+      "arcs": 34
+    },
+    {
+      "source": "smoothing/candidate",
+      "unit": "mm",
+      "area": 3202.290205981829,
+      "error": 4.547473508864641e-12,
+      "wires": 6,
+      "arcs": 34
+    },
+    {
+      "source": "smoothing/candidate",
+      "unit": "in",
+      "area": 3202.2902059818302,
+      "error": 5.9117155615240335e-12,
+      "wires": 6,
+      "arcs": 34
+    }
+  ],
+  "scans": [
+    {
+      "sigma": 0,
+      "noise": 0,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 154,
+      "blur": 1,
+      "edges": 44,
+      "solid": true
+    },
+    {
+      "sigma": 0,
+      "noise": 2,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 153,
+      "blur": 1,
+      "edges": 44,
+      "solid": true
+    },
+    {
+      "sigma": 0,
+      "noise": 4,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 153,
+      "blur": 1,
+      "edges": 44,
+      "solid": true
+    },
+    {
+      "sigma": 0,
+      "noise": 6,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 153,
+      "blur": 1,
+      "edges": 47,
+      "solid": true
+    },
+    {
+      "sigma": 1,
+      "noise": 0,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 154,
+      "blur": 3,
+      "edges": 43,
+      "solid": true
+    },
+    {
+      "sigma": 1,
+      "noise": 2,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 153,
+      "blur": 3,
+      "edges": 43,
+      "solid": true
+    },
+    {
+      "sigma": 1,
+      "noise": 4,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 153,
+      "blur": 3,
+      "edges": 44,
+      "solid": true
+    },
+    {
+      "sigma": 1,
+      "noise": 6,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 153,
+      "blur": 3,
+      "edges": 45,
+      "solid": true
+    },
+    {
+      "sigma": 2,
+      "noise": 0,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 154,
+      "blur": 5,
+      "edges": 44,
+      "solid": true
+    },
+    {
+      "sigma": 2,
+      "noise": 2,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 154,
+      "blur": 6,
+      "edges": 44,
+      "solid": true
+    },
+    {
+      "sigma": 2,
+      "noise": 4,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 154,
+      "blur": 6,
+      "edges": 45,
+      "solid": true
+    },
+    {
+      "sigma": 2,
+      "noise": 6,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 154,
+      "blur": 6,
+      "edges": 44,
+      "solid": true
+    },
+    {
+      "sigma": 3,
+      "noise": 0,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 155,
+      "blur": 8,
+      "edges": 43,
+      "solid": true
+    },
+    {
+      "sigma": 3,
+      "noise": 2,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 154,
+      "blur": 8,
+      "edges": 43,
+      "solid": true
+    },
+    {
+      "sigma": 3,
+      "noise": 4,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 154,
+      "blur": 8,
+      "edges": 44,
+      "solid": true
+    },
+    {
+      "sigma": 3,
+      "noise": 6,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 154,
+      "blur": 8,
+      "edges": 45,
+      "solid": true
+    },
+    {
+      "sigma": 4,
+      "noise": 0,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 155,
+      "blur": 11,
+      "edges": 44,
+      "solid": true
+    },
+    {
+      "sigma": 4,
+      "noise": 2,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 155,
+      "blur": 11,
+      "edges": 44,
+      "solid": true
+    },
+    {
+      "sigma": 4,
+      "noise": 4,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 155,
+      "blur": 11,
+      "edges": 44,
+      "solid": true
+    },
+    {
+      "sigma": 4,
+      "noise": 6,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 155,
+      "blur": 10,
+      "edges": 47,
+      "solid": true
+    },
+    {
+      "sigma": 5,
+      "noise": 0,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 156,
+      "blur": 13,
+      "edges": 44,
+      "solid": true
+    },
+    {
+      "sigma": 5,
+      "noise": 2,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 155,
+      "blur": 14,
+      "edges": 44,
+      "solid": true
+    },
+    {
+      "sigma": 5,
+      "noise": 4,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 155,
+      "blur": 13,
+      "edges": 47,
+      "solid": true
+    },
+    {
+      "sigma": 5,
+      "noise": 6,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 155,
+      "blur": 11,
+      "edges": 46,
+      "solid": true
+    },
+    {
+      "sigma": 6,
+      "noise": 0,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 157,
+      "blur": 17,
+      "edges": 44,
+      "solid": true
+    },
+    {
+      "sigma": 6,
+      "noise": 2,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 156,
+      "blur": 17,
+      "edges": 45,
+      "solid": true
+    },
+    {
+      "sigma": 6,
+      "noise": 4,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 156,
+      "blur": 15,
+      "edges": 44,
+      "solid": true
+    },
+    {
+      "sigma": 6,
+      "noise": 6,
+      "regions": 1,
+      "holes": 5,
+      "threshold": 156,
+      "blur": 13,
+      "edges": 44,
+      "solid": true
+    }
+  ]
+}

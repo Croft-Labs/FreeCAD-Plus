@@ -1,0 +1,161 @@
+test_add_subtract_identity_and_target_routing (TestExtrudeWorkflow.TestExtrudeWorkflow.test_add_subtract_identity_and_target_routing) ... ok
+test_background_setup_preserves_numeric_draft (TestExtrudeWorkflow.TestExtrudeWorkflow.test_background_setup_preserves_numeric_draft) ... ok
+test_context_and_pending_transaction_rejection (TestExtrudeWorkflow.TestExtrudeWorkflow.test_context_and_pending_transaction_rejection) ... ok
+test_external_extrude_is_source_owned_and_persistent (TestExtrudeWorkflow.TestExtrudeWorkflow.test_external_extrude_is_source_owned_and_persistent) ... ok
+test_external_unused_result_is_owned_and_undone_in_source (TestExtrudeWorkflow.TestExtrudeWorkflow.test_external_unused_result_is_owned_and_undone_in_source) ... ok
+test_extrusion_creates_body_atomically_and_recomputes (TestExtrudeWorkflow.TestExtrudeWorkflow.test_extrusion_creates_body_atomically_and_recomputes) ... ok
+test_holes_curves_and_open_profile_errors (TestExtrudeWorkflow.TestExtrudeWorkflow.test_holes_curves_and_open_profile_errors) ... ok
+test_independent_results_do_not_reuse_active_body (TestExtrudeWorkflow.TestExtrudeWorkflow.test_independent_results_do_not_reuse_active_body) ... ok
+test_invalid_geometry_and_lengths_leave_no_body (TestExtrudeWorkflow.TestExtrudeWorkflow.test_invalid_geometry_and_lengths_leave_no_body) ... ok
+test_operation_rerouting_and_cycles_preserve_identity (TestExtrudeWorkflow.TestExtrudeWorkflow.test_operation_rerouting_and_cycles_preserve_identity) ... ok
+test_preview_is_read_only_and_new_result_is_associative (TestExtrudeWorkflow.TestExtrudeWorkflow.test_preview_is_read_only_and_new_result_is_associative) ... ok
+test_preview_result_does_not_change_visibility_or_undo (TestExtrudeWorkflow.TestExtrudeWorkflow.test_preview_result_does_not_change_visibility_or_undo) ... ok
+test_real_commands_and_in_place_accept (TestExtrudeWorkflow.TestExtrudeWorkflow.test_real_commands_and_in_place_accept) ... ok
+test_reference_start_end_and_saved_limit_follow (TestExtrudeWorkflow.TestExtrudeWorkflow.test_reference_start_end_and_saved_limit_follow) ... ok
+test_region_picker_keeps_holes_and_native_edge_references (TestExtrudeWorkflow.TestExtrudeWorkflow.test_region_picker_keeps_holes_and_native_edge_references) ... ok
+test_rejection_is_atomic (TestExtrudeWorkflow.TestExtrudeWorkflow.test_rejection_is_atomic) ... ok
+test_reverse_taper_changes_geometry_without_reversing_extrusion (TestExtrudeWorkflow.TestExtrudeWorkflow.test_reverse_taper_changes_geometry_without_reversing_extrusion) ... ok
+test_reverse_taper_is_extrude_only (TestExtrudeWorkflow.TestExtrudeWorkflow.test_reverse_taper_is_extrude_only) ... ok
+test_reverse_taper_keeps_property_measurement_reference (TestExtrudeWorkflow.TestExtrudeWorkflow.test_reverse_taper_keeps_property_measurement_reference) ... ok
+test_reverse_taper_keeps_variable_live_through_edit_undo_and_reopen (TestExtrudeWorkflow.TestExtrudeWorkflow.test_reverse_taper_keeps_variable_live_through_edit_undo_and_reopen) ... ok
+test_reverse_taper_preserves_units_precision_and_arithmetic (TestExtrudeWorkflow.TestExtrudeWorkflow.test_reverse_taper_preserves_units_precision_and_arithmetic) ... ok
+test_reverse_taper_sides_are_independent_and_manual_preview_is_retained (TestExtrudeWorkflow.TestExtrudeWorkflow.test_reverse_taper_sides_are_independent_and_manual_preview_is_retained) ... ok
+test_reverse_taper_validates_pending_input_without_discarding_it (TestExtrudeWorkflow.TestExtrudeWorkflow.test_reverse_taper_validates_pending_input_without_discarding_it) ... ok
+test_save_reopen_fixture_with_downstream (TestExtrudeWorkflow.TestExtrudeWorkflow.test_save_reopen_fixture_with_downstream) ... ok
+test_shared_task_prefill_blur_manual_and_cancel (TestExtrudeWorkflow.TestExtrudeWorkflow.test_shared_task_prefill_blur_manual_and_cancel) ... ok
+test_sketch_without_body_and_undo (TestExtrudeWorkflow.TestExtrudeWorkflow.test_sketch_without_body_and_undo) ... ok
+test_start_offsets_symmetric_and_independent_sides (TestExtrudeWorkflow.TestExtrudeWorkflow.test_start_offsets_symmetric_and_independent_sides) ... ok
+test_taper_and_custom_direction_measurement (TestExtrudeWorkflow.TestExtrudeWorkflow.test_taper_and_custom_direction_measurement) ... ok
+test_taper_reference_add_subtract_and_moving_limit (TestExtrudeWorkflow.TestExtrudeWorkflow.test_taper_reference_add_subtract_and_moving_limit) ... ok
+test_taper_reference_custom_direction_measurement_and_two_sides (TestExtrudeWorkflow.TestExtrudeWorkflow.test_taper_reference_custom_direction_measurement_and_two_sides) ... ok
+test_taper_reference_explicit_unsupported_and_unreachable_errors (TestExtrudeWorkflow.TestExtrudeWorkflow.test_taper_reference_explicit_unsupported_and_unreachable_errors) ... ok
+test_taper_reference_keeps_holes_and_start_offset (TestExtrudeWorkflow.TestExtrudeWorkflow.test_taper_reference_keeps_holes_and_start_offset) ... ok
+test_taper_reference_task_reversal_saved_links_and_recompute (TestExtrudeWorkflow.TestExtrudeWorkflow.test_taper_reference_task_reversal_saved_links_and_recompute) ... ok
+test_taper_up_to_solid_uses_near_face_and_checks_full_end_coverage (TestExtrudeWorkflow.TestExtrudeWorkflow.test_taper_up_to_solid_uses_near_face_and_checks_full_end_coverage) ... ok
+test_taper_up_to_xy_matches_length_for_solid_and_sheet (TestExtrudeWorkflow.TestExtrudeWorkflow.test_taper_up_to_xy_matches_length_for_solid_and_sheet) ... ok
+test_target_body_transform_and_native_pattern_polarity (TestExtrudeWorkflow.TestExtrudeWorkflow.test_target_body_transform_and_native_pattern_polarity) ... ok
+test_task_cleanup_on_document_close (TestExtrudeWorkflow.TestExtrudeWorkflow.test_task_cleanup_on_document_close) ... ok
+test_through_all_first_last_and_shape (TestExtrudeWorkflow.TestExtrudeWorkflow.test_through_all_first_last_and_shape) ... ok
+test_actual_viewport_handle_drag (TestExtrudePanel.ExtrudePanelTests.test_actual_viewport_handle_drag) ... FAIL
+test_apply_done_cancel_repeated_and_names (TestExtrudePanel.ExtrudePanelTests.test_apply_done_cancel_repeated_and_names) ... ok
+test_document_close_releases_task (TestExtrudePanel.ExtrudePanelTests.test_document_close_releases_task) ... ok
+test_done_after_apply_does_not_create_another_feature (TestExtrudePanel.ExtrudePanelTests.test_done_after_apply_does_not_create_another_feature) ... ok
+test_edit_identity_cancel_and_apply (TestExtrudePanel.ExtrudePanelTests.test_edit_identity_cancel_and_apply) ... ok
+test_failure_retains_input_and_has_no_final_fallback (TestExtrudePanel.ExtrudePanelTests.test_failure_retains_input_and_has_no_final_fallback) ... ok
+test_formula_error_blocks_all_completion_and_restores (TestExtrudePanel.ExtrudePanelTests.test_formula_error_blocks_all_completion_and_restores) ... ok
+test_keyboard_formula_tab_and_enter_commits_once (TestExtrudePanel.ExtrudePanelTests.test_keyboard_formula_tab_and_enter_commits_once) ... ok
+test_keyboard_invalid_formula_retains_task_inputs (TestExtrudePanel.ExtrudePanelTests.test_keyboard_invalid_formula_retains_task_inputs) ... ok
+test_native_handle_changes_dimension_without_document_write (TestExtrudePanel.ExtrudePanelTests.test_native_handle_changes_dimension_without_document_write) ... ok
+test_new_add_subtract_preserve_evaluator (TestExtrudePanel.ExtrudePanelTests.test_new_add_subtract_preserve_evaluator) ... ok
+test_other_workflow_classes_keep_legacy_base (TestExtrudePanel.ExtrudePanelTests.test_other_workflow_classes_keep_legacy_base) ... ok
+test_preview_cache_focus_modes_manual_and_off (TestExtrudePanel.ExtrudePanelTests.test_preview_cache_focus_modes_manual_and_off) ... ok
+test_save_reopen_geometry_properties_and_units (TestExtrudePanel.ExtrudePanelTests.test_save_reopen_geometry_properties_and_units) ... ok
+test_selection_preselection_shift_remove_clear (TestExtrudePanel.ExtrudePanelTests.test_selection_preselection_shift_remove_clear) ... ok
+test_sheet_symmetric_taper (TestExtrudePanel.ExtrudePanelTests.test_sheet_symmetric_taper) ... ok
+test_source_appearance_and_cleanup (TestExtrudePanel.ExtrudePanelTests.test_source_appearance_and_cleanup) ... ok
+test_bilinear_planarity_does_not_flatten_twisted_faces (TestExtrudeFaces.TestExtrudeFaces.test_bilinear_planarity_does_not_flatten_twisted_faces) ... ok
+test_disconnected_open_sheets_and_rotated_profiles (TestExtrudeFaces.TestExtrudeFaces.test_disconnected_open_sheets_and_rotated_profiles) ... ok
+test_holes_and_curved_sides_are_preserved (TestExtrudeFaces.TestExtrudeFaces.test_holes_and_curved_sides_are_preserved) ... ok
+test_offset_rounded_profile_merges_flat_and_conical_sides (TestExtrudeFaces.TestExtrudeFaces.test_offset_rounded_profile_merges_flat_and_conical_sides) ... ok
+test_real_draft_creases_and_profile_corners_remain (TestExtrudeFaces.TestExtrudeFaces.test_real_draft_creases_and_profile_corners_remain) ... ok
+test_refine_off_retains_segments_without_changing_geometry (TestExtrudeFaces.TestExtrudeFaces.test_refine_off_retains_segments_without_changing_geometry) ... ok
+test_refinement_preserves_projection_names_through_edit_and_reopen (TestExtrudeFaces.TestExtrudeFaces.test_refinement_preserves_projection_names_through_edit_and_reopen) ... ok
+test_saved_feature_recompute_undo_reopen_and_downstream_face (TestExtrudeFaces.TestExtrudeFaces.test_saved_feature_recompute_undo_reopen_and_downstream_face) ... ok
+test_segmented_sides_and_continuous_two_direction_draft (TestExtrudeFaces.TestExtrudeFaces.test_segmented_sides_and_continuous_two_direction_draft) ... ok
+test_anchor_fixed_resize_rotate_all_nine_and_custom (TestReferenceImage.TestReferenceImage.test_anchor_fixed_resize_rotate_all_nine_and_custom) ... ok
+test_apply_resets_and_edit_reuses_identity (TestReferenceImage.TestReferenceImage.test_apply_resets_and_edit_reuses_identity) ... ok
+test_bad_input_is_atomic_and_retains_fields (TestReferenceImage.TestReferenceImage.test_bad_input_is_atomic_and_retains_fields) ... ok
+test_context_change_blocks_apply_without_document_changes (TestReferenceImage.TestReferenceImage.test_context_change_blocks_apply_without_document_changes) ... ok
+test_fundamental_planes_and_free_xyz (TestReferenceImage.TestReferenceImage.test_fundamental_planes_and_free_xyz) ... ok
+test_gui_capture_history_and_entry (TestReferenceImage.TestReferenceImage.test_gui_capture_history_and_entry) ... ok
+test_imported_component_edits_own_file_and_copy_is_independent (TestReferenceImage.TestReferenceImage.test_imported_component_edits_own_file_and_copy_is_independent) ... ok
+test_missing_plane_can_be_replaced_without_losing_panel (TestReferenceImage.TestReferenceImage.test_missing_plane_can_be_replaced_without_losing_panel) ... ok
+test_native_attachment_recompute_and_embedded_save (TestReferenceImage.TestReferenceImage.test_native_attachment_recompute_and_embedded_save) ... ok
+test_native_history_menu_edit_visibility_delete (TestReferenceImage.TestReferenceImage.test_native_history_menu_edit_visibility_delete) ... ok
+test_native_mouse_anchor_in_orthographic_and_perspective (TestReferenceImage.TestReferenceImage.test_native_mouse_anchor_in_orthographic_and_perspective) ... ok
+test_nonzero_component_placement_and_transformed_occurrence (TestReferenceImage.TestReferenceImage.test_nonzero_component_placement_and_transformed_occurrence) ... ok
+test_picked_anchor_no_jump_and_calibration (TestReferenceImage.TestReferenceImage.test_picked_anchor_no_jump_and_calibration) ... ok
+test_preview_cancel_keeps_document_and_undo (TestReferenceImage.TestReferenceImage.test_preview_cancel_keeps_document_and_undo) ... ok
+test_schema_upgrade_transaction_undo_and_delete (TestReferenceImage.TestReferenceImage.test_schema_upgrade_transaction_undo_and_delete) ... ok
+test_order_duplicate_and_shift_missing (TestTaskPanelLibrary.TestCollectors.test_order_duplicate_and_shift_missing) ... ok
+test_remove_and_clear (TestTaskPanelLibrary.TestCollectors.test_remove_and_clear) ... ok
+test_replacement_is_atomic (TestTaskPanelLibrary.TestCollectors.test_replacement_is_atomic) ... ok
+test_single_reference_replaces_and_only_matching_shift_clears (TestTaskPanelLibrary.TestCollectors.test_single_reference_replaces_and_only_matching_shift_clears) ... ok
+test_dimension_errors_aggregate_in_section_without_erasing_other_errors (TestTaskPanelLibrary.TestGuiControls.test_dimension_errors_aggregate_in_section_without_erasing_other_errors) ... ok
+test_dimension_reuses_formula_measure_variable_controls (TestTaskPanelLibrary.TestGuiControls.test_dimension_reuses_formula_measure_variable_controls) ... ok
+test_footer_binds_and_has_no_default_commit (TestTaskPanelLibrary.TestGuiControls.test_footer_binds_and_has_no_default_commit) ... ok
+test_formula_recovery_does_not_override_unrelated_button_validation (TestTaskPanelLibrary.TestGuiControls.test_formula_recovery_does_not_override_unrelated_button_validation) ... ok
+test_geometry_list_and_single_picker (TestTaskPanelLibrary.TestGuiControls.test_geometry_list_and_single_picker) ... ok
+test_keyboard_done_uses_lifecycle_validation_once (TestTaskPanelLibrary.TestGuiControls.test_keyboard_done_uses_lifecycle_validation_once) ... FAIL
+test_keyboard_formula_validation_and_completion_popup (TestTaskPanelLibrary.TestGuiControls.test_keyboard_formula_validation_and_completion_popup) ... ok
+test_keyboard_invalid_disabled_and_repeat_do_not_commit (TestTaskPanelLibrary.TestGuiControls.test_keyboard_invalid_disabled_and_repeat_do_not_commit) ... ok
+test_keyboard_return_and_keypad_click_done_only (TestTaskPanelLibrary.TestGuiControls.test_keyboard_return_and_keypad_click_done_only) ... ok
+test_keyboard_scrolls_to_next_control_and_skips_collapsed_section (TestTaskPanelLibrary.TestGuiControls.test_keyboard_scrolls_to_next_control_and_skips_collapsed_section) ... ok
+test_keyboard_shift_enter_popup_and_other_window_are_preserved (TestTaskPanelLibrary.TestGuiControls.test_keyboard_shift_enter_popup_and_other_window_are_preserved) ... ok
+test_keyboard_skips_collapsed_disabled_and_handles_dynamic_fields (TestTaskPanelLibrary.TestGuiControls.test_keyboard_skips_collapsed_disabled_and_handles_dynamic_fields) ... ok
+test_keyboard_tab_forward_backward_and_wrap (TestTaskPanelLibrary.TestGuiControls.test_keyboard_tab_forward_backward_and_wrap) ... ok
+test_preview_scheduler_coalesces_and_cancels (TestTaskPanelLibrary.TestGuiControls.test_preview_scheduler_coalesces_and_cancels) ... ok
+test_result_name_draft_survives_refresh (TestTaskPanelLibrary.TestGuiControls.test_result_name_draft_survives_refresh) ... ok
+test_section_errors_expand_and_fallback_and_clear (TestTaskPanelLibrary.TestGuiControls.test_section_errors_expand_and_fallback_and_clear) ... ok
+test_apply_then_cancel_keeps_committed_result (TestTaskPanelLibrary.TestLifecycle.test_apply_then_cancel_keeps_committed_result) ... ok
+test_busy_blocks_reentry_and_cancel (TestTaskPanelLibrary.TestLifecycle.test_busy_blocks_reentry_and_cancel) ... ok
+test_changed_context_blocks_commit_but_allows_cancel (TestTaskPanelLibrary.TestLifecycle.test_changed_context_blocks_commit_but_allows_cancel) ... ok
+test_deleted_input_while_checking_pending_is_reported (TestTaskPanelLibrary.TestLifecycle.test_deleted_input_while_checking_pending_is_reported) ... ok
+test_done_after_apply_does_not_create_another_result (TestTaskPanelLibrary.TestLifecycle.test_done_after_apply_does_not_create_another_result) ... ok
+test_done_applies_once_and_closes (TestTaskPanelLibrary.TestLifecycle.test_done_applies_once_and_closes) ... ok
+test_failed_kernel_keeps_inputs_and_recovers (TestTaskPanelLibrary.TestLifecycle.test_failed_kernel_keeps_inputs_and_recovers) ... ok
+test_invalid_fields_keep_inputs_and_section (TestTaskPanelLibrary.TestLifecycle.test_invalid_fields_keep_inputs_and_section) ... ok
+test_post_commit_reset_failure_never_duplicates_commit (TestTaskPanelLibrary.TestLifecycle.test_post_commit_reset_failure_never_duplicates_commit) ... ok
+test_warning_does_not_block_but_error_does (TestTaskPanelLibrary.TestLifecycle.test_warning_does_not_block_but_error_does) ... ok
+test_add_target_and_operation_edge_contrast (TestTaskPanelLibrary.TestPreviews.test_add_target_and_operation_edge_contrast) ... ok
+test_closed_preview_cannot_redraw (TestTaskPanelLibrary.TestPreviews.test_closed_preview_cannot_redraw) ... ok
+test_failure_clears_geometry_retains_inputs_and_caches_failure (TestTaskPanelLibrary.TestPreviews.test_failure_clears_geometry_retains_inputs_and_caches_failure) ... ok
+test_final_result_never_falls_back_to_tool (TestTaskPanelLibrary.TestPreviews.test_final_result_never_falls_back_to_tool) ... ok
+test_invalid_result_keeps_tool_only_in_overlay (TestTaskPanelLibrary.TestPreviews.test_invalid_result_keeps_tool_only_in_overlay) ... ok
+test_manual_update_discards_stale_result_until_refresh (TestTaskPanelLibrary.TestPreviews.test_manual_update_discards_stale_result_until_refresh) ... ok
+test_off_retains_highlights_without_evaluation (TestTaskPanelLibrary.TestPreviews.test_off_retains_highlights_without_evaluation) ... ok
+test_presentation_and_selection_updates_do_not_recompute (TestTaskPanelLibrary.TestPreviews.test_presentation_and_selection_updates_do_not_recompute) ... ok
+test_renderer_failure_still_refreshes_input_layer (TestTaskPanelLibrary.TestPreviews.test_renderer_failure_still_refreshes_input_layer) ... ok
+test_cleanup_attempts_all_resources_once_in_reverse_order (TestTaskPanelLibrary.TestResources.test_cleanup_attempts_all_resources_once_in_reverse_order) ... ok
+test_handle_respects_formula_lock_and_uses_red (TestTaskPanelLibrary.TestResources.test_handle_respects_formula_lock_and_uses_red) ... ok
+test_temporary_state_preserves_deliberate_changes (TestTaskPanelLibrary.TestResources.test_temporary_state_preserves_deliberate_changes) ... ok
+test_change_body_count (TestTextProfile.TextTests.test_change_body_count) ... ok
+test_change_operation (TestTextProfile.TextTests.test_change_operation) ... ok
+test_custom_anchor (TestTextProfile.TextTests.test_custom_anchor) ... ok
+test_face_attachment (TestTextProfile.TextTests.test_face_attachment) ... ok
+test_formula_and_recovery (TestTextProfile.TextTests.test_formula_and_recovery) ... ok
+test_joined_marks (TestTextProfile.TextTests.test_joined_marks) ... ok
+test_layout (TestTextProfile.TextTests.test_layout) ... ok
+test_missing_all_cutters (TestTextProfile.TextTests.test_missing_all_cutters) ... ok
+test_other_profiles (TestTextProfile.TextTests.test_other_profiles) ... ok
+test_panel (TestTextProfile.TextTests.test_panel) ... ok
+test_placement (TestTextProfile.TextTests.test_placement) ... ok
+test_protect_used_output (TestTextProfile.TextTests.test_protect_used_output) ... ok
+test_sketch (TestTextProfile.TextTests.test_sketch) ... ok
+test_target_and_text_changes (TestTextProfile.TextTests.test_target_and_text_changes) ... ok
+test_text (TestTextProfile.TextTests.test_text) ... ok
+test_viewport_and_keyboard (TestTextProfile.TextTests.test_viewport_and_keyboard) ... ok
+
+======================================================================
+FAIL: test_actual_viewport_handle_drag (TestExtrudePanel.ExtrudePanelTests.test_actual_viewport_handle_drag)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "TestExtrudePanel.py", line 215, in test_actual_viewport_handle_drag
+    self.assertTrue(handle.dragging,'The viewport must grab the native arrow; editable='+str(handle.binding.editable()))
+AssertionError: False is not true : The viewport must grab the native arrow; editable=True
+
+======================================================================
+FAIL: test_keyboard_done_uses_lifecycle_validation_once (TestTaskPanelLibrary.TestGuiControls.test_keyboard_done_uses_lifecycle_validation_once)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "TestTaskPanelLibrary.py", line 460, in test_keyboard_done_uses_lifecycle_validation_once
+    first, second, footer = self.keyboard_form()
+                            ^^^^^^^^^^^^^^^^^^^^
+  File "TestTaskPanelLibrary.py", line 362, in keyboard_form
+    self.assertIs(QtWidgets.QApplication.focusWidget(), first)
+AssertionError: None is not <PySide6.QtWidgets.QPlainTextEdit(0x29081db4650) at 0x0000029001C92340>
+
+----------------------------------------------------------------------
+Ran 137 tests in 139.646s
+
+FAILED (failures=2)

@@ -1,0 +1,28 @@
+{
+  "ok": true,
+  "tab": "View",
+  "button": true,
+  "counts": [
+    6,
+    1,
+    5
+  ],
+  "detected": [
+    155,
+    11
+  ],
+  "history": [
+    "Pump gasket",
+    "Coordinate System",
+    "Gasket scan",
+    "Image Trace"
+  ],
+  "volume": 25618.321647854595,
+  "extrude-history": [
+    "Pump gasket",
+    "Coordinate System",
+    "Gasket scan",
+    "Image Trace",
+    "Extrude (new body)"
+  ]
+}

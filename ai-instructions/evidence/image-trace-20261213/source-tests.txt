@@ -1,0 +1,29 @@
+test_blur_threshold_smoothing (TestImageTrace.TraceTests.test_blur_threshold_smoothing) ... ok
+test_booleans (TestImageTrace.TraceTests.test_booleans) ... ok
+test_border_and_low_contrast (TestImageTrace.TraceTests.test_border_and_low_contrast) ... ok
+test_calibration_anchor (TestImageTrace.TraceTests.test_calibration_anchor) ... ok
+test_controls_and_layers (TestImageTrace.TraceTests.test_controls_and_layers) ... ok
+test_dxf (TestImageTrace.TraceTests.test_dxf) ... ok
+test_edit_and_reconcile (TestImageTrace.TraceTests.test_edit_and_reconcile) ... ok
+test_export_cancel_and_inches (TestImageTrace.TraceTests.test_export_cancel_and_inches) ... ok
+test_faint_slot (TestImageTrace.TraceTests.test_faint_slot) ... ok
+test_filter_and_invert (TestImageTrace.TraceTests.test_filter_and_invert) ... ok
+test_model (TestImageTrace.TraceTests.test_model) ... ok
+test_noise_on_soft_boundary (TestImageTrace.TraceTests.test_noise_on_soft_boundary) ... ok
+test_other_plane (TestImageTrace.TraceTests.test_other_plane) ... ok
+test_panel (TestImageTrace.TraceTests.test_panel) ... ok
+test_pick_reference (TestImageTrace.TraceTests.test_pick_reference) ... ok
+test_preselection_and_keyboard (TestImageTrace.TraceTests.test_preselection_and_keyboard) ... ok
+test_profile_rotation (TestImageTrace.TraceTests.test_profile_rotation) ... ok
+test_reference (TestImageTrace.TraceTests.test_reference) ... ok
+test_reject_bad_input (TestImageTrace.TraceTests.test_reject_bad_input) ... ok
+test_replace_source (TestImageTrace.TraceTests.test_replace_source) ... ok
+test_slots (TestImageTrace.TraceTests.test_slots) ... ok
+test_transparent_nested (TestImageTrace.TraceTests.test_transparent_nested) ... ok
+test_variable (TestImageTrace.TraceTests.test_variable) ... ok
+test_viewport_pick (TestImageTrace.TraceTests.test_viewport_pick) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 29.865s
+
+OK

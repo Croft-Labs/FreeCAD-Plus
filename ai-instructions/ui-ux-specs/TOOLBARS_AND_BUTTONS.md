@@ -1,5 +1,11 @@
 # Toolbars and buttons
 
+## Image Trace — December 13, 2026
+
+Open **Image Trace** next to **Reference image** in View → Reference for
+the active component. Preserve Classic toolbar behavior.
+[Workflow evidence](../evidence/image-trace-20261213/README.md).
+
 ## Text — approved December 13, 2026
 
 Place **Text** immediately after **New Sketch** in Modeling → Sketch. Use the

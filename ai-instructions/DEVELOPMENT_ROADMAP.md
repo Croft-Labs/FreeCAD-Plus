@@ -1,3 +1,11 @@
+## Image Trace — December 13, 2026
+
+- [ X ] Review the task and separate blur, threshold and smoothing controls.
+- [ X ] Support reference images and embedded files with shared placement.
+- [ X ] Create editable closed profiles and export scaled closed DXF polylines.
+- [ X ] Check extrusion, calibration, linked updates, persistence and DXF.
+[Workflow evidence](evidence/image-trace-20261213/README.md).
+
 ## Editable Text, shared anchors and multi-body Extrude — December 13, 2026
 
 - [ X ] Obtain direct review of Text, Extrude and the shared placement supplement.

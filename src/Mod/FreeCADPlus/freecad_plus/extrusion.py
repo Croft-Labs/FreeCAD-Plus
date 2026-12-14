@@ -5,7 +5,7 @@ The evaluator owns a hidden, temporary document, never a transaction or an objec
 in the user's document. Preview and execution use exactly the same evaluator.
 Saved references are native links; the result retains its identity across edits.
 """
-from . import result_names, text_profile, extrude_outputs
+from . import result_names, text_profile, extrude_outputs, image_trace
 import hashlib
 import math
 import sys
@@ -138,14 +138,19 @@ def profile_reference(ref):
     return ref
 
 
+def is_wire_profile(obj):
+    return text_profile.is_text(obj) or image_trace.is_trace(obj)
+
+
 def validate_profiles(definition, refs, output='Solid'):
     """Sketch curves or one real face; datum faces are reference geometry only."""
     if not refs:
         raise ValueError('Select a sketch, closed sketch region, or face.')
     obj, sub = refs[0]
-    if text_profile.is_text(obj):
-        if len(refs) != 1 or sub or obj.TextError or obj.Shape.isNull():
-            raise ValueError('Select a complete, valid Text profile.')
+    if is_wire_profile(obj):
+        error = obj.TraceError if image_trace.is_trace(obj) else obj.TextError
+        if len(refs) != 1 or sub or error or obj.Shape.isNull() or 'Invalid' in obj.State:
+            raise ValueError(error or 'Select a complete, valid Text or Image Trace profile.')
     elif obj.isDerivedFrom('Sketcher::SketchObject'):
         if any(other != obj or (element and not Part.splitSubname(element)[2].startswith('Edge'))
                for other, element in refs):
@@ -169,12 +174,12 @@ def validate_profiles(definition, refs, output='Solid'):
 
 def profile_shape(definition, refs):
     sketch = refs[0][0]
-    if text_profile.is_text(sketch):
+    if is_wire_profile(sketch):
         shape = planes.shape(definition, (sketch, ''))
         frame = definition.getGlobalPlacement().inverse().multiply(sketch.getGlobalPlacement())
         faces = Part.makeFace(shape.Wires, 'Part::FaceMakerBullseye')
         if not faces.Faces or not faces.isValid() or len(faces.Wires) != len(shape.Wires):
-            raise ValueError('Repair the Text profile before extruding.')
+            raise ValueError('Repair the profile before extruding.')
         return faces, frame, shape.Edges
     if not sketch.isDerivedFrom('Sketcher::SketchObject'):
         face = planes.shape(definition, refs[0])
@@ -339,6 +344,8 @@ def name_tool(tool, refs, feature, target=None, namespace='PlusExtrude1'):
         # Invalidate old names even for different letters with identical topology.
         cfg = text_profile.settings(sketch)
         layout = hashlib.sha256(repr((cfg['font'], cfg['text'], layout)).encode()).hexdigest()
+    elif image_trace.is_trace(sketch):
+        layout = hashlib.sha256((sketch.TraceOutlineID + layout).encode()).hexdigest()
     prefix = '%s_%s_%s_%s_%s_' % (namespace, sketch.ID, selection, len(tool.Vertexes), layout)
     tool.ElementMap = {prefix + kind + str(i + 1): kind + str(i + 1)
                        for kind, elements in (('Face', tool.Faces), ('Edge', tool.Edges), ('Vertex', tool.Vertexes))
@@ -556,7 +563,7 @@ def evaluate_sheet(definition, refs, links, v, feature):
         raise ValueError('Sheet taper requires closed profile curves; use zero taper for open curves.')
     profile = Part.makeCompound(wires)
     normal = None
-    if obj.isDerivedFrom('Sketcher::SketchObject') or text_profile.is_text(obj):
+    if obj.isDerivedFrom('Sketcher::SketchObject') or is_wire_profile(obj):
         placement = definition.getGlobalPlacement().inverse().multiply(obj.getGlobalPlacement())
         normal = placement.Rotation.multVec(App.Vector(0, 0, 1))
         origin = placement.Base
@@ -829,7 +836,7 @@ def save_feature(doc, refs, links, values, feature, engine):
         # Consuming a face must not hide its entire donor solid/sheet.
         consumed = engine.consumed_inputs(refs, links) if hasattr(engine, 'consumed_inputs') else refs
         for source, _ in consumed:
-            if source.isDerivedFrom('Sketcher::SketchObject') or text_profile.is_text(source):
+            if source.isDerivedFrom('Sketcher::SketchObject') or is_wire_profile(source):
                 source.Visibility = False
         if target:
             target.Visibility = False

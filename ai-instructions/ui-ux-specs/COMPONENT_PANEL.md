@@ -1,3 +1,11 @@
+## Image Trace — December 13, 2026
+
+Show one named **Image Trace** feature in the active component's History.
+Double-click to edit the same profile. Allow a Reference image row to
+supply the source. A file-backed trace embeds its own raster. Both kinds
+can drive downstream features. DXF export creates no History entries.
+[Workflow evidence](../evidence/image-trace-20261213/README.md).
+
 ## Text and separate Extrude results — December 13, 2026
 
 Keep one editable **Text** row in the active component's History. Reopen the

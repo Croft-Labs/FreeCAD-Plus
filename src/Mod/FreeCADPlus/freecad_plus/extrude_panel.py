@@ -14,7 +14,7 @@ class ExtrudePanel(ModelingPanel, ExtrudeTask):
     def update_output(self):
         super().update_output()
         if self.output() == 'Solid':
-            self.profile_hint.setText('Select a sketch, text profile, closed sketch region, or face.')
+            self.profile_hint.setText('Select a sketch, Text, Image Trace, closed sketch region, or face.')
 
     def overlay_hidden_sources(self):
         from .extrude_outputs import others

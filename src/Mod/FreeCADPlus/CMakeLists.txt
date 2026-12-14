@@ -41,6 +41,11 @@ set(FreeCADPlus_SRCS
     freecad_plus/text_task.py
     freecad_plus/extrude_outputs.py
     TestTextProfile.py
+    TestImageTrace.py
+    freecad_plus/image_trace.py
+    freecad_plus/trace_geometry.py
+    freecad_plus/trace_task.py
+    freecad_plus/trace_ui.py
     freecad_plus/curve3d.py
     freecad_plus/curve3d_task.py
     TestCurve3D.py
@@ -314,7 +319,9 @@ install(FILES TestTaskPanelLibrary.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestExtrudePanel.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestModelingPanels.py DESTINATION Mod/FreeCADPlus)
 install(FILES freecad_plus/text_profile.py freecad_plus/text_task.py freecad_plus/extrude_outputs.py DESTINATION Mod/FreeCADPlus/freecad_plus)
-install(FILES TestTextProfile.py DESTINATION Mod/FreeCADPlus)
+install(FILES TestTextProfile.py TestImageTrace.py DESTINATION Mod/FreeCADPlus)
+install(FILES freecad_plus/image_trace.py freecad_plus/trace_geometry.py
+    freecad_plus/trace_task.py freecad_plus/trace_ui.py DESTINATION Mod/FreeCADPlus/freecad_plus)
 install(FILES TestReferenceImage.py DESTINATION Mod/FreeCADPlus)
 install(FILES freecad_plus/reference_image.py freecad_plus/reference_image_ui.py
     freecad_plus/reference_image_task.py DESTINATION Mod/FreeCADPlus/freecad_plus)

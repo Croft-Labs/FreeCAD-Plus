@@ -1,5 +1,28 @@
 # Task panel
 
+## Image Trace — December 13, 2026
+
+Choose **Reference image** to follow an image in the active component or
+**Load image file** to work directly from a raster. Accept preselection,
+picks from History and the image list. Show pixel dimensions. For a file,
+support physical sizing, aspect lock and calibration from two picked points
+and a known length. For a new profile, use a component plane, nine preset
+anchors or a custom point, U and V, normal offset and rotation. Read custom
+coordinates from the lower left. Picking a custom pivot keeps the image still.
+
+Keep **Threshold** (brightness) and **Blur tolerance** (transition width in
+source pixels) independently automatic or manual. Trace one boundary per
+transition and retain distinct holes and slots. Offer inversion and a minimum
+area in square pixels. **Line smoothing** limits fitting error in model units.
+**Preserve sharp corners** starts on. Show the source, overlay or final curves
+and report closed contours, regions and holes. Explain unusable results.
+
+**Create profile** adds a named editable profile for Extrude. Apply starts
+another draft. Done commits and closes. **Export DXF** asks for a destination
+and writes closed polylines in image-plane coordinates using mm or inches.
+Canceling the save dialog keeps the draft. Export leaves History unchanged.
+[Review and validation](../evidence/image-trace-20261213/README.md).
+
 ## Text profiles, Reference Image placement and Extrude — December 13, 2026
 
 In the active component, **Text** accepts one origin plane, datum plane or

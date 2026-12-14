@@ -1,3 +1,13 @@
+## Image Trace — December 13, 2026
+
+`image_trace` stores the reference link or an included raster and plane.
+`trace_geometry` loads OpenCV and NumPy on demand, extracts subpixel
+contours, fits lines and circular arcs and validates nested wires as faces.
+DXF uses the same paths, fitted bulges and physical scale. Extrude and
+Revolve accept the whole wire profile. Explicit edits reconcile dependent
+New bodies through the existing Extrude output planner.
+[Workflow evidence](evidence/image-trace-20261213/README.md).
+
 ## Editable text and multi-body Extrude — December 13, 2026
 
 `text_profile` stores a plane or face link and editable lettering parameters.

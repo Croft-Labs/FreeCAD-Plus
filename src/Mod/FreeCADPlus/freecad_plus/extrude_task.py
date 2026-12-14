@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Approved shared Extrude creation/editing task; no model writes before OK."""
-from . import result_names, text_profile
+from . import result_names
 from .feature_visibility import committing
 from . import task_selection
 import FreeCAD as App
@@ -157,7 +157,7 @@ class ExtrudeTask(QtCore.QObject):
             try:
                 obj,sub = planes.canonical(self.owner,[candidate])[0]
                 obj,sub = self.engine.profile_reference((obj,sub))
-                if text_profile.is_text(obj) and self.engine.validate_profiles is extrusion.validate_profiles:
+                if extrusion.is_wire_profile(obj) and self.engine.validate_profiles is extrusion.validate_profiles:
                     self.engine.validate_profiles(self.owner, [(obj, '')])
                     if (obj, '') not in self.refs:
                         self.refs.append((obj, ''))
@@ -183,7 +183,7 @@ class ExtrudeTask(QtCore.QObject):
         pass
 
     def usable_geometry(self, obj, sheet=False):
-        return text_profile.is_text(obj) or task_visibility.usable(obj, sheet)
+        return extrusion.is_wire_profile(obj) or task_visibility.usable(obj, sheet)
 
     def check(self):
         if self.closed or Gui.activeDocument() is None or Gui.activeDocument().activeView() != self.view:
@@ -494,7 +494,7 @@ class ExtrudeTask(QtCore.QObject):
                 return
             obj=App.getDocument(doc).getObject(name)
             ref=planes.canonical(self.owner,[(obj,sub)])[0]
-            if self.pick == 'profile' and text_profile.is_text(ref[0]) and self.engine.validate_profiles is extrusion.validate_profiles:
+            if self.pick == 'profile' and extrusion.is_wire_profile(ref[0]) and self.engine.validate_profiles is extrusion.validate_profiles:
                 ref = (ref[0], '')
             if removing():
                 if self.pick == 'profile':

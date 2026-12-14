@@ -687,6 +687,7 @@ class Ribbon(QtCore.QObject):
         if self.tab == 'View':
             self._group(row, 'Reference', (
                 ('Reference image', 'large', ('Plus_ReferenceImage',)),
+                ('Image Trace', 'large', ('FreeCADPlus_ImageTrace',)),
             ))
         row.addStretch()
         old = self.scroll.takeWidget()

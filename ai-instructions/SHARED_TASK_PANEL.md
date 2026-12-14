@@ -1,5 +1,15 @@
 # Shared task-panel library and migration plan
 
+## Image Trace — December 13, 2026
+
+Image Trace adopts PanelUI, scoped errors, active dimension filtering,
+formula fields, the shared anchor picker and plane projection, selection
+cleanup, scheduler, preview layers and completion controller. The temporary
+source texture belongs to the task scene. Switching views uses cached wires.
+A file export uses the same validation and completion path with a save
+dialog and no document transaction. Profile creation or editing owns one
+transaction. [Workflow evidence](evidence/image-trace-20261213/README.md).
+
 ## Text and shared placement — December 13, 2026
 
 Text adopts PanelUI, the single-reference collector, formula fields, section

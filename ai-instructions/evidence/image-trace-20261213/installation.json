@@ -1,0 +1,58 @@
+{
+  "files": {
+    "InitGui.py": {
+      "before": "e10bd95adc5fcad6aa74ccf3ad20d9b71509bcb478cb053e2659ba5074d0009a",
+      "sha256": "1bf605a908ca0ff2102123d656465eb88839f308b8de438a0fcbbca09af9b1e6"
+    },
+    "TestImageTrace.py": {
+      "before": null,
+      "sha256": "4b4ee992e53f599e1cece337f702415357c366241d93cbac3883c2a3cb8c28d1"
+    },
+    "freecad_plus/editing.py": {
+      "before": "8b802309a9049815824ee2dbe806012ba03fac0ee108a906631ea498335a60e1",
+      "sha256": "700c0a15f6334ba1af909288cd2d54d502aee60ee0191bf24f00a2ed51f072a3"
+    },
+    "freecad_plus/extrude_panel.py": {
+      "before": "e5d03f57b8e65c346278ffdfeda8c2ab7ecb924c8699462cab5560e399d7b7ca",
+      "sha256": "f87f487fa08b56d68fd582e4839d0f0e255addda1988610ac7133822ed400013"
+    },
+    "freecad_plus/extrude_task.py": {
+      "before": "9dedcd3c743e3a32b4815a26cab2079d25e3255b19e985102b64ae867c98b6c2",
+      "sha256": "8c409068bc2454562bbbf50ba8ed00ea3c4996710cfe5c0b29a0aba5e5edb612"
+    },
+    "freecad_plus/extrusion.py": {
+      "before": "53cdbd754634b7fbfa3783e94f01a053f88f4973dd9dcaf9b16bf5a8b9da9843",
+      "sha256": "69de4cb19515944df3917fef859f3a6d780cf63b9473544edcb41ed011fe176f"
+    },
+    "freecad_plus/image_trace.py": {
+      "before": null,
+      "sha256": "19b66db36c3a770444c1d6e0b9b98a212358482861693d8a6f3cddb612acbeaa"
+    },
+    "freecad_plus/revolution.py": {
+      "before": "4d7af21a33362311dfea56acc6129c03b97d5ccdf392b15010d054b650352aed",
+      "sha256": "e24e6c5b370a5271b7f66da4b659c5bf94a05e64216b84a1ec2be7502b274845"
+    },
+    "freecad_plus/selection_list.py": {
+      "before": "8de2123a9fa78ce9f6d5e503183d6e37bfd266947561065977467f01812f95f2",
+      "sha256": "89aa82f2837e16ced52cab7db2a3413811f960ae80c750f1b233202202e7d805"
+    },
+    "freecad_plus/toolbars.py": {
+      "before": "f29ac8b75032f0a3d35204017fb1879405c26f3f4b842445c165e620730e3a98",
+      "sha256": "70c4fc5f97330424f22fbf5e1e826befd5029e9b63b1eacd3729267b8aec2c0a"
+    },
+    "freecad_plus/trace_geometry.py": {
+      "before": null,
+      "sha256": "16ae0b835d02a123579243ac5d900b839a595304425522853bd7b98a81f1d7ac"
+    },
+    "freecad_plus/trace_task.py": {
+      "before": null,
+      "sha256": "2b5169fa1e14bf57fd108c6861f2d370b8acc7c51224632abe75faee841646c2"
+    },
+    "freecad_plus/trace_ui.py": {
+      "before": null,
+      "sha256": "f804b87a6a9bf35a06503e97df5700165715f13cf4dd4550cf2236e44c6be535"
+    }
+  },
+  "protected": 299,
+  "rollback": "image-trace-20261213"
+}

@@ -300,7 +300,10 @@ def edit_feature(doc, feature):
         # Do not leave History in an invisible edit session/transaction.
         raise ValueError('This mesh has no feature editor. Select it to inspect its properties, '
                          'or use the Mesh tools.')
-    from . import reference_image, text_profile
+    from . import reference_image, text_profile, image_trace
+    if image_trace.is_trace(feature):
+        from . import trace_task
+        return trace_task.show(feature)
     if text_profile.is_text(feature):
         from . import text_task
         return text_task.show(feature)

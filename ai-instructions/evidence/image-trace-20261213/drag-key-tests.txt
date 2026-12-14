@@ -1,0 +1,7 @@
+test_actual_viewport_handle_drag (TestExtrudePanel.ExtrudePanelTests.test_actual_viewport_handle_drag) ... ok
+test_keyboard_done_uses_lifecycle_validation_once (TestTaskPanelLibrary.TestGuiControls.test_keyboard_done_uses_lifecycle_validation_once) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 6.847s
+
+OK
