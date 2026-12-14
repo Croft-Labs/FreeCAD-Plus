@@ -170,6 +170,7 @@ set(FreeCADPlus_SRCS
     TestCollectionStore.py
     TestCollectionLinks.py
     TestIndependentFiles.py
+    TestLegacySplit.py
     TestFileWorkflows.py
     TestComponentImport.py
     TestMeshImport.py
@@ -236,6 +237,7 @@ set(FreeCADPlus_SRCS
     freecad_plus/collection_store.py
     freecad_plus/collection_links.py
     freecad_plus/independent_files.py
+    freecad_plus/legacy_split.py
     freecad_plus/file_workflows.py
     freecad_plus/conversion.py
     freecad_plus/hierarchy.py
@@ -353,6 +355,7 @@ install(FILES
     TestCollectionStore.py
     TestCollectionLinks.py
     TestIndependentFiles.py
+    TestLegacySplit.py
     TestFilletWorkflow.py
     TestSketchSymmetry.py
     TestSketchConstraintSymmetry.py
@@ -399,6 +402,7 @@ install(FILES
     freecad_plus/collection_store.py
     freecad_plus/collection_links.py
     freecad_plus/independent_files.py
+    freecad_plus/legacy_split.py
     freecad_plus/conversion.py
     freecad_plus/hierarchy.py
     freecad_plus/legacy_hierarchy.py

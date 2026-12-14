@@ -118,6 +118,45 @@ backup = store.copy_collection(kit, folder / "Saved.cadcol", preserve_identity=T
   Physical links still use the native recovery service. No copying or
   relinking operation deletes the old files or updates other users of them.
 
+### Legacy conversion
+
+The [phase 8 converter](../src/Mod/FreeCADPlus/freecad_plus/legacy_split.py)
+is an explicit Python operation in FreeCAD Plus on the migration branch.
+Use a new destination under an existing folder. Pass closed, saved Plus
+documents. For example, with `source` and `output` as existing directories,
+
+```python
+from freecad_plus import legacy_split
+
+report = legacy_split.convert(source / "Aircraft.cadprt", output / "Converted")
+```
+
+Pass a list of top-level paths in one call to convert shared dependencies
+once. The service preflights all required imports, even catalogs with no
+placements. It accepts legacy Plus inputs only. A closed file with the
+same native UUID at another path remains a distinct source. The usual
+case-insensitive open-filename guard applies across the batch.
+
+| Output | Contents |
+| --- | --- |
+| One numbered `.cadprt` per definition | Fresh document and part UUIDs, original modeling objects and native IDs, and one new occurrence ID per child placement. Repeated placements share their target. |
+| One `.cadcol` per source file | Original definition order including unused parts, any new root assembly and the source's directly imported collections. |
+| `conversion.json` | Original absolute paths, hashes, document UUIDs, object names and IDs, mapped files, part and placement identities, collection IDs and initial output hashes. Keep the report private if the paths are sensitive. |
+
+Read each source's `primary` field to find its assembly or displayed part.
+A single local root placement retains its pose and display settings. More
+than one root placement, or a single external placement, creates a separate
+assembly. An unplaced library has a null primary. Open its collection.
+Only the primary attaches its source collection. Every physical dependency
+uses a direct part link.
+
+The converter stages files beside the destination, moves them within
+staging and reopens every result before publishing the directory. Lost
+references, unsupported cross-part dependencies, changed geometry or
+changed input bytes stop conversion. Keep the originals for rollback.
+Use a new directory for another run. Each run generates new identities.
+The map describes the conversion instant and is never updated by later edits.
+
 ## Two kinds of file
 
 | File | Payload | Owns | Opens on its own |
@@ -276,4 +315,5 @@ and placement rules, cycle detection, and reads the four phase 1 archives
 without modifying them. See [phase 3 native checks](evidence/parts-collections-phase3/README.md)
 for persistence and physical reference tests. See [phase 5 checks](evidence/parts-collections-phase5/README.md)
 for collection storage and native attachments and [phase 7 checks](evidence/parts-collections-phase7/README.md)
-for independent file operations. Panel integration and conversion remain separate work.
+for independent file operations. See [phase 8 checks](evidence/parts-collections-phase8/README.md)
+for legacy conversion. The Parts panel is a separate integration step.

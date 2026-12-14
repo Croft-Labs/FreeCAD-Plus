@@ -1,5 +1,20 @@
 # Component/document architecture
 
+## Legacy conversion
+
+`legacy_split.convert` reads the saved import graph and builds a separate
+dependency order for definitions. The lookup key combines canonical
+source path, document UUID and native object name. A synthetic assembly
+uses the file root as its source key. Each output starts as a private
+native snapshot. Rebind its children and supported promoted clones before
+removing unrelated ownership trees. Preserve object names and IDs for
+history, expressions and constraints. Reuse the independent copy service
+to give local dimension metadata the new document identity.
+
+After closing all writers, move the package and verify it under a different
+path. Recheck identities, catalogs, shapes, meshes and source hashes, then
+publish the whole directory. See [legacy conversion](PARTS_COLLECTIONS.md#legacy-conversion).
+
 ## Independent file operations — December 14, 2026
 
 `file_actions.create_part` shares the exclusive creation path with

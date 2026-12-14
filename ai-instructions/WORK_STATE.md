@@ -1,3 +1,13 @@
+## Parts and collections — phase 8 conversion
+
+Explicit conversion of legacy Plus documents now produces separate
+parts, collections and an identity map. The isolated build passed 98
+tests and a fresh-process edit and reopen of the relocated aircraft.
+Only synthetic copies were converted. The installation still matches
+the original manifest. [Evidence and rollback](evidence/parts-collections-phase8/README.md).
+
+Phase 6 panel approval and the full phase 9 regression suite remain open.
+
 ## Parts and collections — phase 7 backend, December 14, 2026
 
 Independent file creation, lazy collection opens, verified copies and

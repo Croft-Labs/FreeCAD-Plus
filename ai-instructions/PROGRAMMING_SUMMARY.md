@@ -1,3 +1,11 @@
+## Legacy conversion
+
+Use [legacy_split.convert](PARTS_COLLECTIONS.md#legacy-conversion) with
+closed legacy Plus inputs and a new output directory. Submit related
+assemblies together to retain one output per shared definition. The
+service verifies a relocated copy before publishing the complete set.
+Run `TestLegacySplit` with the [phase 8 test setup](evidence/parts-collections-phase8/README.md).
+
 ## Independent file operations — December 14, 2026
 
 Use [the phase 7 services](PARTS_COLLECTIONS.md#independent-file-operations)

@@ -54,10 +54,7 @@ def _local_refs(value, old, new):
 
 
 def _fork(root, label):
-    doc = root.Document
-    old = str(doc.Uid)
-    doc.Uid = str(uuid4())
-    new = str(doc.Uid)
+    renew_document_identity(root.Document)
     part = root.Definitions[0]
     part.PlusPartId = str(uuid4())
     for link in part.Group:
@@ -66,6 +63,13 @@ def _fork(root, label):
     part.Label = label
     if part.Label != label:
         raise ValueError("The native document could not retain the requested part name")
+
+
+def renew_document_identity(doc):
+    """Give a private native copy its own UUID, rebinding its local dimension metadata."""
+    old = str(doc.Uid)
+    doc.Uid = str(uuid4())
+    new = str(doc.Uid)
     for obj in doc.Objects:
         for prop in ("QuantityReferenceBindings", "QuantityPresentationUnits", "PatternDefinitions",
                      "TransformSteps", "TrimSettings", "MeshSettings", "ImageSettings", "Configuration"):

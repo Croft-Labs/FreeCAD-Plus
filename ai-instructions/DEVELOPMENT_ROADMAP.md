@@ -7,11 +7,12 @@
 - [ X ] 5. Implement collection membership, nesting and cycle prevention. [Membership checks](evidence/parts-collections-phase5/README.md).
 - [   ] 6. Organize the Parts panel and handle duplicate and unavailable memberships. Screenshot review pending.
 - [ X ] 7. Support independent file and collection operations. [Backend checks](evidence/parts-collections-phase7/README.md).
-- [   ] 8. Convert copies of legacy documents and verify references.
+- [ X ] 8. Convert copies of legacy documents and verify references. [Checks](evidence/parts-collections-phase8/README.md).
 - [   ] 9. Exercise the full modeling, assembly and recovery regression suite.
 
-Phase 7 runs independently of the proposed phase 6 panel. Ordinary
-New remains schema 10. No legacy conversion has run.
+Conversion is opt-in on the migration branch and was exercised on
+synthetic copies. Ordinary New remains schema 10. The proposed phase 6
+panel awaits approval.
 
 ## Image Trace curve refinement — December 13, 2026
 
