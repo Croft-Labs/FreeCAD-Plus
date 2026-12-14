@@ -1,0 +1,162 @@
+# Parts and collections file contract
+
+Phase 2 defines the next on-disk formats. The installed reader and writer
+still use schemas 1–10. [The executable contract](../src/Mod/FreeCADPlus/freecad_plus/file_contract.py)
+validates metadata in memory. It does no file discovery, native restoration,
+editing or conversion. No PLM service or database is required.
+
+## Two kinds of file
+
+| File | Payload | Owns | Opens on its own |
+| --- | --- | --- | --- |
+| `.cadprt` | Native FreeCAD archive, Plus schema 11 | One part definition, its modeling history and any placed children | Yes, including its required references |
+| `.cadcol` | UTF-8 JSON, collection schema 1 | An ordered list of references | Yes, as a Parts workspace |
+
+A part can own geometry, child placements, or both. An assembly therefore
+uses the ordinary part format. A collection can list that assembly. The
+collection itself can never be placed, carry geometry, own constraints,
+create BOM quantities or drive recomputation.
+
+## Native part contract
+
+Retain the document root, its fixed frame, and the native definition and
+occurrence objects. Both the marker and the schema must match. A single
+definition in an older file does not identify it as a split file.
+
+| Location | Field | Requirement for schema 11 |
+| --- | --- | --- |
+| Native document | `Uid` | Retain the FreeCAD document UUID. |
+| File root | `PlusFormat`, `PlusSchema` | `FreeCADPlus.ComponentDocument`, integer `11`. |
+| File root | `Definitions`, `Group` | One local definition and one local root display link to it. The display link is outside the BOM. |
+| Definition | `PlusPartId` | Permanent engineering identity, stored as a UUID string. |
+| Child instance | `App::Link.LinkedObject` | Link directly to the external file's sole definition using its native target name. |
+| Child instance | `PlusOccurrenceId`, `PlusTargetPartId` | Stable UUID for this placement and expected engineering identity of its target. |
+| File root | `Imports`, `ImportIdentities` | One direct native root link per distinct placed component file, with matching native document UUID in the same order. |
+| File root | `PlusCollections` | Optional string containing an ordered JSON array of collection references. Default to `[]` when absent. |
+
+The new identity fields are read-only string properties. Keep existing native
+object names, local IDs, link placements, visibility, pattern and solver
+ownership, history, expressions and mesh source links. Preserve native
+validation of permitted derived geometry through child links. Component
+classification and identity checks supplement those validations.
+
+Every child occurrence binds independently of the Parts workspace.
+Two M5 screws have two occurrence IDs, one shared definition and one direct
+file import. The screw's own dependencies are resolved in its file. Never
+use a collection path as a fallback for a missing physical link.
+
+## Collection and attachment encoding
+
+A `.cadcol` contains exactly these keys. This example lists a part and a
+nested collection. The same part record shape addresses an assembly.
+
+```json
+{
+  "format": "FreeCADPlus.Collection",
+  "schema": 1,
+  "id": "382e5cbc-b759-4b11-91ce-efbf8dc809c9",
+  "members": [
+    {
+      "kind": "part",
+      "path": "Metric/M5.cadprt",
+      "id": "66aa779b-0865-455e-b6c1-31291a760fec",
+      "document_uid": "1ebc5678-4bf5-4b11-9cb3-ceac4c0bc059"
+    },
+    {
+      "kind": "collection",
+      "path": "Washers.cadcol",
+      "id": "942adb49-4d17-4062-8736-26998c4f7ec0"
+    }
+  ]
+}
+```
+
+The owning assembly's `PlusCollections` property could contain this text.
+
+```json
+[{"kind":"collection","path":"../Hardware.cadcol","id":"382e5cbc-b759-4b11-91ce-efbf8dc809c9"}]
+```
+
+A part reference pins both `PlusPartId` and `Uid`. A collection reference
+pins its collection ID. Preserve member order, including empty lists.
+Reject duplicate keys, unknown fields, wrong types, unsupported schemas,
+duplicate direct paths and direct self-membership. Attachment lists accept
+only collection references. A collection carries no view or file-opening
+commands. Use the file stem as its default display name.
+
+## Identity and resolution
+
+- Mint opaque UUIDs with UUIDv4 on creation. Store canonical lowercase,
+  nonzero UUID strings. Names, part numbers, filenames, paths and labels
+  remain editable attributes. Keep the existing native naming safeguards.
+- Save, check-in, rename, relocation and editing through an assembly retain
+  identity. An independent copy receives new part and document identities
+  and new IDs for its own placements. References to unchanged shared targets
+  retain their identities. A new placement gets a new ID. Repositioning,
+  Undo/Redo and deliberate replacement in the same slot preserve that slot's
+  ID. Repeated nested instances use the full occurrence path.
+- A recovery copy preserves IDs. A part revision retains its engineering
+  identity. Two saved revisions can even share the same native UUID.
+  Identify an open target by its canonical path **and** expected identities.
+  Keep the existing case-insensitive open-filename guard. A different path
+  never substitutes solely on a matching name, UUID or part number.
+- New reference records use forward slashes relative to the file containing
+  the reference. Leading `../` segments allow sibling libraries. Absolute
+  paths, drive prefixes, URLs, backslashes and embedded `a/../b` are invalid.
+  Require an owner-relative locator before publishing a new relationship.
+  Keep legacy native path handling intact. Resolve each path against its own
+  parent, then check the actual target type, schema and identities. Recheck
+  duplicate aliases and cycles on canonical paths before binding.
+- Relinking must be explicit and verified. A different identity requires
+  deliberate replacement. Recalculate locators on move without silently
+  rewriting dependent files. No sibling-folder scan or automatic substitution.
+- Validate the physical component graph and the nested collection graph
+  separately. Each permits shared descendants and rejects cycles. Membership
+  ends at a part. A collection listing an assembly that attaches that
+  collection is legal. Never follow that attachment back through the member.
+
+## Failure and presentation rules
+
+| Condition | Required behavior at integration |
+| --- | --- |
+| Missing, wrong or incompatible physical component | Report the unresolved component through native preflight. Never open an apparently complete but incorrect assembly. |
+| Missing, wrong, corrupt or cyclic attached collection | Preserve its reference and order. Show an unavailable empty group. Keep the assembly usable. |
+| Damaged or future attachment text | Keep the raw value, report an optional metadata problem and prevent accidental replacement with an empty list. Never make native graph validation depend on decoding it. |
+| One missing collection member | Keep its unresolved record. Continue showing valid siblings. |
+| Collection removed or unavailable | Existing placements survive. Show required parts at the root unless another available collection organizes them. |
+| Same bound part in multiple available collections | One definition, one row per applicable group, no extra root row. Preserve every physical occurrence. |
+
+For example, losing Hardware.cadcol leaves both installed M5 screws in
+Assembly and one definition at the Parts root. Reattaching the verified
+collection moves that row back under Hardware. These are requirements for
+later phases. No UI behavior changes in phase 2.
+
+## Compatibility and rollback
+
+1. Keep the current reader and writer active until split-file support is
+   introduced. Never reinterpret a legacy `Imports` entry as optional. Reject
+   newer unknown schemas without rewriting them.
+2. For legacy files, preserve the source path, document UUID and native
+   definition name together. Reuse the existing object IDs for validation.
+   Bind each source definition once in the future conversion map, including
+   unused definitions and repeated shared children. No implied conversion
+   on open, save or attachment. A split target must already have a part ID.
+3. Preserve physical root placements during conversion. If multiple root
+   placements carry engineering meaning, represent them in a separate assembly
+   definition. A collection alone cannot preserve placements or constraints.
+   Block conversion on unresolved ownership or data loss. Retain the current
+   self-contained multi-part export in the legacy format until an equivalent
+   export path is proven.
+4. Publish only verified copies in a new destination after reopen, dependency
+   and geometry checks. Keep all source files and the identity map for recovery.
+   Older apps cannot be assumed to read schema 11. Restore the original
+   documents with the [phase 1 checkpoint](evidence/parts-collections-phase1/README.md)
+   when rolling back.
+
+## Verification
+
+From the repository root run `python -B src/Mod/FreeCADPlus/TestFileContract.py -v`.
+The source-only suite checks the reference records, independent identity
+and placement rules, cycle detection, and reads the four phase 1 archives
+without modifying them. Native schema 11 persistence, filesystem resolution,
+collection loading, UI and conversion remain separate integration tests.

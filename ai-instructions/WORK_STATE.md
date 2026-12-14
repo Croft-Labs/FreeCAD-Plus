@@ -1,3 +1,16 @@
+## Parts and collections — phase 2 only, December 13, 2026
+
+The [file contract](PARTS_COLLECTIONS.md) and source-only validation module
+are based on phase 1 commit `77dc4ef06ccad40d3251587b01b0806210fe2803`.
+All 15 checks passed on Python 3.12.14 and the app's bundled Python 3.12.10.
+The four frozen CAD archives matched their SHA-256 values. The checks
+include repeated placements, missing and mismatched references, distinct
+paths sharing IDs, collection encoding, invalid payloads and cycles.
+
+No build, installation, native GUI run, file conversion, hosted CI matrix
+or PLM integration occurred. Keep schema 10 active. Phase 3 will need to
+connect the split metadata to native save and restore and verify compatibility.
+
 ## Parts and collections — phase 1 only, December 13, 2026
 
 Work continues on `codex/parts-collections` from the annotated source tag

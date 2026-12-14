@@ -1,5 +1,12 @@
 # Component/document architecture
 
+## Parts and collections — December 13, 2026
+
+The [file contract](PARTS_COLLECTIONS.md) defines the next native part
+schema, the separate collection format and the distinction between direct
+component links and optional Parts organization. This is a source-only
+contract. The current reader, writer and schema 10 defaults are unchanged.
+
 ## Versioned files and scoped identity — November 29, 2026
 
 Two differently named files may retain the same saved UUID (for example, v02 and

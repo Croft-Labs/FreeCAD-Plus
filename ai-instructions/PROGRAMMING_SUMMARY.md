@@ -1,3 +1,10 @@
+## Parts and collections contract — December 13, 2026
+
+`freecad_plus/file_contract.py` defines source-only checks for split part
+metadata and a UTF-8 collection format. Run `TestFileContract.py` directly
+from source. No imports from the live app or changes to native persistence.
+See [the contract and compatibility rules](PARTS_COLLECTIONS.md).
+
 ## Image Trace curve fitting — December 13, 2026
 
 The second fitter merges line and arc runs across the loop seam and uses
