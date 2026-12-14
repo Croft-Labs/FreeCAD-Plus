@@ -56,6 +56,11 @@ format.
   metadata is preserved verbatim. Collection resolution is an explicit,
   separate operation.
 
+The independent copy service writes physical child paths relative to the
+new owner. Move the owner and its dependencies together, retaining their
+relative layout. Older copies with absolute links are unchanged.
+[Relocation test and rollback](evidence/portable-assembly-copy/README.md)
+
 ### Single-tab editing
 
 Open the top-level assembly normally. Its required children load in the

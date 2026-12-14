@@ -1,0 +1,10 @@
+{
+  "TestIndependentFiles.py": {
+    "previous": "297686d9d37cae4f58a0b6a9f70112800e9b938d376d2996612f54a9ecc35f7d",
+    "installed": "8de50c832442780b7497c9c00e50489c9990088183f73e8c457470d4595833b9"
+  },
+  "freecad_plus/independent_files.py": {
+    "previous": "10e747f348fcba1506547fbee7b18028d36436eb7b047a1a7b846fffaeeaf7a0",
+    "installed": "75faf6730e4fb35e7a2b4ad0936f12d28a1d421a8e9562091c818ea0d78a4fc5"
+  }
+}

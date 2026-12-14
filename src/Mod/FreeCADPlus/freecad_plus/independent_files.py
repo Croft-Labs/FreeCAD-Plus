@@ -114,7 +114,7 @@ def _verify_copy(source, path, expected, attachments, preserve_identity):
         App.closeDocument(check.Name)
 
 
-def _stage(doc, destination, directory, preserve_identity):
+def _stage(doc, destination, directory, ready, preserve_identity, part_name=None):
     """Use the native serializer twice. Only the private intermediate is edited."""
     source = Path(doc.FileName).resolve()
     root = document.validate(doc)
@@ -125,22 +125,23 @@ def _stage(doc, destination, directory, preserve_identity):
     if any(p.name.casefold() == destination.name.casefold() for p in dependencies):
         raise ValueError("The destination name conflicts with a required dependency")
     attachments = collection_links.rebased_text(root, source, destination)
-    snapshot = directory / f"{uuid4()}.cadprt"
+    snapshot = directory / f"{uuid4().hex[:12]}.cadprt"
     doc.saveCopy(str(snapshot))
     work = document.open_document(snapshot, hidden=True, expected=identity)
     try:
         copied = document.validate(work)
         # Never change identities on a document still bound to a saved path.
-        work.FileName = str(directory / f"{uuid4()}.cadprt")
+        work.FileName = str(ready)
         if not preserve_identity:
-            _fork(copied, destination.stem)
+            _fork(copied, part_name or destination.stem)
         copied.Label = destination.stem + " (file)"
         if "PlusCollections" in copied.PropertiesList and copied.PlusCollections != attachments:
             copied.PlusCollections = attachments
         work.recompute()
         expected = split_storage._identity(document.validate(work))
-        ready = directory / f"{uuid4()}.cadprt"
-        work.saveCopy(str(ready))
+        # Save Copy deliberately stores absolute XLinks. Save the private
+        # document beside its final destination to produce portable links.
+        work.save()
         header = external.archive_graph(ready)[ready]
         split_storage.check_file(copied, header)
         if (header["dependencies"] != dependencies
@@ -151,10 +152,9 @@ def _stage(doc, destination, directory, preserve_identity):
     finally:
         App.closeDocument(work.Name)
     _verify_copy(root, ready, expected, attachments, preserve_identity)
-    return ready
 
 
-def copy_part(doc, filename, *, preserve_identity=False):
+def copy_part(doc, filename, *, preserve_identity=False, part_name=None):
     """Snapshot the live split owner, retaining shared targets and leaving the source open."""
     requested = Path(filename).expanduser()
     if requested.suffix.lower() != ".cadprt":
@@ -169,11 +169,17 @@ def copy_part(doc, filename, *, preserve_identity=False):
     previous = App.ActiveDocument
     try:
         with tempfile.TemporaryDirectory(dir=path.parent, prefix=".copy-part-") as tmp:
-            staged = _stage(doc, path, Path(tmp), preserve_identity)
-            if os.name == "nt":
-                os.rename(staged, path)
-            else:
-                os.link(staged, path)
+            staged = path.parent / f"{uuid4().hex[:16]}.cadprt"
+            if os.path.lexists(staged):
+                raise FileExistsError(staged)
+            try:
+                _stage(doc, path, Path(tmp), staged, preserve_identity, part_name)
+                if os.name == "nt":
+                    os.rename(staged, path)
+                else:
+                    os.link(staged, path)
+            finally:
+                staged.unlink(missing_ok=True)
         return path
     finally:
         if previous and previous.Name in App.listDocuments():

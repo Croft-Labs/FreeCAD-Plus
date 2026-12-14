@@ -42,6 +42,27 @@ class TestIndependentFiles(unittest.TestCase):
         self.close_files()
         self.assertEqual(document.validate(files.open_file(path)).PlusSchema, 11)
 
+    def test_assembly_copy_moves_with_its_children(self):
+        base = self.out / "Source"
+        base.mkdir()
+        parts = base / "Parts"
+        parts.mkdir()
+        pin = self.part("M5", folder=parts)
+        frame = self.part("Frame", folder=base)
+        hierarchy.add_child(frame, pin)
+        document.save_document(frame.Document)
+        child_id = pin.PlusPartId
+        original = digest(frame.Document.FileName)
+        files.copy_part(frame.Document, base / "Fork.cadprt")
+        self.assertEqual(digest(frame.Document.FileName), original)
+        self.close_files()
+        target = self.out / "Relocated"
+        base.rename(target)
+        doc = files.open_file(target / "Fork.cadprt")
+        link, = fixtures.links(document.validate(doc).Definitions[0])
+        self.assertEqual(link.LinkedObject.PlusPartId, child_id)
+        self.assertEqual(Path(link.LinkedObject.Document.FileName), target / "Parts" / "M5.cadprt")
+
     def test_fork_assembly_keeps_children_and_rebases_optional_groups(self):
         frame, pin = self.assembly()
         doc = frame.Document
