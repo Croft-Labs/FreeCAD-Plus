@@ -1,3 +1,12 @@
+## Member colors and small lettering · December 14, 2026
+
+Tested the Appearance controls through the owner's maximized FreeCAD Plus
+shortcut on a PLM draft. Verified distinct pin and housing materials, shaded
+white text, and persistence through Resume New. Reapply a uniform body color
+if the number of faces changed, or use member colors on a compound. The options
+are explicit and leave the default rendering unchanged. Syntax checked
+the modules and extended GUI test. The separate profile suite was not run.
+
 ## Native collection snapshots and model editing · December 14, 2026
 
 In Croft PLM Search, Save Collection exports the listed saved revisions into

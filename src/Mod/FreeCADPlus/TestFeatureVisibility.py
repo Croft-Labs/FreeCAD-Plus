@@ -194,6 +194,16 @@ class TestFeatureVisibility(unittest.TestCase):
         self.assertTrue(all(not body.Visibility for body in bodies))
         self.assertEqual([m.DiffuseColor for m in appearance.materials(result)],
                          [m.DiffuseColor for obj in outputs for m in appearance.materials(obj)])
+        appearance.apply(self.owner, [(result,None)], (0.,1.,0.))
+        self.assertTrue(appearance.apply(self.owner, [(result,None)], members=True))
+        original = [m.DiffuseColor for obj in outputs for m in appearance.materials(obj)]
+        self.assertEqual([m.DiffuseColor for m in appearance.materials(result)], original)
+        self.assertTrue(appearance.apply(self.owner, [(result,None)], mode='Shaded'))
+        self.assertEqual(result.ViewObject.DisplayMode, 'Shaded')
+        self.assertEqual([m.DiffuseColor for m in appearance.materials(result)], original)
+        with self.assertRaises(ValueError):
+            appearance.apply(self.owner, [(result,1)], mode='Flat Lines')
+        self.assertEqual(result.ViewObject.DisplayMode, 'Shaded')
 
     def test_native_space_visibility_and_primitive_creation(self):
         from PySide6 import QtWidgets

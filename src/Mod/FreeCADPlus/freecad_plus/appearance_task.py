@@ -139,6 +139,11 @@ class AppearanceTask(QtCore.QObject):
             self.busy = True
             self.form.color_value = QtGui.QColor.fromRgbF(*next(iter(colors))) if len(colors)==1 else (QtGui.QColor('#b9c4cf') if not values else None)
             self.form.color_changed = False;self.form.refresh_color()
+            whole = [obj for obj, face in self.targets() if face is None]
+            self.form.members.setChecked(False)
+            self.form.members.setVisible(bool(whole) and all(obj.TypeId == 'Part::Compound' for obj in whole))
+            self.form.edges.setCurrentIndex(0)
+            self.form.edges.setVisible(bool(whole) and all(appearance.can_shade(obj) for obj in whole))
             self.form.value.setValue(next(iter(alphas)) if len(alphas)==1 else (0 if not values else -1))
             self.alpha_changed = False
             self.form.status.hide()
@@ -182,7 +187,9 @@ class AppearanceTask(QtCore.QObject):
             owner = self.check()
             color = self.form.color_value.getRgbF()[:3] if self.form.color_changed else None
             alpha = self.form.value.value() if self.alpha_changed else None
-            appearance.apply(owner, self.targets(), color, alpha)
+            members = self.form.members.isChecked()
+            appearance.apply(owner, self.targets(), None if members else color, alpha,
+                             members=members, mode=self.form.edges.currentData())
             self.reset_inputs();Gui.updateGui()
             return True
         except (ValueError, RuntimeError, ReferenceError, TypeError, IndexError) as error:
@@ -203,6 +210,8 @@ class AppearanceTask(QtCore.QObject):
             self.form.color_value = QtGui.QColor('#b9c4cf')
             self.form.color_changed = False;self.form.refresh_color()
             self.form.value.setValue(0);self.alpha_changed = False
+            self.form.members.setChecked(False);self.form.members.hide()
+            self.form.edges.setCurrentIndex(0);self.form.edges.hide()
             self.form.status.hide();self.collecting = True
         finally:self.busy = False
         self.collector_changed()

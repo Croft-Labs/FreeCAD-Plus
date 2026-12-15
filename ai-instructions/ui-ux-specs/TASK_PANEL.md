@@ -1,5 +1,15 @@
 # Task panel
 
+## Appearance on whole bodies · December 14, 2026
+
+Use member colors restores a compound's finishes from its current linked
+members. It is optional, applies only to whole compounds and replaces manual
+face overrides. The display mode selector defaults to Keep display mode.
+For supported whole bodies, choose shading with or without edges. Selecting
+the shared Extrude row allows lettering to be shaded without dark outlines.
+Both changes wait for Apply or Done. Face selections retain the original
+local color and transparency controls.
+
 ## Separate Extrude outputs — December 14, 2026
 
 Selecting a whole shared Extrude row preselects its current separate results

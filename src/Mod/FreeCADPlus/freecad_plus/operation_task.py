@@ -65,19 +65,8 @@ def _compound_appearance(result):
     """Initialize a new compound's faces from its members in native link order."""
     from . import appearance
 
-    if result.TypeId != 'Part::Compound' or 'ShapeAppearance' not in result.ViewObject.PropertiesList:
-        return
-    # Part::Compound::execute skips duplicate links and retains source order.
-    # Unmapped geometry should keep FreeCAD's native appearance.
-    materials = []
-    for source in dict.fromkeys(result.Links):
-        if source.TypeId == 'PartDesign::Body':
-            source = source.Tip
-        if source is None or not source.isDerivedFrom('Part::Feature'):
-            return
-        if appearance.face_count(source):
-            materials.extend(appearance.materials(source))
-    if materials and len(materials) == appearance.face_count(result):
+    materials = appearance.member_materials(result)
+    if materials:
         result.ViewObject.ShapeAppearance = materials
 
 

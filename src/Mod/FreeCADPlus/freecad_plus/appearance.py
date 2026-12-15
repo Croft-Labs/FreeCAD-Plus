@@ -76,13 +76,39 @@ def resolve_pick(owner, obj, sub):
     return target, face
 
 
-def apply(owner, targets, color=None, transparency=None):
+def member_materials(result):
+    """Match native Compound link order, including the duplicate-link filter."""
+    if result.TypeId != 'Part::Compound' or material_property(result) != 'ShapeAppearance':
+        return None
+    values = []
+    for source in dict.fromkeys(result.Links):
+        if source.TypeId == 'PartDesign::Body':
+            source = source.Tip
+        if source is None or not source.isDerivedFrom('Part::Feature'):
+            return None
+        if face_count(source):
+            values.extend(materials(source))
+    return values if values and len(values) == face_count(result) else None
+
+
+def can_shade(obj):
+    view = obj.ViewObject
+    return ('DisplayMode' in view.PropertiesList
+            and {'Flat Lines', 'Shaded'}.issubset(view.getEnumerationsOfProperty('DisplayMode'))
+            and not {'ReadOnly', 'Immutable'}.intersection(view.getPropertyStatus('DisplayMode')))
+
+
+def apply(owner, targets, color=None, transparency=None, *, members=False, mode=None):
     """Preflight all targets; change only edited fields in one owning-file Undo."""
     if owner not in document.validate(owner.Document).Definitions:
         raise ValueError('The component is no longer available')
     if not targets:
         raise ValueError('Select bodies or faces to change')
-    if color is None and transparency is None:
+    if mode not in (None, 'Flat Lines', 'Shaded'):
+        raise ValueError('Unsupported display mode')
+    if members and color is not None:
+        raise ValueError('Choose either member colors or one replacement color')
+    if color is None and transparency is None and not members and mode is None:
         return False
     if transparency is not None and not 0 <= transparency <= 100:
         raise ValueError('Transparency must be between 0 and 100 percent')
@@ -95,10 +121,18 @@ def apply(owner, targets, color=None, transparency=None):
         grouped.setdefault(obj, set()).add(face)
     updates = []
     for obj, faces in grouped.items():
+        if (members or mode) and faces != {None}:
+            raise ValueError('Select whole bodies for this change')
+        if mode and not can_shade(obj):
+            raise ValueError('Display mode is unavailable for ' + obj.Label)
+        if not members and color is None and transparency is None:
+            continue
         prop = material_property(obj)
         if any(flag in obj.ViewObject.getPropertyStatus(prop) for flag in ('ReadOnly', 'Immutable')):
             raise ValueError('Appearance is read-only for ' + obj.Label)
-        values = materials(obj)
+        values = member_materials(obj) if members else materials(obj)
+        if values is None:
+            raise ValueError('Cannot match member faces for ' + obj.Label)
         for index in (range(len(values)) if None in faces else [face - 1 for face in faces]):
             if color is not None: values[index].DiffuseColor = tuple(float(c) for c in color)
             if transparency is not None: values[index].Transparency = transparency / 100.0
@@ -106,4 +140,7 @@ def apply(owner, targets, color=None, transparency=None):
     with document.transaction(owner.Document, 'Change appearance'):
         for obj, prop, value in updates:
             setattr(obj.ViewObject, prop, value)
+        if mode:
+            for obj in grouped:
+                obj.ViewObject.DisplayMode = mode
     return True
