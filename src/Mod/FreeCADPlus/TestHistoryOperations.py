@@ -1,12 +1,83 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""History presentation on real native/Plus features, without model mutation."""
+"""Derived History presentation and explicit, undoable nickname edits."""
 import os
 import unittest
 from pathlib import Path
 import FreeCAD as App, FreeCADGui as Gui, Part
-from PySide6 import QtCore, QtGui, QtTest
+from PySide6 import QtCore, QtGui, QtTest, QtWidgets
+from types import SimpleNamespace
+from unittest.mock import patch
 from freecad_plus import document, modeling, extrusion, panel, history_operations as operations
 from TestDesignInteractions import TestDesignInteractions, settle
+
+
+class TestHistoryNames(unittest.TestCase):
+    def test_native_nickname_property_preserves_identity_and_accepts_reset(self):
+        from contextlib import nullcontext
+        doc = App.newDocument('NicknameMetadata')
+        try:
+            obj = doc.addObject('App::FeaturePython', 'Extrude')
+            original = (obj.Label, obj.Name, obj.ID)
+            technical = 'Extrude 01 (new body)'
+            with patch.object(document, 'transaction', side_effect=lambda *args: nullcontext()):
+                self.assertFalse(operations.set_nickname(obj, technical, technical))
+                self.assertNotIn(operations.NICKNAME, obj.PropertiesList)
+                self.assertTrue(operations.set_nickname(obj, 'Housing', technical))
+                self.assertEqual(operations.nickname(obj, technical), 'Housing')
+                self.assertTrue(operations.set_nickname(obj, '', technical))
+                self.assertEqual(operations.nickname(obj, technical), technical)
+                self.assertEqual((obj.Label, obj.Name, obj.ID), original)
+        finally:
+            App.closeDocument(doc.Name)
+
+    def test_panel_columns_preserve_visibility_and_layer_positions(self):
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        tree = panel.HistoryTree(None)
+        tree.resize(380, 240)
+        tree.feature_columns(True)
+        header = tree.header()
+        self.assertEqual([header.logicalIndex(i) for i in range(4)], [1, 0, tree.NICKNAME, 2])
+        self.assertTrue(tree.isColumnHidden(2))
+        self.assertEqual(tree.headerItem().text(tree.NICKNAME), 'Nickname')
+        self.assertEqual(tree.headerItem().text(0), 'Technical name')
+        self.assertFalse(tree.isHeaderHidden())
+        tree.feature_columns(False)
+        self.assertTrue(tree.isHeaderHidden())
+        self.assertTrue(tree.isColumnHidden(tree.NICKNAME))
+        tree.deleteLater()
+        app.processEvents()
+
+    def feature(self, stem, label, **props):
+        type_id = 'Sketcher::SketchObject' if stem.startswith('Sketch') else 'PartDesign::FeaturePython'
+        return SimpleNamespace(Name=stem, TypeId=type_id, Label=label, PropertiesList=list(props), **props)
+
+    def test_family_numbers_ignore_native_ids_and_editable_labels(self):
+        counts = {}
+        for obj, name, nick in [
+            (self.feature('Sketch022', 'Sketch 01 - Terminal housing'), 'Sketch 01', 'Terminal housing'),
+            (self.feature('Extrude', 'Extrude 01 - Insulating housing', PlusExtrudeVersion=1),
+             'Extrude 01', 'Insulating housing'),
+            (self.feature('Sketch052', 'Sketch052'), 'Sketch 02', 'Sketch 02'),
+            (self.feature('Extrude021', 'Cut 01 - Wire entry', PlusExtrudeVersion=1),
+             'Extrude 02', 'Wire entry'),
+            (self.feature('Boolean', 'Boolean', Boolean_kind='Union'), 'Union 01', 'Union 01'),
+            (self.feature('Clone', 'cloned body', DerivedOperation='Clone', GeometryKind='body'),
+             'Clone 01', 'Clone 01'),
+            (self.feature('Transform', 'Pattern 01 - Terminals', TransformKind='Linear pattern'),
+             'Linear pattern 01', 'Terminals'),
+            (self.feature('Sketch063', 'Phase 02 - B'), 'Sketch 03', 'Phase 02 - B')
+        ]:
+            self.assertEqual(operations.automatic_name(obj, counts), name)
+            self.assertEqual(operations.nickname(obj, name), nick)
+        self.assertEqual(operations.automatic_name(obj, {}), 'Sketch 01')
+
+    def test_override_follows_feature_and_reset_follows_technical_operation(self):
+        obj = self.feature('Extrude', 'Extrude001', PlusExtrudeVersion=1, PlusHistoryNickname='')
+        for text in ('Extrude 01 (new body)', 'Extrude 01 (subtract)'):
+            self.assertEqual(operations.nickname(obj, text), text)
+        obj.PlusHistoryNickname = 'Sketch 01 - Custom name'
+        self.assertEqual(operations.nickname(obj, 'Extrude 02 (add)'), obj.PlusHistoryNickname)
+        self.assertEqual((obj.Name, obj.Label), ('Extrude', 'Extrude001'))
 
 
 class TestHistoryOperations(unittest.TestCase):
@@ -47,7 +118,9 @@ class TestHistoryOperations(unittest.TestCase):
         native = [o.ViewObject.Icon.pixmap(32, 32).toImage() for o in features]
         for _ in range(3):self.panel.refresh()
         self.assertEqual([self.item(o).text(0) for o in features],
-                         ['extrude001 (new body)', 'extrude002 (add)', 'extrude003 (subtract)'])
+                         ['Extrude 01 (new body)', 'Extrude 02 (add)', 'Extrude 03 (subtract)'])
+        self.assertEqual([self.item(o).text(panel.HistoryTree.NICKNAME) for o in features],
+                         ['extrude001', 'extrude002', 'extrude003'])
         icons = [self.item(o).icon(0).pixmap(32, 32).toImage() for o in features]
         self.assertEqual(icons[0], icons[1]); self.assertNotEqual(icons[0], icons[2])
         self.assertEqual(native, [o.ViewObject.Icon.pixmap(32, 32).toImage() for o in features])
@@ -71,16 +144,42 @@ class TestHistoryOperations(unittest.TestCase):
         extrusion.save(self.doc, [(profile, '')], {'target': (first, '')},
                        {'length': 4., 'operation': 'Subtract', 'reverse': True}, feature)
         settle(); self.assertEqual(feature.ID, identity)
-        self.assertEqual(self.item(feature).text(0), 'extrude002 (subtract)')
+        self.assertEqual(self.item(feature).text(0), 'Extrude 02 (subtract)')
         self.assertEqual(self.doc.UndoCount, undo + 1)
-        self.doc.undo(); settle(); self.assertEqual(self.item(feature).text(0), 'extrude002 (add)')
+        self.doc.undo(); settle(); self.assertEqual(self.item(feature).text(0), 'Extrude 02 (add)')
         with document.transaction(self.doc, 'Rename feature'):feature.Label = 'Bore (revision A)'
-        settle(); self.assertEqual(self.item(feature).text(0), 'Bore (revision A) (add)')
+        settle(); self.assertEqual(self.item(feature).text(0), 'Extrude 02 (add)')
         self.panel.refresh(); self.assertEqual(feature.Label, 'Bore (revision A)')
-        self.assertEqual(self.item(feature).text(0), 'Bore (revision A) (add)')
+        self.assertEqual(self.item(feature).text(panel.HistoryTree.NICKNAME), 'Bore (revision A)')
+
+    def test_editor_is_independent_undoable_and_resettable(self):
+        profile = self.circle(5); self.panel.refresh(); settle()
+        tree = self.panel.trees[2]; nick = tree.NICKNAME
+        self.assertEqual([tree.headerItem().text(i) for i in (0, nick)], ['Technical name', 'Nickname'])
+        self.assertFalse(tree.isHeaderHidden())
+        original = profile.Name, profile.Label, profile.ID
+        undo = self.doc.UndoCount
+        for accepted in (False, True):
+            with patch.object(QtWidgets.QInputDialog, 'getText', return_value=('Terminal housing', accepted)):
+                tree.itemDoubleClicked.emit(self.item(profile), nick)
+            settle()
+            self.assertEqual(self.item(profile).text(0), 'Sketch 01')
+            self.assertEqual(self.item(profile).text(nick), 'Terminal housing' if accepted else 'Sketch 01')
+            self.assertEqual(self.doc.UndoCount, undo + int(accepted))
+        self.doc.undo(); settle()
+        self.assertEqual(self.item(profile).text(nick), 'Sketch 01')
+        self.doc.redo(); settle()
+        self.assertEqual(self.item(profile).text(nick), 'Terminal housing')
+        tree.setCurrentItem(self.item(profile))
+        with patch.object(QtWidgets.QInputDialog, 'getText', return_value=('', True)):
+            QtTest.QTest.keyClick(tree, QtCore.Qt.Key_F2)
+        settle()
+        self.assertEqual(self.item(profile).text(nick), 'Sketch 01')
+        self.assertEqual((profile.Name, profile.Label, profile.ID), original)
 
     def test_save_reopen_keeps_raw_labels_and_derived_presentation(self):
         features, _ = self.fixture(); names = [o.Name for o in features]
+        operations.set_nickname(features[0], 'Insulating housing', self.item(features[0]).text(0))
         expected = [(o.Label, o.ID, o.Shape.Volume) for o in features]
         path = Path(os.environ['PLUS_TEST_DIR']) / 'HistoryOperations.cadprt'
         document.save_document(self.doc, path); App.closeDocument(self.doc.Name)
@@ -89,7 +188,8 @@ class TestHistoryOperations(unittest.TestCase):
         reopened = [self.doc.getObject(name) for name in names]
         self.assertEqual(expected, [(o.Label, o.ID, o.Shape.Volume) for o in reopened])
         self.assertEqual([self.item(o).text(0) for o in reopened],
-                         ['extrude001 (new body)', 'extrude002 (add)', 'extrude003 (subtract)'])
+                         ['Extrude 01 (new body)', 'Extrude 02 (add)', 'Extrude 03 (subtract)'])
+        self.assertEqual(self.item(reopened[0]).text(panel.HistoryTree.NICKNAME), 'Insulating housing')
         self.assertEqual(self.doc.UndoCount, 0)
 
     def test_supported_engine_schema_sheet_and_unknown_settings(self):
@@ -132,7 +232,8 @@ class TestHistoryOperations(unittest.TestCase):
 
     def test_icon_cache_and_untouched_coordinate_and_sketch_rows(self):
         profile = self.circle(5); self.panel.refresh(); settle()
-        self.assertEqual(self.item(profile).text(0), profile.Label)
+        self.assertEqual(self.item(profile).text(0), 'Sketch 01')
+        self.assertEqual(self.item(profile).text(panel.HistoryTree.NICKNAME), 'Sketch 01')
         self.assertIsNone(operations.describe(profile))
         for obj in self.owner.Origin.OriginFeatures:self.assertIsNone(operations.describe(obj))
         icon = Gui.getIcon('PartDesign_Pad'); original = icon.pixmap(32, 32).toImage()

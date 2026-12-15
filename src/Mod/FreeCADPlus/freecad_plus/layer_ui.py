@@ -268,11 +268,9 @@ class LayerController:
         if self.delegate is None:
             if not enabled:
                 return
-            tree.setColumnCount(3)
             tree.header().setSectionResizeMode(2, W.QHeaderView.Interactive)
             tree.setColumnWidth(2, self.prefs.GetInt('ColumnWidth', 84))
             tree.header().sectionResized.connect(self.resized)
-            tree.setHeaderLabels(['Object', '', 'Layer'])
             tree.header().setDefaultAlignment(C.Qt.AlignLeft | C.Qt.AlignVCenter)
             if not _dark(tree):
                 tree.header().setStyleSheet('QHeaderView::section {background:#e3e8ee;'
@@ -280,7 +278,6 @@ class LayerController:
                                             'border:0; border-bottom:1px solid #c8d1da;}')
             self.delegate = LayerDelegate(tree)
             tree.setItemDelegateForColumn(2, self.delegate)
-        tree.setHeaderHidden(not enabled)
         tree.setColumnHidden(2, not enabled)
         if not enabled:
             return

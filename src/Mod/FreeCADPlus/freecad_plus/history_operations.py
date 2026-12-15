@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""History-only operation labels and tinted native glyphs; no document writes."""
+"""Automatic History names, independent nickname overrides and native glyphs."""
 from collections import OrderedDict
 import json
+import re
 from PySide6 import QtGui
 
 COLORS = {'New Solid': '#fce94f', 'Add': '#fce94f', 'Subtract': '#d63e3e'}
@@ -17,6 +18,81 @@ _SUBTRACTIVE = frozenset(('PartDesign::Pocket', 'PartDesign::Groove',
                         tuple('PartDesign::Subtractive' + name for name in _PRIMITIVES))
 _PART_NEW = frozenset(('Part::Extrusion', 'Part::Revolution', 'Part::Loft', 'Part::Sweep'))
 _icons = OrderedDict()
+NICKNAME = 'PlusHistoryNickname'
+
+
+def family(obj):
+    """Read operation identities from the feature, never from an editable label."""
+    if getattr(obj, 'DerivedOperation', ''):
+        return obj.DerivedOperation
+    if obj.TypeId.startswith('Sketcher::SketchObject'):
+        return 'Sketch'
+    for name in _ENGINES:
+        if 'Plus' + name + 'Version' in obj.PropertiesList:
+            return name
+    for prop in ('TransformKind', 'DressUp_kind', 'Boolean_kind'):
+        if getattr(obj, prop, ''):
+            return getattr(obj, prop)
+    if 'BooleanSource' in obj.PropertiesList:
+        return 'Boolean result'
+    if 'TrimSettings' in obj.PropertiesList or 'TrimSource' in obj.PropertiesList:
+        return 'Trim'
+    if getattr(obj, 'ImportFormat', ''):
+        return 'Import'
+    stem = obj.TypeId.split('::')[-1]
+    if stem.endswith('Python') or stem in ('Feature', 'FeatureBase'):
+        stem = re.sub(r'\d{3,}$', '', obj.Name).replace('_', ' ')
+    return ' '.join(re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', stem).split()) or 'Feature'
+
+
+def automatic_name(obj, counts):
+    name = family(obj)
+    counts[name] = counts.get(name, 0) + 1
+    return f'{name} {counts[name]:02d}'
+
+
+def nickname(obj, technical):
+    if NICKNAME in obj.PropertiesList:
+        return getattr(obj, NICKNAME) or technical
+    # Existing projects used both native defaults and names such as
+    # "Cut 02 - Screw recess". Reading a model must never rewrite either.
+    label = obj.Label.strip()
+    name = family(obj)
+    choices = [name, re.sub(r'\d{3,}$', '', obj.Name)]
+    if name == 'Extrude':
+        choices.append('Cut')
+    if name in ('Chamfer', 'Fillet'):
+        choices.append('Fillet & Chamfer')
+    if name in ('Union', 'Subtract', 'Intersection'):
+        choices.append('Boolean')
+    if 'TransformKind' in obj.PropertiesList:
+        choices.append('Pattern')
+    if 'DerivedOperation' in obj.PropertiesList:
+        choices.append(('cloned ' if name == 'Clone' else 'extracted ') + getattr(obj, 'GeometryKind', ''))
+    bases = '(?:' + '|'.join(re.escape(choice) for choice in choices) + ')'
+    if not label or label == obj.Name or re.fullmatch(bases + r'(?:\d{3,}| \d+| \(\d+\))?', label):
+        return technical
+    legacy = re.fullmatch(bases + r' \d+\s+[-–—]\s+(.+)', label, re.IGNORECASE)
+    return legacy.group(1) if legacy else label
+
+
+def set_nickname(obj, text, technical):
+    """Persist only explicit edits. An empty override follows the automatic name."""
+    from . import document
+    text = text.strip()
+    if any(ord(c) < 32 for c in text):
+        raise ValueError('Use a single line for the nickname.')
+    if (text or technical) == nickname(obj, technical):
+        return False
+    with document.transaction(obj.Document, 'Edit feature nickname'):
+        if NICKNAME not in obj.PropertiesList:
+            obj.addProperty('App::PropertyString', NICKNAME, 'History')
+            obj.setPropertyStatus(NICKNAME, 'NoRecompute')
+            obj.setEditorMode(NICKNAME, 2)
+        elif obj.getTypeIdOfProperty(NICKNAME) != 'App::PropertyString':
+            raise ValueError('The feature has an incompatible nickname property.')
+        setattr(obj, NICKNAME, '' if text == technical else text)
+    return True
 
 
 def describe(obj):

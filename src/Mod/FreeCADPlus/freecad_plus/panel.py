@@ -98,6 +98,7 @@ class Row:
     number: str = ""
     catalog: tuple = ()
     family: tuple = ()
+    technical: str = ""
 
     @property
     def group_ref(self):
@@ -198,8 +199,15 @@ def projection(doc, active=None, active_path=(), assembly_root=None, assembly_pa
                               else (active.Document.Name, active.Name, sub)),
                    children=children, visible=shown)
     history_doc = active.Document if active and _split(root) else doc
-    history = [history_row(obj) for obj in document.history(history_doc, active)]
+    from .history_operations import automatic_name
     from .measurements import is_measurement
+    history = []
+    counts = {}
+    for obj in document.history(history_doc, active):
+        row = history_row(obj)
+        if active is not None and not is_measurement(obj):
+            row = replace(row, technical=automatic_name(obj, counts))
+        history.append(row)
     measures = [row for row in history if is_measurement(lookup(row.ref))]
     if len(measures) > 1:
         position = history.index(measures[0])
@@ -359,6 +367,7 @@ class _Delegate(QtWidgets.QStyledItemDelegate):
 class HistoryTree(QtWidgets.QTreeWidget):
     """Same-tree, single-feature insertion; native ownership is never dragged."""
     mime_type = 'application/x-freecad-plus-history'
+    NICKNAME = 3  # Keep the eye and optional layer at their existing logical indices.
 
     def __init__(self, panel):
         super().__init__()
@@ -366,6 +375,26 @@ class HistoryTree(QtWidgets.QTreeWidget):
         self.setDragEnabled(True);self.setAcceptDrops(True);self.setDropIndicatorShown(True)
         self.setDragDropMode(QtWidgets.QAbstractItemView.InternalMove)
         self.setDefaultDropAction(QtCore.Qt.MoveAction)
+        self.setHeaderLabels(['Technical name', '', 'Layer', 'Nickname'])
+        header = self.header()
+        header.setStretchLastSection(False)
+        header.setMinimumSectionSize(28)
+        header.setSectionResizeMode(1, QtWidgets.QHeaderView.Fixed)
+        header.setSectionResizeMode(self.NICKNAME, QtWidgets.QHeaderView.Stretch)
+        self.setColumnWidth(1, 28)
+        self.setColumnWidth(0, self.fontMetrics().horizontalAdvance('Extrude 01 (new body)') + 48)
+        header.moveSection(1, 0)
+        header.moveSection(self.NICKNAME, 2)
+        header.setSectionsMovable(False)
+        self.setColumnHidden(2, True)
+        self.setTreePosition(0)
+        self.headerItem().setToolTip(0, 'Automatic name in component history order')
+        self.headerItem().setToolTip(self.NICKNAME, 'Double-click a nickname or press F2 to edit')
+
+    def feature_columns(self, active):
+        self.setHeaderHidden(not active)
+        self.setColumnHidden(1, not active)
+        self.setColumnHidden(self.NICKNAME, not active)
 
     def drawRow(self, painter, option, index):
         row = index.siblingAtColumn(0).data(_ROLE)
@@ -452,16 +481,6 @@ class ComponentPanel(QtWidgets.QDockWidget):
             tree = HistoryTree(self) if label == 'History' else AssemblyTree() if label=='Part Tree' else QtWidgets.QTreeWidget()
             tree.setObjectName('Plus' + label.replace(' ', ''))
             tree.setHeaderHidden(True)
-            if label == 'History':
-                tree.setColumnCount(2)
-                tree.header().setStretchLastSection(False)
-                tree.header().setSectionResizeMode(0, QtWidgets.QHeaderView.Stretch)
-                tree.header().setSectionResizeMode(1, QtWidgets.QHeaderView.Fixed)
-                tree.setColumnWidth(1, 28)
-                tree.header().moveSection(1, 0)
-                tree.header().setSectionsMovable(False)
-                tree.setTreePosition(0)
-                tree.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
             tree.setSelectionMode(QtWidgets.QAbstractItemView.ExtendedSelection)
             tree.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
             tree.setUniformRowHeights(True)
@@ -470,7 +489,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
             tree.viewport().installEventFilter(self)
             tree.installEventFilter(self)
             tree.itemSelectionChanged.connect(lambda t=tree: self._selection_changed(t))
-            tree.itemDoubleClicked.connect(lambda item, column: self._edit_clicked(item))
+            tree.itemDoubleClicked.connect(self._edit_clicked)
             tree.customContextMenuRequested.connect(lambda point, t=tree: self._menu(t, point))
             tree.itemChanged.connect(self._visibility_changed)
             if label == 'Part Tree':
@@ -676,7 +695,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
                         self._toggle_history_eye(item)
                     return True
                 if (item and not component_row and event.button() == QtCore.Qt.LeftButton
-                        and tree.columnAt(event.pos().x()) == 0
+                        and tree.columnAt(event.pos().x()) in (0, HistoryTree.NICKNAME)
                         and event.pos().x() >= tree.visualItemRect(item).left()):
                     from .selection_list import feature_picker_active, pick_intent
                     if feature_picker_active():
@@ -695,6 +714,14 @@ class ComponentPanel(QtWidgets.QDockWidget):
                                     self._message(str(error))
                         return True
         if self._history_eyes and watched == self.trees[2] and event.type() in (QtCore.QEvent.ShortcutOverride, QtCore.QEvent.KeyPress):
+            if (event.key() == QtCore.Qt.Key_F2 and event.modifiers() == QtCore.Qt.NoModifier
+                    and len(watched.selectedItems()) == 1 and not Gui.Control.activeDialog()):
+                item = watched.selectedItems()[0]
+                if item.data(0, _ROLE).technical:
+                    event.accept()
+                    if event.type() == QtCore.QEvent.KeyPress and not event.isAutoRepeat():
+                        self._edit_clicked(item, HistoryTree.NICKNAME)
+                    return True
             if (event.key() == QtCore.Qt.Key_Delete and event.modifiers() == QtCore.Qt.NoModifier
                     and not Gui.Control.activeDialog()):
                 from . import extrude_outputs
@@ -1035,7 +1062,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
             rows = (self.files.rows(rows[0]), rows[1], rows[2])
             self._assembly_eye_context = active, path
             self._history_eyes = active is not None
-            self.trees[2].setColumnHidden(1, not self._history_eyes)
+            self.trees[2].feature_columns(self._history_eyes)
             self._updating = True
             self.setUpdatesEnabled(False)
             color = App.ParamGet('User parameter:BaseApp/Preferences/TreeView').GetUnsigned('TreeActiveColor', 1538528255)
@@ -1084,7 +1111,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
             self._recovery = True
             self.layers.sync(None, None)
             self._history_eyes = False
-            self.trees[2].setColumnHidden(1, True)
+            self.trees[2].feature_columns(False)
             self.recovery_actions.show()
             self._updating = True
             from .history_recovery import rows as recovery_rows
@@ -1322,11 +1349,15 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     item.setExpanded(expanded if not fresh else True)
                     continue
                 item.setIcon(0, QtGui.QIcon(':/icons/freecad-plus.svg') if row.kind in ('file', 'import') else obj.ViewObject.Icon)
-                if index == 2 and row.kind == 'history':
-                    from .history_operations import presentation
-                    text, icon = presentation(obj, row.label, item.icon(0))
+                if index == 2 and row.technical:
+                    from .history_operations import presentation, nickname
+                    text, icon = presentation(obj, row.technical, item.icon(0))
+                    alias = nickname(obj, text)
                     item.setText(0, text)
+                    item.setToolTip(0, text)
                     item.setIcon(0, icon)
+                    item.setText(HistoryTree.NICKNAME, alias)
+                    item.setToolTip(HistoryTree.NICKNAME, alias + '\nDouble-click or press F2 to edit')
                 if row.kind == 'history_group' and row.label in ('Axes', 'Planes') and row.children:
                     item.setIcon(0, lookup(row.children[0].ref).ViewObject.Icon)
                 if index == 2 and obj.TypeId == 'App::Point':
@@ -1742,13 +1773,41 @@ class ComponentPanel(QtWidgets.QDockWidget):
             self._selecting = False
         self._sync_selection()
 
-    def _edit_clicked(self, item):
+    def edit_nickname(self, row):
+        from .history_operations import nickname, set_nickname
+        binding = self._binding
+        def target():
+            self._clipboard_guard()
+            if Gui.Control.activeDialog():
+                raise ValueError('Finish the current task first')
+            doc, obj = self._checked(row)
+            owner, _ = self._context(doc, self._binding[1])
+            item = self._maps[2].get(row.key)
+            if (self._binding != binding or not row.technical or not item or not owner
+                    or obj.Document != owner.Document or not document.owned_path(owner, obj)):
+                raise ValueError('Choose a feature in the active component.')
+            return obj, item.text(0), nickname(obj, item.text(0))
+
+        obj, technical, before = target()
+        value, accepted = QtWidgets.QInputDialog.getText(
+            self, 'Edit nickname', technical + '\nClear the nickname to use the automatic name.',
+            QtWidgets.QLineEdit.Normal, before)
+        if not accepted:
+            return
+        if target() != (obj, technical, before):
+            raise ValueError('The feature changed. Reopen Edit nickname.')
+        if set_nickname(obj, value, technical):
+            self.refresh()
+
+    def _edit_clicked(self, item, column=0):
         if item.data(0, _ROLE) is None:
             return
         row = item.data(0, _ROLE)
         if row.kind == 'instance_group':
             row = row.children[0]
         try:
+            if column == HistoryTree.NICKNAME and row.technical:
+                return self.edit_nickname(row)
             self.edit_row(row)
         except (ValueError, RuntimeError, ReferenceError, OSError) as error:
             self._message(str(error))

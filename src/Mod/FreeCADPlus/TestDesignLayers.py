@@ -170,7 +170,8 @@ class TestDesignLayers(unittest.TestCase):
         def button(name):
             return toolbars._controller.common.findChild(W.QToolButton, 'Plus' + name)
         tree = self.widget.trees[2]
-        self.assertTrue(tree.isHeaderHidden())
+        self.assertFalse(tree.isHeaderHidden())
+        self.assertTrue(tree.isColumnHidden(2))
         button('Layers').click()
         settle()
         dock = self.ctrl.dock
@@ -217,7 +218,8 @@ class TestDesignLayers(unittest.TestCase):
         self.assertTrue(self.pad.Visibility)
         self.model().delete(key)
         settle()
-        self.assertTrue(tree.isHeaderHidden())
+        self.assertFalse(tree.isHeaderHidden())
+        self.assertTrue(tree.isColumnHidden(2))
 
     def test_multiple_hidden_and_closed_toolbar(self):
         one = self.model().create('Shell')
