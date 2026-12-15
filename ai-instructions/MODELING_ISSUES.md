@@ -14,6 +14,29 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
+### A previously assigned number can leave Edit Part Number blocked
+
+December 15, 2026, Plus 2.0.0 through `51371224ed`. Four-button keypad
+and its bare PCB. Reproduced twice in separate sessions.
+
+1. Assign a short engineering number to a new managed board. Rename the
+   draft as the bare PCB, give it a different number, save and check in.
+2. Create the keypad assembly in Croft. Try the board's first number in
+   Parts > Edit Part Number. Then try to open the same editor again.
+
+The registry retains old numbers. Expect the reserved number to be
+rejected with an explanation and the editor to accept another number.
+The automatic number remained. A retry showed “Finish the current
+operation first” with an empty Tasks pane. Add existing was disabled.
+Closing both documents and resuming the saved draft in that session
+did not clear the block. The same sequence recurred with only the
+assembly open. This did not involve changing a placement.
+
+Save the draft through Croft and close it. In a clean session, use
+Resume New and assign a distinct, previously unused number. Verified
+that this restored editing, promotion, exclusion and patterning. Check
+transaction cleanup after a rejected number without freeing old numbers.
+
 ### Clone reports an unfinished operation after editing Link Placement
 
 December 15, 2026, Plus 2.0.0 through `51371224ed`. KY-040 encoder
