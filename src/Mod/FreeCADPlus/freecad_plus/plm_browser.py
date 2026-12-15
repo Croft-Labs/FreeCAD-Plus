@@ -32,7 +32,7 @@ class Browser(W.QDialog):
         for field in (self.kind, self.state):
             field.setMinimumHeight(34)
         body.addLayout(horizontal(heading("Croft PLM", 21), self.search, self.kind, self.state,
-                                  None, self.action("Import"), self.action("New Part", True)))
+                                  None, self.action("Import"), self.action("Resume New"), self.action("New Part", True)))
         panes = W.QSplitter()
         body.addWidget(panes, 1)
         self.nav = W.QListWidget()

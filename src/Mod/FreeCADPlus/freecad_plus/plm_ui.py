@@ -194,6 +194,10 @@ def launch(name, row=None, startup=False):
 
 
 def install():
+    # Preferences looks up its category icon by normalized page name.
+    key = "preferences-croft_plm"
+    if not Gui.isIconCached(key) and C.QFile.exists(":/icons/document-open.svg"):
+        Gui.addIcon(key, ":/icons/document-open.svg")
     Gui.addPreferencePage(Preferences, "Croft PLM")
     W.QApplication.instance().aboutToQuit.connect(stop)
     if enabled():
@@ -222,7 +226,7 @@ _GROUPS = (
     ("Assembly", (("BOM", "FileDialogListView"), ("Where Used", "ArrowUp"),
                   ("Available Updates", "BrowserReload"), ("Replace Revision", "ArrowRight"))),
     ("Review", (("Compare", "FileDialogDetailedView"), ("Change History", "FileDialogInfoView"),
-                ("Change Sets", "Dir"))),
+                ("Change Sets", "Dir"), ("Resume New", "DialogOpenButton"))),
     ("Exchange", (("Export Package", "DriveHD"),)),
 )
 

@@ -16,6 +16,24 @@ def others(feature):
                   key=lambda obj: obj.ExtrudeIndex)
 
 
+def whole_outputs(owner, feature):
+    """Expand a shared History row, never a face, stale tip or foreign body."""
+    siblings = others(feature)
+    if not siblings:
+        return (feature,)
+    results = [feature]
+    for obj in [feature, *siblings]:
+        body = obj.getParentGeoFeatureGroup()
+        if (body is None or body.TypeId != 'PartDesign::Body' or body.Tip != obj
+                or body not in owner.Group):
+            if obj == feature:
+                return (feature,)
+            continue
+        if obj != feature:
+            results.append(obj)
+    return tuple(results)
+
+
 def _unused(output, source):
     body = output.getParentGeoFeatureGroup()
     allowed = {body, body.getParentGeoFeatureGroup(), output, *others(source)}

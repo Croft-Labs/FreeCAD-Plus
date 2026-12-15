@@ -166,6 +166,35 @@ class TestFeatureVisibility(unittest.TestCase):
         result=task.results[0]
         self.assertTrue(visibility.read(result,self.owner)[c]);self.assertFalse(c.Visibility)
 
+    def test_separate_outputs_are_picked_as_owned_bodies_for_compound(self):
+        from freecad_plus import appearance, extrude_outputs, operation_task
+        sketch = self.sketch('Contacts')
+        sketch.addGeometry(Part.Circle(App.Vector(12,0,0), App.Vector(0,0,1), 3), False)
+        self.doc.recompute()
+        Gui.Selection.clearSelection()
+        Gui.Selection.addSelection(sketch)
+        task = extrude_task.show()
+        self.assertTrue(task.accept())
+        feature = task.result
+        outputs = extrude_outputs.whole_outputs(self.owner, feature)
+        self.assertEqual(len(outputs), 2)
+        appearance.apply(self.owner, [(outputs[0],None)], (1.,0.,0.))
+        appearance.apply(self.owner, [(outputs[1],None)], (0.,0.,1.))
+        Gui.Selection.clearSelection()
+        Gui.Selection.addSelection(feature)
+        task = operation_task.OperationTask('Part_Compound')
+        bodies = [obj.getParentGeoFeatureGroup() for obj in outputs]
+        self.assertEqual(task.objects, bodies)
+        Gui.Control.showDialog(task)
+        panel.begin_feature_task(task)
+        self.assertTrue(task.accept())
+        result = task.results[0]
+        self.assertEqual(result.Links, bodies)
+        self.assertEqual(len(result.Shape.Solids), 2)
+        self.assertTrue(all(not body.Visibility for body in bodies))
+        self.assertEqual([m.DiffuseColor for m in appearance.materials(result)],
+                         [m.DiffuseColor for obj in outputs for m in appearance.materials(obj)])
+
     def test_native_space_visibility_and_primitive_creation(self):
         from PySide6 import QtWidgets
         a,b,c=self.fixture();panel.show_panel()

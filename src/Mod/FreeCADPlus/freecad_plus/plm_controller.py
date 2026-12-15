@@ -145,6 +145,8 @@ class Controller:
             return
         if action == "New Part":
             return self.new_part()
+        if action == "Resume New":
+            return self.resume_new()
         if action == "Change Sets":
             return self.changes()
         if action == "Import":
@@ -241,6 +243,29 @@ class Controller:
         browser.reset_filters()
         browser.refresh()
         browser.select_scope("members")
+
+    def resume_new(self):
+        from .collection_panel import _visible
+        choices = {}
+        for key, item in self.library.pending.items():
+            label = item["label"]
+            index = 1
+            while label in choices:
+                index += 1
+                label = f'{item["label"]} ({index})'
+            choices[label] = key
+        if not choices:
+            W.QMessageBox.information(self.window, "Resume New", "No new parts are awaiting their first check-in.")
+            return
+        label, ok = W.QInputDialog.getItem(self.window, "Resume New",
+            "New parts awaiting first check-in", sorted(choices, key=str.casefold), 0, False)
+        if ok:
+            doc = self.library.resume_new(choices[label])
+            _visible(doc)
+            if self.browser:
+                self.browser.hide()
+            self.changed("Working file resumed. Use Check In to record the first draft.")
+            return doc
 
     def new_part(self):
         name, ok = W.QInputDialog.getText(self.window, "New part", "Part name")

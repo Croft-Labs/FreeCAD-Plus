@@ -276,6 +276,23 @@ class TestPLMUI(unittest.TestCase):
             self.lib.duplicate(key, "Refuse unsaved changes")
         self.assertEqual(digest(path), before)
 
+    def test_resume_before_first_check_in(self):
+        doc = self.lib.new_part("Panel")
+        path = Path(doc.FileName)
+        pid = doc.File.Definitions[0].PlusPartId
+        App.closeDocument(doc.Name)
+        lib = plm_work.Library(self.c, self.ctrl.prefs)
+        key, = lib.pending
+        reopened = lib.resume_new(key)
+        self.assertEqual(reopened.File.Definitions[0].PlusPartId, pid)
+        self.assertEqual(Path(reopened.FileName), path)
+        self.assertFalse(self.c.components())
+        lib.check_in(lib.plan(path), {pid: ""}, "Panels", "Initial")
+        self.assertFalse(lib.pending)
+        with self.assertRaises(ValueError):
+            lib.resume_new(key)
+        self.assertFalse(plm_work.Library(self.c, self.ctrl.prefs).pending)
+
     def test_manual_number_and_cancel(self):
         self.ctrl.prefs.SetBool("Auto", False)
         self.addCleanup(self.ctrl.prefs.SetBool, "Auto", True)

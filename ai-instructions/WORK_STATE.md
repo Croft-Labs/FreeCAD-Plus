@@ -1,3 +1,17 @@
+## Compound, Appearance and PLM working files · December 14, 2026
+
+In the owner installation, selecting a patterned multi-output Extrude used
+to affect only the first body. Reproduced with four contacts. Verified the
+new selection counts for four and twelve outputs, material preservation,
+header hide and restore and clean History after reopening. The native
+compound now uses current Body links for tips within the component.
+
+New working parts are indexed separately from published revisions in the
+catalog-specific profile. Verified Check Out, Duplicate, close, Resume New
+and first check-in through the installed UI. Also registered the preferences
+icon. Syntax checks passed. Added regression cases for compound membership
+and resuming unsubmitted parts. The disposable-profile suite was not run.
+
 ## First-time vault setup · December 14, 2026
 
 Reproduced a failure in Preferences when entering a new vault directory. Explicit

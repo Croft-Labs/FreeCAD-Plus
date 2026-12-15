@@ -11,7 +11,7 @@ from uuid import uuid4
 import FreeCAD as App
 
 from croft_plm import digest, label
-from . import document, external, independent_files, part_identity, plm
+from . import document, external, file_contract, independent_files, part_identity, plm
 
 
 def normalized(path):
@@ -45,6 +45,7 @@ class Library:
             prefs.SetString(original, location)
         suffix = workspace if prefs.GetString(original) == location else workspace + "_" + location
         self.key = "Work_" + suffix
+        self.pending_key = "NewParts_" + suffix
         self.recent_key = "Recent_" + suffix
         self.files = {}
         self.recent = []
@@ -61,6 +62,18 @@ class Library:
             App.Console.PrintWarning("Croft PLM rebuilt an invalid local file list.\n")
             return default
 
+        self.pending = {}
+        for key, item in cache(self.pending_key, {}).items():
+            if (not isinstance(item, dict) or not re.fullmatch("[0-9a-f]{16}", key)
+                    or not all(isinstance(item.get(k), str) for k in ("file", "part", "uid", "label"))
+                    or not re.fullmatch(r'[^<>:"/\\|?*]+-[0-9a-f]{8}\.cadprt', item["file"])):
+                continue
+            try:
+                file_contract.PartIdentity(item["part"], item["uid"])
+            except ValueError:
+                continue
+            if not catalog.head(item["part"]):
+                self.pending[key] = item
         for path, item in cache(self.key, {}).items():
             if not isinstance(item, dict) or not Path(path).is_absolute():
                 continue
@@ -127,6 +140,28 @@ class Library:
         self.working.mkdir(exist_ok=True)
         return self.working / uuid4().hex[:16]
 
+    def track_new(self, path):
+        """Remember only owners created by this catalog, until first check-in."""
+        path = Path(path)
+        header = external.archive_graph(path)[path.resolve()]
+        number, name = header["display"]
+        self.pending[path.parent.name] = dict(file=path.name, part=header["part_id"],
+            uid=header["uid"], label=f"{number}    /    {name}")
+        self.persist()
+        return path
+
+    def resume_new(self, key):
+        self.catalog.vault.bind(self.catalog.workspace)
+        item = self.pending.get(key)
+        if not item or self.catalog.head(item["part"]):
+            raise ValueError("This part is no longer awaiting its first check-in.")
+        path = self.working / key / item["file"]
+        if (path.resolve() != path or not path.is_relative_to(self.working)
+                or path.is_relative_to(self.catalog.vault.root) or not path.is_file()):
+            raise ValueError("The original working file is unavailable. Restore it before resuming.")
+        expected = file_contract.PartIdentity(item["part"], item["uid"])
+        return document.open_document(path, expected=expected)
+
     def new_part(self, name, number=""):
         """Save a local owner immediately. Publishing a snapshot remains explicit."""
         name, number = name.strip(), number.strip()
@@ -146,6 +181,7 @@ class Library:
             document.check_open_paths([target])
             folder.mkdir()
             document.save_document(doc, target)
+            self.track_new(target)
             return doc
         except Exception:
             App.closeDocument(doc.Name)
@@ -164,7 +200,7 @@ class Library:
         if existing:
             # A verified open file is safe to copy. Never close or move it.
             folder.mkdir()
-            return independent_files.copy_part(existing, folder / filename, part_name=name)
+            return self.track_new(independent_files.copy_part(existing, folder / filename, part_name=name))
 
         # Work in private staging until the independent copy has been verified.
         # Publish its dependencies beside it without a second copy of the source owner.
@@ -188,11 +224,11 @@ class Library:
                 part = self.catalog.revision(key)["part_id"]
                 self.files[str(folder / child.relative_to(stage))] = dict(
                     part=part, revision=key, expected=self.catalog.head(part)["id"], edit=False)
-        self.persist()
-        return path
+        return self.track_new(path)
 
     def persist(self):
         self.prefs.SetString(self.key, json.dumps(self.files, ensure_ascii=False))
+        self.prefs.SetString(self.pending_key, json.dumps(self.pending, ensure_ascii=False))
 
     def saved(self):
         self.persist()
@@ -415,6 +451,7 @@ class Library:
                 raise ValueError("A selected file or its history changed. Reopen Check In.")
         results = self.catalog.check_in(batch, note=note, project=project, title=title,
                                         reason=reason, checkouts=tokens)
+        self.pending = {k: v for k, v in self.pending.items() if v["part"] not in results}
         for snap in batch:
             rid = results[snap.part_id]
             self.files[str(snap.path)] = dict(part=snap.part_id, revision=rid, expected=rid, edit=False)

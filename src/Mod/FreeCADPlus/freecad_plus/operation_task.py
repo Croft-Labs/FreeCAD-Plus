@@ -44,6 +44,43 @@ def completed(command):
         raise
 
 
+def _inputs(command, owner, obj, sub):
+    """Use owned Body links for tips, with one removable entry per output."""
+    if command != 'Part_Compound':
+        return [(obj, (sub,))]
+    from . import extrude_outputs
+    feature = obj.getSubObject(sub, 1) if sub else obj
+    body = feature.getParentGeoFeatureGroup()
+    if (body is None or body.TypeId != 'PartDesign::Body' or body not in owner.Group
+            or body.Tip != feature):
+        return [(obj, (sub,))]
+    # A face pick addresses one body. Only a whole-feature selection spans
+    # all the independent results represented by its shared history row.
+    outputs = ((feature,) if sub and not sub.endswith('.') else
+               extrude_outputs.whole_outputs(owner, feature))
+    return [(output.getParentGeoFeatureGroup(), ('',)) for output in outputs]
+
+
+def _compound_appearance(result):
+    """Initialize a new compound's faces from its members in native link order."""
+    from . import appearance
+
+    if result.TypeId != 'Part::Compound' or 'ShapeAppearance' not in result.ViewObject.PropertiesList:
+        return
+    # Part::Compound::execute skips duplicate links and retains source order.
+    # Unmapped geometry should keep FreeCAD's native appearance.
+    materials = []
+    for source in dict.fromkeys(result.Links):
+        if source.TypeId == 'PartDesign::Body':
+            source = source.Tip
+        if source is None or not source.isDerivedFrom('Part::Feature'):
+            return
+        if appearance.face_count(source):
+            materials.extend(appearance.materials(source))
+    if materials and len(materials) == appearance.face_count(result):
+        result.ViewObject.ShapeAppearance = materials
+
+
 def finish(task):
     created=[o for o in task.owner.Document.Objects if o.ID not in task.before]
     # Compound tools historically group results at the root. Keep geometric
@@ -59,6 +96,9 @@ def finish(task):
     task.owner.Document.recompute();document.validate(task.owner.Document)
     if any(hasattr(o,'Shape') and (o.Shape.isNull() or 'Invalid' in o.State) for o in objects):
         raise ValueError('The operation did not produce valid results. Correct the inputs and retry.')
+    if task.command == 'Part_Compound':
+        for result in objects:
+            _compound_appearance(result)
     task.results=objects
     feature_visibility.save_transaction(task._visibility_operation)
 
@@ -72,7 +112,9 @@ class OperationTask:
             for sub in entry.SubElementNames or ('',):
                 try:geometry.require_part_boolean_inputs(self.doc,[(entry.Object,sub)])
                 except (ValueError,RuntimeError,ReferenceError):continue
-                self.selection.append((entry.Object,(sub,)))
+                for ref in _inputs(command, self.owner, entry.Object, sub):
+                    if ref not in self.selection:
+                        self.selection.append(ref)
         if not self.selection:raise ValueError('Select eligible geometry in the edited component.')
         self.objects=list(dict.fromkeys(o.getSubObject(sub,1) if sub else o
                                        for o,subs in self.selection for sub in subs or ('',)))
@@ -111,9 +153,9 @@ class OperationTask:
             from .selection_list import removing
             obj=App.getDocument(doc).getObject(name)
             geometry.require_part_boolean_inputs(self.doc,[(obj,sub)])
-            ref=(obj,(sub,))
-            if removing():self.selection=[r for r in self.selection if r!=ref]
-            elif ref not in self.selection:self.selection.append(ref)
+            for ref in _inputs(self.command, self.owner, obj, sub):
+                if removing():self.selection=[r for r in self.selection if r!=ref]
+                elif ref not in self.selection:self.selection.append(ref)
             self.refresh_inputs()
         except (ValueError,RuntimeError,ReferenceError) as error:self.status.setError(str(error))
 

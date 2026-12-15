@@ -3,6 +3,13 @@
 **Browser** and **Projects** now open the shared [project workspace](CROFT_WORKSPACE.md).
 Select **CAD file manager** for the detailed revision browser described below.
 
+Use **Croft PLM → Resume New** to return to an unsubmitted New Part or
+Duplicate after closing it. The list is local to the current profile and
+catalog and starts tracking newly created working files with this update.
+The original path and both identities are checked on resume. The first
+check-in removes that part from the list. Use **Check Out** for existing
+revisions. Working files remain local until checked in.
+
 ## Using the controls
 
 1. Open **Edit → Preferences → Croft PLM**. Enable the module, select an

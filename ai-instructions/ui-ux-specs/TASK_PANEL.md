@@ -1,5 +1,12 @@
 # Task panel
 
+## Separate Extrude outputs — December 14, 2026
+
+Selecting a whole shared Extrude row preselects its current separate results
+in Appearance and Compound. A face pick stays local. Each output can be removed
+from the selection independently. Compound uses the owning bodies of current
+tips and initializes the result with the input face materials.
+
 ## Image Trace curve quality — December 13, 2026
 
 Prefer simple geometry within **Line smoothing**. Join compatible straight

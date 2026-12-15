@@ -5,7 +5,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 import Part
 from PySide6 import QtCore, QtGui
-from . import appearance, panel
+from . import appearance, panel, extrude_outputs
 from .appearance_ui import AppearanceForm
 from .selection_list import removing
 
@@ -34,7 +34,11 @@ class AppearanceTask(QtCore.QObject):
             try:
                 if Part.splitSubname(sub)[2].startswith(('Edge','Vertex')):continue
                 obj, face = appearance.resolve_pick(owner, panel.lookup(ref), sub)
-                chosen.append((panel.identity(obj), 'Face'+str(face) if face else None))
+                if face:
+                    chosen.append((panel.identity(obj), 'Face'+str(face)))
+                else:
+                    chosen.extend((panel.identity(item), None)
+                                  for item in extrude_outputs.whole_outputs(owner, obj))
             except (ValueError, RuntimeError, ReferenceError):
                 continue
         face_mode = any(face for key, face in chosen)
@@ -162,9 +166,11 @@ class AppearanceTask(QtCore.QObject):
             raise ValueError('The component geometry changed. Cancel and reopen Appearance.')
         if self.form.mode=='face' and face is None:
             raise ValueError('Pick a CAD face, or switch to Body for whole objects and meshes.')
-        value = (panel.identity(target),'Face'+str(face) if self.form.mode=='face' else None)
-        if remove:self.form.targets = [t for t in self.form.targets if t != value]
-        elif value not in self.form.targets:self.form.targets.append(value)
+        items = (target,) if face else extrude_outputs.whole_outputs(owner, target)
+        for item in items:
+            value = (panel.identity(item),'Face'+str(face) if self.form.mode=='face' else None)
+            if remove:self.form.targets = [t for t in self.form.targets if t != value]
+            elif value not in self.form.targets:self.form.targets.append(value)
         self.form.refresh_targets();self.load_values()
         self.busy = True
         try:Gui.Selection.removeSelection(obj,sub)

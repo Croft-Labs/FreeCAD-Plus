@@ -1,5 +1,12 @@
 # Toolbars and buttons
 
+## Resume New — December 14, 2026
+
+Croft PLM → Review → Resume New and the CAD file manager list the current
+catalog's new and duplicated parts awaiting first check-in by number and name.
+Choosing one resumes its working document. Check Out remains the command for
+resuming an active checkout of a recorded revision.
+
 ## Shared Croft PLM workspace — December 14, 2026
 
 Browser and Projects open one document tab beside Start. Show projects before files.
