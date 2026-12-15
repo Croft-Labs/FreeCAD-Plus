@@ -14,6 +14,36 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
+### Saving a large collection can fail at the final folder rename
+
+December 15, 2026, Plus 2.0.0 with the viewport update at `4b1f33368d`.
+After checking in and closing the miniature roller limit switch, select
+the switches project in the component browser. Choose Save Collection
+for all 31 checked-in revisions in the synced vault and enter a new name.
+Expect one collection with all 31 revisions. Two attempts returned
+WinError 5 at the rename from the staging folder to the collection name.
+Neither left a published collection. The cause of the denial is unknown.
+
+Keep the checked-in revisions intact. Verify that the destination does
+not already exist before retrying in Croft. After a short wait the same
+name and selection succeeded on the third attempt. The browser showed
+31 of 31 saved revisions. The index digest and all member archives passed
+verification. No manual vault changes were needed.
+
+### A filleted pushbutton head can look gray while Appearance shows red
+
+December 15, 2026, Plus 2.0.0 with the viewport update at `4b1f33368d`.
+On the 22 mm emergency stop switch, color the head red, fillet the upper
+rim to 2 mm, then open Text to add the sign lettering. Expect the rounded
+head to remain red. In one session it appeared gray, although Appearance
+on the final fillet still showed `#CB211F`. The exact trigger is unconfirmed.
+The mismatch makes visual review unreliable.
+
+For this uniformly colored head, select the final rim feature in History,
+reapply red in Appearance, then save and check the thumbnail. Using
+`#CE211F` restored a red head in the saved view. Avoid recoloring an
+entire result if it has different finishes on individual faces.
+
 ### Selection lists retain the previous feature name after a nickname change
 
 December 15, 2026, Plus 2.0.0 with the viewport update at `4b1f33368d`.
