@@ -469,7 +469,14 @@ class ExtrudeTask(QtCore.QObject):
                                  'No solid is available to modify. Create a new solid first.') if missing else
                                 'Only solid selected automatically.' if target==self.automatic_target else '')
         self.target_hint.setStyleSheet('color: #875300;' if missing else 'color: #4d5965;')
-        if entering and missing:QtCore.QTimer.singleShot(0,self.focus_target)
+        if entering and missing:
+            # A queued picker must never take focus back from a newer edit.
+            previous = QtWidgets.QApplication.focusWidget()
+            def focus_missing():
+                if (not self.closed and QtWidgets.QApplication.focusWidget() is previous
+                        and self.mode() == mode and not self.target_ready()):
+                    self.focus_target()
+            QtCore.QTimer.singleShot(0, self.form, focus_missing)
 
     def clear_profile(self):
         self.refs=[];self.refresh_fields();self.changed()

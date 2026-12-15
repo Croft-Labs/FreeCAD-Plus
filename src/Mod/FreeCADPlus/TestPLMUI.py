@@ -302,6 +302,24 @@ class TestPLMUI(unittest.TestCase):
         self.assertEqual(browser.listed_revisions(), (child,))
         self.assertEqual(self.lib.saved_collections(), {"Fasteners": (child,)})
 
+    def test_renamed_pending_owner_keeps_title_and_identity_on_check_in(self):
+        title = 'Barometer BMP180, HW-415, 5 pin'
+        doc = self.lib.new_part('Barometer BMP180, I2C, 4 pin', 'BAR-BMP180')
+        path = Path(doc.FileName)
+        part = doc.File.Definitions[0]
+        pid = part.PlusPartId
+        hierarchy.rename_definition(part, title)
+        document.save_document(doc)
+        App.closeDocument(doc.Name)
+        key, = self.lib.pending
+        reopened = self.lib.resume_new(key)
+        self.assertEqual(Path(reopened.FileName), path)
+        self.assertEqual(reopened.Label, title)
+        self.assertEqual(reopened.File.Definitions[0].PlusPartId, pid)
+        self.lib.check_in(self.lib.plan(path), {pid: ''}, 'Sensors', 'Correct pin count')
+        row, = self.c.components()
+        self.assertEqual((row['part_id'], row['part_number'], row['part_name']), (pid, 'BAR-BMP180', title))
+
     def test_resume_before_first_check_in(self):
         doc = self.lib.new_part("Panel")
         path = Path(doc.FileName)

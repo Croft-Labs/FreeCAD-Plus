@@ -1,3 +1,12 @@
+## Independent component names · December 14, 2026
+
+Renaming an independent part or assembly updates the window, tab and
+saved document title. Undo and Redo follow the definition's display name.
+The working path, permanent identity and part number stay unchanged.
+In a legacy file with several definitions, renaming one leaves the file
+title alone. Native editing offers a result name only for a feature that
+belongs to a component's History.
+
 ## Removing shared results in History · December 14, 2026
 
 Select one compound or shared Extrude row and press Delete. The confirmation

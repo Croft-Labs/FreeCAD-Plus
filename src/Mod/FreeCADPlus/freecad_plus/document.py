@@ -454,7 +454,7 @@ def refresh_restored(doc, existing):
     root = validate(doc)
     if root.PlusSchema != file_contract.SPLIT_SCHEMA:
         return
-    from . import derived_geometry, external, sketch_placement
+    from . import derived_geometry, external, naming, sketch_placement
 
     # Native XLink time stamps have one-second resolution. A child saved
     # independently in the same second can leave a perfectly valid but
@@ -469,6 +469,7 @@ def refresh_restored(doc, existing):
             view = Gui.getDocument(owner.Name)
             if view and not view.Modified:
                 clean.append(view)
+        naming.sync_title(external._root(owner))
         for obj in owner.Objects:
             if App.GuiUp and obj.TypeId == 'Sketcher::SketchObject':
                 sketch_placement.protect_placement(obj)
@@ -477,10 +478,11 @@ def refresh_restored(doc, existing):
                 obj.touch()
     if doc.mustExecute():
         doc.recompute()
-        # Rebuilding caches is part of Open. Retain native modification
-        # flags for recovered links and never clear edits in existing files.
-        for view in clean:
-            view.Modified = False
+    # Restoring a display title can mark a view modified even when no
+    # geometry needed recomputing. Only restore previously clean new views.
+    # Existing documents and native link repairs keep their own dirty state.
+    for view in clean:
+        view.Modified = False
 
 
 def open_document(filename, *, hidden=False, expected=None):

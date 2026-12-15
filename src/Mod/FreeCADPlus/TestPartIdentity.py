@@ -47,6 +47,40 @@ class TestPartIdentity(unittest.TestCase):
                 App.closeDocument(name)
         QtTest.QTest.qWait(100)
 
+    def test_independent_title_follows_definition_across_undo_and_storage(self):
+        original = 'Barometer BMP180, I2C, 4 pin'
+        revised = 'Barometer BMP180, HW-415, 5 pin'
+        doc = document.new_document(original, split=True)
+        part = document.validate(doc).Definitions[0]
+        identity = ids.auto_number(part), ids.number(part), str(doc.Uid)
+        document.save_document(doc, self.path)
+        hierarchy.rename_definition(part, revised)
+        self.assertEqual(doc.Label, revised)
+        mdi = Gui.getMainWindow().findChild(QtWidgets.QMdiArea)
+        QtTest.QTest.qWait(100)
+        self.assertIn(revised, mdi.activeSubWindow().windowTitle())
+        doc.undo()
+        self.assertEqual(doc.Label, original)
+        doc.redo()
+        self.assertEqual(doc.Label, revised)
+        document.save_document(doc)
+        from xml.etree import ElementTree
+        from zipfile import ZipFile
+        with ZipFile(self.path) as archive:
+            xml = ElementTree.fromstring(archive.read('Document.xml'))
+        self.assertEqual(xml.find("./Properties/Property[@name='Label']/String").get('value'), revised)
+        App.closeDocument(doc.Name)
+        doc = document.open_document(self.path)
+        part = document.validate(doc).Definitions[0]
+        QtTest.QTest.qWait(100)
+        self.assertIn(revised, mdi.activeSubWindow().windowTitle())
+        self.assertEqual(doc.Label, revised)
+        self.assertEqual((ids.auto_number(part), ids.number(part), str(doc.Uid)), identity)
+        self.assertEqual(Path(doc.FileName), self.path)
+        legacy = self.doc.Label
+        hierarchy.rename_definition(self.wing, 'New wing')
+        self.assertEqual(self.doc.Label, legacy)
+
     def test_duplicate_names_roundtrip(self):
         def state(part):
             return ids.auto_number(part), ids.number(part), ids.name(part)

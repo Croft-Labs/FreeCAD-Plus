@@ -48,7 +48,10 @@ def write(feature, states):
     members = {}
     for obj, shown in states.items():
         try:
-            if obj != feature and obj.Document == feature.Document:
+            # A pattern edit can retire a body during sketch exit. Its
+            # undoable native object may still exist without a document name.
+            if (obj != feature and obj.Document == feature.Document and obj.Name
+                    and feature.Document.getObject(obj.Name) == obj):
                 members[obj.Name] = dict(id=obj.ID, visible=shown)
         except (ReferenceError, RuntimeError):
             pass
@@ -207,10 +210,10 @@ class Session:
             self.cancelled = True
 
     def slotBeforeCloseTransaction(self, abort):
-        # Attachment tasks commit before resetEdit. Include metadata in that
-        # native Undo step rather than opening a second transaction at reset.
+        # Join the native commit. Sketch commands also close transactions
+        # while drawing, so wait for the final recompute during resetEdit.
         if (self.native and self.entered and not self.closed and not abort
-                and not self.feature.isDerivedFrom('Sketcher::SketchObject')
+                and (not self.feature.isDerivedFrom('Sketcher::SketchObject') or not Gui.editDocument())
                 and self.feature.Document.HasPendingTransaction):
             write(self.feature, self.desired)
             self.native_saved = True

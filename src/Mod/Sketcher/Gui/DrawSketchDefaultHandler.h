@@ -960,69 +960,47 @@ protected:
      */
     void removeRedundantAutoConstraints()
     {
-
         if (AutoConstraints.empty()) {
             return;
         }
 
-        auto sketchobject = getSketchObject();
+        auto* sketch = getSketchObject();
+        const auto consistent = [sketch](const std::vector<Sketcher::Constraint*>& trial) {
+            sketch->diagnoseAdditionalConstraints(trial);
+            return !sketch->getLastHasRedundancies() && !sketch->getLastHasConflicts();
+        };
+        if (consistent(toPointerVector(AutoConstraints))) {
+            return;
+        }
 
-        auto autoConstraints = toPointerVector(AutoConstraints);
-
-        // Allows a diagnose with the new autoconstraints as if they were part of the sketchobject,
-        // but WITHOUT adding them to the sketchobject..
-        sketchobject->diagnoseAdditionalConstraints(autoConstraints);
-
-        if (sketchobject->getLastHasRedundancies()) {
-            Base::Console().warning(
-                QT_TRANSLATE_NOOP("Notifications", "Autoconstraints cause redundancy. Removing them") "\n"
+        // The solver can name an existing dimension as the redundant member
+        // of a set. Never use those indices to erase a suggestion, especially
+        // after an earlier erase has already changed the index mapping.
+        if (!consistent({})) {
+            THROWM(
+                Base::RuntimeError,
+                QT_TRANSLATE_NOOP(
+                    "Notifications",
+                    "Resolve the existing redundant or conflicting constraints before adding snaps."
+                )
             );
-
-            auto lastsketchconstraintindex = sketchobject->Constraints.getSize() - 1;
-
-            auto redundants = sketchobject->getLastRedundant();  // redundants is always sorted
-
-            for (int index = redundants.size() - 1; index >= 0; index--) {
-                int redundantconstraintindex = redundants[index] - 1;
-                if (redundantconstraintindex > lastsketchconstraintindex) {
-                    int removeindex = redundantconstraintindex - lastsketchconstraintindex - 1;
-                    AutoConstraints.erase(std::next(AutoConstraints.begin(), removeindex));
-                }
-                else {
-                    // This exception stops the procedure here, which means that:
-                    // 1) Geometry (and constraints of the geometry in case of a multicurve shape)
-                    // are created 2) No autoconstrains are actually added 3) No widget mandated
-                    // constraints are added
-                    THROWM(
-                        Base::RuntimeError,
-                        QT_TRANSLATE_NOOP(
-                            "Notifications",
-                            "Redundant constraint is not an autoconstraint. No autoconstraints "
-                            "or additional constraints were added. Please report!"
-                        ) "\n"
-                    );
-                }
-            }
-
-            // NOTE: If we removed all redundants in the list, then at this moment there are no
-            // redundants anymore
         }
 
-        // This can happen if OVP generated constraints and autoconstraints are conflicting
-        // For instance : https://github.com/FreeCAD/FreeCAD/issues/17722
-        if (sketchobject->getLastHasConflicts()) {
-            auto lastsketchconstraintindex = sketchobject->Constraints.getSize() - 1;
-
-            auto conflicting = sketchobject->getLastConflicting();
-
-            for (int index = conflicting.size() - 1; index >= 0; index--) {
-                int conflictingIndex = conflicting[index] - 1;
-                if (conflictingIndex > lastsketchconstraintindex) {
-                    int removeindex = conflictingIndex - lastsketchconstraintindex - 1;
-                    AutoConstraints.erase(std::next(AutoConstraints.begin(), removeindex));
-                }
+        std::vector<Sketcher::Constraint*> accepted;
+        accepted.reserve(AutoConstraints.size());
+        for (auto it = AutoConstraints.begin(); it != AutoConstraints.end();) {
+            accepted.push_back(it->get());
+            if (consistent(accepted)) {
+                ++it;
+            }
+            else {
+                accepted.pop_back();
+                it = AutoConstraints.erase(it);
             }
         }
+        // The last trial may have been rejected. On-view dimensions consume
+        // the diagnostics of the surviving set immediately after this call.
+        sketch->diagnoseAdditionalConstraints(accepted);
     }
 
     /** @brief Function that performs a sketcher solver diagnose (determination of DoF and dependent

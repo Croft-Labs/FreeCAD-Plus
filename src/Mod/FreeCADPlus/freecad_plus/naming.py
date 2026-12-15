@@ -102,6 +102,16 @@ def validate_for_save(doc, *, writing=True):
                                    for p in definitions])
 
 
+def sync_title(root):
+    """The display name owns the window title only in single-definition files."""
+    from . import file_contract, part_identity
+    if (root.PlusSchema == file_contract.SPLIT_SCHEMA and len(root.Definitions) == 1
+            and root.Definitions[0] is not None):
+        name = part_identity.name(root.Definitions[0])
+        if root.Document.Label != name:
+            root.Document.Label = name
+
+
 class _Observer:
     def __init__(self):
         self.before = {}
@@ -137,6 +147,26 @@ class _Observer:
             module = sys.modules.get('freecad_plus.panel')
             if module is not None and module._panel is not None:
                 module._panel._message(str(error))
+
+            return
+        if prop == 'Label':
+            self.sync_document(obj.Document)
+
+    def sync_document(self, doc, *unused):
+        # Document.Label itself is outside native object Undo. Resolve it
+        # again from the restored definition, never from the storage path.
+        if doc.Restoring or doc.Partial:
+            return
+        for root in doc.Objects:
+            if (getattr(root, 'PlusFormat', None) == 'FreeCADPlus.ComponentDocument'
+                    and 'Definitions' in root.PropertiesList):
+                sync_title(root)
+                return
+
+    slotUndoDocument = sync_document
+    slotRedoDocument = sync_document
+    slotAbortTransaction = sync_document
+    slotStartSaveDocument = sync_document
 
     def slotDeletedObject(self, obj):
         for prop in ('Label', 'Id'):

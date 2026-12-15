@@ -105,7 +105,7 @@ def add_before(form, owner, base, feature, before, *, style='native'):
 def native_open(contents, feature=None):
     """Native task bridge, called only in a component document by TaskView."""
     import FreeCADGui as Gui
-    from . import derived_geometry, document
+    from . import derived_geometry, document, external
     if not contents or any(w.findChild(QtWidgets.QWidget,'PlusResultNames') for w in contents):return
     if feature is None:
         edit=Gui.activeDocument().getInEdit() if Gui.activeDocument() else None
@@ -113,9 +113,15 @@ def native_open(contents, feature=None):
     if feature is None:
         native_create(contents)
         return
-    try:owner=derived_geometry.owner(feature)
-    except ValueError:return
-    if owner is None or feature not in document.history(owner.Document,owner):return
+    # Native tasks also open for file occurrences, partially constructed
+    # features and ordinary App::Parts. Only real definitions own History.
+    try:
+        owner = derived_geometry.owner(feature)
+        root = external._root(owner.Document)
+        if owner not in root.Definitions or feature not in document.history(owner.Document, owner):
+            return
+    except (ValueError, ReferenceError):
+        return
     from . import feature_visibility
     feature_visibility.native_begin(owner, feature)
     feature_visibility.native_enter(feature)

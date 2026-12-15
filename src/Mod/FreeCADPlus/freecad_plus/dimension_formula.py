@@ -57,6 +57,13 @@ class Editor(QtWidgets.QWidget):
         root.addLayout(buttons);self.status=TaskStatus('');root.addWidget(self.status);self.status.hide()
         self.errors=DimensionError(self.formula,self.status,self.resize_editor)
         self.setFocusProxy(self.formula);self.formula.installEventFilter(self)
+        # The live value is the most visible part of a collapsed dimension.
+        # Treat a click there as an explicit request to replace this quantity.
+        if not property_cell:
+            for label in self.result_column.findChildren(QtWidgets.QLabel):
+                label.setAttribute(QtCore.Qt.WA_TransparentForMouseEvents)
+            self.result_column.setCursor(QtCore.Qt.IBeamCursor)
+            self.result_column.installEventFilter(self)
         self.fx.toggled.connect(self.mode);self.formula.textChanged.connect(self.changed);self.formula.resized.connect(self.resize_editor)
         self.variable.clicked.connect(self.open_variables);self.measure.clicked.connect(self.open_measure)
         field.editingFinished.connect(self.numeric_finished)
@@ -278,6 +285,11 @@ class Editor(QtWidgets.QWidget):
         return self.commit()
 
     def eventFilter(self,obj,event):
+        if (obj is self.result_column and event.type() == QtCore.QEvent.MouseButtonPress
+                and event.button() == QtCore.Qt.LeftButton and self.formula.isEnabled()):
+            self.formula.setFocus(QtCore.Qt.MouseFocusReason)
+            self.formula.selectAll()
+            return True
         if obj==self.formula and event.type()==QtCore.QEvent.KeyPress and not self.formula.completer.popup().isVisible():
             if event.key()==QtCore.Qt.Key_Escape and self.property_cell:self.setProperty('PlusCancelFormula',True);self.close_cell(True);return True
             if event.key() in (QtCore.Qt.Key_Return,QtCore.Qt.Key_Enter) and self.property_cell and not event.modifiers()&QtCore.Qt.ShiftModifier:

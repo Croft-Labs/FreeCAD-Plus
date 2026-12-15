@@ -184,6 +184,8 @@ def rename_definition(definition, label):
         raise ValueError('This component name is read-only')
     with transaction(doc, 'Rename component', check_names=False):
         part_identity.set_name(definition, label)
+        from . import naming
+        naming.sync_title(root)
     return True
 
 

@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """One Plus Extrude recipe, one native Body per disjoint solid.
 
-Only explicit saves change the ownership graph. Recompute updates existing
-outputs and never allocates or deletes objects in the middle of execution.
+Explicit saves and completed sketch edits resize the ownership graph before
+recompute. Feature execution never allocates or deletes document objects.
 """
 import Part
 
@@ -67,18 +67,56 @@ def _shared_finish(outputs):
     return reference
 
 
+def prepare_sketch(sketch):
+    """Preflight completed profiles before the editor's recompute transaction.
+
+    A new disjoint region requires a Body, a new hole does not. Evaluate
+    the actual extrusion before changing ownership. Invalid or open sketches
+    still get the normal feature error, with their previous outputs intact.
+    """
+    from . import extrusion, planes
+    candidates = [obj for obj in sketch.InList if extrusion.is_extrusion(obj)
+                  and obj.Extrude_operation == 'New Solid'
+                  and getattr(obj, 'Extrude_output', 'Solid') == 'Solid'
+                  and any(s == sketch for s, _ in obj.ProfileReferences)]
+    if not candidates or sketch.Document.RecomputesFrozen:
+        return
+    if 'Touched' in sketch.State and not sketch.recompute():
+        return
+    changes = []
+    for source in candidates:
+        existing = others(source)
+        try:
+            owner = extrusion.owner(source)
+            refs = planes.flatten(source.ProfileReferences)
+            faces, _, _ = extrusion.profile_shape(owner, refs)
+            if len(faces.Faces) == 1 + len(existing):
+                continue
+            result, _, _ = source.Proxy.evaluated(source, owner)
+        except (ValueError, RuntimeError, Part.OCCError):
+            continue
+        count = len(result.Solids)
+        if count and count != 1 + len(existing):
+            # Check the entire batch before making the first ownership change.
+            for output in [source, *existing]:
+                _unused(output, source)
+            changes.append((source, count))
+    for source, count in changes:
+        plan(source, count)
+
+
 def plan(source, count, *, remapping=False):
     """Resize as part of the caller's transaction. Refuse ambiguous remapping."""
     existing = others(source)
     if count <= 1 and not existing and 'ExtrudeSolids' not in source.PropertiesList:
         return
     definition = source.getParentGeoFeatureGroup().getParentGeoFeatureGroup()
-    if 'ExtrudeSolids' not in source.PropertiesList:
-        source.addProperty('Part::PropertyPartShape', 'ExtrudeSolids', 'Extrude')
-        source.setEditorMode('ExtrudeSolids', 2)
     if count != 1 + len(existing) or (existing and remapping):
         for obj in [source, *existing]:
             _unused(obj, source)
+    if 'ExtrudeSolids' not in source.PropertiesList:
+        source.addProperty('Part::PropertyPartShape', 'ExtrudeSolids', 'Extrude')
+        source.setEditorMode('ExtrudeSolids', 2)
     for obj in reversed(existing[count-1:]):
         body = obj.getParentGeoFeatureGroup()
         # Same ownership order as Trim/Slice. Never remove a referenced coordinate frame.

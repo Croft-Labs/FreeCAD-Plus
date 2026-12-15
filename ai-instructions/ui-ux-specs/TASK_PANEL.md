@@ -7,6 +7,11 @@ example `PCB · Face10`. A plane shows its label alone. Preselecting a face
 and picking it inside Text use the same display convention. The collector
 retains the full reference for selection, recompute and later editing.
 
+When a board edit loses a face reference, Text can recover a unique planar
+face on the same feature at the same depth and orientation. Open Text and
+accept the recovered face to update the link. If there is no unique match,
+edit Text and pick the intended support.
+
 ## Appearance on whole bodies · December 14, 2026
 
 Use member colors restores a compound's finishes from its current linked
@@ -23,6 +28,11 @@ Selecting a whole shared Extrude row preselects its current separate results
 in Appearance and Compound. A face pick stays local. Each output can be removed
 from the selection independently. Compound uses the owning bodies of current
 tips and initializes the result with the input face materials.
+
+On leaving Sketcher or saving a standalone linked pattern, a New Solid
+Extrude can add or retire separate output bodies. Existing references
+block unsafe changes. Resolve the dependent features before retrying.
+During sketch editing, the previous results stay visible until exit.
 
 ## Image Trace curve quality — December 13, 2026
 
@@ -132,6 +142,14 @@ increase tolerance or fuse separate groups implicitly. Shared Apply/Done/Cancel,
 unit/formula input, preview, keyboard behavior and scoped cleanup apply throughout.
 Cancel preserves earlier Apply results and removes temporary isolation/search
 display. [Installed workflow and limits](../evidence/step-workflow-20261207/README.md).
+
+## Dimension entry and sketch snaps · December 14, 2026
+
+Clicking a displayed task dimension value selects its expression for
+replacement. A delayed target picker respects a newer field selection.
+Sketcher checks competing snap suggestions against existing constraints.
+It keeps compatible suggestions and preserves the user's dimensions.
+An already inconsistent sketch still requires correction.
 
 ## Shared task-panel keyboard controls — December 7, 2026
 

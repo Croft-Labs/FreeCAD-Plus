@@ -190,6 +190,83 @@ class TestExtrudeWorkflow(TestFeatureCenteredModeling):
         sketch=self.circle(6)
         return modeling.extrude_new_solid(self.doc,sketch,6)
 
+    def test_linked_pattern_resizes_and_restores_separate_bodies(self):
+        from freecad_plus import extrude_outputs, sketch_pattern_linked as linked
+        from TestLinkedSketchPattern import options
+        sketch = self.circle(2)
+        source = self.make(sketch, length=5)
+        def verify(count):
+            self.assertFalse(source.ExtrudeError)
+            outputs = [source, *extrude_outputs.others(source)]
+            self.assertEqual(len(outputs), count)
+            for output in outputs:
+                self.assertEqual(len(output.Shape.Solids), 1)
+                self.assertAlmostEqual(output.Shape.Volume, 20 * math.pi)
+                self.assertEqual(output.getParentGeoFeatureGroup().Tip, output)
+        key = linked.save(sketch, [0], options(3))
+        verify(3)
+        linked.save(sketch, [0], options(2), key)
+        verify(2)
+        self.doc.undo()
+        self.doc.recompute()
+        verify(3)
+        self.doc.redo()
+        self.doc.recompute()
+        verify(2)
+        path = self.output / 'pattern.cadprt'
+        document.save_document(self.doc, path)
+        name = source.Name
+        App.closeDocument(self.doc.Name)
+        self.doc = document.open_document(path)
+        source = self.doc.getObject(name)
+        source.touch()
+        self.doc.recompute()
+        verify(2)
+
+    def test_native_sketch_exit_changes_body_count(self):
+        from freecad_plus import extrude_outputs
+        sketch = self.circle(2)
+        source = self.make(sketch, length=5)
+        gui = Gui.getDocument(self.doc.Name)
+        self.assertTrue(gui.setEdit(sketch.Name))
+        try:
+            sketch.addGeometry(Part.Circle(App.Vector(10,0,0), App.Vector(0,0,1), 2), False)
+            self.doc.recompute()
+            self.assertFalse(extrude_outputs.others(source))
+        finally:
+            gui.resetEdit()
+        self.assertFalse(source.ExtrudeError)
+        self.assertEqual(len(extrude_outputs.others(source)), 1)
+        self.assertTrue(gui.setEdit(sketch.Name))
+        try:
+            sketch.delGeometry(1)
+            self.doc.recompute()
+        finally:
+            gui.resetEdit()
+        self.assertFalse(source.ExtrudeError)
+        self.assertFalse(extrude_outputs.others(source))
+        self.assertAlmostEqual(source.Shape.Volume, 20 * math.pi)
+        saved = json.loads(sketch.PlusEditVisibility)['objects']
+        self.assertTrue(all(self.doc.getObject(name) for name in saved))
+
+    def test_pattern_resize_protects_referenced_output(self):
+        from freecad_plus import extrude_outputs, sketch_pattern_linked as linked
+        from TestLinkedSketchPattern import options
+        sketch = self.circle(2)
+        key = linked.save(sketch, [0], options(3))
+        source = self.make(sketch, length=5)
+        last = extrude_outputs.others(source)[-1]
+        mirror = self.owner.newObject('Part::Mirroring', 'Keep')
+        mirror.Source = last.getParentGeoFeatureGroup()
+        self.doc.recompute()
+        with self.assertRaisesRegex(ValueError, 'dependent'):
+            linked.save(sketch, [0], options(2), key)
+        self.doc.recompute()
+        self.assertEqual(sketch.GeometryCount, 3)
+        self.assertEqual(extrude_outputs.others(source)[-1], last)
+        self.assertEqual(mirror.Source, last.getParentGeoFeatureGroup())
+        self.assertFalse(source.ExtrudeError)
+
     def test_preview_is_read_only_and_new_result_is_associative(self):
         sketch=self.circle()
         before=self.snapshot();docs=set(App.listDocuments())

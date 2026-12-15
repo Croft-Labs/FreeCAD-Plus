@@ -273,11 +273,26 @@ def delete_selection(sketch,names):
             if ids:sketch.delGeometries(sorted(ids),True)
         for i in sorted(external_ids,reverse=True):sketch.delExternal(i)
         if sketch.solve()!=0:raise ValueError('The sketch could not be solved after deleting the pattern.')
-        sketch.Document.recompute()
+        _recompute_pattern(sketch)
         return True
     except Exception:
         sketch.Document.abortTransaction();sketch.solve()
         raise
+
+
+def _recompute_pattern(sketch):
+    # Native sketch editing defers downstream outputs until unsetEdit.
+    # Standalone pattern edits own their own atomic transaction.
+    if App.GuiUp:
+        import FreeCADGui as Gui
+        view = Gui.editDocument()
+        editing_view = view.getInEdit() if view else None
+        if editing_view and editing_view.Object == sketch:
+            sketch.Document.recompute()
+            return
+    from . import extrude_outputs
+    extrude_outputs.prepare_sketch(sketch)
+    sketch.Document.recompute()
 
 
 def save(sketch,ids,options,group=None,*,_transaction=True):
@@ -342,7 +357,7 @@ def save(sketch,ids,options,group=None,*,_transaction=True):
         write_records(sketch,definitions)
         plan(sketch)
         if sketch.solve()!=0:raise ValueError('The linked pattern could not be solved')
-        doc.recompute()
+        _recompute_pattern(sketch)
         if _transaction:doc.commitTransaction()
         return key
     except Exception:

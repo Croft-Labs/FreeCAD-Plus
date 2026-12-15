@@ -192,12 +192,57 @@ def solve(owner, ref, cfg):
 
 
 def settings(obj):
-    return quantity_links.recipe(obj, json.loads(obj.TextSettings))
+    recipe = json.loads(obj.TextSettings)
+    recipe.pop('_supportPlane', None)
+    return quantity_links.recipe(obj, recipe)
+
+
+def _plane_key(owner, source, attachment):
+    """Oriented plane in source coordinates, independent of placement and holes."""
+    local = source.getGlobalPlacement().inverse().multiply(owner.getGlobalPlacement())
+    local = local.multiply(attachment)
+    normal = local.Rotation.multVec(V(0, 0, 1))
+    return [list(normal), normal.dot(local.Base)]
 
 
 def support(obj):
     value = obj.TextSupport
-    return (value[0], value[1][0] if value[1] else '') if value else None
+    if not value or value[0] is None:
+        return None
+    source, subs = value
+    ref = source, subs[0] if subs else ''
+    owner = obj.getParentGeoFeatureGroup()
+    if ('Invalid' in source.State or owner is None
+            or document.owned_path(owner, source) is None):
+        return None
+    key = json.loads(obj.TextSettings).get('_supportPlane')
+    if not ref[1] and not key:
+        return ref
+    try:
+        current = frame(owner, ref)
+    except (ValueError, RuntimeError, Part.OCCError):
+        current = None
+    # Prefer native topology tracking, including changes in board thickness.
+    # A renumbered side or bottom face must not silently redirect lettering.
+    if current is not None:
+        if not key or V(*_plane_key(owner, source, current)[0]).dot(V(*key[0])) > 1 - 1e-8:
+            return ref
+    if not key and not obj.Shape.isNull():
+        # Files predating the plane hint can use the last valid text frame.
+        cfg = settings(obj)
+        offset = App.Placement(V(cfg['x'], cfg['y'], 0), App.Rotation(V(0, 0, 1), cfg['rotation']))
+        key = _plane_key(owner, source, obj.Placement.multiply(offset.inverse()))
+    if not key or source.Shape.isNull():
+        return None
+    # Never search another feature or break a tie by face index or area.
+    normal, distance = V(*key[0]), key[1]
+    shape = source.Shape.copy()
+    shape.Placement = source.Placement.inverse().multiply(shape.Placement)
+    matches = [i for i, face in enumerate(shape.Faces, 1)
+               if isinstance(face.Surface, Part.Plane)
+               and face.normalAt(0, 0).dot(normal) > 1 - 1e-8
+               and abs(face.CenterOfMass.dot(normal) - distance) < 1e-6]
+    return (source, f'Face{matches[0]}') if len(matches) == 1 else None
 
 
 class Text:
@@ -213,7 +258,10 @@ class Text:
         try:
             owner = obj.getParentGeoFeatureGroup()
             cfg = settings(obj)
-            position = placement(owner, support(obj), cfg)
+            ref = support(obj)
+            if ref is None:
+                raise ValueError('Text support is missing or ambiguous. Edit Text and select the intended planar face.')
+            position = placement(owner, ref, cfg)
             block, _ = lettering(cfg)
             shape = Part.makeCompound(block.Wires)
             shape.Placement = position
@@ -249,7 +297,10 @@ def save(doc, ref, cfg, feature=None, name=None, metadata=None):
         if ref[0] == feature or ref[0] in feature.InListRecursive:
             raise ValueError('Text cannot use its own result as support.')
     document.require_predecessors(owner, feature, [ref])
-    frame(owner, ref)
+    attachment = frame(owner, ref)
+    recipe = dict(cfg)
+    if ref[1]:
+        recipe['_supportPlane'] = _plane_key(owner, ref[0], attachment)
     previous = json.loads(feature.TextSettings) if feature else None
     with document.transaction(owner.Document, 'Edit Text' if feature else 'Create Text'):
         if feature is None:
@@ -257,7 +308,7 @@ def save(doc, ref, cfg, feature=None, name=None, metadata=None):
             Text(feature)
             ViewText(feature.ViewObject)
         feature.TextSupport = (ref[0], [ref[1]])
-        feature.TextSettings = json.dumps(cfg, ensure_ascii=False)
+        feature.TextSettings = json.dumps(recipe, ensure_ascii=False)
         values = copy.deepcopy(metadata or {})
         quantity_links.apply(feature, values, paths={k: [k] for k in DIMENSIONS})
         if 'QuantityPresentationUnits' not in feature.PropertiesList:

@@ -1,3 +1,39 @@
+## Six modeling issues · December 14, 2026
+
+Development only. Used the separate FreeCADPlus.exe under the development
+build with its SketcherGui and Plus modules. Final tests ran on isolated
+Windows desktops with temporary configuration, synthetic documents and a
+test-only Croft vault. No owner installation, migration or release edits.
+
+- Clicking the live dimension value selects the expression. A pending
+  target request cannot take focus from a newer edit. Verified keyboard
+  input and a Qt MIME paste with Optical windows and 1.28 mm. The original
+  automation timing was not established.
+- Split owners use the part display name in the document title and tab.
+  Verified Undo, Redo, Document.xml, reopen and managed check-in. Paths
+  and identities stay stable. The legacy multi-definition title is independent.
+- Text accepts a unique matching oriented plane on the original feature
+  after reference loss. A missing or ambiguous match requires a new pick.
+  Saving the repaired Text updates its native link.
+- Finished sketch edits and standalone linked patterns preflight disjoint
+  Extrude outputs before recompute. Checked growth, shrinkage, saved visibility,
+  Undo, Redo, reopening, and refusal to remove referenced outputs.
+- The native naming bridge skips file occurrences and checks local History.
+  Verified both accept and cancel on an actual native fillet.
+- Sketcher tests competing snaps incrementally when batch diagnostics fail.
+  Verified concentric circles with entered dimensions, normal mouse drawing
+  and separate on-view entries.
+
+Built FreeCADMain, FreeCADPlusScripts and SketcherGui. All 17 changed
+Python files matched the staged development modules. Two final GUI runs
+passed 28 and 35 tests with zero skips. Coverage included the full Text,
+deferred sketch update and sketch creation/task tab classes. The PLM
+tests caught a false dirty flag during title restoration. After correction,
+resume and check-in passed, unsaved changes still blocked publication,
+and a modified child stayed dirty when its parent opened. Negative tests
+intentionally exercise an ambiguous face, open profile, duplicate number
+and failed task entry. This was targeted regression testing.
+
 ## Pattern preview redraws · December 14, 2026
 
 The installed Linear Pattern task kept rebuilding its overlay and draggers

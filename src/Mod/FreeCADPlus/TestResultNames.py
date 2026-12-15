@@ -32,6 +32,15 @@ class TestResultNames(unittest.TestCase):
     def type_name(self,field,value):
         field.setFocus();field.selectAll();QtTest.QTest.keyClicks(field,value)
 
+    def test_native_file_occurrence_has_no_definition_history(self):
+        host = QtWidgets.QWidget()
+        QtWidgets.QVBoxLayout(host)
+        root = document.validate(self.doc)
+        result_names.native_open([host], root.Group[0])
+        self.assertIsNone(host.findChild(result_names.Names))
+        with self.assertRaisesRegex(ValueError, 'does not belong'):
+            document.history(self.doc, root)
+
     def test_default_preview_matches_native_allocation(self):
         for seed in ('Extrude','Revolve','Loft','Thicken','Plane','Sketch'):
             for i in range(2):
@@ -109,14 +118,21 @@ class TestResultNames(unittest.TestCase):
         for i in range(4):self.sketch.addGeometry(Part.LineSegment(points[i],points[(i+1)%4]),False)
         self.doc.recompute()
         obj=extrusion.save(self.doc,[(self.sketch,'')],{},dict(extrusion.DEFAULTS,length=10))
-        Gui.Selection.addSelection(obj,'Edge1');Gui.runCommand('PartDesign_Fillet');QtTest.QTest.qWait(160)
+        # PartDesign_Fillet now dispatches to the Plus panel. Open a real
+        # legacy native feature to exercise the TaskView bridge instead.
+        native = obj.getParentGeoFeatureGroup().newObject('PartDesign::Fillet', 'NativeFillet')
+        native.Base = (obj, ['Edge1'])
+        native.Radius = 1
+        self.doc.recompute()
+        editing.edit_feature(self.doc, native)
+        QtTest.QTest.qWait(160)
         dock=Gui.getMainWindow().findChild(QtWidgets.QDockWidget,'Tasks')
         fields=dock.findChildren(QtWidgets.QLineEdit,'PlusResultName');self.assertEqual(len(fields),1)
         feature=Gui.activeDocument().getInEdit().Object;original=feature.Label
         self.type_name(fields[0],'Rounded boss');self.assertEqual(feature.Label,original)
         from TestComponentModeling import accept_task
         accept_task();self.assertEqual(feature.Label,'Rounded boss')
-        Gui.activeDocument().setEdit(feature.Name);QtTest.QTest.qWait(160)
+        editing.edit_feature(self.doc, feature);QtTest.QTest.qWait(160)
         field=dock.findChild(QtWidgets.QLineEdit,'PlusResultName');self.assertEqual(field.text(),'Rounded boss')
         self.type_name(field,'Discarded')
         box=next(b for b in dock.findChildren(QtWidgets.QDialogButtonBox) if b.isVisible() and b.button(QtWidgets.QDialogButtonBox.Cancel))

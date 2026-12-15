@@ -239,6 +239,56 @@ class TextTests(unittest.TestCase):
         self.doc.recompute()
         self.assertLess((obj.Shape.BoundBox.Center-V(34,22,6)).Length, 1e-5)
 
+    def test_face_repair_after_drilling_and_renumbering(self):
+        plate = self.owner.newObject('Part::Feature', 'PCB')
+        plate.Shape = Part.makeBox(60, 40, 5)
+        self.doc.recompute()
+        cfg = dict(text.DEFAULTS, text='SDA', x=3., y=2., rotation=15.)
+        obj = text.save(self.doc, (plate, 'Face6'), cfg)
+        # A board edit invalidated the old topological identifier.
+        plate.Shape = plate.Shape.cut(Part.makeCylinder(2, 7, V(30, 20, -1)))
+        obj.TextSupport = (plate, ['Face999'])
+        self.doc.recompute()
+        self.assertFalse(obj.TextError)
+        ref = text.support(obj)
+        self.assertEqual(ref[0], plate)
+        self.assertAlmostEqual(obj.Placement.Base.z, 5)
+        self.assertAlmostEqual(obj.Placement.Base.x, 33)
+        self.assertAlmostEqual(obj.Placement.Base.y, 22)
+        self.assertAlmostEqual(obj.Placement.Rotation.Angle, math.radians(15))
+        # Accepting an edit rebinds the native link to the recovered face.
+        text.save(self.doc, ref, text.settings(obj), obj)
+        self.assertNotIn('999', str(obj.TextSupport))
+        self.assertFalse(obj.Shape.isNull())
+
+    def test_face_recovery_for_previous_text_format(self):
+        import json
+        plate = self.owner.newObject('Part::Feature', 'PCB')
+        plate.Shape = Part.makeBox(60, 40, 5)
+        self.doc.recompute()
+        cfg = dict(text.DEFAULTS, text='SCL', rotation=90., y=4.)
+        obj = text.save(self.doc, (plate, 'Face6'), cfg)
+        obj.TextSettings = json.dumps(cfg)
+        obj.TextSupport = (plate, ['Face999'])
+        self.doc.recompute()
+        self.assertFalse(obj.TextError)
+        self.assertEqual(text.support(obj), (plate, 'Face6'))
+        self.assertAlmostEqual(obj.Placement.Base.z, 5.)
+
+    def test_ambiguous_support_requires_explicit_repair(self):
+        plate = self.owner.newObject('Part::Feature', 'PCB')
+        plate.Shape = Part.makeBox(60, 40, 5)
+        self.doc.recompute()
+        obj = text.save(self.doc, (plate, 'Face6'), dict(text.DEFAULTS, text='GND'))
+        plate.Shape = Part.makeCompound([Part.makeBox(25, 40, 5), Part.makeBox(25, 40, 5, V(35, 0, 0))])
+        obj.TextSupport = (plate, ['Face999'])
+        self.doc.recompute()
+        self.assertIsNone(text.support(obj))
+        self.assertTrue(obj.Shape.isNull())
+        self.assertIn('Edit Text', obj.TextError)
+        text.save(self.doc, (plate, 'Face6'), text.settings(obj), obj)
+        self.assertFalse(obj.TextError)
+
     def test_other_profiles(self):
         from freecad_plus import revolution, loft
         obj = self.make('O', x=14)

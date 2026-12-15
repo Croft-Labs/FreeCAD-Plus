@@ -642,6 +642,51 @@ class TestSketchCreationAndTaskTabs(unittest.TestCase):
                     settle()
         QtTest.QTest.keyClick(widget,QtCore.Qt.Key_Escape);settle()
 
+    def test_concentric_origin_circles_keep_entered_dimensions(self):
+        tools = App.ParamGet('User parameter:BaseApp/Preferences/Mod/Sketcher/Tools')
+        old = tools.GetInt('OnViewParameterVisibility', 1)
+        tools.SetInt('OnViewParameterVisibility', 2)
+        self.addCleanup(tools.SetInt, 'OnViewParameterVisibility', old)
+        sketch = modeling.new_sketch(self.doc)
+        self.doc.recompute()
+        modeling._enter_editor(self.doc, self.owner, (document.validate(self.doc).Group[0],), sketch)
+        settle()
+        view = Gui.activeDocument().activeView()
+        view.setAnimationEnabled(False)
+        view.viewTop()
+        view.getCameraNode().height.setValue(80)
+        widget = view.graphicsView().viewport()
+        settle()
+        for index, size in enumerate((8, 4)):
+            Gui.runCommand('Sketcher_CreateCircle')
+            settle()
+            screen = view.getPointOnScreen(App.Vector())
+            ratio = widget.devicePixelRatioF()
+            pos = QtCore.QPoint(round(screen[0]/ratio), widget.height()-1-round(screen[1]/ratio))
+            event = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(pos),
+                QtCore.QPointF(widget.mapToGlobal(pos)), QtCore.Qt.NoButton, QtCore.Qt.NoButton, QtCore.Qt.NoModifier)
+            QtWidgets.QApplication.sendEvent(widget, event)
+            settle()
+            for value, key in [('0', QtCore.Qt.Key_Tab), ('0', QtCore.Qt.Key_Tab),
+                               (str(size), QtCore.Qt.Key_Return)]:
+                field = QtWidgets.QApplication.focusWidget()
+                self.assertTrue(field and field.inherits('Gui::QuantitySpinBox'), (index, value, field))
+                field.selectAll()
+                QtTest.QTest.keyClicks(field, value)
+                QtTest.QTest.keyClick(field, key)
+                settle()
+            QtTest.QTest.keyClick(widget, QtCore.Qt.Key_Escape)
+            settle()
+            self.assertEqual(sketch.GeometryCount, index + 1)
+            self.assertEqual(sketch.solve(), 0)
+            self.assertTrue(sketch.FullyConstrained)
+            self.assertLess(sketch.Geometry[index].Center.Length, 1e-6)
+            dimensions = [c for c in sketch.Constraints if c.First == index and c.Type in ('Radius', 'Diameter')]
+            self.assertEqual(len(dimensions), 1)
+            self.assertAlmostEqual(dimensions[0].Value, size)
+        Gui.activeDocument().resetEdit()
+        App.closeActiveTransaction()
+
     def test_mouse_only_tools_do_not_dimension(self):
         sketch=modeling.new_sketch(self.doc);self.doc.recompute()
         modeling._enter_editor(self.doc,self.owner,(document.validate(self.doc).Group[0],),sketch);settle()
@@ -732,7 +777,10 @@ class TestSketchCreationAndTaskTabs(unittest.TestCase):
     def test_sketch_handoff_and_existing_native_edit_restore_original_tab(self):
         self.panel.tabs.setCurrentIndex(1);task=sketch_task.show();task.choose('XY Plane')
         self.assertEqual(self.panel.tabs.currentIndex(),2)
-        self.dialog(QtWidgets.QDialogButtonBox.Ok)
+        settle()
+        self.assertTrue(task.completion.done.isVisible())
+        QtTest.QTest.mouseClick(task.completion.done, QtCore.Qt.LeftButton)
+        settle()
         sketch=task.result;self.assertEqual(Gui.activeDocument().getInEdit().Object,sketch)
         self.assertEqual(self.panel.tabs.currentIndex(),2)
         sketch.addGeometry(Part.Circle(App.Vector(),App.Vector(0,0,1),3),False)

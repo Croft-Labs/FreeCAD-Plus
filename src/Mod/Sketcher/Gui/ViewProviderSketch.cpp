@@ -3889,6 +3889,22 @@ void ViewProviderSketch::unsetEdit(int ModNum)
                         dependentDocuments.insert(object->getDocument());
                     }
                 }
+                // Resize disjoint Plus outputs only after editing, before
+                // FreeCAD snapshots the dependency graph for recomputation.
+                if (!source->testStatus(App::Document::SkipRecompute)) {
+                    Base::PyGILStateLocker lock;
+                    try {
+                        Py::Module outputs(PyImport_ImportModule("freecad_plus.extrude_outputs"), true);
+                        outputs.callMemberFunction(
+                            "prepare_sketch",
+                            Py::TupleN(Py::Object(getSketchObject()->getPyObject(), true))
+                        );
+                    }
+                    catch (Py::Exception&) {
+                        Base::PyException error;
+                        Base::Console().error("%s\n", error.what());
+                    }
+                }
                 source->recompute();
                 if (!source->testStatus(App::Document::SkipRecompute)) {
                     for (auto* document : dependentDocuments) {

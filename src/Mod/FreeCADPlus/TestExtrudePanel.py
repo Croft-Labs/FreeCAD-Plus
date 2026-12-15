@@ -88,6 +88,53 @@ class ExtrudePanelTests(unittest.TestCase):
         self.assertAlmostEqual(task.result.Shape.Volume,expected.Volume,places=7)
         self.assertEqual(self.doc.UndoCount,undo+1)
 
+    def test_displayed_depth_click_moves_input_out_of_name(self):
+        task = self.open()
+        editor = task.end1['length']._formula_controller
+        QtWidgets.QApplication.setActiveWindow(Gui.getMainWindow())
+        name = task.names.field
+        name.setFocus()
+        name.selectAll()
+        QtTest.QTest.keyClicks(name, 'Optical windows')
+        # The visible live value and the expression both represent Length.
+        QtTest.QTest.mouseClick(editor.result_column, QtCore.Qt.LeftButton)
+        focus = QtWidgets.QApplication.focusWidget()
+        self.assertIs(focus, editor.formula)
+        QtTest.QTest.keyClicks(focus, '1.28')
+        QtTest.QTest.keyClick(focus, QtCore.Qt.Key_Tab)
+        self.settle()
+        task.render()
+        self.assertEqual(name.text(), 'Optical windows')
+        self.assertAlmostEqual(task.end1['length'].value(), 1.28)
+        self.assertTrue(task.accept())
+        self.assertEqual(task.result.Label, 'Optical windows')
+        self.assertAlmostEqual(task.result.Shape.BoundBox.ZLength, 1.28)
+
+    def test_pending_target_pick_does_not_steal_paste(self):
+        body = self.owner.newObject('PartDesign::Body', 'Second')
+        second = body.newObject('PartDesign::Feature', 'Other')
+        second.Shape = Part.makeBox(5, 5, 2)
+        self.doc.recompute()
+        task = self.open()
+        QtWidgets.QApplication.setActiveWindow(Gui.getMainWindow())
+        task.names.field.setText('Optical windows')
+        task.names.field.setFocus()
+        task.modes['Subtract'].setChecked(True)
+        self.assertFalse(task.target_ready())
+        editor = task.end1['length']._formula_controller
+        editor.formula.setFocus()
+        editor.formula.selectAll()
+        self.settle()  # deliver the queued target request after the click
+        focus = QtWidgets.QApplication.focusWidget()
+        self.assertIs(focus, editor.formula)
+        mime = QtCore.QMimeData()
+        mime.setText('1.28 mm')
+        focus.insertFromMimeData(mime)
+        QtTest.QTest.keyClick(focus, QtCore.Qt.Key_Tab)
+        self.settle()
+        self.assertAlmostEqual(task.end1['length'].value(), 1.28)
+        self.assertEqual(task.names.value(), 'Optical windows')
+
     def test_keyboard_invalid_formula_retains_task_inputs(self):
         task=self.open();editor=task.end1['length']._formula_controller
         Gui.getMainWindow().activateWindow();QtWidgets.QApplication.setActiveWindow(Gui.getMainWindow())
