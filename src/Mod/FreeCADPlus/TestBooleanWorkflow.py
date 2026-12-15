@@ -35,9 +35,84 @@ class TestBooleanFinish(unittest.TestCase):
         values[1].DiffuseColor = (.1, .2, .3)
         self.assertIsNone(boolean._resized_uniform_appearance(values, 3))
 
+    def test_union_creation_legacy_repair_and_explicit_finish(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        def painted(shape, alpha):
+            view = SimpleNamespace(PropertiesList=['ShapeAppearance'], ShapeAppearance=[self.material(alpha)])
+            return SimpleNamespace(PropertiesList=[], Shape=shape, ViewObject=view)
+
+        target = painted(Part.makeBox(6, 5, 3), .1)
+        tool = painted(Part.makeCylinder(1, 3, App.Vector(3, 2, 2)), .6)
+        feature = painted(Part.Shape(), .0)
+        feature.Target = planes.links([(target, '')])
+        feature.ProfileReferences = planes.links([(tool, '')])
+        piece = target.Shape.fuse(tool.Shape).Solids[0]
+        with patch.object(planes, 'shape', lambda owner, ref: ref[0].Shape):
+            initial = boolean._result_finish(feature, piece, None, True)
+            self.assertEqual({round(v.Transparency, 2) for v in initial}, {.1, .6})
+            feature.Shape = piece
+            feature.ViewObject.ShapeAppearance = [self.material(.1)] * len(piece.Faces)
+            self.assertIsNone(boolean._result_finish(feature, piece, None, False))
+            repaired = boolean._result_finish(feature, piece, None, True)
+            self.assertEqual([v.Transparency for v in initial], [v.Transparency for v in repaired])
+            feature.ViewObject.ShapeAppearance = [self.material(.4)] * len(piece.Faces)
+            self.assertIsNone(boolean._result_finish(feature, piece, None, True))
+
     def test_no_change_for_native_single_material_or_matching_count(self):
         for values, count in [([], 6), ([self.material()], 6), ([self.material()]*6, 6)]:
             self.assertIsNone(boolean._resized_uniform_appearance(values, count))
+
+    def test_union_keeps_trimmed_faces_and_tool_overrides_in_component_coordinates(self):
+        from freecad_plus import appearance
+        base = Part.makeBox(8, 6, 4)
+        boss = Part.makeCylinder(1, 3, App.Vector(4, 3, 3))
+        frame = App.Placement(App.Vector(6, -4, 12), App.Rotation(App.Vector(0, 1, 0), 38))
+        for shape in (base, boss):
+            shape.Placement = frame.multiply(shape.Placement)
+        green = self.material(0.)
+        green.DiffuseColor = (.1, .6, .3)
+        silver = self.material(.1)
+        top = self.material(.45)
+        top.DiffuseColor = (.2, .2, .4)
+        sources = [base, boss]
+        finishes = [[green] * 6, [top if frame.inverse().multVec(f.CenterOfMass).z > 5.9
+                                  else silver for f in boss.Faces]]
+        result = base.fuse(boss).removeSplitter().Solids[0]
+        actual = boolean._union_materials(result, sources, finishes)
+        self.assertEqual(len(actual), len(result.Faces))
+        for face, value in zip(result.Faces, actual):
+            z = frame.inverse().multVec(face.CenterOfMass).z
+            expected = top if z > 5.9 else silver if z > 4.1 else green
+            self.assertIsNot(expected, value)
+            for key in appearance.FIELDS:
+                self.assertEqual(getattr(value, key), getattr(expected, key))
+
+    def test_union_disconnected_pieces_and_refined_shared_planes(self):
+        shapes = [Part.makeBox(n, 3, 2, App.Vector(x, 0, 0))
+                  for x, n in [(0, 2), (2, 5), (12, 2)]]
+        finishes = [[self.material(alpha)] * 6 for alpha in (.1, .2, .3)]
+        pieces = shapes[0].multiFuse(shapes[1:]).removeSplitter().Solids
+        self.assertEqual(len(pieces), 2)
+        for piece in pieces:
+            values = boolean._union_materials(piece, shapes, finishes)
+            self.assertEqual(len(values), 6)
+            for face, value in zip(piece.Faces, values):
+                x = face.CenterOfMass.x
+                self.assertAlmostEqual(value.Transparency, .3 if x > 10 else .1 if x < 1 else .2)
+
+    def test_union_recompute_keeps_authored_faces_and_colors_added_geometry(self):
+        base = Part.makeBox(7, 6, 3)
+        boss = Part.makeCylinder(1, 2, App.Vector(3, 3, 3))
+        old = [self.material(.5 if face.CenterOfMass.z < .1 else .1) for face in base.Faces]
+        new = base.fuse(boss).Solids[0]
+        values = boolean._union_materials(new, [base, boss],
+                                          [[self.material(.1)] * 6, [self.material(.7)] * 3],
+                                          (base, old))
+        for face, value in zip(new.Faces, values):
+            z = face.CenterOfMass.z
+            self.assertAlmostEqual(value.Transparency, .5 if z < .1 else .7 if z > 3.1 else .1)
 
 
 class TestBooleanWorkflow(unittest.TestCase):

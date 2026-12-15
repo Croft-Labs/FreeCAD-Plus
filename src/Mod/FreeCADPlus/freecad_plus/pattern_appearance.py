@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""Initialize pattern materials without changing geometry or authored result styles."""
+"""Match materials on fused geometry and preserve authored result styles."""
 from . import appearance
 
 
@@ -9,14 +9,14 @@ def _overlap(a, b):
                getattr(b, axis+'Min') <= getattr(a, axis+'Max') + tolerance for axis in 'XYZ')
 
 
-def _uniform(materials):
+def uniform(materials):
     first = materials[0][0]
     return all(all(getattr(value, key) == getattr(first, key) for key in appearance.FIELDS)
                for values in materials for value in values)
 
 
-def _merged(shape, copies, materials):
-    if _uniform(materials):
+def merged_materials(shape, copies, materials):
+    if uniform(materials):
         first = materials[0][0]
         return [appearance.clone(first) for _ in shape.Faces]
     candidates = [(face, face.BoundBox, value)
@@ -40,10 +40,15 @@ def _mapped(shape, candidates, fallback=None):
             if area >= face.Area - tolerance:break
         if best is None:
             if fallback is None:
-                raise ValueError('Cannot match a merged pattern face to its source appearance')
+                raise ValueError('Cannot match a merged face to its source appearance')
             best = fallback[index]
         values.append(appearance.clone(best))
     return values
+
+
+def retain_faces(shape, old_shape, old_values, fallback):
+    candidates = [(face, face.BoundBox, value) for face, value in zip(old_shape.Faces, old_values)]
+    return _mapped(shape, candidates, fallback)
 
 
 def changed_faces(obj, owner, shape, copies):
@@ -51,15 +56,14 @@ def changed_faces(obj, owner, shape, copies):
     from . import planes
     old_shape = planes.shape(owner, (obj, ''))
     old_values = appearance.materials(obj)
-    if _uniform([old_values]):
+    if uniform([old_values]):
         return [appearance.clone(old_values[0]) for _ in shape.Faces]
     refs = planes.flatten(obj.TransformSources)
     materials = [appearance.materials(source.Tip if source.TypeId == 'PartDesign::Body' else source)
                  for source, _ in refs]
-    fallback = (_merged(shape, copies, materials) if obj.MergeResults else
+    fallback = (merged_materials(shape, copies, materials) if obj.MergeResults else
                 materials[obj.TransformIndex % len(materials)])
-    candidates = [(face, face.BoundBox, value) for face, value in zip(old_shape.Faces, old_values)]
-    return _mapped(shape, candidates, fallback)
+    return retain_faces(shape, old_shape, old_values, fallback)
 
 
 def initialize(refs, shapes, copies, results, created, merge):
@@ -68,7 +72,7 @@ def initialize(refs, shapes, copies, results, created, merge):
     for index, copy in enumerate(copies):
         if len(copy.Faces) != len(materials[index % len(materials)]):
             raise ValueError('Pattern face correspondence changed while copying appearance')
-    merged = _merged(shapes[0], copies, materials) if merge else None
+    merged = merged_materials(shapes[0], copies, materials) if merge else None
     for index in created:
         source_index = 0 if merge else index % len(sources)
         values = merged if merge else materials[source_index]

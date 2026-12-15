@@ -123,16 +123,58 @@ def _resized_uniform_appearance(values, face_count):
     return [clone(first) for _ in range(face_count)]
 
 
-def assign_shape(obj, shape, definition):
+def _union_materials(piece, sources, finishes, previous=None):
+    """Match the final solid in component space, before baking its Body placement."""
+    from .pattern_appearance import merged_materials, retain_faces
+    if len(sources) != len(finishes) or any(len(s.Faces) != len(m) for s, m in zip(sources, finishes)):
+        raise ValueError('Union source faces and materials do not correspond.')
+    inherited = merged_materials(piece, sources, finishes)
+    if previous is None:
+        return inherited
+    old_shape, old_values = previous
+    return retain_faces(piece, old_shape, old_values, inherited)
+
+
+def _result_finish(obj, piece, definition, editing):
+    from . import appearance, pattern_appearance
+    feature = primary(obj)
+    saved = obj.ViewObject.ShapeAppearance
+    if settings(feature)['kind'] != 'Union':
+        return _resized_uniform_appearance(saved, len(piece.Faces)) if not obj.Shape.isNull() else None
+
+    target = references(feature)['target']
+    previous = None
+    if not obj.Shape.isNull() and saved:
+        if pattern_appearance.uniform([saved]):
+            # Older unions were painted with the first target material. Explicit
+            # acceptance repairs that default. Reopen alone must not repaint it.
+            if not editing or not pattern_appearance.uniform([saved, appearance.materials(target[0])[:1]]):
+                return _resized_uniform_appearance(saved, len(piece.Faces))
+        else:
+            previous = planes.shape(definition, (obj, '')), appearance.materials(obj)
+    inputs = [target, *planes.flatten(feature.ProfileReferences)]
+    sources = [planes.shape(definition, ref) for ref in inputs]
+    finishes = [appearance.materials(source) for source, _ in inputs]
+    return _union_materials(piece, sources, finishes, previous)
+
+
+def assign_shape(obj, shape, definition, *, editing=False):
+    finish = None
+    if App.GuiUp and obj.ViewObject is not None:
+        try:
+            finish = _result_finish(obj, shape, definition, editing)
+        except Exception as exc:
+            # A failed material match must never invalidate valid downstream solids.
+            if editing:
+                raise ValueError(f'Cannot transfer Boolean appearance. Check source finishes. {exc}') from exc
+            App.Console.PrintWarning(f'Boolean appearance on {obj.Label} could not be updated. '
+                                     f'Check source finishes and edit Boolean again. {exc}\n')
     body = obj.getParentGeoFeatureGroup()
     placement = obj.BaseFeature.Placement if obj.BaseFeature else App.Placement()
     frame = placement.inverse().multiply(body.getGlobalPlacement().inverse()).multiply(definition.getGlobalPlacement())
     frame = frame.multiply(shape.Placement)
     shape = shape.copy(); shape.Placement = App.Placement()
     shape.transformShape(frame.toMatrix(), True); shape.Placement = placement
-    finish = None
-    if App.GuiUp and obj.ViewObject is not None and not obj.Shape.isNull():
-        finish = _resized_uniform_appearance(obj.ViewObject.ShapeAppearance, len(shape.Faces))
     obj.Shape = shape; obj.Placement = placement
     if finish is not None:
         obj.ViewObject.ShapeAppearance = finish
@@ -243,7 +285,7 @@ def save(doc, refs, links, values, feature=None):
         for i,obj in enumerate(members[1:],1):
             if obj in created: obj.Label = result_names.defaults(definition, [name+' '+str(i+1)])[0]
         # Seed correspondence for the next native recompute without exposing stale pieces.
-        for obj,piece in zip(members,pieces): assign_shape(obj, piece, definition)
+        for obj,piece in zip(members,pieces): assign_shape(obj, piece, definition, editing=True)
         feature.touch(); definition.Document.recompute()
         if any(obj.BooleanError or obj.Shape.isNull() or 'Invalid' in obj.State for obj in members):
             raise ValueError(feature.BooleanError or 'A Boolean output could not be recomputed.')
@@ -257,9 +299,10 @@ def save(doc, refs, links, values, feature=None):
         set_visibility(links['target'], False)
         for ref in refs: set_visibility(ref, v['keep'])
         for obj in created:
-            from .appearance import materials, clone
-            authored = materials(links['target'][0])
-            obj.ViewObject.ShapeAppearance = [clone(authored[0]) for _ in obj.Shape.Faces]
+            if v['kind'] != 'Union':
+                from .appearance import materials, clone
+                authored = materials(links['target'][0])
+                obj.ViewObject.ShapeAppearance = [clone(authored[0]) for _ in obj.Shape.Faces]
             obj.Visibility = True; obj.getParentGeoFeatureGroup().Visibility = True
     editing_restore(doc, definition, path)
     return feature

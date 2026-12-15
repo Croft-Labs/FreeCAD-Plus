@@ -1,5 +1,15 @@
 # Task panel
 
+## Boolean Union · December 15, 2026
+
+Unite keeps the target and tool finishes on their respective surviving
+faces, including trimmed faces and individual face overrides. This applies
+to every output solid. A refined face that combines coplanar surfaces
+has one native material. Use the largest contributing surface and break
+ties in selection order, starting with the target. Keep user-applied
+result finishes. Accepting an older Union painted with the first target
+material can restore its source finishes. Opening it alone leaves it alone.
+
 ## Text attachments · December 14, 2026
 
 The attachment field shows the feature label and local face number, for
