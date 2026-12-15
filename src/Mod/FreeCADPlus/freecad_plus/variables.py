@@ -12,6 +12,7 @@ PENDING='@variables:'
 # Preserve strings/quoted object labels; only whole identifier paths are translated.
 TOKENS=re.compile(r'<<.*?>>|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*')
 NAME=re.compile(r'[A-Za-z_][A-Za-z_0-9]*\Z')
+LOCAL_DIMENSION_ID=re.compile(r'[A-Za-z][0-9]+\Z')
 # A presentation unit may contain unit products/powers, never scalar arithmetic.
 _UNIT=r'''[A-Za-zµ°'"][A-Za-z0-9µ°'"]*(?:\s*\^\s*[+-]?\d+)?'''
 LITERAL=re.compile(r'\s*[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?\s*('
@@ -82,7 +83,8 @@ def renamed(before,after):
 
 def check_name(name):
     if not NAME.fullmatch(name):raise ValueError('Use a variable name starting with a letter or underscore, followed by letters, numbers or underscores.')
-    if re.fullmatch(r'[A-Za-z][0-9]+',name):raise ValueError('Names consisting of one letter followed by digits are reserved for local dimension IDs. Use a descriptive shared variable name, such as WingChord.')
+    if LOCAL_DIMENSION_ID.fullmatch(name):raise ValueError('Names consisting of one letter followed by digits are reserved for local dimension IDs. Use a descriptive shared variable name, such as WingChord.')
+    if len(name)<3:raise ValueError('Variable names must be at least 3 characters long.')
     # Use the expression parser: the legacy quantity parser is not safe for
     # arbitrary identifiers that happen to begin with a unit abbreviation.
     try:unit=as_quantity(App.DocumentObject.evalExpression('1 '+name)).Unit

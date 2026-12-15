@@ -83,9 +83,10 @@ specific reimplementation work is authorized.
 
 ### Owner modeling instruction · December 15, 2026
 
-Keep the Sketch Constraints **Dimensions and variables** layout and header
-tooltips in development only. Exclude this change from automatic updates
-until the owner requests installation.
+Keep the Sketch Constraints **Dimensions and variables** layout, header
+tooltips and three-character variable name minimum in development only.
+Exclude these changes from automatic updates until the owner requests
+installation.
 
 **Development only by owner instruction.** Exclude the Croft PLM purchasing
 columns and private inventory reference from the working copy and automatic

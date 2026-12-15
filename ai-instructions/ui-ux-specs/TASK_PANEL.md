@@ -408,13 +408,15 @@ of the ID, the part-wide name, or the values and formulas the field accepts.
 The serial continues past 99 and is shared across dimension types in each sketch.
 An optional variable name makes the dimension available throughout the part and
 keeps its local ID. An expression can reference IDs in this sketch and previously
-defined variables. A new name must be unique in the part and begin with an ASCII
-letter or underscore. Subsequent characters may also be digits. Names consisting
-of a single letter followed only by digits are reserved in either case, as are
-unit names and expression constants. `WingChord` and `Width2` are valid. Legacy
-reserved names retain canonical bindings and remain qualified where they could
-conflict. The datum editor shows its ID and optional shared name. Geometry
-controls measured dimensions.
+defined variables. New and renamed variables must have at least three characters
+and a unique name in the part. Start with an ASCII letter or underscore, then
+use letters, digits or underscores. A single letter followed only by digits is
+reserved for sketch IDs in either case, regardless of the digit count or leading
+zeros. `X1X`, `WingChord` and `Width2` are valid. `X`, `AB`, `2AB`, `X12` and
+`x000123` are invalid. Unit names and expression constants remain reserved.
+Existing short names keep their bindings until renamed. Legacy reserved names
+remain qualified where they could conflict. The datum editor shows its ID and
+optional shared name. Geometry controls measured dimensions.
 
 Carbon Copy offers Independent — local dimensions and Linked to source.
 Independent copies remap internal formulas to destination IDs, including nonempty

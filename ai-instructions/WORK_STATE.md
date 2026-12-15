@@ -1,3 +1,18 @@
+## Variable naming rules · December 15, 2026
+
+Development only. New or renamed variables require at least three characters
+and must begin with a letter or underscore. Sketch formulas, completion and
+variable validation now share the same rule reserving one letter followed
+only by digits of any length. Existing short names keep their saved bindings
+when editing values or notes.
+
+All 51 native checks passed on a private desktop. The checks covered
+`X1X` in formulas, digit-first names, a reserved name with 100 digits,
+legacy measured notes and recalculation after reopening an older part.
+A measured pattern test also failed on the prior code because it checked
+Apply before the scheduled preview. The test now runs that pending preview
+before the same assertions. Pattern behavior is unchanged.
+
 ## Sketch dimension table · December 15, 2026
 
 Development only at the owner's request. The approved layout has a compact

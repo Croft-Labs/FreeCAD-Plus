@@ -4,11 +4,8 @@
 Aliases are input/presentation only. Saved expressions use native constraint paths,
 so FreeCAD handles index changes, Undo and whole-object copy relocation.
 """
-import re
 import FreeCAD as App
 from . import variables,reference_dimensions as refs
-
-RESERVED=re.compile(r'[A-Za-z][0-9]+\Z')
 
 
 def names(sketch):
@@ -21,7 +18,7 @@ def canonical(sketch,text):
     for match in variables.TOKENS.finditer(text):
         token=match[0]
         if match.start() and (text[match.start()-1].isalnum() or text[match.start()-1] in '_.#'):continue
-        if RESERVED.fullmatch(token) and token not in mapping:
+        if variables.LOCAL_DIMENSION_ID.fullmatch(token) and token not in mapping:
             raise ValueError('Unknown local dimension '+token+'. Use a dimension from this sketch or a descriptive shared variable name.')
     return variables.translate(text,mapping)
 
@@ -30,7 +27,7 @@ def display(sketch,text):
     ids=names(sketch)
     # Keep legacy reserved shared names qualified; they must never become local IDs.
     mapping={r['object']+'.'+r['property']:r['name'] for r in variables.rows(sketch.Document)
-             if not RESERVED.fullmatch(r['name'])}
+             if not variables.LOCAL_DIMENSION_ID.fullmatch(r['name'])}
     for match,index in reversed(refs.expression_refs(sketch,text)):
         if index is not None and index<len(ids) and ids[index]:
             text=text[:match.start()]+ids[index]+text[match.end():]
@@ -75,7 +72,7 @@ def edit_dimension(sketch,index,text=None,name=None):
     """Atomic table edit. Native datum popup uses the same alias/publication services."""
     doc=sketch.Document;c=sketch.Constraints[index];shared=shared_row(sketch,index)
     draft=variables.Draft(doc);expression=None;value=None
-    if name is not None and name: variables.check_name(name)
+    if name and (not shared or shared['name']!=name):variables.check_name(name)
     if text is not None:
         if not c.Driving:raise ValueError('Measured dimensions are controlled by geometry.')
         unit=c.PresentationUnit or ('deg' if sketch.getDatum(index).Unit==App.Units.Angle else 'mm')

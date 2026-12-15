@@ -24,10 +24,25 @@ class LocalDimensions(unittest.TestCase):
         self.sketch.addConstraint(Sketcher.Constraint('Distance',2,42.0))
         self.assertEqual(local.names(self.sketch),['L1','L2','L4'])
     def test_reserved_and_descriptive_names(self):
-        for name in ['L1','X1','b12','A5','R04','L100','x123','2Width','Hole pitch','Wing-Width','mm']:
+        for name in ['X','AB','_X']:
+            with self.assertRaisesRegex(ValueError,'at least 3 characters'):variables.check_name(name)
+        for name in ['L1','X1','X12','b12','A5','R04','L100','x00042','Z'+'9'*100]:
+            with self.assertRaisesRegex(ValueError,'reserved for local dimension IDs'):variables.check_name(name)
+        for name in ['1XX','2Width','Hole pitch','Wing-Width','mm']:
             with self.assertRaises(ValueError):variables.check_name(name)
-        for name in ['WingChord','Width2','ThicknessRatio','L_100','_offset','HolePitch']:
+        for name in ['X1X','AA1','X12_','WingChord','Width2','ThicknessRatio','L_100','_offset','HolePitch']:
             variables.check_name(name)
+
+    def test_variable_names_on_sketch_dimensions(self):
+        local.edit_dimension(self.sketch,0,name='X1X')
+        self.sketch.setDriving(1,False)
+        for name in ('X','XY','X12','x12345','1AA'):
+            with self.assertRaises(ValueError):local.edit_dimension(self.sketch,0,name=name)
+            with self.assertRaises(ValueError):local.edit_dimension(self.sketch,1,name=name)
+        self.assertEqual([r['shared'] for r in local.rows(self.sketch)],['X1X','',''])
+        local.edit_dimension(self.sketch,2,text='X1X / 2')
+        self.assertAlmostEqual(self.sketch.getDatum(2).Value,100)
+        self.assertEqual(local.names(self.sketch),['L1','L2','L3'])
 
     def test_three_digit_serial_and_table_width(self):
         import FreeCADGui as Gui

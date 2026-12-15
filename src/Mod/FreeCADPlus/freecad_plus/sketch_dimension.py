@@ -114,7 +114,7 @@ class Editor(QtCore.QObject):
             factor=App.Units.Quantity('1 '+unit).Value if unit else 1
             number=Decimal(str(self.dimension.Value/factor)).quantize(Decimal(1).scaleb(-places(unit)),rounding=ROUND_DOWN)
             self.number.setValue(float(number)*factor)
-        self.formula=Formula(lambda:[n for n in local_dimensions.names(self.sketch) if n]+[r['name'] for r in self.draft.rows if not local_dimensions.RESERVED.fullmatch(r['name'])]);self.formula.setObjectName('PlusSketchFormula')
+        self.formula=Formula(lambda:[n for n in local_dimensions.names(self.sketch) if n]+[r['name'] for r in self.draft.rows if not variables.LOCAL_DIMENSION_ID.fullmatch(r['name'])]);self.formula.setObjectName('PlusSketchFormula')
         saved=getattr(sketch,'QuantityPresentationUnits',{}).get('@reference:Constraints['+str(index)+']')
         saved=json.loads(saved) if saved else {}
         entered=saved.get('entered') if saved.get('saved_expression')==self.expression else None
@@ -258,7 +258,6 @@ class Editor(QtCore.QObject):
             if reference and self.variable_id and not name:
                 raise ValueError('Enter a variable name. To remove the variable, use the Variables list.')
             if reference and name:
-                variables.check_name(name)
                 if any(r['name']==name and r['id']!=self.variable_id for r in working.rows):raise ValueError('Variable names must be unique: '+name)
                 self.driving.setChecked(True)
                 reference_dimensions.publish(self.sketch,self.index,name,self.notes.toPlainText(),self.number._unit)

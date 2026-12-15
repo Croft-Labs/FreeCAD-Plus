@@ -30,10 +30,11 @@ def rows(sketch):
 
 def publish(sketch,index,name,notes='',unit='',allow_driving=False):
     from . import variables
-    variables.check_name(name)
     c=sketch.Constraints[index]
     if c.Driving and not allow_driving:raise ValueError('Only a reference dimension can publish a measured variable.')
     records=registry(sketch);info=records.get(c.Name)
+    # The datum editor republishes the current name on value and notes edits.
+    if not info or info['name']!=name:variables.check_name(name)
     if any(r['name']==name and (not info or r['id']!=info['id']) for r in variables.rows(sketch.Document)):
         raise ValueError('Variable names must be unique: '+name)
     key=c.Name

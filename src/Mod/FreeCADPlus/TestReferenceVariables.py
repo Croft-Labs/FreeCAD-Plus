@@ -157,6 +157,8 @@ class TestReferenceVariables(unittest.TestCase):
         task=Gui.getMainWindow().findChild(QtWidgets.QWidget,'SketchPatternPanel')
         self.assertIsNotNone(task);task.d1.method.setCurrentText('Vector');task.d1.count.setValue(2)
         field=task.d1.value._formula_controller;field.formula.setPlainText('tine_span + 2 mm');field.prepare();task.sync()
+        # Apply becomes available after the scheduled formula preview runs.
+        task.scheduler.flush()
         self.assertTrue(task.apply.isEnabled(),task.status.text());self.assertTrue(task.apply_pattern(),task.status.text())
         key=next(k for k in linked.records(s) if k!=first)
         task.notify('finish');QtTest.QTest.qWait(100);Gui.activeDocument().resetEdit();self.doc.recompute()
@@ -295,6 +297,30 @@ class TestReferenceVariables(unittest.TestCase):
         self.assertNotIn(a['id'],[r['id'] for r in measured.rows(s)])
         self.doc.undo();self.assertIn(a['id'],[r['id'] for r in measured.rows(s)])
         self.doc.redo();self.assertNotIn(a['id'],[r['id'] for r in measured.rows(s)])
+
+    def test_reference_name_validation_and_legacy_notes(self):
+        s,first,_=self.setup_measurement()
+        for bad in ('X','AB','2AB','X12','x000123'):
+            with self.assertRaises(ValueError):measured.publish(s,1,bad)
+        records=measured.registry(s)
+        records[s.Constraints[1].Name]['name']='XY'
+        measured.write(s,records)
+        Gui.activeDocument().setEdit(s.Name)
+        def edit(e):
+            self.assertEqual(e.name.text(),'XY')
+            e.name.setText('X')
+            e.accept()
+            self.assertTrue(e.dialog.isVisible())
+            self.assertIn('at least 3 characters',e.status.text())
+            e.name.setText('XY')
+            e.notes.setPlainText('Existing measurement')
+            e.accept()
+            self.assertFalse(e.dialog.isVisible(),e.status.text())
+        try:self.invoke_dimension(s,1,edit)
+        finally:Gui.activeDocument().resetEdit()
+        row=next(r for r in measured.rows(s) if r['id']==first['id'])
+        self.assertEqual((row['name'],row['notes']),('XY','Existing measurement'))
+        self.assertEqual(measured.publish(s,1,'X1X')['id'],first['id'])
 
     def test_native_reference_dialog_publish_reopen_cancel(self):
         s=self.sketch();s.setDriving(0,False);self.doc.recompute();Gui.activeDocument().setEdit(s.Name)

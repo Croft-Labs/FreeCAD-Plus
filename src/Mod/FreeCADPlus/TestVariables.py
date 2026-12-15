@@ -47,6 +47,34 @@ class TestVariables(unittest.TestCase):
         legacy=self.owner.newObject('App::VarSet','Legacy');legacy.addProperty('App::PropertyLength','Width');legacy.Width=28.4866471234567
         d=variables.Draft(self.doc,self.owner);uid=d.rows[0]['id'];d.rename(uid,'SheetWidth');d.apply()
         self.assertEqual(legacy.Width.Value,28.4866471234567);self.assertEqual(variables.identity(legacy,'Width'),uid);document.validate(self.doc)
+    def test_variable_name_rules_preserve_legacy_bindings(self):
+        for bad in ('X','AB','2AB','X12','x000123'):
+            draft=variables.Draft(self.doc,self.owner)
+            draft.add(bad,'2 mm')
+            with self.assertRaises(ValueError):draft.apply()
+            self.assertEqual(variables.rows(self.doc),[])
+        legacy=self.owner.newObject('App::VarSet','Legacy')
+        legacy.addProperty('App::PropertyLength','XY')
+        legacy.XY=8
+        draft=variables.Draft(self.doc,self.owner)
+        row=draft.add('X1X','XY / 2')
+        draft.apply()
+        path=Path(os.environ['PLUS_TEST_DIR'])/'short-names.cadprt'
+        document.save_document(self.doc,path)
+        App.closeDocument(self.doc.Name)
+        self.doc=document.open_document(path)
+        draft=variables.Draft(self.doc)
+        for bad in ('X','AB','2AB','X12','x000123'):
+            with self.assertRaises(ValueError):draft.rename(row['id'],bad)
+        old=next(r for r in draft.rows if r['name']=='XY')
+        old['value']='18 mm'
+        draft.apply()
+        self.assertAlmostEqual(draft.evaluate('X1X').Value,9)
+        draft.rename(old['id'],'Pitch')
+        draft.apply()
+        self.assertAlmostEqual(draft.evaluate('X1X').Value,9)
+        self.assertEqual({r['name'] for r in draft.rows},{'Pitch','X1X'})
+
     def test_duplicates_cycles_units_and_delete_are_guarded(self):
         d,r=self.create();d=variables.Draft(self.doc,self.owner);d.add('Pitch','1 mm')
         with self.assertRaises(ValueError):d.validate()
@@ -471,7 +499,7 @@ class TestConstraintVariableList(unittest.TestCase):
     def test_external_rename_refresh_and_invalid_names(self):
         draft=variables.Draft(self.doc);draft.rename(self.row['id'],'new_pitch');draft.apply();self.wait()
         self.assertIn('new_pitch [Variable]',self.listing.item(1).text())
-        for bad in ('tine_span','bad name','mm',''):
+        for bad in ('tine_span','bad name','mm','','X','AB','2AB','X12','x000123'):
             with self.assertRaises(ValueError):sketch_dimension.rename_variable(self.sketch,1,bad)
         self.assertEqual(self.names,[c.Name for c in self.sketch.Constraints])
         self.assertEqual(self.expressions,list(self.sketch.ExpressionEngine))
