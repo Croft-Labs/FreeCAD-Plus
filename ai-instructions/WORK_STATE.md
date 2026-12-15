@@ -1,3 +1,20 @@
+## Union face materials and History names · December 15, 2026
+
+Installed `5e3e0686c1` and `51371224ed` after a managed save and a clean
+exit. Verified the base, backup and destination hashes for five modules
+and relaunched from the unchanged owner shortcut. All eleven focused
+TestBooleanFinish and TestHistoryNames checks passed in both development
+and installed modules with an isolated profile. No native rebuild.
+
+In the maximized owner application resumed the saved terminal section
+through Croft. Double-clicking the technical name reopened Boolean with
+the original target, two tools and one body. Accepting restored the
+source finishes. See [modeling issues](MODELING_ISSUES.md). History
+showed separate automatic names, operation suffixes and existing
+descriptions. Double-clicked the nickname, changed it, and verified
+Undo and Redo. The saved override preserved the original feature label.
+Croft confirmed the checked-in in-work draft and two-color thumbnail.
+
 ## Modeling checks for duplicate assemblies · December 15, 2026
 
 Verified two narrow repairs in the development sources and in the owner's

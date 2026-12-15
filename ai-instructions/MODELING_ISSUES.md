@@ -14,16 +14,6 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
-### Boolean Union loses tool materials
-
-December 15, 2026, Plus 2.0.0 through `a4ab4ce6eb`. Single-position screw
-terminal. Unite the green insulating housing, slotted metal screw and
-tin lead. Expect the exposed faces of all three solids to keep their
-materials. All 26 faces became green, making the source unsuitable for
-promotion and patterning. Saved the checkout with its input history intact
-and paused before check-in. Keep the separate inputs available. Edit and
-accept the saved Union again after installing the material transfer fix.
-
 ### Follow-up only · Copy a saved design into an existing part's next draft
 
 December 15, 2026, Plus 2.0.0 through `fdcdabd304`. Owner requested a later
@@ -148,6 +138,20 @@ is unverified. Save each managed working file when prompted. No changes
 were discarded. Check for preference or check-in side effects separately.
 
 ## Verified fixes
+
+### Boolean Union loses tool materials
+
+December 15, 2026, Plus 2.0.0 through `a4ab4ce6eb`. Single-position screw
+terminal. Unite the green insulating housing, slotted metal screw and
+tin lead. Expect the exposed faces of all three solids to keep their
+materials. All 26 faces became green, making the source unsuitable for
+promotion and patterning. Saved the checkout with its input history intact
+and paused before check-in.
+
+Verified `5e3e0686c1` in the owner installation through `51371224ed`.
+Resumed through Croft, edited and accepted the existing Union again.
+The saved solid retained all 15 green housing and 11 metal faces and all
+six sketches stayed fully constrained. Checked in the repaired draft.
 
 ### Resume New lost the folder of a duplicated assembly
 
