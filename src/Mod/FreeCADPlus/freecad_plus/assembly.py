@@ -103,7 +103,11 @@ def recalled(doc):
             ref = data['part']
             if _resolve_reference(ref, doc, data.get('file', '')) is None and data.get('file'):
                 from pathlib import Path
+                from . import excluded
                 from .external import archive_graph
+                if any(excluded.placeholder(obj) and excluded.reference(obj).target.document_uid == ref[0]
+                       for obj in doc.Objects):
+                    return None
                 path = Path(data['file']).resolve()
                 if path.is_file() and archive_graph(path)[path]['uid'] == ref[0]:
                     document.open_document(path, hidden=True)

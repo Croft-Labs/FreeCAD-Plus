@@ -59,9 +59,9 @@ def attach(panel, tree):
     if owner:
         for row in owner.children:
             if row.kind == 'occurrence':
-                direct.append(row.ref)
+                direct.append(row.group_ref)
             elif row.kind == 'instance_group':
-                direct.extend(child.ref for child in row.children)
+                direct.extend(child.group_ref for child in row.children)
     parts = len(set(direct))
     count = len(direct)
     panel.assembly_summary.setText(f"{parts} part{'s' if parts != 1 else ''}  ·  "
@@ -88,15 +88,15 @@ def add_tools(panel, page, tree):
 def group_key(item):
     from .panel import _ROLE
     row=item.data(0,_ROLE)
-    if row.kind=='instance_group':return (row.key[1],row.ref),True
+    if row.kind=='instance_group':return (row.key[1],row.group_ref),True
     parent=item.parent();pr=parent.data(0,_ROLE) if parent else None
-    if pr and pr.kind=='instance_group':return (pr.key[1],row.ref),True
+    if pr and pr.kind=='instance_group':return (pr.key[1],row.group_ref),True
     siblings=parent or item.treeWidget().invisibleRootItem()
     matches=[siblings.child(i) for i in range(siblings.childCount())
              if siblings.child(i).data(0,_ROLE) and siblings.child(i).data(0,_ROLE).kind=='occurrence'
-             and siblings.child(i).data(0,_ROLE).ref==row.ref]
+             and siblings.child(i).data(0,_ROLE).group_ref==row.group_ref]
     if len(matches)<2:return None,False
-    return ((pr.key if pr else ()),row.ref),False
+    return ((pr.key if pr else ()),row.group_ref),False
 
 
 def add_group_action(panel,item,menu,actions):
@@ -133,7 +133,7 @@ def choose_member(panel, row, callback):
 
 
 def group_display(panel, group, *, part_type=None, shown=None):
-    from . import display, document
+    from . import display, excluded
     from .panel import _ROLE
     panel._clipboard_guard()
     if Gui.Control.activeDialog():raise ValueError('Finish the current task first')
@@ -146,6 +146,5 @@ def group_display(panel, group, *, part_type=None, shown=None):
                                     part_type=part_type,shown=shown) for row in group.children]
     docs={root.Document for root,obj,value in prepared}
     if len(docs)!=1:raise ValueError('The group no longer belongs to one parent file')
-    with document.transaction(next(iter(docs)),'Change grouped instance display'):
-        for root,obj,value in prepared:display.enable(root);display.write_state(obj,value)
+    excluded.apply(prepared, 'Change grouped instance display')
     panel.refresh()

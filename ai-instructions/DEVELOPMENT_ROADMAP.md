@@ -1,3 +1,14 @@
+## Reusing child geometry · December 15, 2026
+
+- [x] Explain all four Part Type choices. [Unload independent children](PARTS_COLLECTIONS.md#excluding-an-independent-child--december-15-2026)
+  while retaining promoted geometry, downstream patterns and Croft placement pins.
+- [x] Support repair of the existing Clone after a revision loses the recognized
+  source body. Keep the downstream feature identities.
+- [x] Review named clones and dependent patterns when removing an instance.
+  Require confirmation and restore the whole change with Undo.
+
+See [source and runtime evidence](WORK_STATE.md). Installation is tracked separately.
+
 ## Croft PLM for FreeCAD Plus — December 14, 2026
 
 - [x] [Managed plate history](CROFT_WORKSPACE.md) with protected setup copies, FFF outputs, verified local export and schema 6 recovery.

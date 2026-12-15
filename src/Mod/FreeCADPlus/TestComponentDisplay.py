@@ -23,8 +23,7 @@ class TestComponentDisplay(unittest.TestCase):
     def choose(self,path,group,title):
         self.widget.tabs.setCurrentIndex(1);tree=self.widget.trees[1];item=self.occurrence(path)
         tree.scrollToItem(item);settle();observed=[]
-        def click():
-            menu=QtWidgets.QApplication.activePopupWidget()
+        def click(menu):
             try:
                 action=next(a for a in menu.actions() if a.text()==group)
                 menu.setActiveAction(action)
@@ -32,18 +31,27 @@ class TestComponentDisplay(unittest.TestCase):
                 QtTest.QTest.qWait(100)
                 sub=action.menu()
                 if not sub.isVisible(): raise RuntimeError('Nested menu did not open')
+                if group == 'Part Type':
+                    from freecad_plus.appearance_ui import PART_TYPE_HINTS
+                    self.assertTrue(sub.toolTipsVisible())
+                    self.assertEqual([a.text() for a in sub.actions()], list(display.TYPES))
+                    self.assertEqual({a.text(): a.toolTip() for a in sub.actions()}, PART_TYPE_HINTS)
                 choice=next(a for a in sub.actions() if a.text()==title)
                 observed.append(choice.isEnabled())
                 sub.setActiveAction(choice)
                 QtTest.QTest.keyClick(sub,QtCore.Qt.Key_Return)
             except Exception as error:
                 observed.append(str(error));menu.close()
-        deadline=QtCore.QTimer(self.widget);deadline.setSingleShot(True)
-        deadline.timeout.connect(lambda: QtWidgets.QApplication.activePopupWidget().close()
-                                 if QtWidgets.QApplication.activePopupWidget() else None)
-        deadline.start(2000)
-        QtCore.QTimer.singleShot(50,click)
-        self.widget._menu(tree,tree.visualItemRect(item).center());deadline.stop();deadline.deleteLater();settle()
+        def run(menu, point):
+            deadline=QtCore.QTimer(menu);deadline.setSingleShot(True)
+            deadline.timeout.connect(menu.close)
+            deadline.start(5000)
+            QtCore.QTimer.singleShot(50,lambda:click(menu))
+            try:return menu.exec(point)
+            finally:deadline.stop()
+        with patch.object(QtWidgets.QMenu, 'exec_', run):
+            self.widget._menu(tree,tree.visualItemRect(item).center())
+        settle()
         self.assertEqual(observed,[True])
 
     def test_menu_shared_owner_reset_context_undo_and_persistence(self):

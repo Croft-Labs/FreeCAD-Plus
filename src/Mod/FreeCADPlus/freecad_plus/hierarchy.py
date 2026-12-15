@@ -44,10 +44,12 @@ def _create_definition(root, label):
 
 def check_nesting(owner, definition):
     """References and excluded links still participate in cycle prevention."""
+    from . import excluded
     todo, seen = [definition], set()
     while todo:
         current = todo.pop()
-        if current == owner:
+        if (current == owner or (excluded.placeholder(current)
+                                 and excluded.reference(current).target.part_id == getattr(owner, 'PlusPartId', None))):
             raise ValueError('Circular component nesting is not allowed: this would create a parent-child cycle')
         if current in seen:
             continue

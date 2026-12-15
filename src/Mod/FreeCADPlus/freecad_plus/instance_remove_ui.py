@@ -32,8 +32,24 @@ class RemoveDialog(QtWidgets.QDialog):
         layout.addWidget(table)
         note(str(total - 1) + ' ' + definition.Label + ' instance' + ('' if total == 2 else 's')
              + ' will remain in ' + owner.Label + '.')
-        note(definition.Label + ' stays in Parts with its geometry and history.'
+        note('The source part and its history will be kept.'
              + ('' if self.plan.shared else ' Other placements remain.'))
+        self.dependents = None
+        if self.plan.clones:
+            warning = note('Removing this child will also delete the following features from '
+                           + owner.Label + '.', True)
+            warning.setStyleSheet('color: #875300; background: #fff3d6; border: 1px solid #bd780b; padding: 7px;')
+            features = QtWidgets.QTreeWidget()
+            features.setRootIsDecorated(False)
+            features.setHeaderLabels(['Feature in History', 'Type'])
+            features.header().setSectionResizeMode(QtWidgets.QHeaderView.Stretch)
+            for kind, refs in (('Clone', self.plan.clones), ('Pattern', self.plan.patterns)):
+                for ref in refs:
+                    QtWidgets.QTreeWidgetItem(features, [panel.lookup(ref).Label, kind])
+            features.setFixedHeight(min(150, 34 + 22 * features.topLevelItemCount()))
+            layout.addWidget(features)
+            self.dependents = QtWidgets.QCheckBox('Also delete the listed features')
+            layout.addWidget(self.dependents)
         self.constraints = None; self.shared = None
         if self.plan.constraints:
             note('Assembly constraints using this instance', True)
@@ -53,25 +69,26 @@ class RemoveDialog(QtWidgets.QDialog):
         self.status = TaskStatus(); layout.addWidget(self.status)
         if self.plan.blocked: self.status.setError('\n'.join(self.plan.blocked))
         else: self.status.hide()
-        note('Undo restores the instance and any listed constraints removed with it.')
+        note('Undo restores the instance and everything removed with it.')
         buttons = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Cancel)
         self.remove = buttons.addButton('Remove instance', QtWidgets.QDialogButtonBox.AcceptRole)
         self.remove.setAutoDefault(False)
         cancel = buttons.button(QtWidgets.QDialogButtonBox.Cancel)
         cancel.setDefault(True); cancel.setFocus()
         buttons.rejected.connect(self.reject); buttons.accepted.connect(self.accept); layout.addWidget(buttons)
-        for check in (self.constraints, self.shared):
+        for check in (self.constraints, self.shared, self.dependents):
             if check is not None: check.toggled.connect(self.refresh)
         self.refresh()
 
     def refresh(self, *args):
         self.remove.setEnabled(not self.plan.blocked and all(
-            check is None or check.isChecked() for check in (self.constraints, self.shared)))
+            check is None or check.isChecked() for check in (self.constraints, self.shared, self.dependents)))
 
     def accept(self):
         if not self.remove.isEnabled(): return
         try:
             instance_remove.remove(self.dock, self.plan,
+                include_features=self.dependents is not None and self.dependents.isChecked(),
                 include_constraints=self.constraints is not None and self.constraints.isChecked(),
                 acknowledge_shared=self.shared is not None and self.shared.isChecked())
         except (ValueError, RuntimeError, ReferenceError) as error:

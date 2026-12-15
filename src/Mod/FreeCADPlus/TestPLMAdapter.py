@@ -56,6 +56,29 @@ class TestPLMAdapter(unittest.TestCase):
         document.save_document(wing.Document)
         return wing, pin, washer
 
+    def test_excluded_parts_keep_revision_pins_without_native_loading(self):
+        from freecad_plus import display
+        wing, pin, _ = self.assembly()
+        pid, cid = wing.PlusPartId, pin.PlusPartId
+        for link in wing.Group:
+            if link.TypeId == "App::Link":
+                display.set_state(wing, link, part_type="Excluded")
+        source = document.save_document(wing.Document)
+        self.close()
+        c = self.catalog
+        drafts = c.check_in(plm.prepare(c, source, include_dependencies=True))
+        self.assertEqual(c.bom(drafts[pid]), {drafts[cid]: 2})
+        self.assertEqual(c.where_used(drafts[cid]), {drafts[pid]: 2})
+        self.assertFalse(App.listDocuments())
+        path = c.checkout(drafts[pid], self.root / "Checkout")
+        doc = document.open_document(path)
+        self.assertEqual(set(App.listDocuments()), {doc.Name})
+        owner = document.validate(doc).Definitions[0]
+        link = next(obj for obj in owner.Group if obj.TypeId == "App::Link")
+        display.set_state(owner, link, part_type="Bodies Only")
+        self.assertEqual(link.LinkedObject.PlusPartId, cid)
+        self.assertEqual(link.LinkedObject.Document.Stock.Length.Value, 12)
+
     def test_snapshot_release_restore_exact_geometry_without_library_or_sources(self):
         c = self.catalog
         wing, pin, unused = self.assembly()

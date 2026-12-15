@@ -145,9 +145,18 @@ def _validate_local(doc, external_definitions=()):
             raise ValueError("Unsupported component modeling content for this schema")
         if len(solvers) > 1:
             raise ValueError('A part can have only one assembly constraint collector')
+    from . import excluded
+    placeholders = set()
     for instance in instances:
+        if (root.PlusSchema == file_contract.SPLIT_SCHEMA and instance.TypeId == 'App::Link'
+                and excluded.placeholder(instance.LinkedObject)):
+            target = instance.LinkedObject
+            if (target.Document != doc or target in [root, *definitions] or target.Group
+                    or getattr(instance, 'PlusChildPartType', '') != 'Excluded'):
+                raise ValueError('Invalid unloaded component target')
+            placeholders.add(target)
         if (instance.TypeId != "App::Link" or instance.Document != doc
-                or instance.LinkedObject not in [*definitions, *external_definitions]
+                or instance.LinkedObject not in [*definitions, *external_definitions, *placeholders]
                 or (root.PlusSchema < 3 and instance.LinkTransform)
                 or instance.LinkCopyOnChange != "Disabled" or instance.ElementCount):
             raise ValueError("Invalid shared component occurrence")
@@ -180,7 +189,7 @@ def _validate_local(doc, external_definitions=()):
         for child in owned_children(obj):
             collect(child)
     collect(root)
-    for definition in definitions:
+    for definition in [*definitions, *placeholders]:
         collect(definition)
     if owned != set(doc.Objects):
         raise ValueError("Document contains content outside component ownership")
@@ -473,8 +482,9 @@ def refresh_restored(doc, existing):
         for obj in owner.Objects:
             if App.GuiUp and obj.TypeId == 'Sketcher::SketchObject':
                 sketch_placement.protect_placement(obj)
-            if (derived_geometry.is_derived(obj) and obj.SourceObject is not None
-                    and obj.SourceObject.Document != owner):
+            if (derived_geometry.is_derived(obj) and
+                    ((obj.SourceObject is not None and obj.SourceObject.Document != owner)
+                     or derived_geometry.needs_body_repair(obj))):
                 obj.touch()
     if doc.mustExecute():
         doc.recompute()

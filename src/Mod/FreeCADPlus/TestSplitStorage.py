@@ -73,6 +73,339 @@ class TestSplitStorage(unittest.TestCase):
         saved = document.validate(reopened).Definitions[0]
         self.assertEqual((str(reopened.Uid), saved.PlusPartId, saved.Label), (uid, part_id, "Hinge pin"))
 
+    def test_unloaded_occurrences_restore_individually(self):
+        from freecad_plus import display, excluded
+        frame, pin = self.assembly()
+        parent = frame.Document
+        path = Path(parent.FileName)
+        first, second = links(frame)
+        originals = [(link.PlusOccurrenceId, link.LinkPlacement) for link in links(frame)]
+        display.set_state(frame, second, part_type="Excluded")
+        self.assertTrue(excluded.placeholder(second.LinkedObject))
+        self.assertEqual(first.LinkedObject, pin)
+        self.assertEqual(document.validate(parent).Imports, [pin.Document.File])
+        rows = panel.projection(parent, assembly_root=frame, condensed=True)[1]
+        self.assertEqual(rows[0].children[0].kind, "instance_group")
+        self.assertEqual(len(rows[0].children[0].children), 2)
+        display.set_state(frame, first, part_type="Excluded")
+        self.assertEqual(document.validate(parent).Imports, [])
+        with self.assertRaisesRegex(ValueError, 'Circular'):
+            hierarchy.add_child(pin, frame)
+        document.save_document(parent)
+        self.close_files()
+        self.assertEqual(set(external.archive_graph(path)), {path})
+        self.assertEqual(len(external.archive_graph(path, include_excluded=True)), 2)
+        self.assertEqual(external.archive_graph(path, include_excluded=True)[path]['dependencies'],
+                         {self.out / 'M5.cadprt'})
+        parent = document.open_document(path)
+        self.assertEqual(set(App.listDocuments()) - self.before, {parent.Name})
+        frame = document.validate(parent).Definitions[0]
+        first, second = links(frame)
+        source = self.out / 'M5.cadprt'
+        original = source.read_bytes()
+        change_string(source, 'PlusPartId', str(uuid4()))
+        with self.assertRaisesRegex(ValueError, 'identity'):
+            display.set_state(frame, first, part_type="Reference")
+        self.assertTrue(excluded.placeholder(first.LinkedObject))
+        self.assertEqual(set(App.listDocuments()) - self.before, {parent.Name})
+        source.write_bytes(original)
+        display.set_state(frame, first, part_type="Reference")
+        self.assertTrue(excluded.placeholder(second.LinkedObject))
+        self.assertNotEqual(first.LinkedObject.Document, parent)
+        self.assertEqual(display.resolved(first, direct=False), ("Excluded", False))
+        display.set_state(frame, second, part_type="Full Component")
+        self.assertEqual(first.LinkedObject, second.LinkedObject)
+        self.assertFalse(any(excluded.placeholder(obj) for obj in parent.Objects))
+        for link, (occurrence, placement) in zip(links(frame), originals):
+            self.assertEqual(link.PlusOccurrenceId, occurrence)
+            self.assertTrue(link.LinkPlacement.isSame(placement, 1e-7))
+        document.save_document(parent)
+
+    def test_group_exclusion_and_restoration_in_assembly_panel(self):
+        from PySide6 import QtTest, QtWidgets
+        from freecad_plus import assembly_ui, display, editing, excluded, appearance_ui
+        frame, pin = self.assembly()
+        path = Path(frame.Document.FileName)
+        self.close_files()
+        doc = document.open_document(path)
+        root = document.validate(doc)
+        frame = root.Definitions[0]
+        editing.edit((root.Group[0],))
+        dock = panel.show_panel()
+        QtTest.QTest.qWait(80)
+        dock.activate_assembly(frame, (root.Group[0],))
+        dock.tabs.setCurrentIndex(1)
+        assembly_ui.state(dock)[None] = True
+
+        def menu(index, category, kind=None):
+            dock.tabs.setCurrentIndex(index)
+            dock.refresh()
+            QtTest.QTest.qWait(80)
+            tree = dock.trees[index]
+            item = next(item for item in dock._maps[index].values()
+                        if item.data(0, panel._ROLE).kind == category
+                        and (index or item.data(0, panel._ROLE).ref == panel.identity(frame)))
+            tree.scrollToItem(item)
+            observed = []
+
+            def inspect(popup, point):
+                submenu = next(m for m in popup.findChildren(QtWidgets.QMenu) if m.title() == "Part Type")
+                self.assertTrue(submenu.toolTipsVisible(), submenu.toolTip())
+                observed.append({a.text(): a.toolTip() for a in submenu.actions()})
+                if kind:
+                    next(a for a in submenu.actions() if a.text() == kind).trigger()
+
+            with patch.object(QtWidgets.QMenu, "exec_", inspect):
+                dock._menu(tree, tree.visualItemRect(item).center())
+            self.assertEqual(observed, [appearance_ui.PART_TYPE_HINTS])
+            if kind:
+                self.assertEqual([display.state(link)[0] for link in links(frame)], [kind, kind])
+
+        menu(0, "model")
+        menu(1, "instance_group", "Excluded")
+        self.assertEqual(set(App.listDocuments()) - self.before, {doc.Name})
+        self.assertEqual(sum(excluded.placeholder(o) for o in doc.Objects), 1)
+        menu(1, "instance_group", "Bodies Only")
+        self.assertEqual(len(set(App.listDocuments()) - self.before), 2)
+        self.assertEqual(len(document.validate(doc).Imports), 1)
+        self.assertEqual(links(frame)[0].LinkedObject, links(frame)[1].LinkedObject)
+
+    def test_excluding_last_occurrence_spares_an_independent_editor(self):
+        from freecad_plus import display
+        frame, pin = self.assembly()
+        child = pin.Document
+        name = child.Name
+        with document.transaction(child, "Pending edit"):
+            pin.newObject("Part::Box", "PendingBox").Length = 7
+        for link in links(frame):
+            display.set_state(frame, link, part_type="Excluded")
+        self.assertIs(App.listDocuments().get(name), child)
+        self.assertEqual(child.PendingBox.Length.Value, 7)
+        self.assertEqual(document.validate(frame.Document).Imports, [])
+        self.assertFalse(frame.Document.OutList)
+
+    def test_group_undo_mixed_and_individual_exclusion(self):
+        from freecad_plus import display, excluded
+        frame, _ = self.assembly()
+        path = frame.Document.FileName
+        self.close_files()
+        doc = document.open_document(path)
+        doc.UndoMode = 1
+        owner = document.validate(doc).Definitions[0]
+        first, second = links(owner)
+        display.set_state(owner, first, part_type="Excluded")
+        display.set_state(owner, second, part_type="Excluded")
+        self.assertFalse(doc.OutList)
+        doc.undo()
+        document.validate(doc)
+        self.assertTrue(excluded.placeholder(first.LinkedObject))
+        self.assertNotEqual(second.LinkedObject.Document, doc)
+        doc.undo()
+        document.validate(doc)
+        self.assertEqual(first.LinkedObject, second.LinkedObject)
+        doc.redo()
+        doc.redo()
+        document.validate(doc)
+        self.assertFalse(doc.OutList)
+        if App.GuiUp:
+            self.assertEqual(set(App.listDocuments()) - self.before, {doc.Name})
+
+    def test_frozen_clone_pattern_and_identity_checked_restore(self):
+        from freecad_plus import display, derived_geometry as derived, transforms, excluded
+        import json
+        child = self.part("Stock")
+        box = child.newObject('Part::Box', 'StockBox')
+        box.Length = 12
+        child.Document.recompute()
+        source = document.save_document(child.Document)
+        frame = self.part("Frame")
+        doc = frame.Document
+        hierarchy.add_child(frame, child)
+        link, = links(frame)
+        with document.transaction(doc, 'Promote and pattern'):
+            body = frame.newObject('PartDesign::Body', 'Body')
+            clone = body.newObject('PartDesign::FeaturePython', 'Clone')
+            derived.Derived(clone, 'Clone', 'body')
+            clone.Source = (link, [box.Name + '.'])
+            clone.SourceObject = box
+            doc.recompute()
+            patterned = frame.newObject('PartDesign::Body', 'PatternBody')
+            pattern = patterned.newObject('PartDesign::FeaturePython', 'Transform')
+            transforms.Transform(pattern)
+            pattern.TransformKind = 'Linear pattern'
+            pattern.TransformSteps = json.dumps([dict(kind='Linear pattern', axis=0, count=2, value=12, measure=0)])
+            pattern.TransformSources = [(clone, '')]
+            pattern.MergeResults = True
+        self.assertAlmostEqual(pattern.Shape.Volume, 2 * box.Shape.Volume)
+        volume = box.Shape.Volume
+        display.set_state(frame, link, part_type='Excluded')
+        self.assertTrue(excluded.frozen(clone))
+        self.assertFalse(doc.OutList)
+        path = document.save_document(doc)
+        self.close_files()
+        offline = source.rename(source.with_suffix('.offline'))
+        doc = document.open_document(path)
+        self.assertEqual(set(App.listDocuments()) - self.before, {doc.Name})
+        frame = document.validate(doc).Definitions[0]
+        link, = links(frame)
+        clone, pattern = doc.Clone, doc.Transform
+        clone.touch()
+        doc.recompute()
+        self.assertTrue(excluded.frozen(clone))
+        self.assertAlmostEqual(clone.Shape.Volume, volume)
+        self.assertAlmostEqual(pattern.Shape.Volume, 2 * volume)
+        with document.transaction(doc, 'Change local pattern quantity'):
+            pattern.TransformSteps = json.dumps([dict(kind='Linear pattern', axis=0, count=3, value=12, measure=0)])
+        self.assertAlmostEqual(pattern.Shape.Volume, 3 * volume)
+        self.assertFalse(doc.OutList)
+        with self.assertRaises(external.MissingReference):
+            display.set_state(frame, link, part_type='Bodies Only')
+        self.assertTrue(excluded.frozen(clone))
+        offline.rename(source)
+        display.set_state(frame, link, part_type='Bodies Only')
+        self.assertEqual(clone.SourceObject, link.LinkedObject.Document.StockBox)
+        if App.GuiUp:
+            doc.UndoMode = 1
+            display.set_state(frame, link, part_type='Excluded')
+            self.assertEqual(set(App.listDocuments()) - self.before, {doc.Name})
+            doc.undo()
+            document.validate(doc)
+            self.assertEqual(clone.SourceObject, link.LinkedObject.Document.StockBox)
+            doc.redo()
+            document.validate(doc)
+            self.assertTrue(excluded.frozen(clone))
+            self.assertEqual(set(App.listDocuments()) - self.before, {doc.Name})
+            display.set_state(frame, link, part_type='Bodies Only')
+        clone.SourceObject.Length = 15
+        clone.SourceObject.Document.recompute()
+        doc.recompute()
+        self.assertAlmostEqual(clone.Shape.Volume, 1.25 * volume)
+        self.assertAlmostEqual(pattern.Shape.Volume, 3.25 * volume)
+
+    def _replace_promoted_source(self, unload):
+        from freecad_plus import display, derived_geometry as derived, editing, transforms
+        child = self.part("Stock")
+        box = child.newObject("Part::Box", "Original")
+        box.Length = 12
+        child.Document.recompute()
+        document.save_document(child.Document)
+        owner = self.part("Parent")
+        doc = owner.Document
+        hierarchy.add_child(owner, child)
+        link, = links(owner)
+        editing.edit((doc.File.Group[0],))
+        clone, = derived.save(doc, [(link, box.Name + ".")])
+        step = dict(kind='Linear pattern', axis=0, count=2, value=12, measure=0)
+        pattern, = transforms.save(doc, [(clone, '')], [step], True)
+        self.assertAlmostEqual(pattern.Shape.Volume, 2400)
+        ids = clone.ID, pattern.ID
+        names = clone.Name, pattern.Name
+        if unload:
+            display.set_state(owner, link, part_type="Excluded")
+        path = document.save_document(doc)
+        App.closeDocument(doc.Name)
+        with document.transaction(child.Document, 'Replace promoted stock in the next revision'):
+            child.Document.removeObject(box.Name)
+            replacement = child.newObject("Part::Box", "Replacement")
+            replacement.Length = 15
+        document.save_document(child.Document)
+        self.close_files()
+        doc = document.open_document(path)
+        owner = document.validate(doc).Definitions[0]
+        link, = links(owner)
+        if unload:
+            display.set_state(owner, link, part_type="Bodies Only")
+        clone, pattern = (doc.getObject(n) for n in names)
+        self.assertTrue(clone.GeometryError)
+        self.assertIsNone(clone.SourceObject)
+        self.assertAlmostEqual(clone.Shape.Volume, 1200)
+        self.assertAlmostEqual(pattern.Shape.Volume, 2400)
+        editing.edit((doc.File.Group[0],))
+        task = editing.edit_feature(doc, clone)
+        try:
+            task.pick(link, 'Replacement.')
+            accepted = task.accept()
+            self.assertTrue(accepted, task.form.status.text() if not accepted else '')
+            result, = task.results
+        finally:
+            if not task.closed:
+                task.reject()
+        self.assertEqual(result, clone)
+        self.assertEqual((clone.ID, pattern.ID), ids)
+        self.assertFalse(clone.GeometryError)
+        self.assertFalse(pattern.GeometryError)
+        self.assertAlmostEqual(clone.Shape.Volume, 1500)
+        self.assertAlmostEqual(pattern.Shape.Volume, 2700)
+        document.save_document(doc)
+        self.close_files()
+        doc = document.open_document(path)
+        clone, pattern = (doc.getObject(n) for n in names)
+        self.assertEqual((clone.ID, pattern.ID), ids)
+        self.assertEqual(clone.SourceObject.Name, 'Replacement')
+        self.assertAlmostEqual(pattern.Shape.Volume, 2700)
+
+    def test_repair_promoted_body_in_loaded_revision(self):
+        self._replace_promoted_source(False)
+
+    def test_repair_promoted_body_after_exclusion(self):
+        self._replace_promoted_source(True)
+
+    def test_remove_excluded_child_and_clones_without_loading_source(self):
+        from freecad_plus import derived_geometry as derived, display, editing, transforms
+        from freecad_plus.instance_remove_ui import RemoveDialog
+        child = self.part("Piece")
+        box = child.newObject("Part::Box", "Stock")
+        child.Document.recompute()
+        source = document.save_document(child.Document)
+        original = digest(source)
+        owner = self.part("Parent")
+        doc = owner.Document
+        hierarchy.add_child(owner, child)
+        link, = links(owner)
+        editing.edit((doc.File.Group[0],))
+        clone, = derived.save(doc, [(link, box.Name + ".")])
+        step = dict(kind='Linear pattern', axis=0, count=2, value=10, measure=0)
+        row, = transforms.save(doc, [(clone, '')], [step], True)
+        grid, = transforms.save(doc, [(row, '')], [dict(step, axis=1)], True)
+        names = [obj.Name for obj in [clone, row, grid]]
+        display.set_state(owner, link, part_type="Excluded")
+        path = document.save_document(doc)
+        self.close_files()
+        doc = document.open_document(path)
+        doc.UndoMode = 1
+        owner = doc.File.Definitions[0]
+        editing.edit((doc.File.Group[0],))
+        dock = panel.show_panel()
+        dock.refresh()
+        dock.activate_assembly(owner, (doc.File.Group[0],))
+        dock.tabs.setCurrentIndex(1)
+        dock.refresh()
+        selected = next(item.data(0, panel._ROLE) for item in dock._maps[1].values()
+                        if item.data(0, panel._ROLE).kind == 'occurrence')
+        dialog = RemoveDialog(dock, selected)
+        self.assertEqual(len(dialog.plan.clones), 1)
+        self.assertEqual(len(dialog.plan.patterns), 2)
+        self.assertFalse(dialog.plan.blocked)
+        dialog.dependents.setChecked(True)
+        dialog.accept()
+        self.assertTrue(dialog.result(), dialog.status.text())
+        dialog.deleteLater()
+        self.assertFalse(owner.Group)
+        self.assertFalse(any(doc.getObject(n) for n in names))
+        self.assertEqual(set(App.listDocuments()) - self.before, {doc.Name})
+        doc.undo()
+        doc.recompute()
+        document.validate(doc)
+        self.assertAlmostEqual(doc.getObject(names[-1]).Shape.Volume, 4000)
+        doc.redo()
+        doc.recompute()
+        document.validate(doc)
+        self.assertFalse(owner.Group)
+        self.assertEqual(set(App.listDocuments()) - self.before, {doc.Name})
+        self.assertEqual(digest(source), original)
+        document.save_document(doc)
+        self.assertEqual(set(external.archive_graph(path, include_excluded=True)), {path})
+
     def test_split_file_rejects_additional_local_parts_and_catalog_only_imports(self):
         host, other = self.part("Host"), self.part("Other")
         before = len(host.Document.Objects), host.Document.UndoCount

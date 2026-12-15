@@ -50,8 +50,68 @@ class TestInstanceRemoval(unittest.TestCase):
     def dialog(self, link):
         dialog = RemoveDialog(self.dock, self.row(link)); self.dialogs.append(dialog); return dialog
 
+    def condense(self):
+        from freecad_plus import assembly_ui
+        assembly_ui.state(self.dock)[None] = True
+        self.dock.refresh()
+
     def fixed(self, link):
         return constraints.create(self.owner,'Fixed',[(self.owner.Origin,['','']), (link,['',''])])
+
+    def test_confirmed_clone_and_pattern_removal_preserves_siblings_and_undo(self):
+        from freecad_plus import derived_geometry as derived, transforms
+        first, second, _ = self.links
+        clone, other = derived.save(self.doc, [(first, self.box.Name + '.'), (second, self.box.Name + '.')])
+        step = dict(kind='Linear pattern', axis=0, count=2, value=10, measure=0)
+        pattern, = transforms.save(self.doc, [(clone, '')], [step], True)
+        names = [obj.Name for obj in (first, clone, pattern, clone.getParentGeoFeatureGroup(),
+                                       pattern.getParentGeoFeatureGroup())]
+        other_id = other.ID
+        before = self.snapshot()
+        dialog = self.dialog(first)
+        self.assertEqual(dialog.plan.clones, (panel.identity(clone),))
+        self.assertEqual(dialog.plan.patterns, (panel.identity(pattern),))
+        self.assertFalse(dialog.plan.blocked)
+        self.assertFalse(dialog.remove.isEnabled())
+        with self.assertRaisesRegex(ValueError, 'Confirm deletion'):
+            removal.remove(self.dock, dialog.plan)
+        dialog.reject()
+        self.assertEqual(self.snapshot(), before)
+        dialog = self.dialog(first)
+        dialog.dependents.setChecked(True)
+        self.assertTrue(dialog.remove.isEnabled())
+        dialog.accept()
+        self.assertTrue(dialog.result(), dialog.status.text())
+        self.assertEqual(self.doc.UndoCount, before[1] + 1)
+        self.assertTrue(all(self.doc.getObject(n) is None for n in names))
+        self.assertEqual(other.ID, other_id)
+        self.assertEqual(other.SourceObject, self.box)
+        self.doc.undo()
+        self.doc.recompute()
+        document.validate(self.doc)
+        self.assertAlmostEqual(self.doc.getObject(names[2]).Shape.Volume, 2000)
+        self.assertEqual(self.doc.getObject(names[1]).SourceObject, self.box)
+        self.doc.redo()
+        self.doc.recompute()
+        document.validate(self.doc)
+        self.assertTrue(all(self.doc.getObject(n) is None for n in names))
+
+    def test_clone_name_change_and_unlisted_consumer_block_removal(self):
+        from freecad_plus import derived_geometry as derived
+        first = self.links[0]
+        clone, = derived.save(self.doc, [(first, self.box.Name + '.')])
+        original = self.dialog(first).plan
+        clone.Label = "Renamed after review"
+        with self.assertRaisesRegex(ValueError, 'plan changed'):
+            removal.remove(self.dock, original, include_features=True)
+        with document.transaction(self.doc, 'Unlisted consumer'):
+            consumer = self.owner.newObject('Part::Feature', 'Other')
+            consumer.addProperty('App::PropertyLinkGlobal', 'Use').Use = clone
+        blocked = self.dialog(first)
+        self.assertTrue(blocked.plan.blocked)
+        blocked.dependents.setChecked(True)
+        self.assertFalse(blocked.remove.isEnabled())
+        self.assertEqual(consumer.Use, clone)
 
     def test_single_last_cancel_undo_redo_and_selection(self):
         first, selected, last = self.links
@@ -159,7 +219,7 @@ class TestInstanceRemoval(unittest.TestCase):
         editing.edit((self.top,))
         rootrow=self.dock.trees[1].topLevelItem(0).data(0,panel._ROLE)
         with self.assertRaisesRegex(ValueError,'individual child'): removal.plan(self.dock,rootrow)
-        self.dock.instance_mode.setCurrentText('Condensed')
+        self.condense()
         group=next(item.data(0,panel._ROLE) for item in self.dock._maps[1].values() if item.data(0,panel._ROLE).kind=='instance_group')
         with self.assertRaisesRegex(ValueError,'individual child'): removal.plan(self.dock,group)
         links,_=instance_patterns.create(self.owner,[self.part],
@@ -188,7 +248,7 @@ class TestInstanceRemoval(unittest.TestCase):
         self.assertTrue(Gui.Selection.getSelectionEx('',0))
 
     def test_hidden_reference_excluded_and_condensed_singletons(self):
-        self.dock.instance_mode.setCurrentText('Condensed')
+        self.condense()
         for link,kind in zip(self.links,('Full Component','Reference','Excluded')):
             display.set_state(self.owner,link,part_type=kind,shown=False)
             removal.remove(self.dock,removal.plan(self.dock,self.row(link)))
@@ -278,24 +338,30 @@ class TestInstanceRemoval(unittest.TestCase):
         before=self.snapshot(); QtCore.QTimer.singleShot(100,review_cancel)
         QtTest.QTest.keyClick(tree,QtCore.Qt.Key_Delete)
         self.assertFalse(errors); self.assertEqual(seen,['review']); self.assertEqual(self.snapshot(),before)
-        def choose_menu():
-            menu=QtWidgets.QApplication.activePopupWidget()
+        def choose_menu(menu):
             try:
                 action=next(a for a in menu.actions() if a.text()=='Remove instance…')
                 QtCore.QTimer.singleShot(100,review_cancel); action.trigger(); menu.close()
             except BaseException as error:
                 errors.append(error)
                 if menu: menu.close()
-        QtCore.QTimer.singleShot(100,choose_menu)
-        self.dock._menu(tree,tree.visualItemRect(item).center())
+        def run(menu, point):
+            QtCore.QTimer.singleShot(100,lambda:choose_menu(menu))
+            return menu.exec(point)
+        with patch.object(QtWidgets.QMenu, 'exec_', run):
+            self.dock._menu(tree,tree.visualItemRect(item).center())
         self.assertFalse(errors); self.assertEqual(len(seen),2); self.assertEqual(self.snapshot(),before)
         tree.clearSelection(); tree.setCurrentItem(tree.topLevelItem(0))
         QtTest.QTest.keyClick(tree,QtCore.Qt.Key_Delete); self.assertEqual(self.snapshot(),before)
         self.assertIn('individual child',self.dock.message.text())
-        self.dock.instance_mode.setCurrentText('Condensed')
+        self.condense()
         group=next(i for i in self.dock._maps[1].values() if i.data(0,panel._ROLE).kind=='instance_group')
         tree.setCurrentItem(group); QtTest.QTest.keyClick(tree,QtCore.Qt.Key_Delete)
         self.assertEqual(self.snapshot(),before)
+        from freecad_plus import assembly_ui
+        assembly_ui.state(self.dock)[None] = False
+        self.dock.refresh()
+        item = self.dock._maps[1][row.key]
         tree.clearSelection(); item.setSelected(True)
         other=self.dock._maps[1][self.row(self.links[1]).key]; other.setSelected(True)
         QtTest.QTest.keyClick(tree,QtCore.Qt.Key_Delete); self.assertEqual(self.snapshot(),before)

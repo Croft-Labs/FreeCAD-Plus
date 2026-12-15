@@ -108,7 +108,12 @@ def _inspect(path, header, graph):
         if types[key] != "App::Link":
             continue
         link = objects[key]
-        relative = link.find("./Properties/Property[@name='LinkedObject']/XLink").get("file")
+        target = link.find("./Properties/Property[@name='LinkedObject']/XLink")
+        relative = target.get("file")
+        if not relative:
+            from . import excluded
+            relative = excluded.decode(field(objects[target.get("name")], excluded.MARKER)).path
+            locator(relative)
         child = (path.parent / relative).resolve()
         if child not in graph or graph[child]["part_id"] != field(link, "PlusTargetPartId"):
             raise ValueError("A physical child changed during inspection")
@@ -129,7 +134,7 @@ def prepare(catalog, paths, *, include_dependencies=False, pins=None, bases=None
         raise ValueError("Choose a saved part")
     graph = {}
     for path in selected:
-        graph.update(external.archive_graph(path))
+        graph.update(external.archive_graph(path, include_excluded=True))
     if any("part_id" not in h for h in graph.values()):
         raise ValueError("Use independent schema 11 files. Convert legacy copies first.")
     if len({h["part_id"] for h in graph.values()}) != len(graph):
@@ -139,7 +144,7 @@ def prepare(catalog, paths, *, include_dependencies=False, pins=None, bases=None
     # Bind parsed fields to the exact bytes the engine will seal, including all
     # child XLinks. Recheck the native preflight after taking initial hashes.
     for path in selected:
-        current = external.archive_graph(path)
+        current = external.archive_graph(path, include_excluded=True)
         if any(graph.get(p) != h for p, h in current.items()):
             raise ValueError("The assembly changed during inspection")
     if include_dependencies:

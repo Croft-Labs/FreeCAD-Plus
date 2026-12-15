@@ -297,7 +297,7 @@ class Library:
 
     def verify_working(self, revision, path):
         expected = self.graph(revision, Path(path))
-        if set(expected) != set(external.archive_graph(path)):
+        if set(expected) != set(external.archive_graph(path, include_excluded=True)):
             raise ValueError("Close the open assembly before switching revisions.")
         plm._saved(expected)
         if any(digest(p) != self.catalog.revision(key)["sha256"] for p, key in expected.items()):

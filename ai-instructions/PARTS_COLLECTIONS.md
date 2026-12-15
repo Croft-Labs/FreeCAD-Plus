@@ -5,6 +5,31 @@ to [native split storage](../src/Mod/FreeCADPlus/freecad_plus/split_storage.py)
 in the development app. It reads schemas 1–11. No PLM service or database
 is required.
 
+## Excluding an independent child · December 15, 2026
+
+Promote the needed bodies with **Clone**. Pattern the local results and choose
+**Part Type → Excluded** on the direct child in Assembly. Save the parent.
+Reopening it can now use the promoted geometry with the child file offline.
+To update the geometry, change the type back, update the source and verify the
+results before excluding it again. For an older display-only exclusion, select
+Excluded again and save the parent. Legacy multi-part files keep their shared
+document and display behavior.
+
+[Excluded occurrences](../src/Mod/FreeCADPlus/freecad_plus/excluded.py)
+preserve the schema 11 placement link, occurrence ID, target part ID and
+placement. A local empty target stores the owner-relative locator and the
+expected part and document UUIDs in PlusExcludedSource. It owns no component
+geometry. Promoted results retain the local occurrence and native object path.
+Their external SourceObject links disconnect until restoration. The last
+live placement releases the native import. Hidden clean dependencies can close
+when unused. Native Undo must reopen the source before restoring its links.
+
+Ordinary native preflight checks the dormant record locally. Croft PLM also
+verifies the complete physical placement graph and pins the exact snapshots.
+Copies rebase dormant paths alongside native references. The older display-only
+reader cannot validate the local target. Use an updated reader for files saved
+with unloaded children, or reconnect them before sharing with an older reader.
+
 ## Using independent files and collections
 
 In **Components → Parts → Files & collections**, choose **New independent

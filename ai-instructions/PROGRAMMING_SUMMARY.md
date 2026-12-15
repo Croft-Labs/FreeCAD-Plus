@@ -1,3 +1,10 @@
+## Excluded child components · December 15, 2026
+
+See the [independent child contract](PARTS_COLLECTIONS.md#excluding-an-independent-child--december-15-2026)
+and [Part Type](ui-ux-specs/COMPONENT_PANEL.md). The native load graph can omit
+an excluded child. Croft still validates the physical revision graph. Keep
+Reference loaded when its display is filtered outside its direct parent.
+
 ## Managed slicing · December 14, 2026
 
 The optional [Croft PLM workspace](CROFT_WORKSPACE.md) now shares schema 6. Both clients read project setups and archived output summaries. PrusaSlicerPlus owns plate capture, protected drafts, local FFF slicing and verified file export. Physical print records stay separate.

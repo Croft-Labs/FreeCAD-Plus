@@ -3,6 +3,24 @@
 from PySide6 import QtCore, QtGui, QtWidgets
 
 
+PART_TYPE_HINTS = {
+    'Full Component': 'Show all visible geometry, including sketches and construction planes.',
+    'Bodies Only': 'Show only solid and sheet bodies. Hide sketches and construction geometry.',
+    'Reference': 'Keep the part loaded. Show it only while editing its direct parent.',
+    'Excluded': 'Unload the part to save memory. Its cloned bodies stay in the parent.',
+}
+
+
+def part_type_action(menu, title, current, protected):
+    menu.setToolTipsVisible(True)
+    action = menu.addAction(title)
+    action.setCheckable(True)
+    action.setChecked(title == current)
+    action.setEnabled(not (protected and title == 'Excluded'))
+    action.setToolTip(PART_TYPE_HINTS[title])
+    return action
+
+
 def parts_menu(panel, tree, point, item, row):
     from .panel import _ROLE, identity
     from . import display
@@ -49,8 +67,7 @@ def parts_menu(panel, tree, point, item, row):
         from .assembly_visibility import protected
         is_root = protected(panel, row)
         for title in display.TYPES:
-            action = types.addAction(title); action.setCheckable(True); action.setChecked(title == part_type)
-            action.setEnabled(not (is_root and title == 'Excluded'))
+            action = part_type_action(types, title, part_type, is_root)
             actions[action] = lambda r, value=title: panel.set_display(r, part_type=value, expected=expected)
         for title, value in (('Shown', True), ('Hidden', False)):
             action = visibility.addAction(title); action.setCheckable(True); action.setChecked(value == shown)

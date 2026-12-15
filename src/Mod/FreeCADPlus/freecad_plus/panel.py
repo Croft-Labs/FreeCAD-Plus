@@ -97,6 +97,11 @@ class Row:
     anchor: tuple = ()
     number: str = ""
     catalog: tuple = ()
+    family: tuple = ()
+
+    @property
+    def group_ref(self):
+        return self.family or self.ref
 
 
 def instance_rows(rows, condensed=False, parent_key=()):
@@ -104,23 +109,23 @@ def instance_rows(rows, condensed=False, parent_key=()):
     siblings = {}
     for row in rows:
         if row.kind == 'occurrence':
-            siblings.setdefault(row.ref, []).append(row)
+            siblings.setdefault(row.group_ref, []).append(row)
     numbered, emitted, result = {}, set(), []
     for row in rows:
-        members = siblings.get(row.ref, ()) if row.kind == 'occurrence' else ()
+        members = siblings.get(row.group_ref, ()) if row.kind == 'occurrence' else ()
         if len(members) > 1:
-            if (condensed.get((parent_key, row.ref), condensed.get(None, False)) if isinstance(condensed, dict) else condensed):
-                if row.ref in emitted:
+            if (condensed.get((parent_key, row.group_ref), condensed.get(None, False)) if isinstance(condensed, dict) else condensed):
+                if row.group_ref in emitted:
                     continue
-                emitted.add(row.ref)
+                emitted.add(row.group_ref)
                 children = tuple(replace(member, label=member.label + ' (' + str(index) + ')',
                                          children=instance_rows(member.children, condensed, member.key))
                                  for index, member in enumerate(members, 1))
-                result.append(Row(('instance_group', parent_key, row.ref), 'instance_group',
-                                  row.label + ' \u00d7' + str(len(members)), row.ref, children=children))
+                result.append(Row(('instance_group', parent_key, row.group_ref), 'instance_group',
+                                  row.label + ' \u00d7' + str(len(members)), row.ref, children=children, family=row.family))
                 continue
-            numbered[row.ref] = numbered.get(row.ref, 0) + 1
-            row = replace(row, label=row.label + ' (' + str(numbered[row.ref]) + ')')
+            numbered[row.group_ref] = numbered.get(row.group_ref, 0) + 1
+            row = replace(row, label=row.label + ' (' + str(numbered[row.group_ref]) + ')')
         result.append(replace(row, children=instance_rows(row.children, condensed, row.key)))
     return tuple(result)
 
@@ -164,7 +169,8 @@ def projection(doc, active=None, active_path=(), assembly_root=None, assembly_pa
                             ((anchor.Document.Name, anchor.Name, hierarchy.subname(route)) if anchor
                              else (doc.Name, root.Name, hierarchy.subname(route))),
                             tuple(occurrences(target, route, anchor)),
-                            anchor=identity(anchor) if anchor else ()))
+                            anchor=identity(anchor) if anchor else (),
+                            family=(link.PlusTargetPartId,) if 'PlusTargetPartId' in link.PropertiesList else ()))
         return rows
     assembly_rows = ()
     if assembly_root is not None:
@@ -1578,6 +1584,9 @@ class ComponentPanel(QtWidgets.QDockWidget):
 
     def open_row(self, row):
         doc, obj = self._checked(row)
+        from . import excluded
+        if excluded.placeholder(obj):
+            raise ValueError('Change Part Type before opening an excluded component.')
         if row.kind not in ('model', 'occurrence', 'unused', 'assembly'):
             raise ValueError('Choose a component to open in a new window')
         if obj not in external.available_definitions(document.validate(doc)):
@@ -1652,6 +1661,9 @@ class ComponentPanel(QtWidgets.QDockWidget):
         if row.kind in ('collection', 'member', 'offline'):
             return self.files.edit(row)
         doc, obj = self._checked(row)
+        from . import excluded
+        if excluded.placeholder(obj):
+            raise ValueError('Change Part Type before editing an excluded component.')
         if row.kind == 'constraint':
             constraints.open_task(joint=obj)
             return
@@ -1909,9 +1921,9 @@ class ComponentPanel(QtWidgets.QDockWidget):
             types = menu.addMenu('Part Type')
             if group is not None:
                 types.setEnabled(bool(group_states))
+            from .appearance_ui import part_type_action
             for title in display.TYPES:
-                action = types.addAction(title); action.setCheckable(True); action.setChecked(title == part_type)
-                action.setEnabled(not (is_root and title == 'Excluded'))
+                action = part_type_action(types, title, part_type, is_root)
                 actions[action] = lambda r, value=title: self.set_display(r, part_type=value, expected=expected)
                 if group is not None:
                     action.setChecked(all(kind == title for kind, visible in group_states))

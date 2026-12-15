@@ -245,6 +245,7 @@ set(FreeCADPlus_SRCS
     freecad_plus/selection_scope.py
     freecad_plus/category_selection.py
     freecad_plus/display.py
+    freecad_plus/excluded.py
     freecad_plus/layers.py
     freecad_plus/layer_ui.py
     freecad_plus/geometry.py
@@ -437,6 +438,7 @@ install(FILES
     freecad_plus/curve_selection.py
     freecad_plus/category_selection.py
     freecad_plus/display.py
+    freecad_plus/excluded.py
     freecad_plus/layers.py
     freecad_plus/layer_ui.py
     freecad_plus/geometry.py

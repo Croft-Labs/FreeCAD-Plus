@@ -190,6 +190,33 @@ def saved_ref(obj):
     return base, subs[0] if subs else ''
 
 
+def remember_body(obj, source):
+    """Native object names can be reused after deleting a body in a revision."""
+    if obj.DerivedOperation != 'Clone' or obj.GeometryKind != 'body' or source.Document == obj.Document:
+        return
+    if 'PlusSourceBodyId' not in obj.PropertiesList:
+        obj.addProperty('App::PropertyString', 'PlusSourceBodyId', 'Derived geometry')
+        obj.setEditorMode('PlusSourceBodyId', 2)
+    obj.PlusSourceBodyId = str(source.ID)
+
+
+def needs_body_repair(obj):
+    if obj.DerivedOperation != 'Clone' or obj.GeometryKind != 'body':
+        return False
+    link, route = saved_ref(obj)
+    if (not route or link is None or link.TypeId != 'App::Link' or link.LinkedObject is None
+            or link.LinkedObject.Document == obj.Document or 'PlusTargetPartId' not in link.PropertiesList):
+        return False
+    body = obj.SourceObject
+    if body is None or str(body.ID) != getattr(obj, 'PlusSourceBodyId', str(body.ID)):
+        return True
+    try:
+        return (body != whole_source(owner(obj), (link, route), admission=False)
+                or object_kind(body) != 'body')
+    except (ValueError, RuntimeError, ReferenceError):
+        return True
+
+
 def saved_refs(obj):
     if obj.DerivedGeometryFormat == EXTRACT_MARKER:
         refs = [(base, sub) for base, subs in obj.ExtractSources for sub in subs]
@@ -290,7 +317,20 @@ class Derived:
         obj.Proxy = self
 
     def execute(self, obj):
+        if needs_body_repair(obj):
+            # Keep the last valid shape in the same History feature. A missing
+            # revision input is repaired explicitly by editing this Clone.
+            message = (f'{obj.Label} needs a replacement body. Edit the Clone in History '
+                       'and choose the correct body from the child part.')
+            if obj.GeometryError != message:
+                obj.GeometryError = message
+                App.Console.PrintError(message + '\n')
+            return
         try:
+            from . import excluded
+            if excluded.frozen(obj):
+                # A promoted result lives in this file even with its source unloaded.
+                return False if obj.GeometryKind == 'sketch' else None
             definition = owner(obj)
             if obj.DerivedGeometryFormat == EXTRACT_MARKER:
                 structural_check(obj)
@@ -393,6 +433,7 @@ def save(doc, refs, operation='Clone', feature=None, *, join=False, result_label
                     appearances.append((source, obj, ref))
             if result_labels is not None:result_names.assign(obj,result_labels[index])
             obj.Source = (ref[0],[ref[1]]); obj.SourceObject = source; obj.touch()
+            remember_body(obj, source)
             if operation == 'Extract':
                 set_extract_sources(obj, batch_refs, [value[0] for value in batch_values], join)
             result.append(obj)

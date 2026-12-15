@@ -64,14 +64,27 @@ def record_placement(root, owner, link, definition):
 
 def prune_imports(root):
     """After removal retain a source until its final direct occurrence is gone."""
-    used = {link.LinkedObject.Document for link in root.Definitions[0].Group
-            if link.TypeId == "App::Link"}
+    from . import excluded
+    targets = {link.LinkedObject for link in root.Definitions[0].Group
+               if link.TypeId == "App::Link"}
+    used = {target.Document for target in targets}
     retained = [source for source in root.Imports if source.Document in used]
     if len(retained) != len(root.Imports):
         _imports(root, retained)
+    unused = [obj.Name for obj in root.Document.Objects if excluded.placeholder(obj) and obj not in targets]
+    for name in unused:
+        root.Document.removeObject(name)
+
+
+def _record_excluded(owner, ref, target_id, dependencies):
+    if (ref.target.part_id != target_id or ref.target.part_id == owner.part_id
+            or ref.target.document_uid == owner.document_uid
+            or dependencies.setdefault(ref.path, ref.target) != ref.target):
+        raise ValueError("Invalid excluded component identity")
 
 
 def validate_live(root, imports):
+    from . import excluded
     owner = _identity(root)
     definition = root.Definitions[0]
     if len(root.Group) != 1 or root.Group[0].LinkedObject != definition:
@@ -86,6 +99,11 @@ def validate_live(root, imports):
         if link.TypeId != "App::Link":
             continue
         target = link.LinkedObject.Document
+        if excluded.placeholder(link.LinkedObject):
+            ref = excluded.reference(link.LinkedObject)
+            _record_excluded(owner, ref, _value(link, "PlusTargetPartId"), dependencies)
+            occurrences.append((_value(link, "PlusOccurrenceId"), ref))
+            continue
         if target == root.Document or target not in sources:
             raise ValueError("Every split child needs a direct external import")
         ref = contract.Reference(_relative(filename, target.FileName),
@@ -104,13 +122,14 @@ def _string(obj, name):
     return values[0].get("value")
 
 
-def validate_archive(filename, tree, root, uid, definitions, direct):
+def validate_archive(filename, tree, root, uid, definitions, direct, dormant=None):
     """Check the saved graph before native restore can bind any of its links.
 
     direct maps the actual XLink file strings to already checked child headers.
     Native target paths, UUIDs and supported modeling references are also
     checked by external.archive_graph. Optional collection text is opaque.
     """
+    from . import display as component_display, excluded
     objects = {obj.get("name"): obj for obj in tree.findall("./ObjectData/Object")}
     types = {obj.get("name"): obj.get("type") for obj in tree.findall("./Objects/Object")}
 
@@ -128,6 +147,7 @@ def validate_archive(filename, tree, root, uid, definitions, direct):
     if len(definitions) != 1 or types.get(definitions[0]) != "App::Part" or definitions[0] not in objects:
         raise ValueError("A split file must define exactly one local part")
     definition = objects[definitions[0]]
+    owner = contract.PartIdentity(_string(definition, "PlusPartId"), uid)
     display = group(root)
     if len(display) != 1 or linked(display[0]).get("file") or linked(display[0]).get("name") != definitions[0]:
         raise ValueError("Expected one root display link to the local definition")
@@ -145,6 +165,18 @@ def validate_archive(filename, tree, root, uid, definitions, direct):
             continue
         link = linked(name)
         path = link.get("file")
+        if not path:
+            key = link.get("name")
+            mode = objects[name].find("./Properties/Property[@name='PlusChildPartType']/Integer")
+            if (types.get(key) != "App::Part" or key not in objects or group(objects[key])
+                    or mode is None or mode.get('value') != str(component_display.TYPES.index('Excluded'))):
+                raise ValueError("Invalid local split component target")
+            ref = excluded.decode(_string(objects[key], excluded.MARKER))
+            _record_excluded(owner, ref, _string(objects[name], "PlusTargetPartId"), dependencies)
+            if dormant is not None:
+                dormant.add(ref)
+            occurrences.append((_string(objects[name], "PlusOccurrenceId"), ref))
+            continue
         if path not in direct or link.get("name") not in direct[path]["definitions"]:
             raise ValueError("Missing direct split component reference")
         target = contract.PartIdentity(_string(objects[name], "PlusTargetPartId"), direct[path]["uid"])

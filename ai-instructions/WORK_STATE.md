@@ -1,3 +1,40 @@
+## Independent child loading, repair and removal · December 15, 2026
+
+Owner approved the four Part Type tooltips, true unloading and the Remove
+instance warning with explicit deletion of the listed features. See the
+[file contract](PARTS_COLLECTIONS.md#excluding-an-independent-child--december-15-2026)
+and [component panel](ui-ux-specs/COMPONENT_PANEL.md). Changing revision
+retains the existing Clone. Removing a child can delete named clones and
+dependent linear or polar patterns, with separate confirmation.
+
+Verified the development modules against the Plus 2.0.0 runtime in isolated
+profiles with disposable native documents and a temporary Croft catalog.
+The Qt renders from source matched the approved Part Type and Remove instance
+images byte for byte. No owner model or vault was used in these tests.
+
+- TestSplitStorage exercised the Parts and grouped Assembly actions, mixed
+  placement Undo and Redo, an open editor with pending changes, mismatched
+  identity, an offline child and an editable pattern. Both missing-body cases
+  used the existing History editor to repair the same feature. The downstream
+  pattern volume changed from 2400 to 2700 cubic millimeters and retained its
+  native identity after reopening.
+- TestPLMAdapter and TestIndependentFiles covered check-in, two pinned
+  occurrences, checkout, restoration, and rebasing a copied parent without
+  loading its source. TestInstanceRemoval covered confirmation, Cancel,
+  changed names, unexpected consumers, unaffected sibling clones and Undo.
+  A separate unloaded-child case removed a two-stage pattern and restored
+  the entire chain without opening the child file.
+- Some combined offscreen Qt runs terminated after OpenGL context errors.
+  Used separate test processes and hidden Windows Qt windows for the native
+  popup, keyboard, selection and rollback checks. The Part Type and Remove
+  instance keyboard tests both passed. The revision fixtures intentionally
+  emit a missing-source diagnostic before the repair.
+
+Source verification only. No new executable, installed payload changes,
+owner file migration or PLM release. Installation requires separate owner
+authorization. The existing seventeen affected Python modules matched the
+starting checkout. Include the new excluded.py module with them.
+
 ## Owner installation and modeling checkpoint · December 15, 2026
 
 The modeling session saved its working copy through Sketch 04 and closed

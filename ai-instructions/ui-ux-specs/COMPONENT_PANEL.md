@@ -566,14 +566,24 @@ columns, Remove/Delete/Clear, click-add/Shift-click-remove and preview controls 
 the shared collector pattern. Cancel leaves the model and Undo history unchanged;
 OK creates the selected results in one owning-file Undo step.
 
-Reference children may supply Clone inputs; Excluded children cannot supply new
-inputs. Saved clones retain their association even if display choices later change.
-Source edits and the chosen occurrence's placement update the parent result. A missing
+Reference children may supply Clone inputs. Excluded children cannot supply new
+inputs. In independent part files Excluded freezes the last good promoted result
+and keeps the source identity for later reconnection. While connected, source
+edits and the chosen occurrence's placement update the parent result. A missing
 or replaced source produces an explicit repair error, never label-based reassignment.
 Default duplicate result names receive a numeric suffix. Recompute on update controls
 the temporary preview; saved results remain associative. Extract creates one separate
 `extracted surface` per selected face; edge/point extraction is outside this workflow.
 See [implementation and native checks](../evidence/clone-extract-20261125/README.md).
+
+**Repair after a revision change · December 15, 2026**
+
+If the selected revision no longer contains the recognized body, keep the
+existing Clone and its last good shape. Report the missing input. Restore a
+loaded Part Type first if needed, then edit that Clone in History. Use the
+existing direct-child selector to choose its replacement body and confirm.
+The same feature drives the downstream pattern, which recomputes with the
+new geometry. Never guess from a matching display name.
 
 The owner specifies one operation named **Clone**, without separate single-element
 and whole-part modes. While editing a parent component, the user may choose
@@ -703,6 +713,17 @@ Invalid/multiple Parts selections consume Delete without native fallback.
 [Approval, scope, tests and delivery](../evidence/part-delete-20261208/README.md).
 
 ## Remove individual instances — approved November 25, 2026
+
+**Owner-approved deletion warning · December 15, 2026**
+
+Removing a child is a separate action from changing revisions or excluding
+the child. List the affected parent Clone features and dependent patterns by
+History name and type. Require **Also delete the listed features** before
+enabling Remove instance. Preserve the source part, other placements, their
+own clones and unrelated features. Keep Cancel as the default. Recheck the
+list and blockers at acceptance. Remove only the confirmed features, their
+dedicated containers, the instance and any confirmed constraints in one Undo
+step. Other dependencies still block removal.
 
 Owner also requested Remove individual instances. Its separate
 [native review proposal](../evidence/instance-removal-proposal-20261125/README.md)
@@ -1124,6 +1145,24 @@ in the [Part Type source recheck](EVIDENCE_AND_DECISIONS.md#part-type-source-rec
 Saved metadata alone does not establish the full behavior below. WORK_STATE owns validation.
 
 Use **Part Type**, replacing Part View. The types are **Full Component**, **Bodies Only**, **Reference**, and **Excluded**. Shown/Hidden is separate visibility state; Excluded is not another name for Hidden and cannot be overridden with Show. [C10](EVIDENCE_AND_DECISIONS.md#c10)
+
+**Owner clarification and approved hover text · December 15, 2026**
+
+Use the same tooltips in Parts and Assembly, including grouped instances.
+
+| Part Type | Tooltip |
+| --- | --- |
+| Full Component | Show all visible geometry, including sketches and construction planes. |
+| Bodies Only | Show only solid and sheet bodies. Hide sketches and construction geometry. |
+| Reference | Keep the part loaded. Show it only while editing its direct parent. |
+| Excluded | Unload the part to save memory. Its cloned bodies stay in the parent. |
+
+Excluded removes the independent child's load requirement. A separate open
+tab, another live occurrence or unsaved work can still need the same document.
+The parent retains a selectable Assembly row, placement, source identity,
+promoted bodies and editable patterns. Changing back to a loaded type verifies
+the source and reconnects the clones. A missing or replaced file leaves the
+excluded results intact. Visibility alone never reloads the part.
 
 The active component defaults to Full Component; its direct children default to Bodies Only. Save overrides on the component for itself and its direct children, persist them through save/reopen, and restore them when that component is edited again. The parent's definition owns its child choices, so all instances of that parent share them. Do not substitute a global display preference or independent per-occurrence override. [C10](EVIDENCE_AND_DECISIONS.md#c10)
 

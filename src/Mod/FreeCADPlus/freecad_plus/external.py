@@ -222,7 +222,7 @@ class MissingReference(ValueError):
         super().__init__(f'Missing defining file: {self.path}. Locate the file or search folders.')
 
 
-def archive_graph(filename, replacements=None):
+def archive_graph(filename, replacements=None, *, include_excluded=False):
     """Read native XLink paths and UUIDs before any FreeCAD restore can run.
 
     Missing/replaced/unsupported dependencies fail without opening documents.
@@ -230,6 +230,7 @@ def archive_graph(filename, replacements=None):
     and user decisions remain outside this read-only graph validator.
     """
     active, done, archives = set(), {}, {}
+    physical = {}
     replacements={Path(a).resolve():Path(b).resolve() for a,b in (replacements or {}).items()}
     def relocated(path):
         path=Path(path).resolve()
@@ -267,7 +268,17 @@ def archive_graph(filename, replacements=None):
         if relocated(path.parent / occurrence_target.get('file','')) != target_path: return False
         target_name = link.get('name')
         route = owned_routes(archives[target_path], occurrence_target.get('name')).get(target_name)
-        if not route or source.find('Sub').get('value') != ''.join(n+'.' for n in route): return False
+        saved = source.find('Sub').get('value', '')
+        if not route:
+            # A new revision can remove a promoted body. Only a missing
+            # object on the recorded direct child is eligible for repair.
+            # Existing unrelated targets must still fail preflight.
+            if (schema != file_contract.SPLIT_SCHEMA or value('GeometryKind') != 'body'
+                    or not target_name or not saved.endswith('.') or saved[:-1].split('.')[-1] != target_name
+                    or any(o.get('name') == target_name for o in archives[target_path].findall('./Objects/Object'))):
+                return False
+        elif saved != ''.join(n+'.' for n in route):
+            return False
         definitions = tree.findall("./ObjectData/Object/Properties/Property[@name='Definitions']/LinkList/Link")
         for definition in definitions:
             routes = owned_routes(tree, definition.get('value'))
@@ -348,7 +359,18 @@ def archive_graph(filename, replacements=None):
         if int(schema.get("value")) == file_contract.SPLIT_SCHEMA:
             if len({relocated(path.parent / key) for key in direct}) != len(direct):
                 raise ValueError("Duplicate direct component path")
-            identity = split_storage.validate_archive(path, tree, root, uid, definitions, direct)
+            dormant = set()
+            identity = split_storage.validate_archive(path, tree, root, uid, definitions, direct, dormant)
+            # PLM checks the physical BOM from headers only. Never authorize
+            # native XLinks to a source solely because it has a dormant record.
+            if include_excluded:
+                children = {relocated(path.parent / name) for name in direct}
+                for ref in dormant:
+                    child = visit(path.parent / ref.path, ref.target.document_uid)
+                    if (child.get('part_id'), child['uid']) != (ref.target.part_id, ref.target.document_uid):
+                        raise ValueError('Excluded component identity mismatch')
+                    children.add(relocated(path.parent / ref.path))
+                physical[path] = children.union(*(physical[p] for p in children))
             info["part_id"] = identity.part_id
             # Read display fields alongside the already validated graph. Browsing
             # a collection must not create a document or register a part number.
@@ -368,6 +390,10 @@ def archive_graph(filename, replacements=None):
         done[path] = info
         return info
     visit(filename)
+    # Preserve the native-only allowlist throughout preflight. Check-in
+    # also needs every dormant descendant for its final digest checks.
+    for path, dependencies in physical.items():
+        done[path]["dependencies"] = dependencies
     return done
 
 

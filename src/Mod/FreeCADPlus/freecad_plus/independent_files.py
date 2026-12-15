@@ -89,6 +89,14 @@ def _occurrences(root):
     return [obj for obj in root.Definitions[0].Group if obj.TypeId == "App::Link"]
 
 
+def _target(link):
+    from . import excluded
+    if not excluded.placeholder(link.LinkedObject):
+        return link.LinkedObject
+    ref = excluded.reference(link.LinkedObject)
+    return ref.target, (Path(link.Document.FileName).parent / ref.path).resolve()
+
+
 def _verify_copy(source, path, expected, attachments, preserve_identity):
     """Restore the finished archive privately before exposing it at its final path."""
     check = document.open_document(path, hidden=True, expected=expected)
@@ -105,7 +113,7 @@ def _verify_copy(source, path, expected, attachments, preserve_identity):
             raise ValueError("The staged assembly changed the number of placements")
         original_ids = {link.PlusOccurrenceId for link in originals}
         for old, new in zip(originals, restored):
-            if (old.Name != new.Name or old.LinkedObject != new.LinkedObject
+            if (old.Name != new.Name or _target(old) != _target(new)
                     or not old.LinkPlacement.isSame(new.LinkPlacement, 1e-7)
                     or (preserve_identity and old.PlusOccurrenceId != new.PlusOccurrenceId)
                     or (not preserve_identity and new.PlusOccurrenceId in original_ids)):
@@ -130,6 +138,12 @@ def _stage(doc, destination, directory, ready, preserve_identity, part_name=None
     work = document.open_document(snapshot, hidden=True, expected=identity)
     try:
         copied = document.validate(work)
+        from . import excluded
+        for obj in work.Objects:
+            if excluded.placeholder(obj):
+                ref = excluded.reference(obj)
+                relative = split_storage._relative(destination, source.parent / ref.path)
+                excluded.remember(obj, file_contract.Reference(relative, ref.target))
         # Never change identities on a document still bound to a saved path.
         work.FileName = str(ready)
         if not preserve_identity:

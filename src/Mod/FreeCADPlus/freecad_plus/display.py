@@ -34,7 +34,7 @@ def validate_local(root, definitions, instances):
             raise ValueError('Invalid component display metadata')
 
 
-def write_state(obj, value):
+def write_state(obj, value, *, targets=None, detach=True):
     """Internal helper; caller owns one defining-file transaction and schema upgrade."""
     part_type, shown = value
     if part_type not in TYPES or type(shown) is not bool:
@@ -48,6 +48,11 @@ def write_state(obj, value):
             obj.setEditorMode(name, 2)
             obj.setPropertyStatus(name, 'NoRecompute')
     setattr(obj, part, part_type); setattr(obj, visibility, shown)
+    if detach and part_type == 'Excluded' and obj.TypeId == 'App::Link' and obj.LinkedObject.Document != obj.Document:
+        from . import excluded, external, file_contract
+        root = external._root(obj.Document)
+        if root.PlusSchema == file_contract.SPLIT_SCHEMA:
+            excluded.detach(root, obj, targets if targets is not None else {})
 
 
 def enable(root):
@@ -82,12 +87,19 @@ def prepare_state(owner, child=None, *, part_type=None, shown=None):
 def set_state(owner, child=None, *, part_type=None, shown=None):
     """Store a self/direct-child choice in the parent's defining file, atomically."""
     root, obj, value = prepare_state(owner, child, part_type=part_type, shown=shown)
-    if value == state(obj): return False
+    if value == state(obj):
+        from . import file_contract
+        if not (part_type == 'Excluded' and child is not None and root.PlusSchema == file_contract.SPLIT_SCHEMA
+                and child.LinkedObject.Document != owner.Document):
+            return False
     # Visibility is usable inside native tasks; changing Part Type still requires
     # the normal, independent modeling transaction.
-    transaction = document.visibility_transaction if part_type is None else document.transaction
-    with transaction(owner.Document, 'Change component display setting'):
-        enable(root); write_state(obj, value)
+    if part_type is None:
+        with document.visibility_transaction(owner.Document, 'Change component display setting'):
+            enable(root); write_state(obj, value, detach=False)
+    else:
+        from . import excluded
+        excluded.apply([(root, obj, value)], 'Change component display setting')
     return True
 
 

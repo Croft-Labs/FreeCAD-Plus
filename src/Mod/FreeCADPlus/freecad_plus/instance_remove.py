@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""Identity-qualified, nonrecursive removal of one component occurrence."""
+"""Remove one occurrence and only the explicitly reviewed parent features."""
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -110,9 +110,36 @@ class Plan:
     context: tuple
     siblings: tuple
     constraints: tuple
+    clones: tuple
+    patterns: tuple
+    containers: tuple
     blocked: tuple
     shared: bool
     signature: tuple
+
+
+def _promotions(owner, link):
+    """Collect only this instance's own clones and patterns driven by them."""
+    from . import derived_geometry, planes, transforms
+    clones, patterns, bodies, targets = [], [], [], set()
+    for obj in document.history(owner.Document, owner):
+        if (derived_geometry.is_derived(obj) and obj.DerivedOperation == 'Clone'
+                and derived_geometry.saved_ref(obj)[0] == link):
+            clones.append(obj)
+        elif (targets and isinstance(getattr(obj, 'Proxy', None), transforms.Transform)
+              and obj.TransformKind in ('Linear pattern', 'Polar pattern')):
+            inputs = {base for base, sub in planes.flatten(obj.TransformSources)}
+            if not inputs or not inputs.issubset(targets):
+                continue
+            patterns.append(obj)
+        else:
+            continue
+        targets.add(obj)
+        body = obj.getParentGeoFeatureGroup()
+        if body and body.TypeId == 'PartDesign::Body' and list(body.Group) == [obj] and body in owner.Group:
+            bodies.append(body)
+            targets.add(body)
+    return clones, patterns, bodies, targets
 
 
 def plan(dock, row):
@@ -129,12 +156,23 @@ def plan(dock, row):
     if owner not in document.validate(owner.Document).Definitions or link not in owner.Group:
         raise ValueError('Choose a child of a component assembly')
     state = contexts(dock, link)
-    siblings = tuple(panel.identity(o) for o in owner.Group
-                     if o.TypeId == 'App::Link' and o.LinkedObject == definition)
+    siblings = tuple(panel.identity(o) for o in owner.Group if o.TypeId == 'App::Link'
+                     and (o.LinkedObject == definition or ('PlusTargetPartId' in link.PropertiesList
+                          and link.PlusTargetPartId == getattr(o, 'PlusTargetPartId', None))))
     members = set(constraints.joints(owner))
     dependents = linked_dependencies([link]) - {owner}
     joints = dependents.intersection(members)
-    blocked = dependents - joints
+    clones, patterns, bodies, targets = _promotions(owner, link)
+    blocked = dependents - joints - targets
+    if targets:
+        # Preserve unrelated features, mixed-source transforms and origin users.
+        frames = {body.Origin for body in bodies}
+        owned = targets | frames | {axis for frame in frames for axis in frame.OriginFeatures}
+        blocked.update(linked_dependencies(owned) - owned - {owner})
+        for feature in clones + patterns:
+            parent = feature.getParentGeoFeatureGroup()
+            if parent != owner and parent not in bodies:
+                blocked.add(parent or feature)
     if joints:
         solver = constraints.solver_for(owner); group = constraints.group_for(solver)
         blocked.update(linked_dependencies(joints) - {solver, group, owner, *joints})
@@ -148,9 +186,12 @@ def plan(dock, row):
                  owner.Document.FileName, host.FileName,
                  qualified(owner), qualified(definition), tuple(link.LinkPlacement.toMatrix().A),
                  joint_refs, tuple((panel.identity(o), properties(o)) for o in sorted(joints | blocked, key=panel.identity)),
+                 tuple((panel.identity(o), properties(o)) for o in clones + patterns + bodies),
                  reasons, shared)
     return Plan(row, panel.identity(link), panel.identity(owner), panel.identity(definition),
-                state, siblings, joint_refs, reasons, shared, signature)
+                state, siblings, joint_refs, tuple(map(panel.identity, clones)),
+                tuple(map(panel.identity, patterns)), tuple(map(panel.identity, bodies)),
+                reasons, shared, signature)
 
 
 def hierarchy_owner(doc, route):
@@ -170,13 +211,13 @@ def without_solving():
         else: prefs.RemBool('SolveOnRecompute')
 
 
-def selection_without(link):
+def selection_without(targets):
     keep, original = [], []
     for selected in Gui.Selection.getSelectionEx('', 0):
         obj = selected.Object
         for sub in selected.SubElementNames or ('',):
             entry = (obj.Document.Name, obj.Name, sub); original.append(entry)
-            if obj != link and link not in obj.getSubObjectList(sub): keep.append(entry)
+            if obj not in targets and not targets.intersection(obj.getSubObjectList(sub)): keep.append(entry)
     return original, keep
 
 
@@ -187,7 +228,7 @@ def restore_selection(entries):
         if obj is not None: Gui.Selection.addSelection(doc, name, sub)
 
 
-def remove(dock, expected, *, include_constraints=False, acknowledge_shared=False):
+def remove(dock, expected, *, include_constraints=False, acknowledge_shared=False, include_features=False):
     if dock._current() != expected.signature[0]:
         raise ValueError('The active file tab changed; reopen Remove instance')
     current = plan(dock, expected.row)
@@ -196,17 +237,23 @@ def remove(dock, expected, *, include_constraints=False, acknowledge_shared=Fals
     if current.blocked: raise ValueError('\n'.join(current.blocked))
     if current.constraints and not include_constraints:
         raise ValueError('Include the listed assembly constraints or change their references first')
+    if current.clones and not include_features:
+        raise ValueError('Confirm deletion of the listed cloned features and patterns first.')
     if current.shared and not acknowledge_shared:
         raise ValueError('Acknowledge removal from the shared parent assembly')
     link, owner = panel.lookup(current.link), panel.lookup(current.owner)
     host = dock._binding[0]
-    original, keep = selection_without(link)
+    affected = current.constraints + current.patterns[::-1] + current.clones[::-1] + current.containers[::-1]
+    targets = [panel.lookup(ref) for ref in affected] + [link]
+    original, keep = selection_without(set(targets))
     placements = [(o, App.Placement(o.LinkPlacement)) for doc in App.listDocuments().values()
                   for o in doc.Objects if o.TypeId == 'App::Link' and o != link]
     try:
         with without_solving(), document.transaction(owner.Document, 'Remove component instance'):
-            names = [panel.lookup(ref).Name for ref in current.constraints] + [link.Name]
-            for name in names: owner.Document.removeObject(name)
+            names = [obj.Name for obj in targets]
+            for name in names:
+                if owner.Document.getObject(name) is not None:
+                    owner.Document.removeObject(name)
             from . import external, file_contract, split_storage
             root = external._root(owner.Document)
             if root.PlusSchema == file_contract.SPLIT_SCHEMA:

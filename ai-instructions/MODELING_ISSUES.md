@@ -36,6 +36,16 @@ workaround. Preserve the stored child identity, placement and cloned
 geometry. Check reopening with other occurrences that need the same
 source as well as with every occurrence excluded.
 
+December 15 source verification in an isolated profile. The revised code
+reopened an independent parent with only its document loaded and the source
+file offline. Its promoted solid stayed valid. Increasing the local pattern
+from two to three copies changed its volume as expected. Restoring a loaded
+type reconnected the verified source. Removing an excluded child with a
+clone and two dependent patterns required explicit confirmation. Undo
+restored all three features. A revision missing the original body could
+be repaired in the existing Clone feature, preserving the pattern identity.
+Keep this entry open for verification in the owner's installation.
+
 ### Removing a pattern leaves empty native body containers
 
 December 15, 2026. FreeCAD Plus 2.0.0 through `550ce90348`.

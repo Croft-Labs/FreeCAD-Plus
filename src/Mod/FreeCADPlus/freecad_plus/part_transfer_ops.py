@@ -13,6 +13,9 @@ def collect(definitions):
         raise ValueError('Select at least one part to export')
     result, seen, catalogs = [], set(), {}
     def visit(part):
+        from . import excluded
+        if excluded.placeholder(part):
+            raise ValueError('Change the excluded child’s Part Type before exporting a self-contained part file.')
         source = part.Document
         if source not in catalogs:
             if source.HasPendingTransaction:

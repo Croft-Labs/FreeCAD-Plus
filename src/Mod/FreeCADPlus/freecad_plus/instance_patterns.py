@@ -235,7 +235,10 @@ def check_edit(pattern, config, refs=()):
 
 
 def update(pattern, config, refs=()):
+    from . import excluded, split_storage, file_contract
     owner, values, old_count, removed = check_edit(pattern, config, refs)
+    if len(values) > old_count and any(excluded.placeholder(seed.LinkedObject) for seed in pattern.Seeds):
+        raise ValueError('Change the excluded seed’s Part Type before adding instances.')
     with document.transaction(owner.Document, 'Edit instance pattern'):
         members = []
         for index, seed in enumerate(pattern.Seeds):
@@ -247,6 +250,9 @@ def update(pattern, config, refs=()):
         pattern.Configuration = json.dumps(config); pattern.References = refs; pattern.Members = members
         bind_dimensions(pattern,config)
         for member in removed: owner.Document.removeObject(member.Name)
+        root = external._root(owner.Document)
+        if removed and root.PlusSchema == file_contract.SPLIT_SCHEMA:
+            split_storage.prune_imports(root)
         pattern.touch()
     return members
 
@@ -265,7 +271,10 @@ def validate_pattern(owner, pattern):
     for i, seed in enumerate(seeds):
         if seed != members[i * n]: raise ValueError('Invalid pattern source seed')
         for member in members[i * n:(i + 1) * n]:
-            if member not in owner.Group or member.TypeId != 'App::Link' or member.LinkedObject != seed.LinkedObject:
+            if (member not in owner.Group or member.TypeId != 'App::Link'
+                    or (member.LinkedObject != seed.LinkedObject and
+                        ('PlusTargetPartId' not in seed.PropertiesList
+                         or seed.PlusTargetPartId != getattr(member, 'PlusTargetPartId', None)))):
                 raise ValueError('Pattern members must share their original component definition')
 
 

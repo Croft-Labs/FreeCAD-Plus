@@ -42,6 +42,27 @@ class TestIndependentFiles(unittest.TestCase):
         self.close_files()
         self.assertEqual(document.validate(files.open_file(path)).PlusSchema, 11)
 
+    def test_copy_rebases_excluded_links_without_loading_source(self):
+        from freecad_plus import display, excluded
+        frame, pin = self.assembly()
+        target_id = pin.PlusPartId
+        for link in fixtures.links(frame):
+            display.set_state(frame, link, part_type="Excluded")
+        source = document.save_document(frame.Document)
+        self.close_files()
+        folder = self.out / "Copies"
+        folder.mkdir()
+        parent = document.open_document(source)
+        copy = files.copy_part(parent, folder / "Fork.cadprt")
+        self.close_files()
+        doc = document.open_document(copy)
+        self.assertEqual(set(App.listDocuments()) - self.before, {doc.Name})
+        owner = document.validate(doc).Definitions[0]
+        link = fixtures.links(owner)[0]
+        self.assertEqual(excluded.reference(link.LinkedObject).path, "../M5.cadprt")
+        display.set_state(owner, link, part_type="Reference")
+        self.assertEqual(link.LinkedObject.PlusPartId, target_id)
+
     def test_assembly_copy_moves_with_its_children(self):
         base = self.out / "Source"
         base.mkdir()
