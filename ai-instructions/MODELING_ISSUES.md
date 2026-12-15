@@ -14,6 +14,21 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
+### Selection lists retain the previous feature name after a nickname change
+
+December 15, 2026, Plus 2.0.0 with the viewport update at `4b1f33368d`.
+Observed on the locking toggle and miniature paddle switch. Duplicate a
+pushbutton, change the cap extrusion nickname in History to “Locking
+sleeve”, save, then select its top edge in Fillet & Chamfer. Expect the
+current nickname in the selection list. The list still showed “Push cap”
+beside Edge3. On the paddle switch, Extrude Add showed “Button stem”
+after selecting “Panel bezel”. Appearance also showed the old names for
+two renamed bodies. These labels make the target ambiguous.
+
+The selections and saved geometry were correct. Select the current
+History row, verify the highlighted shape, location and preview, then
+check the saved result. Do not change internal names to align the labels.
+
 ### Follow-up only · Copy a saved design into an existing part's next draft
 
 December 15, 2026, Plus 2.0.0 through `fdcdabd304`. Owner requested a later
