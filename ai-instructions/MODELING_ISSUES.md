@@ -14,24 +14,6 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
-### Bill of Materials can leave an unowned object after a second launch
-
-December 15, 2026, Plus 2.0.0 through `42e1f5a37c`. Dual-output slide
-potentiometer, three-pin header placement. The saved board, grip and
-lettering were clean before adding the read-only header. At 19:25:21 UTC
-the session recorded `Assembly_CreateBom` failing at `showDialog` with
-“Active task dialog found”. A Bill of Materials task was visible. The
-trigger for the extra invocation was not established.
-
-Reproduction to check in a disposable part: add a saved component, edit
-its Link Placement, open Bill of Materials and invoke it a second time
-with the panel open. Cancel the panel and refresh Components. Expect no
-new BOM or ownership change on failure or Cancel. In this session the
-assembly became inspection only at 19:26:01 UTC. Inspect import identified
-one unowned `Bill_of_Materials` of type `Assembly::BomObject`. Retry did
-not restore ownership. Saving and promotion were blocked. Preserve the
-clean Croft draft and avoid running the command while a task is open.
-
 ### Follow-up only · Copy a saved design into an existing part's next draft
 
 December 15, 2026, Plus 2.0.0 through `fdcdabd304`. Owner requested a later
@@ -53,6 +35,32 @@ this overwrite-as-new-draft workflow. Duplicate is suitable for new sizes.
 
 These tests used disposable documents and a separate profile. Owner-session
 confirmation is pending. See [development checks](WORK_STATE.md).
+
+### Bill of Materials can leave an unowned object after a second launch
+
+December 15, 2026, Plus 2.0.0 through `42e1f5a37c`. Dual-output slide
+potentiometer, three-pin header placement. The saved board, grip and
+lettering were clean before adding the read-only header. At 19:25:21 UTC
+the session recorded `Assembly_CreateBom` failing at `showDialog` with
+“Active task dialog found”. A Bill of Materials task was visible. The
+trigger for the extra invocation was not established.
+
+Reproduction to check in a disposable part: add a saved component, edit
+its Link Placement, open Bill of Materials and invoke it a second time
+with the panel open. Cancel the panel and refresh Components. Expect no
+new BOM or ownership change on failure or Cancel. In this session the
+assembly became inspection only at 19:26:01 UTC. Inspect import identified
+one unowned `Bill_of_Materials` of type `Assembly::BomObject`. Retry did
+not restore ownership. Saving and promotion were blocked. Preserve the
+clean Croft draft and avoid running the command while a task is open.
+
+Development verification in `3bee7953f8`. Reproduced the extra launch
+committing the first sheet. Reopening the command is guarded while a task
+or placement edit is active. Export uses a separate document. Cancel,
+failed launch and failed export left no orphan. A disposable Croft draft
+retained the read-only child's placement through promotion, save, check-in
+and reopen. See [development checks](WORK_STATE.md) for the limits of
+native spreadsheets in component files.
 
 ### Resume New shows the original automatic number after renumbering
 

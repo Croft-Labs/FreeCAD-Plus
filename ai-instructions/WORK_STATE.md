@@ -1,3 +1,43 @@
+## Bill of Materials and component ownership · December 15, 2026
+
+Commit `3bee7953f8` addresses the [modeling report](MODELING_ISSUES.md).
+The second launch started a new global transaction before the task dialog
+could reject it. That committed the first sheet. Cancel removed just the
+second sheet. The cause of the extra invocation in the owner session is
+unknown. The repair prevents recurrence and never removes existing objects.
+
+- `Assembly_CreateBom` checks for an open task and pending edits before
+  starting. A failed setup or dialog launch rolls back only the matching
+  transaction and leaves a competing task alone. Classic create, edit and
+  Cancel still use the native spreadsheet.
+- Component files have no supported owner for a native BOM spreadsheet.
+  The task holds new settings in memory. An attempt to keep the sheet
+  records the reason in the native console and diagnostics. Use Export,
+  then Cancel, or view the saved BOM in Croft PLM. No schema changes.
+- Export runs the native generator in a hidden document and closes it
+  even on failure. Saved roots link to the live model. Unsaved roots
+  require a deep copy because FreeCAD cannot link to an unsaved file.
+  Native copying may log a PropertyXLink warning about an unsaved document.
+  The CSV tests confirmed blank filenames for unsaved roots and the actual
+  source path for saved roots. All other exported bytes matched.
+
+Private desktop tests used the development executable, isolated profiles
+and disposable models. All seven final focused checks passed, including
+the real competing-dialog error, a failed export with Redo available,
+read-only placement, component refresh, promotion, save, check-in and
+reopen. The reference hash and placement were unchanged. Registered
+command retries and real CSV save and Cancel also passed. Before export
+isolation the broader run passed 82 of 83 checks. The final placement and
+quantity rerun passed 27 of 28. Both reproduced only the existing 50%
+transparency assertion described below. No rendering code changed.
+
+Only `Mod/Assembly/CommandCreateBom.py` is needed at runtime. Development
+SHA-256 is `97089899301d06c521eb57a6a4236527407a76d3d7d865481ec3cfa329a0ca1c`.
+The modeling session reported installing the earlier guard with SHA-256
+`0f3077a99997336e357bb3f8f6d6cd90e0e625d248b2aabe1f0b34e72f73bd66`
+at a saved part boundary. The final file supersedes it. Installation,
+restart and owner-session verification remain with that conversation.
+
 ## Remaining five modeling repairs in development · December 15, 2026
 
 Commit `6b3b394216` covers the remaining four medium-priority reports and the
