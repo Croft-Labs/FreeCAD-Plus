@@ -242,6 +242,6 @@ class TestPartIdentity(unittest.TestCase):
                         self.assertEqual(sum('×2' in it.text(0) for it in items), 1)
         self.assertEqual(before, (self.doc.UndoCount, tuple(self.wing.Group), editing.context_path(self.doc)))
         self.assertFalse(self.dock.trees[2].isSortingEnabled())
-        self.assertEqual(self.dock.trees[2].headerItem().text(0), 'Technical name')
+        self.assertEqual(self.dock.trees[2].headerItem().text(0), 'Feature name')
         self.sort(self.dock.trees[1], 1, False)
         self.assertEqual(self.dock.trees[0].header().sortIndicatorSection(), 0)

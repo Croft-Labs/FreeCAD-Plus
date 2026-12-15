@@ -28,18 +28,18 @@ Cancel discards changes since Apply. Neither operation closes another edit.
 
 ## History feature names · December 15, 2026
 
-Show **Technical name** and **Nickname** as separate columns in the
+Show **Feature name** and **Nickname** as separate columns in the
 active component's History. Number each feature type in History order
-starting at 01. Technical names such as `Sketch 01` and
+starting at 01. Feature names such as `Sketch 01` and
 `Extrude 01 (new body)` are automatic and read-only. Keep the operation
 suffix and icon current when the feature changes.
 
-The nickname follows the technical name until the user gives the feature
+The nickname follows the feature name until the user gives the feature
 a name. Show the descriptive part of existing labels such as
 `Sketch 01 - Terminal housing` as `Terminal housing`. Double-click the
 nickname or press F2 to edit it. Clearing the field restores automatic
 naming. Preserve nickname overrides through edits, reorder, save and
-reopen. Support Undo and Redo. Double-clicking the technical name still
+reopen. Support Undo and Redo. Double-clicking the feature name still
 edits the feature. Keep the eye on the left, optional Layer on the
 right and the single active component heading across the row.
 

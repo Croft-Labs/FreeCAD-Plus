@@ -39,7 +39,7 @@ class TestHistoryNames(unittest.TestCase):
         self.assertEqual([header.logicalIndex(i) for i in range(4)], [1, 0, tree.NICKNAME, 2])
         self.assertTrue(tree.isColumnHidden(2))
         self.assertEqual(tree.headerItem().text(tree.NICKNAME), 'Nickname')
-        self.assertEqual(tree.headerItem().text(0), 'Technical name')
+        self.assertEqual(tree.headerItem().text(0), 'Feature name')
         self.assertFalse(tree.isHeaderHidden())
         tree.feature_columns(False)
         self.assertTrue(tree.isHeaderHidden())
@@ -229,7 +229,7 @@ class TestHistoryOperations(unittest.TestCase):
     def test_editor_is_independent_undoable_and_resettable(self):
         profile = self.circle(5); self.panel.refresh(); settle()
         tree = self.panel.trees[2]; nick = tree.NICKNAME
-        self.assertEqual([tree.headerItem().text(i) for i in (0, nick)], ['Technical name', 'Nickname'])
+        self.assertEqual([tree.headerItem().text(i) for i in (0, nick)], ['Feature name', 'Nickname'])
         self.assertFalse(tree.isHeaderHidden())
         original = profile.Name, profile.Label, profile.ID
         undo = self.doc.UndoCount

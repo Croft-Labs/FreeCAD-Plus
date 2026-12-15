@@ -1,3 +1,10 @@
+## History column label · December 15, 2026
+
+The development copy now shows **Feature name** beside **Nickname**.
+Only the header text changed. The owner requested direct implementation
+and deferred the working update. All 14 native History and header sorting
+tests passed on an isolated desktop. The panel capture confirmed the label.
+
 ## Save Collection · December 15, 2026
 
 The working session reported three denials on the final directory

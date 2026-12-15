@@ -379,7 +379,7 @@ class HistoryTree(QtWidgets.QTreeWidget):
         self.setDragEnabled(True);self.setAcceptDrops(True);self.setDropIndicatorShown(True)
         self.setDragDropMode(QtWidgets.QAbstractItemView.InternalMove)
         self.setDefaultDropAction(QtCore.Qt.MoveAction)
-        self.setHeaderLabels(['Technical name', '', 'Layer', 'Nickname'])
+        self.setHeaderLabels(['Feature name', '', 'Layer', 'Nickname'])
         header = self.header()
         header.setStretchLastSection(False)
         header.setMinimumSectionSize(28)

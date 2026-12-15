@@ -88,6 +88,10 @@ columns and private inventory reference from the working copy and automatic
 updates until the owner releases them. Do not copy this feature into a
 modeling session as part of a later update.
 
+The December 15 History header rename to **Feature name** can wait
+for the next planned update. Skip it when checking for automatic
+updates between parts. It does not require a modeling restart.
+
 Before each new component, check for newer verified FreeCAD Plus development
 changes and compare them with the owner's installation. If a verified update
 becomes known at any point, save the active work through Croft PLM, close
