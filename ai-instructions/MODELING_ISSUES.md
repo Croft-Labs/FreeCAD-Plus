@@ -14,6 +14,39 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
+### Isometric shortcut reports a conflict after Resume New
+
+December 15, 2026. FreeCAD Plus 2.0.0 through `550ce90348`.
+Straight single-row male header, final view.
+
+1. Save the new carrier, close it and resume it from the Croft Projects
+   tab via CAD file manager and Resume New. Leave Projects open behind
+   the part. Finish the pin and carrier patterns and their appearance.
+2. With the part visible in top view, press `0`, fit all and save.
+   Expect isometric orientation. Qt reported `QAction::event: Ambiguous
+   shortcut overload: 0` and the saved thumbnail remained in top view.
+
+View > Standard Views > Axonometric > Isometric worked. Fit all and
+save again. The saved thumbnail showed both pin projections. Observed
+once. The cause of the shortcut conflict is unconfirmed.
+
+### Check In prompts for files with a resumed model active
+
+December 15, 2026. FreeCAD Plus 2.0.0 through `550ce90348`.
+Straight single-row male header, first check-in.
+
+1. Resume the new part as above and leave the Croft Projects tab open.
+   Verify the part number in Parts and save the completed part.
+2. With only the part and Projects tabs open and the part active,
+   click Check In on the top toolbar. Expect the active saved component
+   to be selected in Check in changes. Instead, Choose saved components
+   opened at the working directory. This risks selecting another model.
+
+Cancel the picker, close only the background Projects tab and click
+Check In again. The correct part and project were preselected and
+check-in succeeded. The reason for the first selection failure is
+unconfirmed.
+
 ### Add offers a hidden source instead of the visible pair of plates
 
 December 15, 2026. FreeCAD Plus 2.0.0 with the extrusion map patch.
