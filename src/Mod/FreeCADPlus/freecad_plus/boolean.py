@@ -110,6 +110,19 @@ def ordered_solids(definition, shape, old=()):
     return result + remaining
 
 
+def _resized_uniform_appearance(values, face_count):
+    """Preserve a uniform per-face finish when an upstream edit changes topology."""
+    if len(values) < 2 or len(values) == face_count or not face_count:
+        return None
+    from .appearance import FIELDS, clone
+    first = values[0]
+    # Never replace a face-specific finish with one material for the whole solid.
+    if any(getattr(value, key) != getattr(first, key)
+           for value in values[1:] for key in FIELDS):
+        return None
+    return [clone(first) for _ in range(face_count)]
+
+
 def assign_shape(obj, shape, definition):
     body = obj.getParentGeoFeatureGroup()
     placement = obj.BaseFeature.Placement if obj.BaseFeature else App.Placement()
@@ -117,7 +130,12 @@ def assign_shape(obj, shape, definition):
     frame = frame.multiply(shape.Placement)
     shape = shape.copy(); shape.Placement = App.Placement()
     shape.transformShape(frame.toMatrix(), True); shape.Placement = placement
+    finish = None
+    if App.GuiUp and obj.ViewObject is not None and not obj.Shape.isNull():
+        finish = _resized_uniform_appearance(obj.ViewObject.ShapeAppearance, len(shape.Faces))
     obj.Shape = shape; obj.Placement = placement
+    if finish is not None:
+        obj.ViewObject.ShapeAppearance = finish
 
 
 class Boolean(extrusion.Extrude):

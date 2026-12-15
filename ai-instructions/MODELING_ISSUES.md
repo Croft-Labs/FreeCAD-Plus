@@ -14,6 +14,26 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
+### A downstream Boolean can lose the housing color after a pattern edit
+
+December 15, 2026, Plus 2.0.0 through `fdcdabd304`. Hilitchi XH plug
+housing, union of the patterned cream housing and two shoulder tabs.
+
+1. Create the two-position union with a uniform natural-white target.
+   Check it in. Duplicate for three positions, adjust the main count
+   and tab spacing, recompute, save and check in. Duplicate for four
+   positions and adjust both patterns again. Recompute, fit and save.
+2. Expect one cream solid on all sizes. The three-position thumbnail
+   looked correct but its 50-face union still had the 37 original
+   materials. The four-position thumbnail rendered gray with 37 entries
+   for 63 faces. The upstream clone and pattern were still cream and
+   the Appearance dialog reported the intended color on the union.
+3. For a uniformly colored result, select the final union in History,
+   open Appearance, choose Change, confirm the existing color, choose
+   Done and save. Verified a cream thumbnail and 63 material entries
+   for 63 faces. Do not use this on intentionally multicolored results.
+   Check the material count after future edits. Geometry remained valid.
+
 ### Follow-up only · Copy a saved design into an existing part's next draft
 
 December 15, 2026, Plus 2.0.0 through `fdcdabd304`. Owner requested a later

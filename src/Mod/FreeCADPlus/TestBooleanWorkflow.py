@@ -10,6 +10,36 @@ from PySide6 import QtCore, QtTest
 from freecad_plus import boolean, boolean_task, document, editing, planes
 
 
+class TestBooleanFinish(unittest.TestCase):
+    def material(self, alpha=.25):
+        return App.Material(DiffuseColor=(.945, .937, .89), Transparency=alpha,
+                            AmbientColor=(.12,.13,.14), SpecularColor=(.5,.4,.3),
+                            EmissiveColor=(.01,.02,.03), Shininess=.6)
+
+    def test_uniform_finish_follows_face_count_in_both_directions(self):
+        from freecad_plus.appearance import FIELDS
+        for old, new in [(37, 50), (37, 63), (63, 76), (76, 37)]:
+            with self.subTest(old=old, new=new):
+                values = [self.material() for _ in range(old)]
+                result = boolean._resized_uniform_appearance(values, new)
+                self.assertEqual(len(result), new)
+                self.assertIsNot(result[0], result[1])
+                for value in result:
+                    for key in FIELDS:
+                        self.assertEqual(getattr(value, key), getattr(values[0], key))
+
+    def test_individual_face_finishes_are_not_flattened(self):
+        values = [self.material(), self.material(.5)]
+        self.assertIsNone(boolean._resized_uniform_appearance(values, 7))
+        values[1] = self.material()
+        values[1].DiffuseColor = (.1, .2, .3)
+        self.assertIsNone(boolean._resized_uniform_appearance(values, 3))
+
+    def test_no_change_for_native_single_material_or_matching_count(self):
+        for values, count in [([], 6), ([self.material()], 6), ([self.material()]*6, 6)]:
+            self.assertIsNone(boolean._resized_uniform_appearance(values, count))
+
+
 class TestBooleanWorkflow(unittest.TestCase):
     def setUp(self):
         if 'PLUS_TEST_DIR' not in os.environ: self.skipTest('Requires an isolated validation directory')
