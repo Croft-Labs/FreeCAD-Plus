@@ -6,13 +6,97 @@ import os
 import shutil
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+from uuid import uuid4
 
 import FreeCAD as App
 from PySide6 import QtCore as C, QtTest, QtWidgets as W
 
 import TestPLMAdapter as fixtures
 from freecad_plus import document, editing, hierarchy, plm_dialogs as forms, plm_ui, plm_work
+
+
+class TestPendingFolders(unittest.TestCase):
+    """Use only temporary path markers, without opening a CAD document."""
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.catalog = Mock(workspace="test")
+        self.catalog.vault.database = Path(tmp.name).resolve() / "demo.sqlite"
+        self.catalog.vault.root = self.catalog.vault.database.parent / "Vault"
+        self.catalog.head.return_value = None
+        self.catalog.checkouts.return_value = {}
+        self.prefs = Mock()
+        self.values = {}
+        self.prefs.GetString.side_effect = self.values.get
+        self.prefs.SetString.side_effect = self.values.__setitem__
+        self.lib = self.restart()
+
+    def restart(self):
+        return plm_work.Library(self.catalog, self.prefs)
+
+    def marker(self, depth):
+        path = self.lib.folder().joinpath(*(["parent"] * depth), "Sample-abcd0123.cadprt")
+        path.parent.mkdir(parents=True)
+        path.touch()
+        return path
+
+    def track(self, path):
+        header = dict(display=("EX", "Example"), part_id=str(uuid4()), uid=str(uuid4()))
+        with patch.object(plm_work.external, "archive_graph", return_value={path: header}):
+            self.lib.track_new(path)
+        return plm_work.file_contract.PartIdentity(header["part_id"], header["uid"])
+
+    def test_distinct_duplicate_paths_survive_restart(self):
+        paths = [self.marker(depth) for depth in (0, 1, 1, 2)]
+        expected = {p: self.track(p) for p in paths}
+        lib = self.restart()
+        self.assertEqual(len(lib.pending), 4)
+        with patch.object(document, "open_document") as opening:
+            for path, identity in expected.items():
+                lib.resume_new(path.parent.relative_to(lib.working).as_posix())
+                opening.assert_called_with(path, expected=identity)
+
+    def legacy(self):
+        path = self.marker(2)
+        identity = self.track(path)
+        item, = self.lib.pending.values()
+        self.values[self.lib.pending_key] = json.dumps({"parent": item})
+        return path, identity
+
+    def test_legacy_key_migrates_only_after_identity_checked_open(self):
+        path, expected = self.legacy()
+        lib = self.restart()
+        with patch.object(document, "open_document", side_effect=ValueError("identity changed")):
+            with self.assertRaisesRegex(ValueError, "identity changed"):
+                lib.resume_new("parent")
+        self.assertIn("parent", self.restart().pending)
+        with patch.object(document, "open_document") as opening:
+            lib.resume_new("parent")
+            opening.assert_called_once_with(path, expected=expected)
+        self.assertEqual(list(self.restart().pending), [path.parent.relative_to(lib.working).as_posix()])
+
+    def test_ambiguous_or_missing_legacy_file_never_opens(self):
+        path, _ = self.legacy()
+        other = self.marker(1)
+        with patch.object(document, "open_document") as opening:
+            with self.assertRaisesRegex(ValueError, "uniquely"):
+                self.restart().resume_new("parent")
+            path.unlink()
+            other.unlink()
+            with self.assertRaisesRegex(ValueError, "uniquely"):
+                self.restart().resume_new("parent")
+            opening.assert_not_called()
+
+    def test_reject_unmanaged_folder_and_filenames(self):
+        path = self.marker(1)
+        self.track(path)
+        key, = self.lib.pending
+        item = self.lib.pending[key]
+        invalid = {key: dict(item, file="../Sample-abcd0123.cadprt"),
+                   key + "/..": item, key + "/other": item, str(path.parent): item}
+        self.values[self.lib.pending_key] = json.dumps(invalid)
+        self.assertFalse(self.restart().pending)
 
 
 class TestPLMUI(unittest.TestCase):

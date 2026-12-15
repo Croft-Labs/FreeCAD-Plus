@@ -16,6 +16,9 @@ from croft_plm import digest, label
 from . import document, external, file_contract, independent_files, part_identity, plm
 
 
+_PENDING_FOLDER = re.compile(r"[0-9a-f]{16}(?:/parent)*")
+
+
 def normalized(path):
     return str(Path(path).resolve())
 
@@ -66,7 +69,7 @@ class Library:
 
         self.pending = {}
         for key, item in cache(self.pending_key, {}).items():
-            if (not isinstance(item, dict) or not re.fullmatch("[0-9a-f]{16}", key)
+            if (not isinstance(item, dict) or (key != "parent" and not _PENDING_FOLDER.fullmatch(key))
                     or not all(isinstance(item.get(k), str) for k in ("file", "part", "uid", "label"))
                     or not re.fullmatch(r'[^<>:"/\\|?*]+-[0-9a-f]{8}\.cadprt', item["file"])):
                 continue
@@ -145,24 +148,50 @@ class Library:
     def track_new(self, path):
         """Remember only owners created by this catalog, until first check-in."""
         path = Path(path)
+        # A checkout can add one or more parent/ levels for sibling XLinks.
+        key = path.parent.relative_to(self.working).as_posix()
+        if not _PENDING_FOLDER.fullmatch(key):
+            raise ValueError("Unexpected new part working folder.")
         header = external.archive_graph(path)[path.resolve()]
         number, name = header["display"]
-        self.pending[path.parent.name] = dict(file=path.name, part=header["part_id"],
+        self.pending[key] = dict(file=path.name, part=header["part_id"],
             uid=header["uid"], label=f"{number}    /    {name}")
         self.persist()
         return path
+
+    def _legacy_owner(self, filename):
+        """Older duplicates saved only 'parent'. Never guess between copies."""
+        matches = []
+        for root in self.working.iterdir():
+            if not re.fullmatch("[0-9a-f]{16}", root.name):
+                continue
+            folder = root / "parent"
+            while (folder.resolve() == folder and not folder.is_relative_to(self.catalog.vault.root)
+                   and folder.is_dir()):
+                candidate = folder / filename
+                if candidate.is_file():
+                    matches.append(candidate)
+                folder = folder / "parent"
+        if len(matches) != 1:
+            raise ValueError("Cannot uniquely locate the original working file. Restore it before resuming.")
+        return matches[0]
 
     def resume_new(self, key):
         self.catalog.vault.bind(self.catalog.workspace)
         item = self.pending.get(key)
         if not item or self.catalog.head(item["part"]):
             raise ValueError("This part is no longer awaiting its first check-in.")
-        path = self.working / key / item["file"]
+        path = (self._legacy_owner(item["file"]) if key == "parent"
+                else self.working / key / item["file"])
         if (path.resolve() != path or not path.is_relative_to(self.working)
                 or path.is_relative_to(self.catalog.vault.root) or not path.is_file()):
             raise ValueError("The original working file is unavailable. Restore it before resuming.")
         expected = file_contract.PartIdentity(item["part"], item["uid"])
-        return document.open_document(path, expected=expected)
+        doc = document.open_document(path, expected=expected)
+        if key == "parent":
+            self.pending[path.parent.relative_to(self.working).as_posix()] = self.pending.pop(key)
+            self.persist()
+        return doc
 
     def new_part(self, name, number=""):
         """Save a local owner immediately. Publishing a snapshot remains explicit."""
