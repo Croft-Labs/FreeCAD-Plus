@@ -14,52 +14,6 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
-### A previously assigned number can leave Edit Part Number blocked
-
-December 15, 2026, Plus 2.0.0 through `51371224ed`. Four-button keypad
-and its bare PCB. Reproduced twice in separate sessions.
-
-1. Assign a short engineering number to a new managed board. Rename the
-   draft as the bare PCB, give it a different number, save and check in.
-2. Create the keypad assembly in Croft. Try the board's first number in
-   Parts > Edit Part Number. Then try to open the same editor again.
-
-The registry retains old numbers. Expect the reserved number to be
-rejected with an explanation and the editor to accept another number.
-The automatic number remained. A retry showed “Finish the current
-operation first” with an empty Tasks pane. Add existing was disabled.
-Closing both documents and resuming the saved draft in that session
-did not clear the block. The same sequence recurred with only the
-assembly open. This did not involve changing a placement.
-
-Save the draft through Croft and close it. In a clean session, use
-Resume New and assign a distinct, previously unused number. Verified
-that this restored editing, promotion, exclusion and patterning. Check
-transaction cleanup after a rejected number without freeing old numbers.
-
-### Clone reports an unfinished operation after editing Link Placement
-
-December 15, 2026, Plus 2.0.0 through `51371224ed`. KY-040 encoder
-module with a five-position right-angle header. Observed in one session.
-
-1. Add the loaded native header as an existing component using its board
-   offsets. In Assembly, select its occurrence and edit Link Placement
-   using the ellipsis in Properties.
-2. Set the rotation axis to X, enter 90 degrees, click Apply and then OK.
-   Clear the selection and choose Modeling > Clone.
-
-Expected Clone to offer the positioned header. The Tasks panel was empty
-but Clone reported “Finish the current operation first”. Saving preserved
-the correct link coordinates and rotation. Closing the documents and
-using Resume New in the same session still left Clone blocked.
-
-Recovery verified once. Save through Croft, close the saved documents,
-exit normally, relaunch from the owner shortcut and use Resume New.
-Clone then accepted the whole body. All five contacts lined up with the
-bores. Excluding the source retained the local colors and geometry.
-The source digest stayed unchanged. The triggering transaction remains
-unconfirmed. Preserve transaction guards when investigating.
-
 ### Follow-up only · Copy a saved design into an existing part's next draft
 
 December 15, 2026, Plus 2.0.0 through `fdcdabd304`. Owner requested a later
@@ -89,20 +43,6 @@ the saved engineering number. Leave the managed filename unchanged.
 
 Reproduced on the KY-040 encoder module with `51371224ed` on December 15.
 Parts and Check In retained the correct number after a full restart.
-
-### Croft read-only preview offers no body to Add existing
-
-December 15, 2026, Plus 2.0.0 through `fdcdabd304`. Single-position header.
-Open a checked-in component with Croft Open, return to an editable parent
-and use Assembly > Add Component > Add existing. A reusable source is
-expected, but Open provides a preview without a loaded definition. A
-temporary checkout makes the source selectable and adds a step to avoid
-an unnecessary new revision. Verify the source is unchanged, uncheck it
-in the parent's check-in plan and end only that checkout. The End checkout
-prompt must explicitly preserve the checked-in revision and working file.
-
-Reproduced with the five-way right-angle header through `51371224ed`
-on December 15. The temporary checkout and recovery still worked.
 
 ### Removing a pattern leaves empty native body containers
 
@@ -159,6 +99,100 @@ Check In again. The correct part and project were preselected and
 check-in succeeded. The reason for the first selection failure is
 unconfirmed.
 
+### Applying Sketcher preferences leaves multiple documents marked modified
+
+December 15, 2026. FreeCAD Plus 2.0.0 with the extrusion map patch.
+Two checked-in flat holders and one saved cylindrical holder open.
+
+After saving all three, switch Sketcher General on-view parameters from
+Position and dimensions to Dimensions only and accept Preferences.
+Expect this tool preference to leave saved models clean. The active model
+showed a modification star and both other documents prompted to save
+during normal exit. The precise trigger for the two background documents
+is unverified. Save each managed working file when prompted. No changes
+were discarded. Check for preference or check-in side effects separately.
+
+## Verified in development · December 15, 2026
+
+These tests used disposable documents and a separate profile. Owner-session
+confirmation is pending. See [development checks](WORK_STATE.md).
+
+### A previously assigned number can leave Edit Part Number blocked
+
+December 15, 2026, Plus 2.0.0 through `51371224ed`. Four-button keypad
+and its bare PCB. Reproduced twice in separate sessions.
+
+1. Assign a short engineering number to a new managed board. Rename the
+   draft as the bare PCB, give it a different number, save and check in.
+2. Create the keypad assembly in Croft. Try the board's first number in
+   Parts > Edit Part Number. Then try to open the same editor again.
+
+The registry retains old numbers. Expect the reserved number to be
+rejected with an explanation and the editor to accept another number.
+The automatic number remained. A retry showed “Finish the current
+operation first” with an empty Tasks pane. Add existing was disabled.
+Closing both documents and resuming the saved draft in that session
+did not clear the block. The same sequence recurred with only the
+assembly open. This did not involve changing a placement.
+
+Save the draft through Croft and close it. In a clean session, use
+Resume New and assign a distinct, previously unused number. Verified
+that this restored editing, promotion, exclusion and patterning. Check
+transaction cleanup after a rejected number without freeing old numbers.
+
+Development verification in `42e1f5a37c`. A reassigned board number still
+belonged to its original definition. Reproduced the empty transaction on
+rejection. The new preflight rejects the old number before opening an
+edit. Immediate retry, Undo, Redo and protection of another edit passed.
+
+### Clone reports an unfinished operation after editing Link Placement
+
+December 15, 2026, Plus 2.0.0 through `51371224ed`. KY-040 encoder
+module with a five-position right-angle header. Observed in one session.
+
+1. Add the loaded native header as an existing component using its board
+   offsets. In Assembly, select its occurrence and edit Link Placement
+   using the ellipsis in Properties.
+2. Set the rotation axis to X, enter 90 degrees, click Apply and then OK.
+   Clear the selection and choose Modeling > Clone.
+
+Expected Clone to offer the positioned header. The Tasks panel was empty
+but Clone reported “Finish the current operation first”. Saving preserved
+the correct link coordinates and rotation. Closing the documents and
+using Resume New in the same session still left Clone blocked.
+
+Recovery verified once. Save through Croft, close the saved documents,
+exit normally, relaunch from the owner shortcut and use Resume New.
+Clone then accepted the whole body. All five contacts lined up with the
+bores. Excluding the source retained the local colors and geometry.
+The source digest stayed unchanged. The triggering transaction remains
+unconfirmed. Preserve transaction guards when investigating.
+
+Development verification in `42e1f5a37c`. Reproduced a Placement transaction
+after Apply and OK in the native Link Placement task. The updated task
+released only its own transaction. Clone opened immediately. Rotation,
+Undo, Redo, Cancel and a different task's transaction were checked.
+
+### Croft read-only preview offers no body to Add existing
+
+December 15, 2026, Plus 2.0.0 through `fdcdabd304`. Single-position header.
+Open a checked-in component with Croft Open, return to an editable parent
+and use Assembly > Add Component > Add existing. A reusable source is
+expected, but Open provides a preview without a loaded definition. A
+temporary checkout makes the source selectable and adds a step to avoid
+an unnecessary new revision. Verify the source is unchanged, uncheck it
+in the parent's check-in plan and end only that checkout. The End checkout
+prompt must explicitly preserve the checked-in revision and working file.
+
+Reproduced with the five-way right-angle header through `51371224ed`
+on December 15. The temporary checkout and recovery still worked.
+
+Development verification in `42e1f5a37c`. The Add existing picker and
+placement task reused a read-only Pin. Clone, Excluded, parent-only
+check-in, the exact source pin, unchanged source bytes and reopening
+without the child passed. No edit checkout was created. Nested assembly
+Cancel, retry and closed-preview rejection passed separately.
+
 ### Add offers a hidden source instead of the visible pair of plates
 
 December 15, 2026. FreeCAD Plus 2.0.0 with the extrusion map patch.
@@ -181,18 +215,10 @@ followed by a three-position polar pattern made the web visible as a
 separate fused body meeting both plates. Check target eligibility and
 visibility before changing the automatic selection rules.
 
-### Applying Sketcher preferences leaves multiple documents marked modified
-
-December 15, 2026. FreeCAD Plus 2.0.0 with the extrusion map patch.
-Two checked-in flat holders and one saved cylindrical holder open.
-
-After saving all three, switch Sketcher General on-view parameters from
-Position and dimensions to Dimensions only and accept Preferences.
-Expect this tool preference to leave saved models clean. The active model
-showed a modification star and both other documents prompted to save
-during normal exit. The precise trigger for the two background documents
-is unverified. Save each managed working file when prompted. No changes
-were discarded. Check for preference or check-in side effects separately.
+Development verification in `42e1f5a37c`. Repeated the two-plate case
+with a 48 mm web. Add selected the merged pattern and produced one solid.
+The 47 mm case failed before a write. Confirmed explicit target selection,
+the unchanged hidden seed, edit, Undo, Redo and save/reopen.
 
 ## Verified fixes
 

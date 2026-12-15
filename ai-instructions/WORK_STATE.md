@@ -1,3 +1,45 @@
+## Four modeling repairs in development · December 15, 2026
+
+Commit `42e1f5a37c` addresses the four prioritized [modeling issues](MODELING_ISSUES.md).
+The development build and disposable Windows profiles ran on a private
+desktop. No owner model, catalog, installed application or shortcut was used.
+The existing picker, property editor, Clone and Extrude tasks retain their
+controls. See [component behavior](ui-ux-specs/COMPONENT_PANEL.md),
+[Extrude Add](ui-ux-specs/TASK_PANEL.md) and [Croft placement](CROFT_PLM.md).
+
+Before the change a reserved number left Edit part number active and
+Apply followed by OK left Placement active, both with no document
+transaction. Number validation now runs before opening the edit. Look
+for `plus_part_number_rejected` in the diagnostic log. The native Plus
+Link Placement task tracks its transaction ID through Apply and cleanup.
+It leaves a different active ID alone. Keep the transaction guards.
+
+The focused native run passed all six tests. These covered rejection,
+immediate retry and Undo, placement with Clone and Cancel, the bridged
+pattern and a short web, a sole hidden target, promotion from a preview
+with a pinned child and nested assembly cancellation, retry and stale
+view rejection. The sole-target test now checks the shared preview
+backend and the Add target layer instead of the unused legacy field.
+
+The final broader run passed 58 of 59 with no skips. TestPartIdentity,
+TestTargetCoordinateWorkflow, ExtrudePanelTests, ten TestPLMUI cases and
+all other TestPlacementWorkflow cases passed. The remaining assertion in
+`test_all_native_styles_refresh_translucent_copy_without_source_writes`
+expects every material to have at least 50% transparency. The same assertion
+failed with the original Python modules and tests from `065acb2837` on the
+development runtime. The existing shared preview assigns 30% to shape
+materials. No rendering changes or hosted runs were made.
+
+The local FreeCADGui target linked successfully. The development
+`bin/FreeCADGui.dll` SHA-256 is
+`eac542bb41676475acd81afadc1a774abe168d5427cd7bf367d2292b9e6f89da`.
+The seven runtime modules in `Mod/FreeCADPlus/freecad_plus` are
+`part_identity.py`, `component_add.py`, `extrude_task.py`, `extrusion.py`,
+`modeling.py`, `plm_controller.py` and `plm_work.py`. All seven and the
+four updated tests matched the development source by SHA-256. A restart
+alone cannot deploy the native and Python changes. Owner installation
+and verification are separate from this development checkpoint.
+
 ## Union face materials and History names · December 15, 2026
 
 Installed `5e3e0686c1` and `51371224ed` after a managed save and a clean
