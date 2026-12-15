@@ -1,3 +1,24 @@
+## Owner installation and modeling checkpoint · December 15, 2026
+
+The modeling session saved its working copy through Sketch 04 and closed
+FreeCAD Plus. After confirming the installation was idle, installed the
+15 changed Python runtime modules and the native SketcherGui.pyd from
+the development tree through `550ce90348`, including `f3f96a7088` and
+`a5c4e725dd`. Verified all 16 installed and original SHA-256 hashes.
+Rollback files and the manifest are under
+`rollback/20261215-modeling-550ce90348` relative to the local FreeCAD
+Plus build root. Restore the original files to the same app-relative
+paths only with the app closed. Check the manifest before restoring.
+The desktop shortcut still points to the existing launcher and directory.
+
+The installed FreeCADPlus.exe passed 24 targeted Windows checks without
+skips. Two additional installed tests repeated the reported holder width
+edit and Croft renumber, title, resume and check-in workflow. All used
+isolated profiles, temporary data and verified installed module paths.
+No live library migration or hosted build. Modeling resumed from the
+saved insert. Record follow-up issues in the
+[modeling log](MODELING_ISSUES.md).
+
 ## Component modeling follow-up · December 15, 2026
 
 Used the existing development FreeCADPlus.exe and isolated Windows desktops

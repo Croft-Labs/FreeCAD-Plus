@@ -36,35 +36,6 @@ followed by a three-position polar pattern made the web visible as a
 separate fused body meeting both plates. Check target eligibility and
 visibility before changing the automatic selection rules.
 
-### A width edit breaks a sketch attached to the top of an extrusion
-
-December 14, 2026. FreeCAD Plus 2.0.0 before the extrusion map patch.
-Flat three-cell holder, first bay recess.
-
-1. Extrude an origin-anchored 36.4 by 51.8 mm rectangle by 12.9 mm.
-   Sketch a recess on the top face and cut back 11.7 mm.
-2. Edit the initial width to 12.8 mm and recompute. Expect the top plane
-   to remain usable. The recess lost its plane, the stored attachment
-   became `?Face6`, and recompute reported a missing plane reference.
-
-Reattaching the recess sketch to XY at Z = 12.9 mm restored the model.
-Commit `a5c4e725dd` avoids rewriting an unchanged native element map.
-The isolated regression passed. In the restarted installation a new
-sketch on a cut face survived depth edits from 11.7 to 11.6 mm and back.
-Repeat the original new-body width edit before moving this to Verified fixes.
-
-### The document tab shows a generated filename after naming the part
-
-December 14–15, 2026. FreeCAD Plus 2.0.0 before the pending owner update.
-Flat three-cell holder, new managed part.
-
-Create a named part in Croft, edit its part number in Parts, save, and
-resume the new part. Expect the component name in the window title and
-document tab. Both showed the working filename stem, while History and
-Check In showed the correct name. This makes the active part hard to
-identify. Verify the name and number in Check In and keep the managed
-filename unchanged. Retest with the updated title handling.
-
 ### Applying Sketcher preferences leaves multiple documents marked modified
 
 December 15, 2026. FreeCAD Plus 2.0.0 with the extrusion map patch.
@@ -82,3 +53,44 @@ were discarded. Check for preference or check-in side effects separately.
 
 Move resolved entries here with the fix commit and the result of repeating
 the original steps in FreeCAD Plus. Retain the original report.
+
+### A width edit breaks a sketch attached to the top of an extrusion
+
+December 14, 2026. FreeCAD Plus 2.0.0 before the extrusion map patch.
+Flat three-cell holder, first bay recess.
+
+1. Extrude an origin-anchored 36.4 by 51.8 mm rectangle by 12.9 mm.
+   Sketch a recess on the top face and cut back 11.7 mm.
+2. Edit the initial width to 12.8 mm and recompute. Expect the top plane
+   to remain usable. The recess lost its plane, the stored attachment
+   became `?Face6`, and recompute reported a missing plane reference.
+
+Reattaching the recess sketch to XY at Z = 12.9 mm restored the model.
+Commit `a5c4e725dd` avoids rewriting an unchanged native element map.
+The isolated regression passed. In the restarted installation a new
+sketch on a cut face survived depth edits from 11.7 to 11.6 mm and back.
+
+Verified December 15 on the owner installation through `550ce90348`.
+Recreated the constrained 36.4 by 51.8 mm base and 12.9 mm extrusion
+with a 10 by 48 mm recess cut 11.7 mm deep. Changing width to 12.8 mm
+kept the sketch on the top face and preserved the expected cut volume
+after recompute, save and reopen. Existing manual repairs were left intact.
+
+### The document tab shows a generated filename after naming the part
+
+December 14–15, 2026. FreeCAD Plus 2.0.0 before the pending owner update.
+Flat three-cell holder, new managed part.
+
+Create a named part in Croft, edit its part number in Parts, save, and
+resume the new part. Expect the component name in the window title and
+document tab. Both showed the working filename stem, while History and
+Check In showed the correct name. This makes the active part hard to
+identify. Verify the name and number in Check In and keep the managed
+filename unchanged.
+
+Verified December 15 with `f3f96a7088` installed through `550ce90348`.
+Used a new Croft part with an automatic number in an isolated vault.
+Changed its number through the Parts command and saved. The document
+title and visible tab both retained the part name before and after
+Resume New. The path and identity stayed fixed, and Check In stored
+the new number and correct name.
