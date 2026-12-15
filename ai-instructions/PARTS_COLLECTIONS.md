@@ -5,6 +5,31 @@ to [native split storage](../src/Mod/FreeCADPlus/freecad_plus/split_storage.py)
 in the development app. It reads schemas 1–11. No PLM service or database
 is required.
 
+## United Clones
+
+Select solid bodies in direct child occurrences and check **Unite bodies**
+in Clone. A single local result can drive a pattern or another feature.
+The native union keeps face subdivisions so materials can differ on a
+shared plane. On an exactly coincident exterior patch, the first matching
+source wins. Line and point styles are common to the result and come from
+the first source. The child files remain unchanged.
+
+The [derived feature](../src/Mod/FreeCADPlus/freecad_plus/derived_geometry.py)
+uses `FreeCADPlus.DerivedGeometry.3` for this option only. Open such files
+with the updated reader. Ordinary Clone and Extract retain their formats.
+The first occurrence and object use Source and SourceObject. UniteSources
+holds the other local occurrence links and whole-object paths. UniteSourceIds
+checks external object identity on a revision change. UniteFinish records
+inherited face materials separately from edits applied to the parent.
+
+Excluding any input freezes the complete result. Reconnecting the last
+excluded child resumes recomputation. If an external body was replaced,
+the last valid result remains available. Edit the Clone in History, remove
+the missing row and select its replacement. Check the preview and accept.
+The existing result and downstream references keep their identities.
+If a geometry edit disconnects the bodies, correct the source placement
+or edit the Clone to use a connected set before relying on the result.
+
 ## Excluding an independent child · December 15, 2026
 
 Promote the needed bodies with **Clone**. Pattern the local results and choose

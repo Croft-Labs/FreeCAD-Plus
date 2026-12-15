@@ -1,5 +1,8 @@
 ## Reusing child geometry · December 15, 2026
 
+- [x] Add optional [Unite bodies](PARTS_COLLECTIONS.md#united-clones) to Clone.
+  Preserve the source occurrences, visible finishes and one patternable solid.
+  Show invalid contact directly beneath the checkbox.
 - [x] Explain all four Part Type choices. [Unload independent children](PARTS_COLLECTIONS.md#excluding-an-independent-child--december-15-2026)
   while retaining promoted geometry, downstream patterns and Croft placement pins.
 - [x] Support repair of the existing Clone after a revision loses the recognized

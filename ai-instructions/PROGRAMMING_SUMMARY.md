@@ -1,3 +1,11 @@
+## Clone solid union · December 15, 2026
+
+[Unite bodies](PARTS_COLLECTIONS.md#united-clones) uses the existing Clone
+task and native Union kernel. The result keeps the first source link and
+adds ordered local occurrence paths, revision checks and inherited face
+materials. The [approved panel](ui-ux-specs/TASK_PANEL.md#clone--unite-bodies--approved-december-15-2026)
+reports failure directly below the checkbox. See [development checks](WORK_STATE.md).
+
 ## Excluded child components · December 15, 2026
 
 See the [independent child contract](PARTS_COLLECTIONS.md#excluding-an-independent-child--december-15-2026)

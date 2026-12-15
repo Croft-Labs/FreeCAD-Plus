@@ -1,3 +1,51 @@
+## Clone · Unite bodies in development · December 15, 2026
+
+The owner approved the native preview with the warning directly under
+**Unite bodies**. Commit `0d7510f56b` implements the [panel](ui-ux-specs/TASK_PANEL.md#clone--unite-bodies--approved-december-15-2026)
+and [source contract](PARTS_COLLECTIONS.md#united-clones). The shared
+Sources error widget moves under the checkbox only in Clone. Preview and
+acceptance both validate the original solid geometry and its occurrence.
+A successful unrefined union makes one editable local Body and one Clone
+in History. The existing per-face Boolean mapping preserves visible source
+materials and the boundary between differently finished coplanar faces.
+
+The development executable ran on private Windows desktops with isolated
+profiles, disposable models and a temporary Croft catalog. All 68 geometry,
+appearance, picking, History, extraction and related checks passed. All
+49 split storage, external definition and removal checks passed. The runs
+covered 109 distinct cases, including eight new tests. No owner model,
+installed file, profile or shortcut was modified by this development work.
+
+- Real panel captures confirmed the unchecked, mixed, invalid and valid
+  selections. Gaps and edge or point contact blocked acceptance. The
+  shared warning also appeared in diagnostics as `plus_task_error`.
+  The intersecting example kept eleven exterior faces and two finishes.
+  Its volume changed from 525 to 543 mm³ after editing the second source.
+  Reopening preserved the volume and both transparencies.
+- Checked one-step Undo and Redo, Apply, Cancel, changing the source count,
+  splitting a result in History, repeated occurrences, face overrides,
+  independent parent finishes, disconnection and recovery, patterning,
+  offline exclusion and restoration. Replacing a missing secondary body
+  from another file in the History editor retained the existing result.
+  Separately verified the removal review and Undo for a secondary occurrence.
+
+Only these eight Python files under `Mod/FreeCADPlus/freecad_plus` are
+needed together. SHA-256 values refer to staged bytes. All baselines were
+checked against `54d1ce9aa5`. No native rebuild was needed. Use an updated
+reader for files containing united Clones. Installation and restart belong
+to the modeling conversation after a verified part save.
+
+| Module | Previous SHA-256 | Verified development SHA-256 |
+| --- | --- | --- |
+| `clone_ui.py` | `2f04c19789efb3d485660499c0d6fae3dd7c692ac7c9a647583347a44cabcce8` | `1287e79d8f33763ef17fe2930193bd49b0f9e6133b882a36d951396b2faa0a8b` |
+| `clone_task.py` | `5056fa437f36adc303da4a60cfd9a5af1937a050eb2058cf9052c81013f974a4` | `62843814bbb1ddb2e9aab959a4c555f420b9f0d4eb371c71e932f243dc5e03ea` |
+| `clone_appearance.py` | `2c0264cfdd0f013891d0bf7926566dad235bd4e8af71ec961b61062e8cfea61e` | `1f3351e9289e7230b59605835c7baaf1dfe539cb9a10428eb7643479bb50b8bc` |
+| `derived_geometry.py` | `60197ba3d1eafa8777f98af2b4a7cce0c6918b71407adbe424ac21f7b42db98a` | `7d4c4ddbca4b28b70a3bebcfdc69fc568b0aec6f49167d3e29c54dc2395242ac` |
+| `excluded.py` | `69d94017b181d35110e715eeaadf26cc317fbfe85f99f4fc4cb89620916d184c` | `e10b06438a19272c93052160e0e367116a91c2c0742aee1efeefe400fc86a662` |
+| `document.py` | `3dbdb01f93e9740928ac6aea7a7e9a6361b84710bbae9718ad1335a00f49cea9` | `3d3586050f4e62fe0e5dc8d6391545f812aedcdf3665bc70aca117d1e6808816` |
+| `external.py` | `cdd2bf84acc4fff0f23c876140eda0df226c0c1209445a0c29c834936b12c4dc` | `1f4bb05b209c0754e524bd8c9d526278ca9421e427678671b2ecad9673b818f4` |
+| `instance_remove.py` | `ba290e1db2d24353ce41af747a27b5782e8e485613b94cdb22564e5c25101301` | `9585fac82873a800eb09cefb89cafe0ae9df2dca2001bb96a1e6c55bd679315d` |
+
 ## Bill of Materials and component ownership · December 15, 2026
 
 Commit `3bee7953f8` addresses the [modeling report](MODELING_ISSUES.md).

@@ -878,6 +878,30 @@ datum-plane creation temporarily show them and restore prior/manual visibility.
 All seven previews are approved and installed; see
 [delivery and bounded validation](../evidence/approved-workflows-20261127/README.md).
 
+## Clone · Unite bodies · approved December 15, 2026
+
+In **Clone → Sources**, put **Unite bodies** immediately after Remove and
+Clear. New Clones start unchecked and create separate results. Enable the
+checkbox only when the selection contains two or more whole solid bodies
+from direct child occurrences. Keep sketches, surfaces, curves, points,
+planes and mixed geometry out of the union. Extract geometry keeps its
+separate Join surfaces control.
+
+When checked, show one result name, one preview and one editable History
+entry. Intersections and shared faces are eligible if the complete set
+forms one valid solid. Gaps and contact only at an edge or point prevent
+acceptance. Clear the invalid preview and put the shared warning **directly
+under Unite bodies**, above the explanatory text. Keep Done and Apply
+disabled until the user corrects the selection or clears the checkbox.
+The same check applies with Show preview off. Cancel discards pending edits.
+
+Keep each visible source face's material, transparency and occurrence
+overrides, including boundaries between different coplanar finishes.
+Reopen the same task with the saved sources and checkbox state. Editing a
+united result keeps its identity. Clearing the checkbox during edit reuses
+the first result and creates the remaining ones in the same Undo step.
+See [source links and exclusion](../PARTS_COLLECTIONS.md#united-clones).
+
 ## Clone viewport picks and Appearance boundaries — approved November 27, 2026
 
 Clone accepts a viewport click on a body, surface or sketch of a direct child
