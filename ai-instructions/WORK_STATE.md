@@ -1,3 +1,21 @@
+## Extrude face references on dimension edits · December 14, 2026
+
+A width edit of a rectangular extrusion left an attached sketch with
+`?Face6` and a missing plane diagnostic. The affected sketch was repaired
+in the UI by attaching to XY with its original height offset. Reassigning
+an unchanged ElementMap can flatten native child maps. Extrude now writes
+the map only when refinement adds aliases. Existing broken references
+still require repair.
+
+The map-only regression failed on the previous code and passed on the
+fix, including alias addition and rejection of an unrelated name. Both
+Python files compiled. After backing up the installed extrusion.py under
+`rollback/20261214-extrude-face-map`, replaced just that module and
+restarted the owner installation via its shortcut. A new sketch attached
+to a cut face retained its support through depth edits from 11.7 to 11.6
+mm and back. Saved history recomputed cleanly. This exercised a cut in
+the UI. The full native suite was not run.
+
 ## Six modeling issues · December 14, 2026
 
 Development only. Used the separate FreeCADPlus.exe under the development

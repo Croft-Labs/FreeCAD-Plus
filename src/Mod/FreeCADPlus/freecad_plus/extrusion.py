@@ -374,6 +374,7 @@ def preserve_refinement_names(previous, result):
     if previous.isNull() or not previous.ElementMap:
         return
     names = dict(result.ElementMap)
+    original_count = len(names)
     groups = {}
     for name, index in previous.ElementMap.items():
         groups.setdefault(index, []).append(name)
@@ -415,7 +416,11 @@ def preserve_refinement_names(previous, result):
                 if len(matches) == 1:
                     for name in aliases:
                         names.setdefault(name, matches[0])
-    result.ElementMap = names
+    # Reassigning even the same dictionary flattens native child maps. The
+    # next placement transform can then change a saved face's history suffix
+    # on a dimension-only edit. Only publish a map when we added aliases.
+    if len(names) != original_count:
+        result.ElementMap = names
 
 
 def evaluate(definition, refs, links, values, feature=None, *, stored=False):

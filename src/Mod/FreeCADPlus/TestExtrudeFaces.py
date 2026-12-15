@@ -2,6 +2,7 @@
 """Native geometry regression for coplanar Extrude sides and real draft creases."""
 import math
 import unittest
+from types import SimpleNamespace
 
 import FreeCAD as App
 import Part
@@ -14,6 +15,25 @@ from TestFeatureCenteredModeling import TestFeatureCenteredModeling
 class TestExtrudeFaces(unittest.TestCase):
     setUp = TestFeatureCenteredModeling.setUp
     tearDown = TestFeatureCenteredModeling.tearDown
+
+    def test_dimension_edit_retains_native_map_unless_an_alias_is_added(self):
+        # The native setter rebuilds child maps even for an equal dictionary.
+        # A plain object lets us detect this write independently of OCC.
+        current = {'top': 'Face6', 'bottom': 'Face5'}
+        result = SimpleNamespace(ElementMap=current, Faces=range(6))
+        previous = SimpleNamespace(isNull=lambda: False, Faces=range(6),
+                                   ElementMap={'top': 'Face6', 'bottom': 'Face5'})
+        extrusion.preserve_refinement_names(previous, result)
+        self.assertIs(result.ElementMap, current)
+
+        previous.ElementMap['savedTop'] = 'Face6'
+        extrusion.preserve_refinement_names(previous, result)
+        self.assertEqual(result.ElementMap, dict(current, savedTop='Face6'))
+
+        # Never infer an alias from a matching face index alone.
+        previous.ElementMap = {'unrelated': 'Face6'}
+        extrusion.preserve_refinement_names(previous, result)
+        self.assertNotIn('unrelated', result.ElementMap)
 
     def profile(self, kink=False, hole=False):
         sketch = modeling.new_sketch(self.doc)
