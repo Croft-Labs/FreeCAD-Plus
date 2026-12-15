@@ -1,3 +1,17 @@
+## Removing shared results in History · December 14, 2026
+
+Recursive removal of a compound could leave unowned features in an otherwise
+editable component. The History Delete key now checks ownership and dependencies
+before confirmation and again before mutation. The transaction validates the
+result and rolls back on failure. Diagnostics record the operation and report
+panel errors. The owner installation has a rollback copy in
+`rollback/20261214-history-delete`.
+
+On an independent PLM draft in the owner's FreeCAD Plus, tested No, Yes, Undo
+and Redo on a two-member compound and a 22-body text extrusion. Verified the
+source objects remained editable, removed the unused inputs and checked in
+the revised part. Syntax and installation hashes checked. No alternate profile.
+
 ## Member colors and small lettering · December 14, 2026
 
 Tested the Appearance controls through the owner's maximized FreeCAD Plus

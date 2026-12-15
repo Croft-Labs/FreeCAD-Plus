@@ -1,3 +1,11 @@
+## Removing shared results in History · December 14, 2026
+
+Select one compound or shared Extrude row and press Delete. The confirmation
+defaults to No. Removing a compound keeps its members. Removing a shared
+extrusion removes all the output bodies counted in the prompt and retains the
+source profiles. Resolve dependencies first. Undo restores the result in one
+operation. This applies to the Delete key in Plus History.
+
 ## Managed slicing · December 14, 2026
 
 The optional [Croft PLM workspace](CROFT_WORKSPACE.md) now shares schema 6. Both clients read project setups and archived output summaries. PrusaSlicerPlus owns plate capture, protected drafts, local FFF slicing and verified file export. Physical print records stay separate.

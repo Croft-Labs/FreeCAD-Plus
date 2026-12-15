@@ -689,6 +689,23 @@ class ComponentPanel(QtWidgets.QDockWidget):
                                     self._message(str(error))
                         return True
         if self._history_eyes and watched == self.trees[2] and event.type() in (QtCore.QEvent.ShortcutOverride, QtCore.QEvent.KeyPress):
+            if (event.key() == QtCore.Qt.Key_Delete and event.modifiers() == QtCore.Qt.NoModifier
+                    and not Gui.Control.activeDialog()):
+                from . import extrude_outputs
+                rows = [item.data(0, _ROLE) for item in watched.selectedItems()]
+                try:
+                    objects = (lookup(row.ref) for row in rows if row and row.kind == 'history' and row.ref)
+                    if any(obj.TypeId == 'Part::Compound' or extrude_outputs.others(obj) for obj in objects):
+                        event.accept()
+                        if event.type() == QtCore.QEvent.KeyPress and not event.isAutoRepeat():
+                            if len(rows) != 1:
+                                raise ValueError('Remove a compound or shared extrusion one at a time.')
+                            self._remove_history_result(rows[0])
+                        return True
+                except (ValueError, RuntimeError, ReferenceError, AttributeError, TypeError) as error:
+                    event.accept()
+                    self._message(str(error))
+                    return True
             if self.layers.history_key(event):
                 return True
             if event.key() == QtCore.Qt.Key_Space and self.trees[2].currentItem():
@@ -1358,6 +1375,61 @@ class ComponentPanel(QtWidgets.QDockWidget):
             from .assembly_ui import attach
             attach(self, tree)
         del blocker
+
+    def _remove_history_result(self, row):
+        """Native recursive Delete skips hidden outputs and can strand Body features."""
+        from . import diagnostics, extrude_outputs
+
+        def review():
+            self._clipboard_guard()
+            host, feature = self._checked(row)
+            owner, _ = self._context(host, self._binding[1])
+            if owner is None or owner.Document != feature.Document or not document.owned_path(owner, feature):
+                raise ValueError('Choose a result in the active component.')
+            doc = owner.Document
+            document.validate(doc)
+            if feature.TypeId == 'Part::Compound':
+                if feature not in owner.Group or any(parent != owner for parent in feature.InList):
+                    raise ValueError('Remove dependent features before removing the compound.')
+                inputs = tuple(dict.fromkeys(feature.Links))
+                if any(item not in owner.Group for item in inputs):
+                    raise ValueError('The compound has members outside the active component.')
+                return doc, feature, (feature.Name,), inputs
+            outputs = [feature, *extrude_outputs.others(feature)]
+            if len(outputs) == 1:
+                raise ValueError('Select a shared extrusion with separate outputs.')
+            names = []
+            for output in reversed(outputs):
+                body = output.getParentGeoFeatureGroup()
+                if body not in owner.Group or body.TypeId != 'PartDesign::Body' or body.Tip != output:
+                    raise ValueError('Remove downstream features before removing the extrusion.')
+                extrude_outputs._unused(output, feature)
+                names.extend((body.Name, output.Name))
+            return doc, feature, tuple(names), ()
+
+        doc, feature, names, inputs = review()
+        compound = feature.TypeId == 'Part::Compound'
+        message = (f'Remove “{feature.Label}” and keep all {len(inputs)} source objects?'
+                   if compound else f'Remove “{feature.Label}” and all {len(names)//2} output bodies? '
+                   'The source profiles will be kept.')
+        if QtWidgets.QMessageBox.question(self, 'Remove History result', message,
+                QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No,
+                QtWidgets.QMessageBox.No) != QtWidgets.QMessageBox.Yes:
+            return
+        if review() != (doc, feature, names, inputs):
+            raise ValueError('The selected result changed. Review it again.')
+        diagnostics.breadcrumb('Remove compound' if compound else 'Remove shared extrusion', doc=doc)
+        with document.transaction(doc, 'Remove History result'):
+            Gui.Selection.clearSelection()
+            for name in names:
+                if doc.getObject(name) is not None:
+                    doc.removeObject(name)
+            if any(doc.getObject(name) is not None for name in names):
+                raise ValueError('The result could not be removed completely. No changes were kept.')
+            for member in inputs:
+                if not any(p.TypeId == 'Part::Compound' for p in member.InList):
+                    member.Visibility = True
+        self.refresh()
 
     def prepare_history_move(self, row):
         current=self._current()
