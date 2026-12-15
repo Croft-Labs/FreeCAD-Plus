@@ -96,6 +96,13 @@ needs the open reference. Reuse whole promoted bodies and set the source
 occurrence to Excluded. For new sizes of the same design, duplicate the
 checked-in patterned file in Croft PLM and edit the occurrence counts.
 
+At the end of each modeling group, release every completed model in that
+group through Croft PLM. The owner authorized this on December 15, 2026.
+Include reusable components created for the group and verify that assembly
+references resolve to released revisions. Save the released collection
+and verify the group has no outstanding drafts or checkouts. This applies
+only to CAD models in Croft PLM.
+
 ## Project exception
 
 UI_UX_SPEC.md is an index to five owner-intent files in ui-ux-specs, replacing the

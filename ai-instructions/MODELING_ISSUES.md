@@ -30,6 +30,11 @@ name and selection succeeded on the third attempt. The browser showed
 31 of 31 saved revisions. The index digest and all member archives passed
 verification. No manual vault changes were needed.
 
+The same failure recurred on December 15 for a collection of 46 released
+headers and connectors. The first attempt failed at the rename. After
+checking that the target was absent, a second save succeeded. Verified
+all 46 revisions and the collection digest.
+
 ### A filleted pushbutton head can look gray while Appearance shows red
 
 December 15, 2026, Plus 2.0.0 with the viewport update at `4b1f33368d`.
