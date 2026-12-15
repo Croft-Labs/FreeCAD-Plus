@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Native target guidance and structural coordinate frame regression checks."""
 import unittest
+from unittest.mock import patch
 import FreeCAD as App
 import FreeCADGui as Gui
 import Part
@@ -24,6 +25,60 @@ class TestTargetCoordinateWorkflow(unittest.TestCase):
     def target(self):
         return modeling.extrude_new_solid(self.doc,self.circle(6),6)
 
+    def test_add_bridges_pattern_without_modifying_hidden_seed(self):
+        from freecad_plus import transforms
+        seed = modeling.extrude_new_solid(self.doc, self.circle(10.5), 2)
+        volume = seed.Shape.Volume
+        plates, = transforms.save(self.doc, [(seed, '')],
+                                  [dict(kind='Linear pattern', axis=2, count=2, value=50)], True)
+        self.assertFalse(seed.Visibility)
+        self.assertEqual(len(plates.Shape.Solids), 2)
+        web = modeling.new_sketch(self.doc)
+        web.Placement = App.Placement(App.Vector(0, 0, 2), App.Rotation())
+        points = [App.Vector(x, y, 0) for x, y in [(0, 0), (10, 0), (10, .6), (0, .6)]]
+        for a, b in zip(points, points[1:] + points[:1]):
+            web.addGeometry(Part.LineSegment(a, b))
+        self.doc.recompute()
+        refs, links = [(web, '')], {'target': (plates, '')}
+        before = self.snapshot()
+        task = self.open()
+        task.refs = refs[:]
+        task.modes['Add'].click()
+        self.assertEqual(task.links.get('target'), links['target'])
+        self.assertTrue(task.valid_target(seed))
+        task.clear_reference('target')
+        task.pick = 'target'
+        task.addSelection(self.doc.Name, plates.Name, '')
+        self.assertEqual(task.links.get('target'), links['target'])
+        task.reject()
+        self.assertEqual(self.snapshot(), before)
+        with self.assertRaisesRegex(ValueError, 'Connect all pattern solids'):
+            extrusion.save(self.doc, refs, links, dict(operation='Add', length=47))
+        self.assertEqual(self.snapshot(), before)
+        result = extrusion.save(self.doc, refs, links, dict(operation='Add', length=48))
+        self.assertEqual(result.getParentGeoFeatureGroup(), plates.getParentGeoFeatureGroup())
+        self.assertEqual(len(result.Shape.Solids), 1)
+        self.assertAlmostEqual(result.Shape.Volume, 2 * volume + 288, places=5)
+        self.assertAlmostEqual(seed.Shape.Volume, volume)
+        self.assertFalse(seed.Visibility)
+        task = self.open(feature=result)
+        self.assertTrue(task.target_ready())
+        task.reject()
+        name = result.Name
+        self.doc.undo()
+        self.doc.recompute()
+        self.assertEqual(plates.getParentGeoFeatureGroup().Tip, plates)
+        self.doc.redo()
+        self.doc.recompute()
+        path = self.output / 'Holder.cadprt'
+        document.save_document(self.doc, path)
+        App.closeDocument(self.doc.Name)
+        self.doc = document.open_document(path)
+        self.doc.recompute()
+        result = self.doc.getObject(name)
+        self.assertEqual(len(extrusion.references(result)['target'][0].Shape.Solids), 2)
+        self.assertAlmostEqual(result.Shape.Volume, 2 * volume + 288, places=5)
+
     def open(self,kind='extrude',feature=None,which=None):
         Gui.Selection.clearSelection()
         module=extrude_task if kind=='extrude' else revolve_task
@@ -32,6 +87,7 @@ class TestTargetCoordinateWorkflow(unittest.TestCase):
         return task
 
     def test_hidden_sole_target_both_tools_both_operations_and_cancel(self):
+        from freecad_plus.task_panel.preview import ADD_TARGET_STYLE
         target=self.target();target.Visibility=False
         sketch=self.circle(2);before=self.snapshot()
         for kind in ('extrude','revolve'):
@@ -44,7 +100,15 @@ class TestTargetCoordinateWorkflow(unittest.TestCase):
                     self.assertEqual(task.pick,'profile')
                     self.assertIn('automatically',task.target_hint.text())
                     self.assertFalse(target.Visibility)
-                    self.assertIsNotNone(task.target_overlay)
+                    # The shared preview draws the selected Add target in its
+                    # geometry layer. Subtract previews only the cutting tool.
+                    with patch.object(task.backend, 'show_target', wraps=task.backend.show_target) as draw:
+                        task.render()
+                        if mode == 'Add':
+                            draw.assert_called_with((target, ''), ADD_TARGET_STYLE)
+                            self.assertGreater(task.backend.geometry.getNumChildren(), 0)
+                        else:
+                            draw.assert_called_with(None, None)
                     self.assertEqual(task.target_candidates(),[target])
                     task.reject();self.assertEqual(self.snapshot(),before)
 

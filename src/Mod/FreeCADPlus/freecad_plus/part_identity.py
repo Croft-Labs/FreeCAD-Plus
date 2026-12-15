@@ -137,8 +137,18 @@ def renumber(part, value):
         return False
     if any(flag in part.getPropertyStatus("Id") for flag in ("ReadOnly", "Immutable")):
         raise ValueError("This part number is read-only.")
-    with document.transaction(doc, "Edit part number"):
+    # Rejection is a preflight failure. Until the first write, FreeCAD has
+    # only an application transaction, which doc.abortTransaction cannot see.
+    if App.getActiveTransaction() or doc.HasPendingTransaction:
+        raise ValueError("Finish the current operation first")
+    try:
         check_number(part, value)
+    except ValueError:
+        from . import diagnostics
+        diagnostics.report("Part number validation failed before editing", doc=doc,
+                           event="plus_part_number_rejected", operation="Edit part number")
+        raise
+    with document.transaction(doc, "Edit part number"):
         if "PlusAutoNumber" not in part.PropertiesList:
             _store(part, auto_number(part))
         part.Id = value

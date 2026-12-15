@@ -222,6 +222,36 @@ class Picker(QtWidgets.QDialog):
                 group.setExpanded(False)
                 if not any(group.child(i).flags() & QtCore.Qt.ItemIsEnabled for i in range(group.childCount())):
                     group.setFlags(QtCore.Qt.NoItemFlags)
+        self._preview_sources(catalogs)
+
+    def _preview_sources(self, catalogs):
+        from . import plm_ui
+        self.croft = plm_ui._controller
+        if self.croft is None:
+            return
+        loaded = {(self.croft.library.binding(doc.FileName) or {}).get('revision')
+                  for doc, _ in catalogs}
+        for key, count in self.croft.loaded_previews().items():
+            row = self.croft.c.revision(key)
+            if (key in loaded or row['disposition'] == 'abandoned'
+                    or row['part_id'] == getattr(self.owner, 'PlusPartId', None)):
+                continue
+            group = QtWidgets.QTreeWidgetItem(self.choices, [row['filename'] + '   ' + row['label'], ''])
+            group.setFlags(QtCore.Qt.ItemIsEnabled | QtCore.Qt.ItemIsUserCheckable | QtCore.Qt.ItemIsAutoTristate)
+            group.setCheckState(0, QtCore.Qt.Unchecked)
+            group.setIcon(0, Gui.getIcon(':/icons/freecad-plus.svg'))
+            item = QtWidgets.QTreeWidgetItem(group, [row['part_name'], str(count)])
+            item.setTextAlignment(1, QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter)
+            item.setData(0, QtCore.Qt.UserRole, ('croft', key))
+            item.setCheckState(0, QtCore.Qt.Unchecked)
+
+    def _definition(self, ref):
+        if len(ref) != 2 or ref[0] != 'croft':
+            return panel.lookup(ref)
+        from . import plm_ui
+        if self.croft is not plm_ui._controller or ref[1] not in self.croft.loaded_previews():
+            raise ValueError('The Croft preview changed. Reopen Add Component.')
+        return self.croft.library.placement_source(ref[1], self.owner)
 
     def checked_parts(self):
         selected = []
@@ -286,14 +316,19 @@ class Picker(QtWidgets.QDialog):
         self.status.hide()
 
     def accept(self):
+        before = set(App.listDocuments())
         try:
             if target()[1] != self.expected:
                 raise ValueError('The edited component or file tab changed; reopen Add Component')
             from .instance_patterns import prepare
-            self.selected_definitions = [] if self.new_component else [panel.lookup(ref) for ref in self.checked_parts()]
+            self.selected_definitions = [] if self.new_component else [self._definition(ref) for ref in self.checked_parts()]
+            if target()[1] != self.expected:
+                raise ValueError('The edited component or file tab changed; reopen Add Component')
             self.new_label = self.name.text().strip() if self.new_component else None
             prepare(self.owner, self.selected_definitions, self.new_label)
+            self.opened.update(set(App.listDocuments()) - before)
         except (ValueError, OSError, RuntimeError, ReferenceError) as error:
+            self._close_unused(set(App.listDocuments()) - before)
             self.status.setError(str(error)); self.status.show()
             return
         super().accept()

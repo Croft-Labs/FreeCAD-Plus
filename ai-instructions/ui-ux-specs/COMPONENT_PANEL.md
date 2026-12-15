@@ -1,3 +1,16 @@
+## Reusing saved components · December 15, 2026
+
+The existing Add existing navigator includes [open Croft revisions](../CROFT_PLM.md)
+in its loaded file groups. Only the selected revision supplies the linked
+definition. Recheck the preview, parent, source identities and physical
+dependencies before placement. Keep the viewer read-only and preserve
+the existing quantity, placement, Clone and Excluded controls.
+
+After **Edit Part Number** rejects a reserved number, keep the original
+number, reserve all previous assignments and allow another attempt immediately.
+After **Link Placement** Apply and OK, allow Clone without restarting.
+Cancel discards changes since Apply. Neither operation closes another edit.
+
 ## History feature names · December 15, 2026
 
 Show **Technical name** and **Nickname** as separate columns in the

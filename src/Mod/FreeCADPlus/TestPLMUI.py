@@ -303,6 +303,102 @@ class TestPLMUI(unittest.TestCase):
         self.lib.package(parent, self.root / "Export")
         self.assertEqual(len(list((self.root / "Export").rglob("*.cadprt"))), 2)
 
+    def test_add_preview_source_without_edit_checkout(self):
+        from croft_plm import digest
+        from freecad_plus import component_add, derived_geometry, display, instance_task
+        _, key = self.assembly()
+        self.fixture.close()
+        self.ctrl.inspect(key)
+        QtTest.QTest.qWait(80)
+        self.assertFalse(App.listDocuments())
+        self.assertEqual(self.ctrl.loaded_previews(), {key: 0})
+        window, = self.ctrl.previews
+        self.addCleanup(window.close)
+        doc = self.lib.new_part('Keypad')
+        path = Path(doc.FileName)
+        owner = doc.File.Definitions[0]
+        editing.edit((doc.File.Group[0],))
+        picker = component_add.Picker(self.ctrl.window)
+        self.addCleanup(picker.deleteLater)
+        group, = [picker.choices.topLevelItem(i) for i in range(picker.choices.topLevelItemCount())
+                  if picker.choices.topLevelItem(i).childCount()]
+        self.assertEqual(group.child(0).text(0), 'Pin')
+        self.assertEqual(len(App.listDocuments()), 1)
+        group.child(0).setCheckState(0, C.Qt.Checked)
+        picker.accept()
+        self.assertEqual(picker.result(), W.QDialog.Accepted, picker.status.text())
+        source, = picker.selected_definitions
+        local = Path(source.Document.FileName)
+        self.assertTrue(local.is_relative_to(self.lib.working))
+        self.assertFalse(self.c.checkouts())
+        self.assertFalse(self.lib.binding(local)['edit'])
+        self.assertEqual(self.lib.binding(local)['revision'], key)
+        task = instance_task.open_task(picker.selected_definitions, opened=picker.opened)
+        try:
+            self.assertTrue(task.commit(), task.form.status.text())
+            link, = task.created
+        finally:
+            task.finish()
+        clone, = derived_geometry.save(doc, [(link, 'Stock.')])
+        display.set_state(owner, link, part_type='Excluded')
+        document.save_document(doc)
+        self.assertAlmostEqual(clone.Shape.Volume, 1200)
+        self.assertEqual(digest(local), self.c.revision(key)['sha256'])
+        plan = self.lib.plan(path)
+        self.assertFalse(self.lib.selected(plan[self.cid]))
+        with self.assertRaisesRegex(ValueError, 'reference copy'):
+            self.lib.check_in(plan, {self.cid: ''}, 'Keys', 'Unexpected source edit')
+        result, _ = self.lib.check_in(self.lib.plan(path), {owner.PlusPartId: ''}, 'Keys', 'Reuse pin')
+        self.assertEqual(self.c.bom(result[owner.PlusPartId]), {key: 1})
+        self.assertFalse(self.c.checkouts())
+        self.assertEqual(self.c.head(self.cid)['id'], key)
+        self.fixture.close()
+        reopened = document.open_document(path)
+        self.assertEqual(len(App.listDocuments()), 1)
+        self.assertAlmostEqual(reopened.Clone.Shape.Volume, 1200)
+
+    def test_preview_cancel_and_stale_selection_keep_owner_clean(self):
+        from freecad_plus import component_add, instance_task
+        parent, _ = self.released()
+        self.fixture.close()
+        self.ctrl.inspect(parent)
+        window, = self.ctrl.previews
+        doc = self.lib.new_part('Fixture')
+        editing.edit((doc.File.Group[0],))
+        count = doc.UndoCount
+
+        def select():
+            picker = component_add.Picker(self.ctrl.window)
+            self.addCleanup(picker.deleteLater)
+            group, = [picker.choices.topLevelItem(i) for i in range(picker.choices.topLevelItemCount())
+                      if picker.choices.topLevelItem(i).childCount()]
+            self.assertEqual(group.child(0).text(1), '2')
+            group.child(0).setCheckState(0, C.Qt.Checked)
+            return picker
+
+        picker = select()
+        picker.accept()
+        self.assertEqual(picker.result(), W.QDialog.Accepted, picker.status.text())
+        task = instance_task.open_task(picker.selected_definitions, opened=picker.opened)
+        task.reject()
+        self.assertEqual(list(App.listDocuments()), [doc.Name])
+        self.assertEqual(doc.UndoCount, count)
+        # A retry resolves the same validated files without another export.
+        files = set(self.lib.files)
+        retry = select()
+        retry.accept()
+        self.assertEqual(retry.result(), W.QDialog.Accepted, retry.status.text())
+        self.assertEqual(set(self.lib.files), files)
+        retry.reject()
+        stale = select()
+        window.close()
+        QtTest.QTest.qWait(80)
+        stale.accept()
+        self.assertIn('preview changed', stale.status.text())
+        self.assertFalse(self.c.checkouts())
+        self.assertEqual(list(App.listDocuments()), [doc.Name])
+        self.assertEqual(doc.UndoCount, count)
+
     def test_open_working_file_and_revision_replacement(self):
         parent, child = self.released()
         with patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.Yes):

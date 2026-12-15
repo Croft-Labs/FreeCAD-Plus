@@ -38,6 +38,15 @@ revisions. Working files remain local until checked in.
    include per-component notes. **Collections** filters by local
    `.cadcol` membership without adding anything to the BOM.
 6. **Open** displays a read-only 3D view of the revision's faces.
+   To reuse that revision, leave its view open, return to the saved
+   parent and choose **Assembly → Add Component → Add existing**. Select
+   the part under its file and revision, then choose **Next**. Placement
+   uses a verified local copy of the exact revision and its dependencies.
+   No edit checkout is needed. The source can be promoted with Clone and
+   excluded normally. Check in the parent alone to keep its source pin.
+   Cancel closes unused native documents. Verified reference copies stay
+   under Working for reuse. If the view closed, reopen the revision and
+   start Add existing again.
    Use **Check Out** for editable features or non-solid content.
    Working copies live under `Working` beside the database. A matching
    open, registered working file can be reused after verification and

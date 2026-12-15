@@ -106,6 +106,8 @@ private:
      *  that it's done by the calling instance.
      */
     bool ignoreTransaction;
+    // ID of our Plus LinkPlacement edit, or -1 after the task has closed.
+    int linkTransactionId {0};
     Connection connectAct;
     /**
      * store these so we can reselect original object

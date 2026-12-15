@@ -116,6 +116,7 @@ class TestPartIdentity(unittest.TestCase):
         for invalid in (' ', ' ' + new.lower() + ' ', new):
             with self.assertRaises(ValueError):
                 ids.renumber(self.b, invalid)
+            self.assertIsNone(App.getActiveTransaction())
         self.assertEqual(self.doc.UndoCount, undo)
         before = self.b.Id
         self.b.Id = new.lower()
@@ -123,11 +124,30 @@ class TestPartIdentity(unittest.TestCase):
 
     def test_closed_file_conflict(self):
         value = self.a.Id
+        ids.renumber(self.a, value + '-PCB')
         document.save_document(self.doc, self.path)
         App.closeDocument(self.doc.Name)
         other = document.new_document('Other')
+        part = document.validate(other).Definitions[0]
+        original, count = part.Id, other.UndoCount
         with self.assertRaisesRegex(ValueError, 'already assigned'):
-            ids.renumber(document.validate(other).Definitions[0], value.lower())
+            ids.renumber(part, value.lower())
+        self.assertEqual((part.Id, other.UndoCount), (original, count))
+        self.assertFalse(other.HasPendingTransaction)
+        self.assertIsNone(App.getActiveTransaction())
+        self.dock._clipboard_guard()
+        token = App.setActiveTransaction('Existing editor')
+        try:
+            with self.assertRaisesRegex(ValueError, 'Finish the current operation'):
+                ids.renumber(part, value + '-retry')
+            self.assertEqual(App.getActiveTransaction()[1], token)
+        finally:
+            App.closeActiveTransaction(True, token)
+        self.assertTrue(ids.renumber(part, value + '-retry'))
+        other.undo()
+        self.assertEqual(part.Id, original)
+        other.redo()
+        self.assertEqual(part.Id, value + '-retry')
 
     def test_independent_copy(self):
         copied, = file_actions.copy_parts(self.doc, [self.a])

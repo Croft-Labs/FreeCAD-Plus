@@ -171,7 +171,9 @@ class ExtrudeTask(QtCore.QObject):
                     self.refs.append((obj,sub))
                 elif obj.TypeId == 'PartDesign::Body' or obj.isDerivedFrom('PartDesign::Feature'):
                     target = obj.Tip if obj.TypeId == 'PartDesign::Body' else obj
-                    modeling._target_body(self.owner,target)
+                    bridge = (self.engine is extrusion and which != 'Pocket'
+                              and extrusion.can_bridge(target, 'Add'))
+                    modeling._target_body(self.owner, target, allow_multiple=bridge)
                     if 'target' in self.links and self.links['target'][0] != target:
                         raise ValueError('Select one target solid.')
                     self.links['target'] = (target,'')
@@ -419,18 +421,27 @@ class ExtrudeTask(QtCore.QObject):
         try:
             document.require_predecessors(self.owner,self.feature,[(target,'')])
             saved=self.engine.references(self.feature).get('target',(None,''))[0] if self.feature else None
+            bridge = self.engine is extrusion and extrusion.can_bridge(target, self.mode())
             if target==saved and target is not None:
                 return (document.owned_path(self.owner,target) is not None
-                        and not target.Shape.isNull() and target.Shape.isValid()
-                        and len(target.Shape.Solids)==1 and 'Invalid' not in target.State)
-            modeling._target_body(self.owner,target)
+                        and modeling.valid_target_shape(target, allow_multiple=bridge))
+            modeling._target_body(self.owner, target, allow_multiple=bridge)
             return True
         except (ValueError,RuntimeError,ReferenceError,AttributeError):return False
 
     def target_candidates(self):
         # One result per Body; never count hidden historical stages as solids.
-        return [body.Tip for body in self.owner.Group if body.TypeId=='PartDesign::Body'
+        tips = [body.Tip for body in self.owner.Group if body.TypeId=='PartDesign::Body'
                 and body.Tip is not None and self.valid_target(body.Tip)]
+        if self.engine is not extrusion or self.mode() != 'Add':
+            return tips
+        # A pattern consumes its hidden original. It remains selectable
+        # explicitly, just like a deliberately hidden standalone solid.
+        def visible(obj):
+            return all(item.Visibility for item in document.owned_path(self.owner, obj))
+        sources = {source for tip in tips if extrusion.can_bridge(tip, 'Add') and visible(tip)
+                   for source, _ in planes.flatten(tip.TransformSources)}
+        return [tip for tip in tips if tip not in sources or visible(tip)]
 
     def focus_target(self):
         if self.closed or self.mode()=='New Solid':return
@@ -453,6 +464,10 @@ class ExtrudeTask(QtCore.QObject):
             if self.pick=='target':self.pick='profile'
             return
         target=self.links.get('target',(None,''))[0]
+        if entering and self.engine is extrusion and mode == 'Add' and target is not None and target == self.automatic_target:
+            self.links.pop('target', None)
+            self.automatic_target = target = None
+            self.refresh_fields()
         if target is not None and not self.valid_target(target):
             self.links.pop('target',None);self.automatic_target=None;target=None
             self.refresh_fields()

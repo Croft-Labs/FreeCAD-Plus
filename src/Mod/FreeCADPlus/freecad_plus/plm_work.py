@@ -324,6 +324,45 @@ class Library:
         self.bind(revision, path, edit_part)
         return path
 
+    def placement_source(self, revision, owner):
+        """Load an exact working graph for a link, without taking an edit checkout."""
+        c = self.catalog
+        row = c.revision(revision)
+        if row["disposition"] == "abandoned":
+            raise ValueError("Choose a revision that was not abandoned.")
+        existing = open_owner(self, revision)
+        if existing:
+            # Identical CAD bytes can have different child revision pins.
+            if (self.binding(existing.FileName) or {}).get("revision") != revision:
+                raise ValueError("Close the other copy before placing this revision.")
+            return document.validate(existing).Definitions[0]
+        # Reuse only verified reference copies. Never write into the vault or
+        # borrow another editor's checkout. The files must outlive the viewer.
+        path = next((Path(p) for p, item in self.files.items()
+                     if item.get("reference") and not item["edit"] and item["revision"] == revision
+                     and Path(p).is_file() and Path(p).resolve().is_relative_to(self.working)), None)
+        if path is None:
+            folder = self.folder()
+            layout = c.configuration(revision)
+            document.check_open_paths(folder / item["path"] for item in layout["files"])
+            path = c.checkout(revision, folder)
+        graph = self.graph(revision, path)
+        if any(not p.is_relative_to(self.working) or p.is_relative_to(c.vault.root) for p in graph):
+            raise ValueError("The reference copy must stay in the local working directory.")
+        document.check_open_paths(graph)
+        self.validate_snapshot(revision, path)
+        bindings = {}
+        for file, key in graph.items():
+            part = c.revision(key)["part_id"]
+            if (self.binding(file) or {}).get("edit"):
+                raise ValueError("A source file is being edited. Finish that checkout first.")
+            bindings[str(file)] = dict(part=part, revision=key, expected=c.head(part)["id"],
+                                       edit=False, reference=True)
+        source = external.open_catalog(owner.Document, path)
+        self.files.update(bindings)
+        self.persist()
+        return document.validate(source).Definitions[0]
+
     def verify_working(self, revision, path):
         expected = self.graph(revision, Path(path))
         if set(expected) != set(external.archive_graph(path, include_excluded=True)):
@@ -459,6 +498,8 @@ class Library:
             paths.append(snap.path)
             work = self.binding(snap.path)
             token = (work or {}).get("token")
+            if work and work.get("reference") and not token:
+                raise ValueError(f"Check out {snap.name} before checking in a reference copy.")
             if plan.tokens.get(part) != token:
                 raise ValueError("Checkout changed. Reopen Check In.")
             if token:
@@ -658,11 +699,15 @@ def private_document(path, graph):
                 App.closeDocument(name)
 
 
-def inspect_shape(library, rid):
+def inspect_shape(library, rid, *, with_count=False):
     """Return detached geometry without opening any vault file in CAD."""
     def detached(root):
         part = document.validate(root).Definitions[0]
-        return part.Shape.copy() if not part.Shape.isNull() else None
+        shape = part.Shape.copy() if not part.Shape.isNull() else None
+        if with_count:
+            from . import assembly
+            return shape, assembly.counts([part])[part]
+        return shape
 
     with tempfile.TemporaryDirectory() as tmp:
         path = library.catalog.checkout(rid, Path(tmp) / "inspection")

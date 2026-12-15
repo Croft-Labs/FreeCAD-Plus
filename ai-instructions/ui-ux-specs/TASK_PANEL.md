@@ -1,5 +1,15 @@
 # Task panel
 
+## Extrude Add on a merged pattern · December 15, 2026
+
+Add can connect a merged pattern's separate solids in a single extrusion.
+The final result must be one valid solid. A short extrusion that leaves
+plates apart reports an error before acceptance. The visible pattern's
+hidden source drops out of automatic selection and remains selectable
+explicitly. Keep the sole hidden standalone target rule and require an
+explicit choice when several eligible results remain. Preserve the selected
+pattern on edit and reopen. Subtract and Revolve retain their target rules.
+
 ## Boolean Union · December 15, 2026
 
 Unite keeps the target and tool finishes on their respective surviving

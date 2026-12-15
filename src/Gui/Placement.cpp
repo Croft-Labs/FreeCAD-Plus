@@ -21,6 +21,7 @@
  ***************************************************************************/
 
 
+#include <algorithm>
 #include <QClipboard>
 #include <QDockWidget>
 #include <QKeyEvent>
@@ -117,6 +118,7 @@ PlacementHandler::PlacementHandler()
 
 void PlacementHandler::openTransactionIfNeeded()
 {
+    linkTransactionId = 0;
     if (changeProperty) {
         openTransaction();
     }
@@ -184,14 +186,51 @@ void PlacementHandler::activatedDocument(const std::string& name)
 
 void PlacementHandler::openTransaction()
 {
-    App::Document* activeDoc = App::GetApplication().getActiveDocument();
-    if (activeDoc) {
+    // A queued document activation must not reopen a finished task.
+    if (linkTransactionId < 0) {
+        return;
+    }
+    auto& app = App::GetApplication();
+    App::Document* activeDoc = app.getActiveDocument();
+    if (!activeDoc) {
+        return;
+    }
+    const auto& objects = activeDoc->getObjects();
+    const bool plusLink = propertyName == "LinkPlacement"
+        && std::any_of(objects.begin(), objects.end(), [](const auto* obj) {
+               return obj->getPropertyByName("PlusFormat") != nullptr;
+           });
+    if (!plusLink) {
         activeDoc->openTransaction("Placement");
+        return;
+    }
+    int previous = 0;
+    app.getActiveTransaction(&previous);
+    if (ignoreTransaction || (linkTransactionId && previous && previous != linkTransactionId)) {
+        return;
+    }
+    activeDoc->openTransaction("Placement");
+    int current = 0;
+    app.getActiveTransaction(&current);
+    if (current != previous) {
+        linkTransactionId = current;
     }
 }
 
 void PlacementHandler::revertTransformation()
 {
+    if (linkTransactionId > 0) {
+        // Apply commits the edit and starts a fresh, often empty transaction.
+        // Document::abortTransaction cannot see it until the first mutation.
+        auto& app = App::GetApplication();
+        int current = 0;
+        app.getActiveTransaction(&current);
+        if (!ignoreTransaction && current == linkTransactionId) {
+            app.closeActiveTransaction(true, current);
+        }
+        linkTransactionId = -1;
+        return;
+    }
     for (const auto& it : documents) {
         Gui::Document* document = Application::Instance->getDocument(it.c_str());
         if (document) {
@@ -455,13 +494,23 @@ void PlacementHandler::slotActiveDocument(const Gui::Document& doc)
 
 void PlacementHandler::openCommandIfActive(Gui::Document* doc)
 {
-    if (!ignoreTransaction) {
+    if (linkTransactionId > 0) {
+        openTransaction();
+    }
+    else if (!ignoreTransaction) {
         doc->openCommand(QT_TRANSLATE_NOOP("Command", "Placement"));
     }
 }
 
 void PlacementHandler::commitCommandIfActive(Gui::Document* doc)
 {
+    if (linkTransactionId > 0) {
+        int current = 0;
+        App::GetApplication().getActiveTransaction(&current);
+        if (current != linkTransactionId) {
+            return;
+        }
+    }
     if (!ignoreTransaction) {
         doc->commitCommand();
     }

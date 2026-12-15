@@ -68,7 +68,15 @@ def _require_profile(definition, sketch):
     geometry.require_modeling_inputs(definition, [(sketch, '')])
 
 
-def _target_body(definition, target):
+def valid_target_shape(target, *, allow_multiple=False):
+    shape = target.Shape
+    if 'Invalid' in target.State or shape.isNull() or not shape.isValid():
+        return False
+    count = len(shape.Solids)
+    return count > 0 if allow_multiple else count == 1
+
+
+def _target_body(definition, target, *, allow_multiple=False):
     if target is None or document.owned_path(definition, target) is None:
         raise ValueError('Select a result owned by the edited component')
     body = target.getParentGeoFeatureGroup()
@@ -77,8 +85,7 @@ def _target_body(definition, target):
             or body.Tip != target):
         raise ValueError('Select the current solid result, not an earlier feature or a Boolean tool')
     geometry.require_modeling_inputs(definition, [(target, '')])
-    if ('Invalid' in target.State or target.Shape.isNull() or not target.Shape.isValid()
-            or len(target.Shape.Solids) != 1):
+    if not valid_target_shape(target, allow_multiple=allow_multiple):
         raise ValueError('The selected target must be one valid solid')
     return body
 

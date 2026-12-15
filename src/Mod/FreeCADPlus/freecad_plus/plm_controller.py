@@ -20,6 +20,7 @@ class Controller:
         self.project = self.prefs.GetString("Project", "General")
         self.workspace = None
         self.browser = None
+        self.previews = {}
         self.indicator = W.QToolButton()
         self.indicator.setText("Croft PLM   •   Connected")
         self.indicator.setToolTip(str(self.c.vault.root))
@@ -496,7 +497,7 @@ class Controller:
 
     def inspect(self, key):
         from pivy import coin
-        shape = plm_work.inspect_shape(self.library, key)
+        shape, components = plm_work.inspect_shape(self.library, key, with_count=True)
         if shape is None:
             self.show(key).footer.setText("This revision contains no displayable solid.")
             return
@@ -514,7 +515,14 @@ class Controller:
         mesh = coin.SoIndexedFaceSet()
         mesh.coordIndex.setValues([v for face in faces for v in (*face, -1)])
         scene.addChild(mesh)
+        area = self.window.findChild(W.QMdiArea)
+        before = set(area.subWindowList())
         viewer = Gui.createViewer()
+        for window in set(area.subWindowList()) - before:
+            # Only live read-only viewers in this specific library count as
+            # loaded sources. Recent files and closed previews are unrelated.
+            self.previews[window] = (key, components)
+            window.destroyed.connect(lambda *_, w=window: self.previews.pop(w, None))
         count = len(self.c.bom(key, recursive=True))
         loaded = f"    /    {count} saved component revisions loaded" if count else ""
         viewer.setName(title(self.c.revision(key)) + "    /    Read only" + loaded)
@@ -527,3 +535,7 @@ class Controller:
         if self.browser:
             self.browser.hide()
         return viewer
+
+    def loaded_previews(self):
+        windows = self.window.findChild(W.QMdiArea).subWindowList()
+        return dict(self.previews[w] for w in windows if w in self.previews)

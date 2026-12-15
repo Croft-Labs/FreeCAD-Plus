@@ -14,6 +14,50 @@ class TestPlacementWorkflow(unittest.TestCase):
     tearDown = TestInstanceQuantity.tearDown
     snapshot = TestInstanceQuantity.snapshot
 
+    def test_link_placement_apply_then_ok_releases_clone(self):
+        from freecad_plus import clone_task, modeling
+        link = hierarchy.add_instance(self.owner, self.part)
+        original = link.LinkPlacement
+        rotated = App.Placement(App.Vector(2, 3, 4), App.Rotation(App.Vector(1, 0, 0), 90))
+        Gui.Selection.clearSelection()
+        Gui.Selection.addSelection(link)
+        editor = Gui.TaskPlacement()
+        editor.setPlacementAndBindObject(link, 'LinkPlacement')
+        editor.open()
+        link.LinkPlacement = rotated
+        editor.clicked(QtWidgets.QDialogButtonBox.Apply.value)
+        self.assertTrue(App.getActiveTransaction())
+        editor.accept()
+        QtTest.QTest.qWait(60)
+        self.assertIsNone(App.getActiveTransaction())
+        self.assertFalse(self.doc.HasPendingTransaction)
+        self.assertEqual(modeling._context(self.doc)[0], self.owner)
+        self.assertEqual(component_add.target()[0], self.owner)
+        Gui.Selection.clearSelection()
+        clone_task.show().reject()
+        self.assertEqual(link.LinkPlacement, rotated)
+        self.doc.undo()
+        self.assertEqual(link.LinkPlacement, original)
+        self.doc.redo()
+        self.assertEqual(link.LinkPlacement, rotated)
+        editor = Gui.TaskPlacement()
+        editor.setPlacementAndBindObject(link, 'LinkPlacement')
+        editor.open()
+        link.LinkPlacement = original
+        editor.reject()
+        self.assertEqual(link.LinkPlacement, rotated)
+        self.assertIsNone(App.getActiveTransaction())
+
+        editor = Gui.TaskPlacement()
+        editor.setPlacementAndBindObject(link, 'LinkPlacement')
+        editor.open()
+        token = App.setActiveTransaction('Different task')
+        try:
+            editor.accept()
+            self.assertEqual(App.getActiveTransaction()[1], token)
+        finally:
+            App.closeActiveTransaction(True, token)
+
     def prompt(self, accept=False, during=None):
         seen = []
         def answer(dialog):

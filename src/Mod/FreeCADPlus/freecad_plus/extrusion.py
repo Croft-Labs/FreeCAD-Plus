@@ -50,6 +50,12 @@ def owner(feature):
     return body.getParentGeoFeatureGroup()
 
 
+def can_bridge(target, operation):
+    """Only Add can connect separate solids in a merged Plus pattern."""
+    return (operation == 'Add' and bool(getattr(target, 'MergeResults', False))
+            and bool(getattr(target, 'TransformGroup', None)))
+
+
 def validate(definition, refs, links, values, feature=None, *, stored=False):
     values = dict(DEFAULTS, **values)
     for key in ('start_offset', 'length', 'length2', 'offset', 'offset2', 'taper', 'taper2'):
@@ -80,12 +86,13 @@ def validate(definition, refs, links, values, feature=None, *, stored=False):
         if 'target' not in links:
             raise ValueError('Select the target solid to modify.')
         target = links['target'][0]
+        bridge = can_bridge(target, values['operation'])
         if feature is not None and target == references(feature).get('target', (None, ''))[0]:
             # The saved predecessor is intentionally no longer the Body Tip.
-            if target.Shape.isNull() or not target.Shape.isValid() or len(target.Shape.Solids) != 1:
+            if not modeling.valid_target_shape(target, allow_multiple=bridge):
                 raise ValueError('The saved target is no longer one valid solid.')
         else:
-            modeling._target_body(definition, target)
+            modeling._target_body(definition, target, allow_multiple=bridge)
         links['target'] = (target, '')
     else:
         links.pop('target', None)
@@ -547,6 +554,8 @@ def evaluate(definition, refs, links, values, feature=None, *, stored=False):
         if result.isNull() or not result.isValid() or not result.Solids:
             raise ValueError('The operation must produce a valid solid. Check the profile and target.')
         if target is not None and len(result.Solids) != 1:
+            if v['operation'] == 'Add' and len(target.Solids) > 1:
+                raise ValueError('Connect all pattern solids with the extrusion or choose New.')
             if v['operation'] == 'Add' and len(tool.Solids) > 1:
                 if len(tool.Solids) == 2:
                     raise ValueError('One volume misses the target. Connect both volumes or choose New.')
