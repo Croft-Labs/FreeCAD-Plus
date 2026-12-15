@@ -56,6 +56,13 @@ No request to the retailer is made. Missing or unsupported fields stay
 blank. Resolve conflicts with manual values first. Later inventory changes
 do not propagate. No user inventory is accessed on PLM startup or browsing.
 
+Personal Inventory can record a size as `50 pieces (listing label)`.
+The importer accepts this format. Review assorted packs, matched sets
+and individual listings before using an average price as a component
+cost. The private Supabase source view `inventory.plm_purchasing` can
+verify source data separately during a one-time import. Croft PLM has
+no cloud connection or dependency on that view.
+
 The optional `plus_purchase` table is created on the first public edit.
 The existing version 6 schema, shared slicer modules and backup format
 are unchanged. Catalog backups retain purchasing data. Read-only recovery

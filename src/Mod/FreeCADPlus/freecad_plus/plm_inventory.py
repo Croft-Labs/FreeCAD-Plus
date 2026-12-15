@@ -104,8 +104,10 @@ def snapshot(item, *, database=None):
         product_host(url)
     except ValueError:
         url = ''
+    # Personal Inventory marks quantities taken from the product listing.
+    label = (row['pack_size'] or '').strip().removesuffix(' (listing label)')
     size = re.fullmatch(r'(?:pack of\s+)?([0-9]{1,9})(?:[\s-]*(?:pcs?|pieces?|pack|ct|count|units?))?',
-                        (row['pack_size'] or '').strip(), re.I)
+                        label, re.I)
     count = int(size[1]) if size else None
     return Purchase(url, _pack_cost(line), count or None)
 

@@ -3,6 +3,18 @@
 Keep this change out of the working copy and automatic updates. The
 owner approved the three interface previews for development only.
 
+The owner subsequently requested a one-time local catalog import.
+The development parser recognizes explicit piece counts with the
+Personal Inventory listing label. All 54 catalog, workspace and purchasing
+tests passed after this change. The private Supabase source view was
+verified before use. Source checksums matched the selected local records.
+The import was rehearsed on a disposable copy, then applied after a
+verified backup. A separate reopen confirmed new purchasing values
+and profile associations. All original catalog tables matched the
+pre-import backup. The application deployment hold remains in effect.
+
+### Initial development validation
+
 Implemented [purchasing details and private setup](CROFT_PLM.md#purchasing-details)
 in the development build. The staged copies of `plm_purchase_columns.py`,
 `plm_purchasing.py`, `plm_inventory.py`, `plm_browser.py`, `plm_controller.py`
@@ -17,7 +29,7 @@ An additional one-time import used fictional records in a disposable
 database built from both Personal Inventory SQL schemas. The $8.49 pack
 of 100 displayed $0.0849 per item in both browsers. Assembly quantity
 remained two. The private number stayed out of the catalog, backup,
-exported package and views. No real inventory records were read or linked.
+exported package and views. This initial test used only synthetic records.
 
 ## Viewport defaults · December 15, 2026
 

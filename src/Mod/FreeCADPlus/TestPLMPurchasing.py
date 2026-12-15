@@ -148,6 +148,17 @@ class TestPurchasing(unittest.TestCase):
             db.execute("UPDATE app_item_details SET availability='Available'")
         self.assertEqual(private.snapshot(self.item, database=self.source), Purchase('https://example.org/fallback', count=20))
 
+    def test_listing_label_uses_pieces_not_quantity_purchased(self):
+        self.inventory('50 pieces (listing label)')
+        value = private.snapshot(self.item, database=self.source)
+        self.assertEqual(value.count, 50)
+        self.assertEqual(value.each, Decimal('0.1698'))
+        for ambiguous in ('3 spool(s) (listing label)', '2 x 10 pieces (listing label)',
+                          '50 pieces (estimate)', '0 pieces (listing label)'):
+            with closing(sqlite3.connect(self.source)) as db, db:
+                db.execute("UPDATE app_item_details SET pack_size=?", (ambiguous,))
+            self.assertIsNone(private.snapshot(self.item, database=self.source).count)
+
     def test_snapshot_never_overwrites_manual_values(self):
         self.inventory()
         save(self.service, self.identity, Purchase(), Purchase(count=23))
