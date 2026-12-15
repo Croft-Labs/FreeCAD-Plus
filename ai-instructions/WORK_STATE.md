@@ -1,3 +1,64 @@
+## Remaining five modeling repairs in development · December 15, 2026
+
+Commit `6b3b394216` covers the remaining four medium-priority reports and the
+isometric shortcut in [the issue log](MODELING_ISSUES.md). The separate
+copy-into-an-existing-draft workflow remains a future test. The development
+runtime ran with disposable profiles on private Windows desktops. No owner
+model, live catalog, installed runtime or shortcut was changed here.
+
+- [Resume New](CROFT_PLM.md) reads saved display values from identity-checked
+  archives. A missing or unverifiable header keeps the recovery entry and
+  logs `plus_pending_label_unavailable`. Opening still validates both IDs.
+  Toolbar Check In now distinguishes the active workspace from a background tab.
+- [History Delete](ui-ux-specs/COMPONENT_PANEL.md) uses the existing review
+  and dependency checks for a solid transformation and its own native Body.
+  Check the `Remove transformation` breadcrumb. No sweep of old files runs.
+- Standard Views remembered Isometric by registering its shortcut twice.
+  The native group now keeps its own binding and shows the child tooltip.
+  The two enabled actions sharing 0 were reproduced. The intermittent Qt
+  warning itself did not appear in the private test session.
+- Unchanged mesh, datum scale, sketch visibility and color controls no longer
+  overwrite view properties when another page is applied. The fix compares
+  restored control values and leaves document modification flags alone.
+
+The 11 focused tests passed. The broader run passed 54 Croft tests, 13 History
+naming and operation tests, nine pattern appearance tests and four shape
+transform tests. The Croft suite included a previously missing digest import
+in the saved-collection test. One of eight additional TestHistoryVisibility
+tests passed. The same seven failures reproduced with the original
+`fd5bb1c08b` History handlers on the same native runtime. They cover origin
+and group visibility, activation, a sketch tooltip and a task guard. Those
+behaviors and tests were left unchanged. No tests were skipped.
+
+A second test process resumed a saved two-row part with its new name, number,
+both identities, file path and distinct finishes intact. Three presses of 0
+from top view reached isometric. Save wrote a thumbnail. Toolbar Check In
+preselected the component and stored matching bytes. In a duplicate, removing
+both patterns left only two differently colored source solids after reopening.
+Checking in the duplicate preserved the original revision hash. Separately,
+three saved models stayed clean after an on-view tool preference change,
+including two checked-in drafts. The preference-only change and unchanged
+reapplication each caused zero view-property writes. An intentional display
+edit still propagated and a real unsaved change remained undoable.
+
+The development build linked successfully. The six required runtime files
+for this follow-up have the following SHA-256 values. Python sources and
+the two updated test modules matched the staged development copy.
+
+| Runtime path | SHA-256 |
+| --- | --- |
+| `bin/FreeCADGui.dll` | `bf061daa0ed1a5bd8e2deb933b64113cdfce7b3fbcc6a786b7fe54d09be63110` |
+| `Mod/Part/PartGui.pyd` | `40f9669b1dfbe992ef6d29fc9918590e8784778cb48d5f1b05ec9210b03e53d7` |
+| `Mod/Sketcher/SketcherGui.pyd` | `a8e6e1c00b8fac6d284ec7cb9cb0a8c09228c3b64cefe5d730ff60aef6f5bfd4` |
+| `Mod/FreeCADPlus/freecad_plus/panel.py` | `96f3be079d30205e8ece175f06960e063f6f02efeff56d4bb8c3c07db383d3ee` |
+| `Mod/FreeCADPlus/freecad_plus/plm_controller.py` | `76cbe7e68ef3d437e5a42b74a65d39ab10c2c33e4144906b3acfdd9836ba3524` |
+| `Mod/FreeCADPlus/freecad_plus/plm_work.py` | `8ce3c7653befca6a5c9debabe892d03796a8353e58d0dfe1657f3a625f1bdfec` |
+
+These versions supersede the three overlapping runtime files in the earlier
+checkpoint. An installed application must receive the verified files while
+closed before restarting. Installation and owner-session checks remain with
+the modeling conversation.
+
 ## Four modeling repairs in development · December 15, 2026
 
 Commit `42e1f5a37c` addresses the four prioritized [modeling issues](MODELING_ISSUES.md).

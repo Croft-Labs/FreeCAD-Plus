@@ -31,6 +31,11 @@ Command and source review found that Duplicate creates a new independent
 identity. Replace Revision switches a child reference. Neither provides
 this overwrite-as-new-draft workflow. Duplicate is suitable for new sizes.
 
+## Verified in development · December 15, 2026
+
+These tests used disposable documents and a separate profile. Owner-session
+confirmation is pending. See [development checks](WORK_STATE.md).
+
 ### Resume New shows the original automatic number after renumbering
 
 December 15, 2026, Plus 2.0.0 through `fdcdabd304`. Multi-row header.
@@ -43,6 +48,10 @@ the saved engineering number. Leave the managed filename unchanged.
 
 Reproduced on the KY-040 encoder module with `51371224ed` on December 15.
 Parts and Check In retained the correct number after a full restart.
+
+Development verification in `6b3b394216`. Resume New read the saved number
+and name after a restart. Both identities and the original filename matched.
+Missing, unreadable, replaced and ambiguous files kept their recovery path.
 
 ### Removing a pattern leaves empty native body containers
 
@@ -66,6 +75,11 @@ visible containers overcounted geometry. Count only actual solids and
 check that the empty groups are absent from Clone and target selection.
 The two source solids remained intact. No file edits were needed.
 
+Development verification in `6b3b394216`. History Delete removed the three
+pattern results with their own Body containers. Cancel, Undo, Redo, sibling
+outputs and dependent features were checked. Only the two original solids
+remained on reopen. No existing files were cleaned up retroactively.
+
 ### Isometric shortcut reports a conflict after Resume New
 
 December 15, 2026. FreeCAD Plus 2.0.0 through `550ce90348`.
@@ -81,6 +95,11 @@ Straight single-row male header, final view.
 View > Standard Views > Axonometric > Isometric worked. Fit all and
 save again. The saved thumbnail showed both pin projections. Observed
 once. The cause of the shortcut conflict is unconfirmed.
+
+Development verification in `6b3b394216`. After the first use, Standard Views
+also registered the Isometric shortcut. The group now retains its own binding.
+Repeated top-to-isometric key presses reached the expected camera rotation
+with Projects behind the part. A custom group shortcut stayed assigned.
 
 ### Check In prompts for files with a resumed model active
 
@@ -99,6 +118,12 @@ Check In again. The correct part and project were preselected and
 check-in succeeded. The reason for the first selection failure is
 unconfirmed.
 
+Development verification in `6b3b394216`. A background Projects tab was still
+visible to Qt and took precedence over the active model. The toolbar now
+respects the active tab. The resumed component was preselected and its
+checked-in bytes matched the saved file. An active empty workspace still
+offered the file picker.
+
 ### Applying Sketcher preferences leaves multiple documents marked modified
 
 December 15, 2026. FreeCAD Plus 2.0.0 with the extrusion map patch.
@@ -112,10 +137,11 @@ during normal exit. The precise trigger for the two background documents
 is unverified. Save each managed working file when prompted. No changes
 were discarded. Check for preference or check-in side effects separately.
 
-## Verified in development · December 15, 2026
-
-These tests used disposable documents and a separate profile. Owner-session
-confirmation is pending. See [development checks](WORK_STATE.md).
+Development verification in `6b3b394216`. All three saved documents were
+marked modified before the fix. Applying the Sketcher tool preference now
+leaves saved models clean and preserves an actual unsaved edit and its Undo.
+Intentional display changes still applied. Reapplying unchanged values
+produced no view-property writes.
 
 ### A previously assigned number can leave Edit Part Number blocked
 
