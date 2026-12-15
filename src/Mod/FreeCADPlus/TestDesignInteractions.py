@@ -618,7 +618,7 @@ class TestSketchCreationAndTaskTabs(unittest.TestCase):
     dialog = TestDesignInteractions.dialog
     circle = TestDesignInteractions.circle
 
-    def draw(self, command, points, first_value=None):
+    def draw(self, command, points, first_value=None, second_value=None):
         view=Gui.activeDocument().activeView();widget=view.graphicsView().viewport()
         Gui.runCommand(command);settle()
         for index,(x,y) in enumerate(points):
@@ -633,6 +633,13 @@ class TestSketchCreationAndTaskTabs(unittest.TestCase):
                 self.assertTrue(field.inherits('Gui::QuantitySpinBox'),field.metaObject().className())
                 field.selectAll();QtTest.QTest.keyClicks(field,str(first_value))
                 QtTest.QTest.keyClick(field,QtCore.Qt.Key_Tab);settle()
+                if second_value is not None:
+                    second = QtWidgets.QApplication.focusWidget()
+                    self.assertIsNot(second, field)
+                    self.assertTrue(second.inherits('Gui::QuantitySpinBox'))
+                    QtTest.QTest.keyClicks(second, str(second_value))
+                    QtTest.QTest.keyClick(second, QtCore.Qt.Key_Return)
+                    settle()
         QtTest.QTest.keyClick(widget,QtCore.Qt.Key_Escape);settle()
 
     def test_mouse_only_tools_do_not_dimension(self):
@@ -689,6 +696,26 @@ class TestSketchCreationAndTaskTabs(unittest.TestCase):
         dimensions=[c for c in sketch.Constraints if c.Type in ('Distance','DistanceX','DistanceY')]
         self.assertEqual(len(dimensions),1);self.assertAlmostEqual(dimensions[0].Value,25.)
         Gui.activeDocument().resetEdit();App.closeActiveTransaction();settle()
+
+    def test_onview_tab_and_return_commit_separate_rectangle_dimensions(self):
+        sketch = modeling.new_sketch(self.doc)
+        self.doc.recompute()
+        modeling._enter_editor(self.doc, self.owner, (document.validate(self.doc).Group[0],), sketch)
+        settle()
+        view = Gui.activeDocument().activeView()
+        view.setAnimationEnabled(False)
+        view.viewTop()
+        view.getCameraNode().height.setValue(80)
+        settle()
+        self.draw('Sketcher_CreateRectangle', [(-8.9, -10.5)], first_value=17.8, second_value=21)
+        dimensions = sorted(c.Value for c in sketch.Constraints
+                            if c.Type in ('Distance', 'DistanceX', 'DistanceY'))
+        self.assertEqual(sketch.GeometryCount, 4)
+        self.assertEqual(len(dimensions), 2)
+        self.assertAlmostEqual(dimensions[0], 17.8)
+        self.assertAlmostEqual(dimensions[1], 21)
+        Gui.activeDocument().resetEdit()
+        App.closeActiveTransaction()
 
     def test_custom_tasks_restore_each_previous_tab_and_allow_browsing(self):
         profile=self.circle()

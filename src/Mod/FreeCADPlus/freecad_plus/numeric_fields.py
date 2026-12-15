@@ -9,12 +9,41 @@ from PySide6 import QtCore, QtWidgets
 _filter = None
 
 
+def _on_view_quantity(widget):
+    """Identify the transient dimension editors in the 3D view, outside task panels."""
+    if (not widget.inherits('Gui::QuantitySpinBox')
+            or widget.focusPolicy() != QtCore.Qt.ClickFocus
+            or widget.buttonSymbols() != QtWidgets.QAbstractSpinBox.NoButtons):
+        return False
+    parent = widget.parentWidget()
+    while parent is not None:
+        if parent.inherits('Gui::View3DInventor'):
+            return True
+        parent = parent.parentWidget()
+    return False
+
+
 class NumericCommitFilter(QtCore.QObject):
     def eventFilter(self, widget, event):
         ordinary = isinstance(widget, (QtWidgets.QSpinBox, QtWidgets.QDoubleSpinBox))
         numeric = ordinary or (isinstance(widget, QtWidgets.QWidget) and
                                (widget.inherits('Gui::QuantitySpinBox') or widget.inherits('Gui::InputField')))
         if not numeric:
+            return False
+        if (event.type() == QtCore.QEvent.KeyPress
+                and event.key() in (QtCore.Qt.Key_Tab, QtCore.Qt.Key_Return, QtCore.Qt.Key_Enter)
+                and _on_view_quantity(widget)):
+            # QuantitySpinBox defers typed values until focus leaves. Publish the
+            # pending edit before EditableDatumLabel decides whether to lock it.
+            # Let Sketcher handle the key itself, including Ctrl+Enter and Tab
+            # on an untouched field. These overlays are outside the tab chain.
+            if widget.property('presentationEdited') and widget.hasFocus():
+                if not widget.hasAcceptableInput():
+                    return True
+                widget.clearFocus()
+                if not widget.isVisible():
+                    return True
+                widget.setFocus()
             return False
         if isinstance(widget, QtWidgets.QDoubleSpinBox) and event.type() in (QtCore.QEvent.Polish, QtCore.QEvent.FocusIn):
             if widget.decimals() < 6:

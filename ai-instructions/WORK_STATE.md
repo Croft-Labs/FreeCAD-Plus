@@ -1,3 +1,16 @@
+## On-view sketch entry · December 14, 2026
+
+Typing two measurements separated by Tab could append the second to the first.
+Transient 3D view quantity editors now publish pending numeric input before
+Sketcher handles Tab and Enter. Ordinary form fields keep their existing behavior.
+Tested the owner's maximized application after restarting through the desktop
+shortcut and resuming a PLM working file. The rectangle solver showed fully
+constrained, with separate 17.8 and 21 mm dimensions. A read-only check of
+the saved sketch confirmed both extents and the centered origin. Retained
+the previous installed module in rollback/20261214-on-view-commit.
+Added regression coverage and checked Python syntax. The isolated GUI suite
+was not run.
+
 ## Text attachment display · December 14, 2026
 
 Preselecting a PCB face exposed an internal mapped name in Text. Use the
