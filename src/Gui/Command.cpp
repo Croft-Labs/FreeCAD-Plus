@@ -1231,8 +1231,8 @@ void GroupCommand::setup(Action* pcAction)
     int idx = pcAction->property("defaultAction").toInt();
     if (idx >= 0 && idx < (int)cmds.size() && cmds[idx].first) {
         auto cmd = cmds[idx].first;
-        QString shortcut = cmd->getShortcut();
-        pcAction->setShortcut(shortcut);
+        // The child already owns its shortcut. Copying it to the group
+        // makes the next key press ambiguous and replaces any group binding.
         pcAction->setText(QCoreApplication::translate(className(), getMenuText()));
         QIcon icon;
         if (auto childAction = cmd->getAction()) {
@@ -1252,6 +1252,9 @@ void GroupCommand::setup(Action* pcAction)
             QCoreApplication::translate(context, tooltip),
             QCoreApplication::translate(cmd->className(), cmd->getMenuText())
         );
+        if (pcAction->shortcut().isEmpty() && !cmd->getShortcut().isEmpty()) {
+            pcAction->action()->setToolTip(Action::commandToolTip(cmd));
+        }
         pcAction->setStatusTip(QCoreApplication::translate(context, statustip));
     }
     else {

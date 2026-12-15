@@ -13,7 +13,7 @@ import FreeCAD as App
 from PySide6 import QtCore as C, QtTest, QtWidgets as W
 
 import TestPLMAdapter as fixtures
-from freecad_plus import document, editing, hierarchy, plm_dialogs as forms, plm_ui, plm_work
+from freecad_plus import document, editing, hierarchy, part_identity, plm_dialogs as forms, plm_ui, plm_work
 
 
 class TestPendingFolders(unittest.TestCase):
@@ -56,6 +56,21 @@ class TestPendingFolders(unittest.TestCase):
             for path, identity in expected.items():
                 lib.resume_new(path.parent.relative_to(lib.working).as_posix())
                 opening.assert_called_with(path, expected=identity)
+
+    def test_picker_never_borrows_another_owners_label_or_loses_recovery_entries(self):
+        paths = [self.marker(depth) for depth in (0, 1, 2)]
+        for path in paths:
+            self.track(path)
+        lib = self.restart()
+        expected = [(key, item["label"]) for key, item in lib.pending.items()]
+        paths[0].unlink()
+        self.assertEqual(list(lib.pending_labels()), expected)  # missing and unreadable
+        item = list(lib.pending.values())[1]
+        for changed in ("part_id", "uid"):
+            header = dict(display=("WRONG", "Other"), part_id=item["part"], uid=item["uid"])
+            header[changed] = str(uuid4())
+            with patch.object(plm_work.external, "archive_graph", return_value={paths[1]: header}):
+                self.assertEqual(list(lib.pending_labels()), expected)
 
     def legacy(self):
         path = self.marker(2)
@@ -457,6 +472,7 @@ class TestPLMUI(unittest.TestCase):
         self.assertEqual(digest(path), before)
 
     def test_browser_collection_pins_filtered_revisions(self):
+        from croft_plm import digest
         from freecad_plus import collection_store
         parent, child = self.assembly()
         self.fixture.close()
@@ -484,21 +500,160 @@ class TestPLMUI(unittest.TestCase):
 
     def test_renamed_pending_owner_keeps_title_and_identity_on_check_in(self):
         title = 'Barometer BMP180, HW-415, 5 pin'
-        doc = self.lib.new_part('Barometer BMP180, I2C, 4 pin', 'BAR-BMP180')
+        doc = self.lib.new_part('Barometer BMP180, I2C, 4 pin')
         path = Path(doc.FileName)
         part = doc.File.Definitions[0]
         pid = part.PlusPartId
+        part_identity.renumber(part, 'BAR-BMP180')
         hierarchy.rename_definition(part, title)
         document.save_document(doc)
         App.closeDocument(doc.Name)
-        key, = self.lib.pending
-        reopened = self.lib.resume_new(key)
+        self.lib = self.ctrl.library = plm_work.Library(self.c, self.ctrl.prefs)
+        label = 'BAR-BMP180    /    ' + title
+        with patch.object(W.QInputDialog, 'getItem', return_value=(label, True)) as picker:
+            reopened = self.ctrl.resume_new()
+        self.assertEqual(picker.call_args.args[3], [label])
         self.assertEqual(Path(reopened.FileName), path)
         self.assertEqual(reopened.Label, title)
         self.assertEqual(reopened.File.Definitions[0].PlusPartId, pid)
         self.lib.check_in(self.lib.plan(path), {pid: ''}, 'Sensors', 'Correct pin count')
         row, = self.c.components()
         self.assertEqual((row['part_id'], row['part_number'], row['part_name']), (pid, 'BAR-BMP180', title))
+
+    def test_check_in_follows_active_tab_after_resume(self):
+        self.ctrl.show_workspace(True)
+        doc = self.lib.new_part("Terminal")
+        pid = doc.File.Definitions[0].PlusPartId
+        App.closeDocument(doc.Name)
+        with patch.object(W.QInputDialog, 'getItem', side_effect=lambda *args: (args[3][0], True)):
+            self.ctrl.resume_new()
+        QtTest.QTest.qWait(150)
+        self.assertTrue(self.ctrl.workspace.isVisible())
+        self.assertNotEqual(self.ctrl.workspace.mdiArea().activeSubWindow(), self.ctrl.workspace)
+        reviews = []
+
+        def review(form):
+            reviews.append((set(forms.checked(form.table)), form.project.currentText()))
+            return False
+
+        check_in = plm_ui.tool("Check In", "ArrowUp")
+        with patch.object(forms.CheckIn, "exec", review), patch.object(self.ctrl, "import_files") as files:
+            check_in.click()
+            self.assertEqual(reviews, [({pid}, self.ctrl.project)])
+            files.assert_not_called()
+            self.ctrl.show_workspace(True)
+            check_in.click()
+            files.assert_called_once_with()
+        self.assertFalse(self.c.components())
+
+    def test_isometric_shortcut_stays_unique_after_resuming_and_reusing_view(self):
+        import FreeCADGui as Gui
+        from PySide6 import QtGui as G
+        self.ctrl.show_workspace(True)
+        doc = self.lib.new_part("Pin")
+        App.closeDocument(doc.Name)
+        with patch.object(W.QInputDialog, 'getItem', side_effect=lambda *args: (args[3][0], True)):
+            self.ctrl.resume_new()
+        main = Gui.getMainWindow()
+        view = Gui.activeDocument().activeView()
+        viewport = view.graphicsView().viewport()
+        group = main.findChild(G.QAction, 'Std_ViewGroup')
+        iso = main.findChild(G.QAction, 'Std_ViewIsometric')
+        original = group.shortcut()
+        self.addCleanup(group.setShortcut, original)
+        # Check the final native camera direction, never a frame mid-animation.
+        def wait_for(rotation):
+            for _ in range(80):
+                QtTest.QTest.qWait(40)
+                if view.getCameraOrientation().isSame(rotation, 1e-5):
+                    return
+            self.fail(f"Camera stayed at {view.getCameraOrientation()} instead of {rotation}")
+
+        expected = App.Rotation(App.Vector(1, 1, 0), App.Vector(), App.Vector(1, -1, 1), 'ZXY')
+        for shortcut in (original, G.QKeySequence('Ctrl+Alt+Shift+9')):
+            group.setShortcut(shortcut)
+            for _ in range(2):
+                view.viewTop()
+                wait_for(App.Rotation())
+                viewport.setFocus()
+                QtTest.QTest.keyClick(viewport, C.Qt.Key_0)
+                wait_for(expected)
+                self.assertEqual(group.shortcut(), shortcut)
+                self.assertEqual([a for a in main.findChildren(G.QAction)
+                                  if a.isEnabled() and G.QKeySequence('0') in a.shortcuts()], [iso])
+
+    def test_sketcher_tool_preference_preserves_saved_views_and_real_edits(self):
+        import FreeCADGui as Gui
+        import Part
+        import SketcherGui  # register native preference pages
+        from freecad_plus import modeling
+        prefs = App.ParamGet('User parameter:BaseApp/Preferences/Mod/Sketcher/Tools')
+        key = 'OnViewParameterVisibility'
+        self.addCleanup(prefs.SetInt, key, prefs.GetInt(key, 1))
+        prefs.SetInt(key, 2)
+        documents = []
+        for index in range(3):
+            doc = self.lib.new_part('Holder' + str(index))
+            sketch = modeling.new_sketch(doc)
+            sketch.addGeometry(Part.Circle(App.Vector(), App.Vector(0, 0, 1), 2), False)
+            doc.recompute()
+            pad = modeling.extrude_new_solid(doc, sketch, 6)
+            pad.ViewObject.Deviation = 0.37
+            sketch.ViewObject.HideDependent = False
+            document.save_document(doc)
+            if index < 2:
+                pid = doc.File.Definitions[0].PlusPartId
+                self.lib.check_in(self.lib.plan(doc.FileName), {pid: ''}, 'Holders', 'First draft')
+            documents.append((doc, sketch, pad))
+        QtTest.QTest.qWait(180)
+
+        def state():
+            return [(Gui.getDocument(d.Name).Modified, d.UndoCount, s.ViewObject.HideDependent,
+                     p.ViewObject.Deviation, s.ViewObject.LineColor, s.ViewObject.Transparency)
+                    for d, s, p in documents]
+
+        def apply(index):
+            errors = []
+            completed = []
+
+            def edit(retries=60):
+                dialog = next((w for w in W.QApplication.topLevelWidgets()
+                               if 'DlgPreferencesImp' in w.metaObject().className() and w.isVisible()), None)
+                if dialog is None:
+                    if retries:
+                        C.QTimer.singleShot(50, lambda: edit(retries - 1))
+                    return
+                try:
+                    box = dialog.findChild(W.QComboBox, 'ovpVisibility')
+                    self.assertEqual(box.currentIndex(), prefs.GetInt(key))
+                    box.setCurrentIndex(index)
+                    dialog.findChild(W.QDialogButtonBox).button(W.QDialogButtonBox.Ok).click()
+                    completed.append(True)
+                except Exception as error:
+                    errors.append(error)
+                    dialog.reject()
+
+            C.QTimer.singleShot(250, edit)
+            Gui.showPreferences('Sketcher', 0)
+            QtTest.QTest.qWait(550)
+            if errors:
+                raise errors[0]
+            self.assertTrue(completed)
+            self.assertEqual(prefs.GetInt(key), index)
+
+        before = state()
+        self.assertEqual([s[0] for s in before], [False] * 3)
+        apply(1)
+        self.assertEqual(state(), before)
+        doc, sketch, pad = documents[0]
+        with document.transaction(doc, 'Edit label'):
+            pad.Label = 'Unsaved edit'
+        edited = state()
+        self.assertEqual([s[0] for s in edited], [True, False, False])
+        apply(2)
+        self.assertEqual(state(), edited)
+        doc.undo()
+        self.assertNotEqual(pad.Label, 'Unsaved edit')
 
     def test_resume_before_first_check_in(self):
         doc = self.lib.new_part("Panel")

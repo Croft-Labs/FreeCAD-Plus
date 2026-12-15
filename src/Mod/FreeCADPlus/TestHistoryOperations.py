@@ -111,6 +111,80 @@ class TestHistoryOperations(unittest.TestCase):
         return next(i for i in self.panel._maps[2].values()
                     if i.data(0, panel._ROLE).ref == panel.identity(obj))
 
+    def delete_result(self, feature, confirm=True):
+        self.panel.refresh()
+        tree = self.panel.trees[2]
+        tree.clearSelection()
+        tree.setCurrentItem(self.item(feature))
+        tree.setFocus()
+        settle()
+        answer = QtWidgets.QMessageBox.Yes if confirm else QtWidgets.QMessageBox.No
+        with patch.object(QtWidgets.QMessageBox, 'question', return_value=answer) as question, \
+                patch.object(self.panel, '_message') as error:
+            QtTest.QTest.keyClick(tree, QtCore.Qt.Key_Delete)
+            settle()
+        self.assertFalse([call for call in error.call_args_list if call.args[0]])
+        question.assert_called_once()
+
+    def test_pattern_history_removes_only_owned_bodies_through_reopen(self):
+        from freecad_plus import transforms
+        path = Path(os.environ['PLUS_TEST_DIR']) / 'PatternRemoval.cadprt'
+        seeds = [extrusion.save(self.doc, [(self.circle(2, z), '')], {}, {'length': 4.})
+                 for z in (0, 8)]
+        source_ids = {o.Name: o.ID for o in self.doc.Objects}
+        step = dict(kind='Linear pattern', axis=0, count=3, value=10)
+        rows = [transforms.save(self.doc, [(seed, '')], [step])[0] for seed in seeds]
+        rows.extend(transforms.save(self.doc, [(rows[1], '')], [dict(step, axis=1)]))
+        names = [(o.Name, o.getParentGeoFeatureGroup().Name) for o in rows]
+        document.save_document(self.doc, path)
+        self.panel.refresh()
+        with self.assertRaisesRegex(ValueError, 'dependent'):
+            self.panel._remove_history_result(self.item(rows[1]).data(0, panel._ROLE))
+        undo = self.doc.UndoCount
+        self.delete_result(rows[-1], confirm=False)
+        self.assertEqual(self.doc.UndoCount, undo)
+        self.delete_result(rows[-1])
+        self.assertEqual(self.doc.UndoCount, undo + 1)
+        self.doc.undo()
+        self.doc.recompute()
+        feature, body = names[-1]
+        self.assertEqual(self.doc.getObject(body).Tip, self.doc.getObject(feature))
+        self.assertEqual(len(self.doc.getObject(feature).Shape.Solids), 9)
+        self.doc.redo()
+        self.doc.recompute()
+        for row in reversed(rows[:-1]):
+            self.delete_result(row)
+        for pair in names:
+            for name in pair:
+                self.assertIsNone(self.doc.getObject(name))
+        self.assertEqual({o.Name: o.ID for o in self.doc.Objects}, source_ids)
+        for seed in seeds:
+            seed.getParentGeoFeatureGroup().Visibility = seed.Visibility = True
+        self.doc.recompute()
+        document.save_document(self.doc)
+        App.closeDocument(self.doc.Name)
+        reopened = document.open_document(path)
+        bodies = reopened.findObjects('PartDesign::Body')
+        self.assertEqual(len(bodies), 2)
+        self.assertTrue(all(b.Tip and len(b.Shape.Solids) == 1 for b in bodies))
+
+    def test_pattern_history_retains_sibling_and_protects_body_references(self):
+        from freecad_plus import transforms
+        source = extrusion.save(self.doc, [(self.circle(1), '')], {}, {'length': 4.})
+        step = dict(kind='Linear pattern', axis=0, count=2, value=10)
+        first, second = transforms.save(self.doc, [(source, '')], [step], merge=False)
+        body = first.getParentGeoFeatureGroup()
+        compound = self.owner.newObject('Part::Compound', 'Consumer')
+        compound.Links = [body]
+        self.doc.recompute()
+        self.panel.refresh()
+        with self.assertRaisesRegex(ValueError, 'dependent'):
+            self.panel._remove_history_result(self.item(first).data(0, panel._ROLE))
+        self.delete_result(second)
+        self.assertEqual(compound.Links, [body])
+        self.assertEqual(body.Tip, first)
+        self.assertEqual(len(self.doc.findObjects('PartDesign::Body')), 2)
+
     def test_real_extrusions_labels_icons_selection_and_visibility(self):
         features, _ = self.fixture()
         before = [(o.Name, o.Label, o.ID, o.Shape.Volume, o.Visibility) for o in features]

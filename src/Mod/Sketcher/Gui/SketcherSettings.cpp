@@ -29,6 +29,7 @@
 #include <Base/Console.h>
 #include <Base/Interpreter.h>
 #include <Gui/Command.h>
+#include <Gui/PreferencePages/ViewPreference.h>
 
 #include "SketcherSettings.h"
 #include "ui_SketcherSettings.h"
@@ -448,12 +449,12 @@ void SketcherSettingsDisplay::saveSettings()
     ui->checkBoxUseSystemDecimals->onSave();
     ui->checkBoxShowDimensionalName->onSave();
     ui->prefDimensionalStringFormat->onSave();
-    ui->checkBoxTVHideDependent->onSave();
-    ui->checkBoxTVShowLinks->onSave();
-    ui->checkBoxTVShowSupport->onSave();
-    ui->checkBoxTVRestoreCamera->onSave();
-    ui->checkBoxTVForceOrtho->onSave();
-    ui->checkBoxTVSectionView->onSave();
+    Gui::ViewPreference::saveIfChanged(ui->checkBoxTVHideDependent);
+    Gui::ViewPreference::saveIfChanged(ui->checkBoxTVShowLinks);
+    Gui::ViewPreference::saveIfChanged(ui->checkBoxTVShowSupport);
+    Gui::ViewPreference::saveIfChanged(ui->checkBoxTVRestoreCamera);
+    Gui::ViewPreference::saveIfChanged(ui->checkBoxTVForceOrtho);
+    Gui::ViewPreference::saveIfChanged(ui->checkBoxTVSectionView);
 }
 
 void SketcherSettingsDisplay::loadSettings()
@@ -470,13 +471,13 @@ void SketcherSettingsDisplay::loadSettings()
     ui->checkBoxUseSystemDecimals->onRestore();
     ui->checkBoxShowDimensionalName->onRestore();
     ui->prefDimensionalStringFormat->onRestore();
-    ui->checkBoxTVHideDependent->onRestore();
-    ui->checkBoxTVShowLinks->onRestore();
-    ui->checkBoxTVShowSupport->onRestore();
-    ui->checkBoxTVRestoreCamera->onRestore();
-    ui->checkBoxTVForceOrtho->onRestore();
+    Gui::ViewPreference::restore(ui->checkBoxTVHideDependent);
+    Gui::ViewPreference::restore(ui->checkBoxTVShowLinks);
+    Gui::ViewPreference::restore(ui->checkBoxTVShowSupport);
+    Gui::ViewPreference::restore(ui->checkBoxTVRestoreCamera);
+    Gui::ViewPreference::restore(ui->checkBoxTVForceOrtho);
     this->ui->checkBoxTVForceOrtho->setEnabled(this->ui->checkBoxTVRestoreCamera->isChecked());
-    ui->checkBoxTVSectionView->onRestore();
+    Gui::ViewPreference::restore(ui->checkBoxTVSectionView);
 }
 
 /**
@@ -577,8 +578,8 @@ SketcherSettingsAppearance::~SketcherSettingsAppearance()
 void SketcherSettingsAppearance::saveSettings()
 {
     // Sketcher
-    ui->SketchEdgeColor->onSave();
-    ui->SketchVertexColor->onSave();
+    Gui::ViewPreference::saveIfChanged(ui->SketchEdgeColor);
+    Gui::ViewPreference::saveIfChanged(ui->SketchVertexColor);
     ui->EditedEdgeColor->onSave();
     ui->ConstructionColor->onSave();
     ui->ExternalColor->onSave();
@@ -606,7 +607,7 @@ void SketcherSettingsAppearance::saveSettings()
     ui->ExternalWidth->onSave();
     ui->ExternalDefiningWidth->onSave();
 
-    ui->InternalFaceColor->onSave();
+    Gui::ViewPreference::saveIfChanged(ui->InternalFaceColor);
 
     ParameterGrp::handle hGrp = App::GetApplication().GetParameterGroupByPath(
         "User parameter:BaseApp/Preferences/Mod/Sketcher/View"
@@ -635,8 +636,8 @@ void SketcherSettingsAppearance::saveSettings()
 void SketcherSettingsAppearance::loadSettings()
 {
     // Sketcher
-    ui->SketchEdgeColor->onRestore();
-    ui->SketchVertexColor->onRestore();
+    Gui::ViewPreference::restore(ui->SketchEdgeColor);
+    Gui::ViewPreference::restore(ui->SketchVertexColor);
     ui->EditedEdgeColor->onRestore();
     ui->ConstructionColor->onRestore();
     ui->ExternalColor->onRestore();
@@ -665,7 +666,7 @@ void SketcherSettingsAppearance::loadSettings()
     ui->ExternalDefiningWidth->onRestore();
 
     ui->InternalFaceColor->setAllowTransparency(true);
-    ui->InternalFaceColor->onRestore();
+    Gui::ViewPreference::restore(ui->InternalFaceColor);
 
     ParameterGrp::handle hGrp = App::GetApplication().GetParameterGroupByPath(
         "User parameter:BaseApp/Preferences/Mod/Sketcher/View"

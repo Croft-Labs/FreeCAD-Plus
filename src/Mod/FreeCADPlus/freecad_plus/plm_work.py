@@ -9,6 +9,8 @@ import re
 import shutil
 import tempfile
 from uuid import uuid4
+from xml.etree.ElementTree import ParseError
+from zipfile import BadZipFile
 
 import FreeCAD as App
 
@@ -176,16 +178,43 @@ class Library:
             raise ValueError("Cannot uniquely locate the original working file. Restore it before resuming.")
         return matches[0]
 
-    def resume_new(self, key):
-        self.catalog.vault.bind(self.catalog.workspace)
-        item = self.pending.get(key)
-        if not item or self.catalog.head(item["part"]):
-            raise ValueError("This part is no longer awaiting its first check-in.")
+    def _pending_path(self, key, item):
         path = (self._legacy_owner(item["file"]) if key == "parent"
                 else self.working / key / item["file"])
         if (path.resolve() != path or not path.is_relative_to(self.working)
                 or path.is_relative_to(self.catalog.vault.root) or not path.is_file()):
             raise ValueError("The original working file is unavailable. Restore it before resuming.")
+        return path
+
+    def pending_labels(self):
+        """Read the last saved display values without opening or rebinding a draft."""
+        from . import diagnostics
+        self.catalog.vault.bind(self.catalog.workspace)
+        for key, item in self.pending.items():
+            if self.catalog.head(item["part"]):
+                continue
+            try:
+                path = self._pending_path(key, item)
+                header = external.archive_graph(path)[path]
+                if (header.get("part_id"), header["uid"]) != (item["part"], item["uid"]):
+                    raise ValueError("Working file identity mismatch")
+                number, name = header["display"]
+                label = f"{number}    /    {name}"
+            except (OSError, ValueError, BadZipFile, ParseError, KeyError, RuntimeError) as error:
+                # Keep the recovery entry selectable. Resume performs full validation
+                # again and reports the reason if the owner is still unavailable.
+                diagnostics.report("Could not verify saved draft. Showing the original label.",
+                                   event="plus_pending_label_unavailable", operation="Resume New",
+                                   level="warning", context={"reason": type(error).__name__})
+                label = item["label"]
+            yield key, label
+
+    def resume_new(self, key):
+        self.catalog.vault.bind(self.catalog.workspace)
+        item = self.pending.get(key)
+        if not item or self.catalog.head(item["part"]):
+            raise ValueError("This part is no longer awaiting its first check-in.")
+        path = self._pending_path(key, item)
         expected = file_contract.PartIdentity(item["part"], item["uid"])
         doc = document.open_document(path, expected=expected)
         if key == "parent":

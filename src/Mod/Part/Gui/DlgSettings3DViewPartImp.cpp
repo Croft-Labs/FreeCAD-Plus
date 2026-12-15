@@ -29,6 +29,7 @@
 #include <App/Document.h>
 #include <Gui/Application.h>
 #include <Gui/Document.h>
+#include <Gui/PreferencePages/ViewPreference.h>
 
 #include "DlgSettings3DViewPartImp.h"
 #include "ui_DlgSettings3DViewPart.h"
@@ -116,8 +117,11 @@ void DlgSettings3DViewPart::onMaxAngularDeflectionValueChanged(double vMaxAngle)
 
 void DlgSettings3DViewPart::saveSettings()
 {
-    ui->maxDeviation->onSave();
-    ui->maxAngularDeflection->onSave();
+    const bool deviationChanged = Gui::ViewPreference::saveIfChanged(ui->maxDeviation);
+    const bool angleChanged = Gui::ViewPreference::saveIfChanged(ui->maxAngularDeflection);
+    if (!deviationChanged && !angleChanged) {
+        return;
+    }
 
     // search for Part view providers and apply the new settings
     std::vector<App::Document*> docs = App::GetApplication().getDocuments();
@@ -133,8 +137,8 @@ void DlgSettings3DViewPart::saveSettings()
 }
 void DlgSettings3DViewPart::loadSettings()
 {
-    ui->maxDeviation->onRestore();
-    ui->maxAngularDeflection->onRestore();
+    Gui::ViewPreference::restore(ui->maxDeviation);
+    Gui::ViewPreference::restore(ui->maxAngularDeflection);
 }
 
 /**

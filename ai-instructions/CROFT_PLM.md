@@ -6,9 +6,17 @@ Select **CAD file manager** for the detailed revision browser described below.
 Use **Croft PLM → Resume New** to return to an unsubmitted New Part or
 Duplicate after closing it. The list is local to the current profile and
 catalog and starts tracking newly created working files with this update.
-The original path and both identities are checked on resume. The first
-check-in removes that part from the list. Use **Check Out** for existing
-revisions. Working files remain local until checked in.
+The picker reads the last saved number and name from the original working
+file after matching both the part and document identities. Renumbering or
+renaming a draft leaves its managed filename alone. If the saved file cannot
+be verified, the original entry remains available for recovery. Resume checks
+the path and both identities again. The first check-in removes the part from
+the list. Use **Check Out** for existing revisions.
+
+With a saved model active, toolbar **Check In** selects that model even when
+**Projects** remains open behind it. Activate the workspace tab to act on its
+selection. The detailed browser and explicit component actions retain their
+own selections. Working files remain local until checked in.
 
 ## Using the controls
 

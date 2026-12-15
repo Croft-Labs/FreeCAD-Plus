@@ -32,6 +32,7 @@
 #include <Base/Parameter.h>
 #include <Base/Tools.h>
 #include <Gui/Multisample.h>
+#include <Gui/PreferencePages/ViewPreference.h>
 #include <Gui/View3DInventorViewer.h>
 #include <Gui/ViewParams.h>
 
@@ -67,7 +68,7 @@ void DlgSettings3DViewImp::saveSettings()
     ui->CheckBox_use_SW_OpenGL->onSave();
     ui->CheckBox_useVBO->onSave();
     ui->FloatSpinBox_EyeDistance->onSave();
-    ui->FloatSpinBox_DatumScale->onSave();
+    Gui::ViewPreference::saveIfChanged(ui->FloatSpinBox_DatumScale);
     ui->axisLetterColor->onSave();
     ui->radioPerspective->onSave();
     ui->radioOrthographic->onSave();
@@ -85,7 +86,7 @@ void DlgSettings3DViewImp::loadSettings()
     ui->CheckBox_use_SW_OpenGL->onRestore();
     ui->CheckBox_useVBO->onRestore();
     ui->FloatSpinBox_EyeDistance->onRestore();
-    ui->FloatSpinBox_DatumScale->onRestore();
+    Gui::ViewPreference::restore(ui->FloatSpinBox_DatumScale);
     ui->axisLetterColor->onRestore();
     ui->radioPerspective->onRestore();
     ui->radioOrthographic->onRestore();

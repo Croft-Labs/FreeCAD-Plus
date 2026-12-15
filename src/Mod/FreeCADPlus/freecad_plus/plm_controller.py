@@ -165,7 +165,9 @@ class Controller:
             return self.changes()
         if action == "Import":
             return self.import_files()
+        # A maximized Projects tab remains visible behind a resumed model.
         if (not browser and component is None and self.workspace and self.workspace.isVisible()
+                and self.workspace.mdiArea().activeSubWindow() == self.workspace
                 and not (self.browser and self.browser.isVisible())):
             rid = self.workspace.widget().focus
             browser = True
@@ -261,12 +263,12 @@ class Controller:
     def resume_new(self):
         from .collection_panel import _visible
         choices = {}
-        for key, item in self.library.pending.items():
-            label = item["label"]
+        for key, saved_label in self.library.pending_labels():
+            label = saved_label
             index = 1
             while label in choices:
                 index += 1
-                label = f'{item["label"]} ({index})'
+                label = f'{saved_label} ({index})'
             choices[label] = key
         if not choices:
             W.QMessageBox.information(self.window, "Resume New", "No new parts are awaiting their first check-in.")

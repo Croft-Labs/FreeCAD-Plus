@@ -45,6 +45,13 @@ extrusion removes all the output bodies counted in the prompt and retains the
 source profiles. Resolve dependencies first. Undo restores the result in one
 operation. This applies to the Delete key in Plus History.
 
+For a solid pattern or other Plus solid transformation, the same review
+removes the selected output and its dedicated native Body together. Keep
+the source features, separate occurrences and unrelated bodies. A reference
+to the output, Body or origin, or another feature inside the Body, blocks
+removal. Cancel leaves the model unchanged. One Undo restores the pair.
+This rule does not apply to surface outputs or sketch patterns.
+
 ## Managed slicing · December 14, 2026
 
 The optional [Croft PLM workspace](CROFT_WORKSPACE.md) now shares schema 6. Both clients read project setups and archived output summaries. PrusaSlicerPlus owns plate capture, protected drafts, local FFF slicing and verified file export. Physical print records stay separate.
