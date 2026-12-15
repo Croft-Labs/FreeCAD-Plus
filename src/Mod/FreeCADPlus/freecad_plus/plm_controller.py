@@ -8,7 +8,7 @@ from PySide6 import QtWidgets as W
 
 from . import document, editing, isolation, panel, plm_work
 from .plm_browser import Browser
-from .plm_dialogs import Changes, CheckIn, Compare, Release, Revise, title
+from .plm_dialogs import Changes, CheckIn, Compare, NewPart, Release, Revise, title
 
 
 class Controller:
@@ -307,18 +307,13 @@ class Controller:
             return doc
 
     def new_part(self):
-        name, ok = W.QInputDialog.getText(self.window, "New part", "Part name")
-        if not ok or not name.strip():
-            return
-        number = ""
-        if not self.prefs.GetBool("Auto", True):
-            number, ok = W.QInputDialog.getText(self.window, "New part", "Unique part number")
-            if not ok:
+        form = NewPart(self)
+        try:
+            if not form.exec():
                 return
-            number = number.strip()
-            if not number or self.c.by_number(number):
-                raise ValueError("Enter an unused part number.")
-        doc = self.library.new_part(name, number)
+            doc = form.result_data
+        finally:
+            form.deleteLater()
         if self.browser:
             self.browser.hide()
         self.changed(f"Working file saved. Use Check In to record the first draft.    /    {doc.FileName}")

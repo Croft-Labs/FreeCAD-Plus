@@ -218,17 +218,17 @@ def create_file_root(doc, *, split=False):
     return root
 
 
-def show_new_component_frame(definition):
+def show_new_component_frame(definition, *, initial_number=None):
     """Creation-only default; opening/importing/copying never resets saved visibility."""
     from . import part_identity
-    part_identity.initialize(definition)
+    part_identity.initialize(definition, initial_number=initial_number)
     if App.GuiUp:
         definition.Origin.Visibility = True
         for feature in definition.Origin.OriginFeatures:
             feature.Visibility = feature.TypeId != "App::Plane"
 
 
-def new_document(name="Unnamed", *, split=False):
+def new_document(name="Unnamed", *, split=False, initial_number=None):
     """Create a new document. Only explicit split creation writes schema 11."""
     doc = App.newDocument(name)
     doc.UndoMode = 1
@@ -236,7 +236,7 @@ def new_document(name="Unnamed", *, split=False):
         with transaction(doc, "New component document"):
             root = create_file_root(doc, split=split)
             definition = doc.addObject("App::Part", "Part001")
-            show_new_component_frame(definition)
+            show_new_component_frame(definition, initial_number=initial_number)
             root.Definitions = [definition]
             instance = doc.addObject("App::Link", "Part001Instance")
             instance.setLink(definition)

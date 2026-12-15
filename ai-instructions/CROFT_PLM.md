@@ -146,10 +146,20 @@ own selections. Working files remain local until checked in.
 
 ## Step 4 · Browser and managed files
 
-**New Part** saves an independent working file in a unique subfolder of
-`Working` beside the local database. The default number is automatic.
-Turn automatic numbering off to enter the engineering number yourself.
-Duplicate display names are supported. Filenames include an independent
+**New Part** shows **Part number** and **Part name** together. With automatic
+numbering on, type your own number or leave the field blank to accept the gray
+suggestion. The name defaults to the chosen number. Press **OK** with both
+fields blank to use the suggested number for both. Turning off automatic
+numbering makes the number required. The name remains optional.
+
+An unavailable number shows a warning below the field and disables **OK**.
+The dialog keeps both entries so you can correct the number. It checks
+current and past PLM numbers, saved parts awaiting first check-in and local
+assignments. Case and surrounding spaces cannot distinguish two numbers.
+Confirmation checks availability again. Cancel leaves the suggestion free.
+
+The new file lives in a unique subfolder of `Working` beside the local
+database. Display names may repeat. Filenames include an independent
 suffix to avoid conflicting native tabs. The permanent auto-number is
 never a browser column. Unpublished files remain local until Check In.
 Use Import to locate a saved working file if you have already closed it.

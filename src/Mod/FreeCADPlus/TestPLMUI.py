@@ -631,11 +631,150 @@ class TestPLMUI(unittest.TestCase):
         self.assertEqual(self.c.status(revision), "abandoned")
         self.assertAlmostEqual(plm_work.inspect_shape(self.lib, parent).Volume, 2400)
 
+    def create_in_dialog(self, action):
+        errors = []
+        original = forms.NewPart.exec
+
+        def run(form):
+            def interact():
+                try:
+                    action(form)
+                    self.assertFalse(form.isVisible(), form.conflict.text() or form.error.text())
+                except BaseException as error:
+                    errors.append(error)
+                    form.reject()
+
+            C.QTimer.singleShot(60, interact)
+            return original(form)
+
+        with patch.object(forms.NewPart, "exec", run):
+            result = self.ctrl.new_part()
+        if errors:
+            raise errors[0]
+        return result
+
+    def test_new_part_defaults_and_number_only(self):
+        shown = []
+
+        def automatic(form):
+            self.assertFalse(form.number.text() or form.name.text())
+            shown.append(form.number.placeholderText())
+            self.assertRegex(shown[0], r"^P-[A-Z2-7]{8}$")
+            self.assertEqual(form.name.placeholderText(), shown[0])
+            form.grab().save(str(Path(os.environ["PLUS_TEST_DIR"]) / "new-part-auto.png"))
+            QtTest.QTest.keyClick(form.number, C.Qt.Key_Return)
+
+        doc = self.create_in_dialog(automatic)
+        part = doc.File.Definitions[0]
+        self.assertEqual((part.Id, part.Label), (shown[0], shown[0]))
+        self.assertEqual(part.Id, plm_work.part_identity._default(part.PlusAutoNumber))
+        self.assertEqual(doc.Label, shown[0])
+        App.closeDocument(doc.Name)
+        key, = self.lib.pending
+        reopened = self.lib.resume_new(key)
+        self.assertEqual(reopened.File.Definitions[0].Id, shown[0])
+
+        def number_only(form):
+            form.number.setText("  123-456  ")
+            self.assertEqual(form.name.placeholderText(), "123-456")
+            form.number.clear()
+            self.assertEqual(form.name.placeholderText(), form.number.placeholderText())
+            form.number.setText("123-456")
+            form.submit.click()
+
+        doc = self.create_in_dialog(number_only)
+        owner = doc.File.Definitions[0]
+        self.assertEqual((owner.Id, owner.Label), ("123-456", "123-456"))
+        self.lib.check_in(self.lib.plan(doc.FileName), {owner.PlusPartId: ""}, "Parts", "")
+        self.assertEqual(self.c.by_number("123-456")["part_name"], "123-456")
+
+    def test_new_part_conflict_recovery(self):
+        old = self.lib.new_part("Mounting plate", "BR-100")
+        pid = old.File.Definitions[0].PlusPartId
+        self.lib.check_in(self.lib.plan(old.FileName), {pid: ""}, "Parts", "")
+        App.closeDocument(old.Name)
+        pending = self.lib.new_part("Spacer", "BR-102")
+        App.closeDocument(pending.Name)
+
+        def edit(form):
+            form.name.setText("Motor bracket")
+            form.number.setText(" br-100 ")
+            self.assertFalse(form.submit.isEnabled())
+            self.assertIn("Mounting plate", form.conflict.text())
+            form.number.setText("BR-100")
+            QtTest.QTest.qWait(100)
+            form.grab().save(str(Path(os.environ["PLUS_TEST_DIR"]) / "new-part-conflict.png"))
+            form.number.setText("br-102")
+            self.assertIn("Spacer", form.conflict.text())
+            self.assertFalse(form.submit.isEnabled())
+            form.number.setText("BR-104")
+            self.assertEqual(form.name.text(), "Motor bracket")
+            self.assertTrue(form.submit.isEnabled())
+            self.assertFalse(form.conflict.text())
+            form.grab().save(str(Path(os.environ["PLUS_TEST_DIR"]) / "new-part-custom.png"))
+            form.submit.click()
+
+        doc = self.create_in_dialog(edit)
+        part = doc.File.Definitions[0]
+        self.assertEqual((part.Id, part.Label), ("BR-104", "Motor bracket"))
+        self.assertEqual(len(self.lib.pending), 2)
+        with patch.object(document, "new_document") as create:
+            for number in ("br-100", "br-102", " BR-104 "):
+                with self.assertRaises(plm_work.PartNumberConflict):
+                    self.lib.new_part("Also valid", number)
+            create.assert_not_called()
+
+    def test_new_part_rechecks_on_ok_and_cancel_does_not_reserve(self):
+        proposed = []
+
+        def edit(form):
+            proposed.append(form.number.placeholderText())
+            form.name.setText("Motor bracket")
+            form.number.setText("TRY-001")
+            self.assertTrue(form.submit.isEnabled())
+            with patch.object(self.c, "by_number", return_value={"part_name": "Another part"}), \
+                    patch.object(document, "new_document") as create:
+                form.submit.click()
+                create.assert_not_called()
+            self.assertTrue(form.isVisible())
+            self.assertIn("Another part", form.conflict.text())
+            self.assertEqual((form.number.text(), form.name.text()), ("TRY-001", "Motor bracket"))
+            self.assertFalse(form.submit.isEnabled())
+            form.number.clear()
+            self.assertTrue(form.submit.isEnabled())
+            QtTest.QTest.keyClick(form, C.Qt.Key_Escape)
+
+        self.assertIsNone(self.create_in_dialog(edit))
+        self.assertFalse(App.listDocuments() or self.lib.pending or self.c.components())
+        self.assertFalse(list(self.lib.working.rglob("*.cadprt")))
+        for number in ("TRY-001", proposed[0]):
+            self.assertFalse(plm_work.part_identity.reserved_locally(number))
+
+    def test_new_part_retries_auto_and_blocks_closed_number(self):
+        from freecad_plus import part_identity
+        doc = self.lib.new_part("Panel", "UNUSED-401")
+        part = doc.File.Definitions[0]
+        part_identity.renumber(part, "NEXT-401")
+        document.save_document(doc)
+        App.closeDocument(doc.Name)
+        with self.assertRaises(plm_work.PartNumberConflict):
+            self.lib.new_part("Duplicate", "unused-401")
+        choices = [part_identity.InitialNumber("NEXT-401"), part_identity.InitialNumber()]
+        with patch.object(part_identity, "InitialNumber", side_effect=choices):
+            suggestion = self.lib.suggest_number(self.lib.pending_numbers())
+        self.assertIs(suggestion, choices[1])
+        other = self.lib.new_part("Panel", suggestion=suggestion)
+        self.assertEqual(other.File.Definitions[0].Id, suggestion.value)
+        self.assertEqual(other.File.Definitions[0].Label, "Panel")
+
     def test_managed_new_duplicate_and_unmanaged_save(self):
         from croft_plm import digest
         from freecad_plus import part_identity
-        with patch.object(W.QInputDialog, "getText", return_value=("Bracket", True)):
-            original = self.ctrl.new_part()
+        def named(form):
+            form.name.setText("Bracket")
+            form.submit.click()
+
+        original = self.create_in_dialog(named)
         first = original.File.Definitions[0]
         path = Path(original.FileName)
         self.assertTrue(path.is_relative_to(self.lib.working))
@@ -938,11 +1077,19 @@ class TestPLMUI(unittest.TestCase):
     def test_manual_number_and_cancel(self):
         self.ctrl.prefs.SetBool("Auto", False)
         self.addCleanup(self.ctrl.prefs.SetBool, "Auto", True)
-        with patch.object(W.QInputDialog, "getText", side_effect=[("Bracket", True), ("", False)]):
-            self.assertIsNone(self.ctrl.new_part())
+        def cancel(form):
+            form.name.setText("Bracket")
+            self.assertFalse(form.submit.isEnabled())
+            form.reject()
+
+        def enter(form):
+            form.name.setText("Bracket")
+            form.number.setText("BR-010")
+            form.submit.click()
+
+        self.assertIsNone(self.create_in_dialog(cancel))
         self.assertFalse(App.listDocuments())
-        with patch.object(W.QInputDialog, "getText", side_effect=[("Bracket", True), ("BR-010", True)]):
-            doc = self.ctrl.new_part()
+        doc = self.create_in_dialog(enter)
         self.assertEqual(doc.File.Definitions[0].Id, "BR-010")
         plan = self.lib.plan(doc.FileName)
         self.lib.check_in(plan, {doc.File.Definitions[0].PlusPartId: ""}, "Aircraft", "")

@@ -174,6 +174,15 @@ user-facing component names are superseded.
 
 [Native captures and checks](../evidence/part-identity-20261214/README.md)
 
+### Croft PLM New Part · December 15, 2026
+
+The approved [New Part dialog](../CROFT_PLM.md#step-4--browser-and-managed-files)
+shows the number above the name. Blank fields show their effective values
+in gray. The name follows the number until a user types a name. The
+inline warning below a conflicting number preserves both entries and
+blocks creation. This applies to the PLM command. Duplicate, New File
+and New component keep their own workflows.
+
 ## Design Layers — December 14, 2026
 
 The owner approved the neutral [History and dock preview](../evidence/design-layers-20261214/README.md)

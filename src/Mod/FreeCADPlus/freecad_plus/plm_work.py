@@ -16,7 +16,7 @@ from zipfile import BadZipFile
 import FreeCAD as App
 
 from croft_plm import digest, label
-from . import document, external, file_contract, independent_files, part_identity, plm
+from . import document, external, file_contract, independent_files, naming, part_identity, plm
 
 
 _PENDING_FOLDER = re.compile(r"[0-9a-f]{16}(?:/parent)*")
@@ -61,6 +61,10 @@ def normalized(path):
 
 def next_label(head):
     return label(head["version"], head["draft"] + 1) if head else "V00-A"
+
+
+class PartNumberConflict(ValueError):
+    """Keep the New Part dialog open if the chosen number becomes unavailable."""
 
 
 class Plan(dict):
@@ -220,7 +224,7 @@ class Library:
             raise ValueError("The original working file is unavailable. Restore it before resuming.")
         return path
 
-    def pending_labels(self):
+    def _pending_parts(self):
         """Read the last saved display values without opening or rebinding a draft."""
         from . import diagnostics
         self.catalog.vault.bind(self.catalog.workspace)
@@ -241,7 +245,36 @@ class Library:
                                    event="plus_pending_label_unavailable", operation="Resume New",
                                    level="warning", context={"reason": type(error).__name__})
                 label = item["label"]
+                number, _, name = label.partition("    /    ")
+            yield key, label, number, name
+
+    def pending_labels(self):
+        for key, label, _, _ in self._pending_parts():
             yield key, label
+
+    def pending_numbers(self):
+        return {naming.key(number): name for _, _, number, name in self._pending_parts()}
+
+    def number_problem(self, number, pending):
+        """Preflight only. The catalog includes numbers kept by older revisions."""
+        if not number or not number.isprintable():
+            return "Enter a part number without control characters."
+        row = self.catalog.by_number(number)
+        if row:
+            return f"In use by {row['part_name']}. Enter another number."
+        key = naming.key(number)
+        if key in pending:
+            return f"In use by {pending[key]} awaiting first check-in. Enter another number."
+        if part_identity.reserved_locally(number):
+            return "Already assigned to another part. Enter another number."
+        return ""
+
+    def suggest_number(self, pending):
+        for _ in range(16):
+            proposal = part_identity.InitialNumber()
+            if not self.number_problem(proposal.value, pending):
+                return proposal
+        raise ValueError("Could not generate an unused part number. Try again.")
 
     def resume_new(self, key):
         self.catalog.vault.bind(self.catalog.workspace)
@@ -256,23 +289,39 @@ class Library:
             self.persist()
         return doc
 
-    def new_part(self, name, number=""):
+    def new_part(self, name="", number="", *, suggestion=None):
         """Save a local owner immediately. Publishing a snapshot remains explicit."""
-        name, number = name.strip(), number.strip()
-        if not name or not name.isprintable():
-            raise ValueError("Enter a part name.")
-        if number and self.catalog.by_number(number):
-            raise ValueError("Enter an unused part number.")
+        number = number.strip()
+        pending = self.pending_numbers()
+        if number:
+            initial = part_identity.InitialNumber(number)
+        elif self.prefs.GetBool("Auto", True):
+            initial = suggestion or self.suggest_number(pending)
+        else:
+            raise PartNumberConflict("Enter a part number.")
+        name = name.strip() or initial.value
+        if not name.isprintable():
+            raise ValueError("Enter a part name without control characters.")
+        problem = self.number_problem(initial.value, pending)
+        if problem:
+            raise PartNumberConflict(problem)
         folder = self.folder()
         previous = App.ActiveDocument
-        doc = document.new_document(name, split=True)
+        doc = document.new_document(name, split=True, initial_number=initial)
         try:
             owner = document.validate(doc).Definitions[0]
-            if number:
-                part_identity.renumber(owner, number)
-            file = working_filename(part_identity.number(owner))
+            if part_identity.number(owner) != initial.value:
+                raise ValueError("The new document could not retain the chosen part number.")
+            file = working_filename(initial.value)
             target = folder / file
             document.check_open_paths([target])
+            # A second writer may have claimed the number during document creation.
+            if self.catalog.by_number(initial.value):
+                raise PartNumberConflict("This number was just assigned. Enter another number.")
+            try:
+                part_identity.check_number(owner, initial.value)
+            except ValueError as error:
+                raise PartNumberConflict(str(error)) from error
             folder.mkdir()
             document.save_document(doc, target)
             self.track_new(target)

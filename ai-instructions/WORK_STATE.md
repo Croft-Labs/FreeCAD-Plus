@@ -1,3 +1,23 @@
+## Croft PLM New Part · December 15, 2026
+
+The owner approved the single dialog for development and the working copy.
+The gray suggestion uses the same private identity as the new definition.
+An empty name follows the effective number. The dialog checks current and
+historical PLM reservations, pending files and the local number ledger.
+It repeats the check on confirmation and preserves typed values on a conflict.
+No catalog migration or automatic check-in is involved.
+
+On private desktops with disposable profiles and catalogs, 32 development
+checks and 31 working checks passed. All 42 standalone catalog tests passed.
+The first installed run used a suite missing the resume test and expecting a
+hidden History header. The rerun loaded the current resume checks and the
+matching Technical name header checks from revision 42e1f5a37c as temporary
+tests. New Part cases used the installed application and dialog tests.
+
+Backups and hashes are in the local rollback folder
+`new-part-20261215-01a27b03`. Only the New Part changes were transferred.
+The purchasing, sketch and History updates remain deferred.
+
 ## Variable naming rules · December 15, 2026
 
 Development only. New or renamed variables require at least three characters

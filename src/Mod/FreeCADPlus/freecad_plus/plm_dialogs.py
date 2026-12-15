@@ -149,6 +149,82 @@ class Form(W.QDialog):
         self.accept()
 
 
+class NewPart(Form):
+    def __init__(self, controller):
+        library = controller.library
+        self.pending = library.pending_numbers()
+        self.proposal = library.suggest_number(self.pending) if controller.prefs.GetBool("Auto", True) else None
+        suggestion = self.proposal.value if self.proposal else ""
+        super().__init__(controller, "New part",
+                         "Leave a field blank to use the value shown in gray." if suggestion else
+                         "Enter a unique part number. A blank name uses that number.", 478, 253)
+        self.suggestion = suggestion
+        self.subtitle.setForegroundRole(G.QPalette.WindowText)
+        self.number = W.QLineEdit()
+        self.name = W.QLineEdit()
+        self.number.setPlaceholderText(suggestion or "Required")
+        self.number.setClearButtonEnabled(True)
+        self.name.setClearButtonEnabled(True)
+        fields = W.QGridLayout()
+        fields.setHorizontalSpacing(16)
+        fields.setVerticalSpacing(5)
+        fields.setColumnStretch(1, 1)
+        for i, (caption, field) in enumerate((("Part number", self.number), ("Part name", self.name))):
+            label = W.QLabel(caption)
+            label.setBuddy(field)
+            field.setMinimumHeight(33)
+            fields.addWidget(label, i * 2, 0)
+            fields.addWidget(field, i * 2, 1)
+        self.conflict = W.QLabel()
+        self.conflict.setTextFormat(C.Qt.PlainText)
+        self.conflict.setWordWrap(True)
+        self.conflict.setMinimumHeight(self.fontMetrics().height())
+        self.conflict.setStyleSheet("color:#ff9785" if self.palette().window().color().lightness() < 128
+                                    else "color:#ae3021")
+        fields.addWidget(self.conflict, 1, 1)
+        self.body.addLayout(fields)
+        self.body.addStretch()
+        self.finish("OK")
+        self.submit.setMinimumWidth(80)
+        self.submit.setDefault(True)
+        self.number.textChanged.connect(self.update_number)
+        self.update_number()
+        self.number.setFocus()
+
+    def update_number(self):
+        number = self.number.text().strip() or self.suggestion
+        self.name.setPlaceholderText(number or "Same as part number")
+        self.error.hide()
+        try:
+            self.set_conflict(self.library.number_problem(number, self.pending) if number else "")
+        except Exception as error:
+            self.set_conflict(f"Could not verify the part number. {error}")
+
+    def set_conflict(self, message):
+        self.conflict.setText(message)
+        self.submit.setEnabled(bool(self.number.text().strip() or self.suggestion) and not message)
+
+    def apply(self):
+        from .plm_work import PartNumberConflict
+        if not self.submit.isEnabled():
+            return
+        self.error.hide()
+        self.submit.setEnabled(False)
+        try:
+            self.result_data = self.library.new_part(
+                self.name.text(), self.number.text(), suggestion=self.proposal)
+        except PartNumberConflict as error:
+            self.set_conflict(str(error))
+            self.number.setFocus()
+            self.number.selectAll()
+        except Exception as error:
+            self.error.setText(str(error))
+            self.error.show()
+            self.submit.setEnabled(True)
+        else:
+            self.accept()
+
+
 class CheckIn(Form):
     def __init__(self, controller, plan):
         super().__init__(controller, "Check in changes", "Choose the components to record together.", 910, 610)

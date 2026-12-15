@@ -2,6 +2,7 @@
 """Portable definition identities. Instances read the target, never the link."""
 import base64
 from contextlib import closing
+from dataclasses import dataclass, field
 from pathlib import Path
 import sqlite3
 from uuid import UUID, uuid4, uuid5
@@ -39,13 +40,24 @@ def _store(part, identity):
     part.PlusAutoNumber = identity
 
 
-def initialize(part, *, independent=False):
+@dataclass(frozen=True)
+class InitialNumber:
+    """A proposed number and its private identity. Creating one reserves nothing."""
+    entered: str = ""
+    identity: str = field(default_factory=lambda: str(uuid4().int), init=False)
+
+    @property
+    def value(self):
+        return self.entered or _default(self.identity)
+
+
+def initialize(part, *, independent=False, initial_number=None):
     """Called inside the defining transaction, before publishing a new part."""
     if independent:
         part.Uid = str(uuid4())
-    identity = str(uuid4().int)
-    _store(part, identity)
-    part.Id = _default(identity)
+    initial = initial_number or InitialNumber()
+    _store(part, initial.identity)
+    part.Id = initial.value
 
 
 def set_name(part, text):
@@ -112,18 +124,37 @@ def reserve(entries):
         raise ValueError(f"Unable to verify part numbers in {path}: {exc}") from exc
 
 
-def check_number(part, value):
-    value = value.strip()
-    if not value or not value.isprintable():
-        raise ValueError("Enter a nonempty part number without control characters.")
+def _open_owner(value, part=None):
+    key = naming.key(value)
     for doc in App.listDocuments().values():
         for root in doc.Objects:
             if getattr(root, "PlusFormat", None) != "FreeCADPlus.ComponentDocument":
                 continue
             for other in root.Definitions:
-                if other != part and naming.key(number(other)) == naming.key(value):
-                    raise ValueError(f"Part number {value} is already assigned to {name(other)} "
-                                     f"in {naming.file_label(doc)}.")
+                if other != part and naming.key(number(other)) == key:
+                    return other
+
+
+def reserved_locally(value):
+    """Read without claiming the number or creating a ledger on Cancel."""
+    if _open_owner(value) is not None:
+        return True
+    path = Path(App.getUserAppDataDir()) / "FreeCADPlusPartNumbers.sqlite"
+    if not path.exists():
+        return False
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=1)) as db:
+        return db.execute("SELECT 1 FROM part_number WHERE number_key=?",
+                          (naming.key(value),)).fetchone() is not None
+
+
+def check_number(part, value):
+    value = value.strip()
+    if not value or not value.isprintable():
+        raise ValueError("Enter a nonempty part number without control characters.")
+    other = _open_owner(value, part)
+    if other is not None:
+        raise ValueError(f"Part number {value} is already assigned to {name(other)} "
+                         f"in {naming.file_label(other.Document)}.")
     reserve([(auto_number(part), value)])
 
 
