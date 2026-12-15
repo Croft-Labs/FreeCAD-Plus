@@ -60,7 +60,8 @@ class StandalonePanel:
         self.dimension_fields=DimensionFields(self.owner.Document,self.owner,self.feature)
         self.configure_shared()
         self.backend=NativePreview(self);self.preview_controller=PreviewController(self.backend)
-        self.scheduler=PreviewScheduler(self.refresh,self)
+        self._presented=None
+        self.scheduler=PreviewScheduler(lambda:self.refresh(scheduled=True),self)
         self.resources=ResourceScope()
         self.resources.add(lambda:self.presentation.restore())
         self.resources.add(self.preview_controller.close);self.resources.add(self.scheduler.close)
@@ -134,14 +135,24 @@ class StandalonePanel:
     def slotRecomputedDocument(self,*args):self.schedule()
     def refresh_visibility(self,*args):self.refresh(automatic=False)
     def geometry_issue(self,error):return Issue(str(error),'Parameters')
-    def refresh(self,*,automatic=None,force=False):
+    def refresh(self,*,automatic=None,force=False,scheduled=False):
         if not self.shared_ready or self.closed or self.busy or self.evaluating:return
         try:
-            self.check();self.sync_pickers();self.world=editing.world_placement(self.doc,self.path)
+            self.check();self.world=editing.world_placement(self.doc,self.path)
             key=(tuple(reference_key(r) for r in self.input_references()),repr(self.settings()),self.extra_key(),self.epoch,str(self.world))
             mode=PreviewMode.OFF if not self.visible.isChecked() else PreviewMode.RESULT if self.display.currentIndex()==1 else PreviewMode.OVERLAY
+            # A preview can itself generate recompute notifications. Do not clear
+            # the pick list and replace the scene and draggers on every such tick.
+            # User refresh, visibility edits and a newly valid field still repaint.
+            auto=self.automatic.isChecked() if automatic is None else automatic
+            state=(key,mode,auto,tuple(self.dimension_fields.issues()),
+                   tuple(r[0].Label for r in self.input_references() if r[0]))
+            if scheduled and not force and state==self._presented:
+                return
+            self._presented=None
+            self.sync_pickers()
             self.preview_controller.update(key=key,evaluate=self.evaluate_preview,inputs=self.input_references(),mode=mode,
-                operation=self.preview_operation(),automatic=self.automatic.isChecked() if automatic is None else automatic,refresh=force)
+                operation=self.preview_operation(),automatic=auto,refresh=force)
             geometry=self.preview_controller.geometry
             self.result_shape=geometry.result if geometry else None;self.tool_shape=geometry.overlay if geometry else None
             self.valid=self.result_shape is not None
@@ -151,7 +162,10 @@ class StandalonePanel:
             if not issues:
                 self.status.setText('Select geometry.' if not self.has_inputs() else 'Preview needs update.' if self.preview_controller.pending else 'Result preview ready.');self.status.show()
             self.backend.update_handles();self.action_state()
-        except Exception as error:self.valid=False;self.errors.present((Issue(str(error),'Parameters'),));self.action_state()
+            self._presented=state
+        except Exception as error:
+            self._presented=None
+            self.valid=False;self.errors.present((Issue(str(error),'Parameters'),));self.action_state()
 
     def render(self,*args):self.scheduler.timer.stop();self.refresh(force=True)
     def has_pending(self):return self.has_inputs() or self.feature is not None or not self.after_apply

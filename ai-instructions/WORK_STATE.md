@@ -1,3 +1,17 @@
+## Pattern preview redraws · December 14, 2026
+
+The installed Linear Pattern task kept rebuilding its overlay and draggers
+on a stationary preview. A sampled stack repeatedly reached the scheduled
+preview callback. Skip redundant scheduled presentations for standalone
+panels, while preserving explicit refresh and changed inputs. Saved the
+previous installed module under rollback/20261214-preview-standalone.
+
+Retested in the owner's maximized FreeCAD Plus from a resumed PLM part.
+Changed X to Y, entered count 7 and pitch 2.54 mm, accepted, reopened,
+undid and saved a two-source pattern. Confirmed the saved source list and
+recipe. Added a GUI regression case and checked Python syntax. Did not
+run the separate isolated GUI suite.
+
 ## On-view sketch entry · December 14, 2026
 
 Typing two measurements separated by Tab could append the second to the first.

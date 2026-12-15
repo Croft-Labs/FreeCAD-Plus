@@ -58,6 +58,21 @@ class SecondaryPanelTests(unittest.TestCase):
             return Part.makeCompound([keep,waste]) if task.form.keep_both.isChecked() else keep
         return Part.makeCompound(transforms.evaluate(task.owner,task.refs,task.settings(),task.form.merge.isChecked(),task.feature))
 
+    def test_linear_pattern_idle_preview_preserves_handles(self):
+        task=self.open('Linear pattern')
+        task.render()
+        self.assertTrue(task.backend.handles)
+        handle=task.backend.handles[0]
+        task.slotRecomputedDocument(self.doc)
+        task.scheduler.flush()
+        self.assertIs(task.backend.handles[0],handle)
+        task.form.steps[0].value.setValue(15)
+        task.form.steps[0].count.setValue(7)
+        task.schedule()
+        task.scheduler.flush()
+        self.assertIsNot(task.backend.handles[0],handle)
+        self.assertEqual(len(task.result_shape.Solids),7)
+
     def test_native_geometry_parity_all_variants(self):
         from freecad_plus.task_panel.controls import CompletionButtons,FormulaEditor
         for kind in self.kinds:
