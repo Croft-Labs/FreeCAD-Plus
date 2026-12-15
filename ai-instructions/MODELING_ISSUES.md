@@ -14,6 +14,42 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
+### Add existing sometimes stays open after Done
+
+December 15, 2026, Plus 2.0.0 after the Save Collection update
+(`eb8a066598`). Observed with the water level, optical pulse and tachometer
+boards using Windows accessibility controls. Manual reproduction is pending.
+
+1. Save the board and open a checked-in header read-only through Croft.
+2. Return to the board and choose Assembly > Add Component > Add existing.
+3. Select the header, enter offsets for one occurrence, press Tab and click Done.
+
+Expected one occurrence and a closed task. On these three boards the
+first click left the task open with the correct coordinates, one preview
+and no error. The parent still showed no unsaved change. This makes it
+unclear whether the placement committed. A focus change or input timing
+may account for the first click.
+
+Wait for the panel to settle. Check the occurrence count and the active
+task before retrying. Only if the task is still open and no instance was
+added, click Done once more. Each board then showed exactly one occurrence.
+Placement, Clone, Excluded and check-in all succeeded.
+
+### On-view dimension entry sometimes needs another confirmation
+
+December 15, 2026, same installed version. On the optical pulse board,
+start a center circle or centered rectangle with Position and dimensions
+enabled. Enter the coordinates, confirm the center, then enter and confirm
+the size. The expected result is a committed profile with driving dimensions.
+During keyboard automation the circle remained a preview once, and the
+rectangle showed a locked height and an active width after confirmation.
+Sketcher still reported an empty sketch. Manual reproduction is pending.
+
+Check the active field before proceeding. Confirm a remaining correct
+dimension with Enter. If the preview is wrong and the sketch is still
+empty, end only the drawing tool and enter the dimensions again. Verify
+the dimension table and Fully constrained status before exiting Sketcher.
+
 ### A filleted pushbutton head can look gray while Appearance shows red
 
 December 15, 2026, Plus 2.0.0 with the viewport update at `4b1f33368d`.
