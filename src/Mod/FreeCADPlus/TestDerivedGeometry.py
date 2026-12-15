@@ -38,6 +38,212 @@ class TestDerivedGeometry(unittest.TestCase):
         link=link or self.link
         return link, ''.join(o.Name+'.' for o in document.owned_path(link.LinkedObject,obj))
 
+    def extra_box(self, position=(13,4,5), length=4):
+        with document.transaction(self.doc,'Solid input'):
+            box=self.child.newObject('Part::Box','Contact')
+            box.Length=length;box.Width=8;box.Height=6
+            box.Placement.Base=App.Vector(*position)
+        return box
+
+    def test_unite_solid_gate_invalid_contacts_and_inline_error(self):
+        from freecad_plus import clone_task
+        box=self.extra_box()
+        with document.transaction(self.doc,'Mixed geometry'):
+            mixed=self.child.newObject('Part::Feature','Mixed')
+            mixed.Shape=Part.makeCompound([Part.makeBox(2,2,2),Part.makePlane(1,1,App.Vector(15,0,0))])
+            curve=self.child.newObject('Part::Feature','Curve')
+            curve.Shape=Part.makeLine(App.Vector(),App.Vector(1,2,3))
+            point=self.child.newObject('Part::Feature','Point')
+            point.Shape=Part.Vertex(2,3,4)
+        before=self.snapshot()
+        task=clone_task.show()
+        checkbox=task.form.unite
+        self.assertFalse(checkbox.isChecked() or checkbox.isEnabled())
+        task.pick(*self.ref(self.body))
+        self.assertFalse(checkbox.isEnabled())
+        task.pick(*self.ref(box))
+        self.assertTrue(checkbox.isEnabled())
+        self.assertFalse(checkbox.isChecked())
+        self.assertEqual(len(task.names.keys),2)
+        for other in (self.sketch,self.sheet,self.plane,curve,point,mixed):
+            checkbox.setChecked(True)
+            task.pick(*self.ref(other))
+            self.assertFalse(checkbox.isEnabled() or checkbox.isChecked())
+            with self.assertRaisesRegex(ValueError,'solid bodies'):
+                derived.save(self.doc,task.refs,unite=True)
+            task.pick(*self.ref(other),remove=True)
+        task.reject()
+        self.assertEqual(self.snapshot(),before)
+        for pos in [(13,12,5),(13,12,11),(14,4,5)]:
+            box.Placement.Base=App.Vector(*pos);self.doc.recompute()
+            before=self.snapshot()
+            with self.assertRaisesRegex(ValueError,'one solid'):
+                derived.save(self.doc,[self.ref(self.body),self.ref(box)],unite=True)
+            self.assertEqual(self.snapshot(),before)
+        task=clone_task.show()
+        task.pick(*self.ref(self.body));task.pick(*self.ref(box))
+        task.form.preview.setChecked(False)
+        task.form.unite.setChecked(True)
+        ui=task.shared_panel
+        section=ui.parameters
+        self.assertEqual(section.body.indexOf(section.status),section.body.indexOf(task.form.unite)+1)
+        self.assertTrue(section.status.error)
+        task.activate()
+        self.assertIn('share a face',section.status.text())
+        self.assertFalse(ui.completion.apply.isEnabled() or ui.completion.done.isEnabled())
+        self.assertIsNone(task.overlay)
+        self.assertFalse(task.accept())
+        self.assertEqual(self.snapshot(),before)
+        task.form.unite.setChecked(False)
+        self.assertFalse(section.status.error)
+        self.assertTrue(ui.completion.apply.isEnabled())
+        task.reject()
+        self.assertEqual(self.snapshot(),before)
+        task=clone_task.show(extract=True)
+        self.assertIsNone(task.form.unite)
+        self.assertIsNotNone(task.form.join)
+        task.reject()
+
+    def test_unite_three_sources_history_preview_edit_undo_redo(self):
+        from freecad_plus import clone_task
+        middle=self.extra_box()
+        end=self.extra_box((17,4,5))
+        refs=[self.ref(o) for o in (self.body,end,middle)]
+        history=list(document.history(self.doc,self.owner))
+        before=self.snapshot()
+        task=clone_task.show()
+        for ref in refs:task.pick(*ref)
+        task.form.unite.setChecked(True)
+        task.names.field.setText('Connector')
+        self.assertEqual(len(task.names.keys),1)
+        self.assertEqual(task.overlay.getNumChildren(),1)
+        self.assertEqual(self.snapshot(),before)
+        self.assertTrue(task.accept(),task.shared_panel.error)
+        clone,=task.results
+        self.assertEqual(clone.Label,'Connector')
+        self.assertEqual(self.doc.UndoCount,before[0]+1)
+        self.assertEqual(list(document.history(self.doc,self.owner)),[*history,clone])
+        self.assertEqual(derived.saved_refs(clone),refs)
+        self.assertEqual(len(clone.Shape.Solids),1)
+        self.assertTrue(clone.Shape.isValid())
+        self.assertAlmostEqual(clone.Shape.Volume,18*8*6)
+        self.assertEqual(clone.getParentGeoFeatureGroup().Tip,clone)
+        name=clone.Name
+        self.doc.undo();self.assertIsNone(self.doc.getObject(name))
+        self.doc.redo();self.doc.recompute()
+        clone=self.doc.getObject(name)
+        task=editing.edit_feature(self.doc,clone)
+        self.assertTrue(task.form.unite.isChecked())
+        self.assertEqual(task.refs,refs)
+        task.pick(*self.ref(end),remove=True)
+        self.assertTrue(task.accept(),task.shared_panel.error)
+        self.assertEqual(task.results,[clone])
+        self.assertAlmostEqual(clone.Shape.Volume,14*8*6)
+        task=editing.edit_feature(self.doc,clone)
+        task.form.unite.setChecked(False)
+        self.assertTrue(task.accept(),task.shared_panel.error)
+        self.assertEqual(len(task.results),2)
+        self.assertEqual(task.results[0],clone)
+        self.assertFalse(derived.united(clone))
+        self.assertAlmostEqual(clone.Shape.Volume,480)
+        self.doc.undo();self.doc.recompute()
+        self.assertTrue(derived.united(clone))
+        self.assertAlmostEqual(clone.Shape.Volume,14*8*6)
+
+    def test_unite_material_boundaries_recompute_and_reopen(self):
+        from freecad_plus import appearance
+        box=self.extra_box()
+        green=App.Material(DiffuseColor=(0,1,0),Transparency=.2)
+        blue=App.Material(DiffuseColor=(0,0,1),Transparency=.45)
+        red=App.Material(DiffuseColor=(1,0,0),Transparency=.1,Shininess=.8)
+        self.base.ViewObject.ShapeAppearance=[blue]+[green]*5
+        box.ViewObject.ShapeAppearance=[red]
+        refs=[self.ref(self.body),self.ref(box)]
+        clone,=derived.save(self.doc,refs,unite=True)
+        def finishes(obj):
+            return sorted(round(m.Transparency,2) for m in appearance.materials(obj))
+        expected=[.1]*5+[.2]*4+[.45]
+        self.assertEqual(finishes(clone),expected)
+        self.assertEqual(len(clone.Shape.Faces),10)
+        self.assertEqual(len(clone.Shape.Solids),1)
+        self.assertAlmostEqual(clone.Shape.BoundBox.YLength,14)
+        box.Length=6;self.doc.recompute()
+        self.assertAlmostEqual(clone.Shape.Volume,16*8*6)
+        self.assertEqual(finishes(clone),expected)
+        name=clone.Name
+        path=document.save_document(self.doc,self.out/'United.cadprt')
+        App.closeDocument(self.doc.Name)
+        self.doc=document.open_document(path)
+        clone=self.doc.getObject(name)
+        self.assertEqual(finishes(clone),expected)
+        self.assertEqual(len(derived.saved_refs(clone)),2)
+        appearance.apply(self.doc.File.Definitions[0],[(clone,None)],(1,1,0),30)
+        self.doc.Contact.Length=8;self.doc.recompute()
+        self.assertAlmostEqual(clone.Shape.Volume,18*8*6)
+        self.assertEqual(finishes(clone),[.3]*10)
+
+    def test_unite_source_change_exclusion_recovery_and_apply(self):
+        from freecad_plus import appearance, clone_task
+        box=self.extra_box()
+        refs=[self.ref(self.body),self.ref(box)]
+        task=clone_task.show()
+        for ref in refs:task.pick(*ref)
+        task.form.unite.setChecked(True)
+        self.assertTrue(task.apply(),task.shared_panel.error)
+        clone,=task.results
+        self.assertFalse(task.form.unite.isChecked() or task.form.unite.isEnabled())
+        self.assertFalse(task.refs)
+        task.reject()
+        display.set_state(self.owner,self.link,part_type='Excluded')
+        box.Length=6;self.doc.recompute()
+        self.assertAlmostEqual(clone.Shape.Volume,14*8*6)
+        display.set_state(self.owner,self.link,part_type='Bodies Only')
+        self.assertAlmostEqual(clone.Shape.Volume,16*8*6)
+        box.ViewObject.ShapeAppearance=[App.Material(DiffuseColor=(1.,0.,0.),Transparency=.65)]
+        box.Length=7;self.doc.recompute()
+        self.assertEqual(sum(abs(m.Transparency-.65)<1e-5 for m in appearance.materials(clone)),5)
+        box.Placement.Base=App.Vector(22,4,5);self.doc.recompute()
+        self.assertIn('one solid',clone.GeometryError)
+        self.assertTrue(clone.Shape.isNull())
+        box.Placement.Base=App.Vector(13,4,5);self.doc.recompute()
+        self.assertFalse(clone.GeometryError)
+        self.assertAlmostEqual(clone.Shape.Volume,17*8*6)
+
+    def test_unite_face_override_and_parent_finish_after_refresh(self):
+        from freecad_plus import appearance
+        box=self.extra_box()
+        self.base.ViewObject.LineColor=(.5,.2,.3)
+        self.link.ViewObject.setElementColors({box.Name+'.Face2':(1.,0.,0.,.6)})
+        clone,=derived.save(self.doc,[self.ref(self.body),self.ref(box)],unite=True)
+        self.assertEqual(clone.ViewObject.LineColor,self.base.ViewObject.LineColor)
+        red=[m for m in appearance.materials(clone) if m.DiffuseColor[:3]==(1.,0.,0.)]
+        self.assertEqual(len(red),1)
+        self.assertAlmostEqual(red[0].Transparency,.4,5)
+        appearance.apply(self.owner,[(clone,1)],(0.,0.,1.),20)
+        self.link.ViewObject.setElementColors({box.Name+'.Face2':(0.,1.,0.,.5)})
+        box.Length=6
+        self.doc.recompute()
+        materials=appearance.materials(clone)
+        self.assertEqual(sum(m.DiffuseColor[:3]==(0.,0.,1.) for m in materials),1)
+        self.assertEqual(sum(m.DiffuseColor[:3]==(0.,1.,0.) for m in materials),1)
+        self.assertEqual(sum(abs(m.Transparency-.5)<1e-5 for m in materials),1)
+
+    def test_unite_two_occurrences_override_and_intersection(self):
+        from freecad_plus import appearance
+        second=hierarchy.add_instance(self.owner,self.child,App.Placement(App.Vector(40,18,5),self.link.Placement.Rotation))
+        for link,color,alpha in ((self.link,(1,0,0),.2),(second,(0,1,0),.4)):
+            link.ViewObject.OverrideMaterial=True
+            link.ViewObject.ShapeMaterial=App.Material(DiffuseColor=color,Transparency=alpha)
+        refs=[self.ref(self.body),self.ref(self.body,second)]
+        clone,=derived.save(self.doc,refs,unite=True)
+        self.assertAlmostEqual(clone.Shape.Volume,18*8*6)
+        self.assertEqual(derived.saved_refs(clone),refs)
+        self.assertEqual({round(v.Transparency,2) for v in appearance.materials(clone)},{.2,.4})
+        second.LinkPlacement=App.Placement(App.Vector(40,20,5),self.link.Placement.Rotation)
+        self.doc.recompute()
+        self.assertAlmostEqual(clone.Shape.Volume,20*8*6)
+        self.assertEqual(sorted(round(v.Transparency,2) for v in appearance.materials(clone)),[.2]*5+[.4]*5)
+
     def test_whole_body_surface_sketch_plane(self):
         refs=[self.ref(o) for o in (self.body,self.sheet,self.sketch,self.plane)]
         before={o.Name:o.ID for o in self.doc.Objects}; undo=self.doc.UndoCount

@@ -258,7 +258,8 @@ def archive_graph(filename, replacements=None, *, include_excluded=False):
         def value(name, tag='String'):
             node = obj.find("./Properties/Property[@name='"+name+"']/"+tag)
             return node.get('value') if node is not None else None
-        if value('DerivedGeometryFormat') != 'FreeCADPlus.DerivedGeometry.1' or value('DerivedOperation') != 'Clone': return False
+        from .derived_geometry import MARKER, UNITE_MARKER
+        if value('DerivedGeometryFormat') not in (MARKER, UNITE_MARKER) or value('DerivedOperation') != 'Clone': return False
         source = obj.find("./Properties/Property[@name='Source'][@type='App::PropertyLinkSubGlobal']/LinkSub")
         if source is None or len(source.findall('Sub')) != 1: return False
         occurrence = tree.find("./ObjectData/Object[@name='"+source.get('value','')+"']")

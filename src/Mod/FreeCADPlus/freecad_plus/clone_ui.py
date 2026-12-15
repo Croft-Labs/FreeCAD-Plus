@@ -49,6 +49,7 @@ class GeometryForm(QtWidgets.QGroupBox):
         actions=QtWidgets.QHBoxLayout();self.remove=QtWidgets.QPushButton('Remove');self.clear=QtWidgets.QPushButton('Clear')
         actions.addWidget(self.remove);actions.addWidget(self.clear);actions.addStretch();layout.addLayout(actions)
         self.join=None
+        self.unite=None
         if extract:
             note('To extract a child component’s face, first clone its whole object into '+definition.Label+'.')
             self.join=QtWidgets.QCheckBox('Join surfaces')
@@ -59,6 +60,10 @@ class GeometryForm(QtWidgets.QGroupBox):
             self.join.toggled.connect(self.update_join_hint)
             self.update_join_hint()
         else:
+            self.unite=QtWidgets.QCheckBox('Unite bodies')
+            self.unite.setToolTip('Select two or more solid bodies that form one connected solid. Keeps the child appearances.')
+            self.unite.setEnabled(False)
+            layout.addWidget(self.unite)
             note('Clicking a face or edge selects its whole source object. Use Extract geometry for individual faces.')
             note('Source construction history stays in the child. Parent features can modify the cloned result or combine it with a parent body.')
         group=QtWidgets.QGroupBox('Preview');self.preview_layout=QtWidgets.QVBoxLayout(group);layout.addWidget(group)

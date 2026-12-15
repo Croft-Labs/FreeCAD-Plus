@@ -484,6 +484,9 @@ def refresh_restored(doc, existing):
                 sketch_placement.protect_placement(obj)
             if (derived_geometry.is_derived(obj) and
                     ((obj.SourceObject is not None and obj.SourceObject.Document != owner)
+                     or (derived_geometry.united(obj) and any(
+                         link and link.LinkedObject and link.LinkedObject.Document != owner
+                         for link, _ in derived_geometry.saved_refs(obj)[1:]))
                      or derived_geometry.needs_body_repair(obj))):
                 obj.touch()
     if doc.mustExecute():

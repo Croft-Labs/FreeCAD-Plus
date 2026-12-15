@@ -124,7 +124,7 @@ def _promotions(owner, link):
     clones, patterns, bodies, targets = [], [], [], set()
     for obj in document.history(owner.Document, owner):
         if (derived_geometry.is_derived(obj) and obj.DerivedOperation == 'Clone'
-                and derived_geometry.saved_ref(obj)[0] == link):
+                and any(base == link for base, _ in derived_geometry.saved_refs(obj))):
             clones.append(obj)
         elif (targets and isinstance(getattr(obj, 'Proxy', None), transforms.Transform)
               and obj.TransformKind in ('Linear pattern', 'Polar pattern')):

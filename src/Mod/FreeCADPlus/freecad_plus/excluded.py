@@ -57,13 +57,18 @@ def _target(root, source, targets):
 
 def _clones(link):
     from . import derived_geometry as derived
-    for obj in link.InList:
-        if derived.is_derived(obj) and derived.saved_ref(obj)[0] == link:
+    # Several united inputs can refer to the very same occurrence.
+    for obj in dict.fromkeys(link.InList):
+        if derived.is_derived(obj) and any(base == link for base, _ in derived.saved_refs(obj)):
             yield obj
 
 
 def frozen(obj):
-    from .derived_geometry import saved_ref
+    from .derived_geometry import saved_ref, saved_refs, united
+    if united(obj):
+        from .display import state
+        return any(link is not None and link.TypeId == 'App::Link' and state(link)[0] == 'Excluded'
+                   for link, _ in saved_refs(obj))
     link, route = saved_ref(obj)
     return (obj.DerivedOperation == 'Clone' and obj.SourceObject is None and route
             and link is not None and link.TypeId == 'App::Link' and placeholder(link.LinkedObject))
@@ -84,8 +89,12 @@ def detach(root, link, targets):
         raise ValueError('Resolve the assembly constraint on this occurrence before excluding it.')
     for obj in list(_clones(link)):
         if (obj.GeometryError or 'Invalid' in obj.State or obj.Shape.isNull()
-                or obj.SourceObject != derived.whole_source(root.Definitions[0], derived.saved_ref(obj),
-                                                            admission=False)):
+                or derived.needs_body_repair(obj)):
+            raise ValueError('Repair the promoted geometry before excluding this part.')
+        if derived.saved_ref(obj)[0] != link:
+            # Further united inputs use only local occurrence paths.
+            continue
+        if obj.SourceObject != derived.whole_source(root.Definitions[0], derived.saved_ref(obj), admission=False):
             raise ValueError('Repair the promoted geometry before excluding this part.')
         derived.remember_body(obj, obj.SourceObject)
         obj.SourceObject = None
@@ -100,6 +109,9 @@ def restore(root, link, source):
         split_storage._imports(root, [*root.Imports, source])
     _retarget(link, source.Definitions[0])
     for obj in clones:
+        if derived.saved_ref(obj)[0] != link:
+            obj.touch()
+            continue
         try:
             original, kind, _ = derived.evaluate(root.Definitions[0], derived.saved_ref(obj), admission=False)
         except (ValueError, RuntimeError, ReferenceError):
@@ -116,7 +128,9 @@ def restore(root, link, source):
         obj.SourceObject = original
         obj.touch()
     split_storage.prune_imports(root)
-    return [obj for obj in clones if obj.SourceObject is not None]
+    # A removed secondary body needs the same in-place History repair as a
+    # missing primary body. Let the child load so the user can choose one.
+    return [obj for obj in clones if obj.SourceObject is not None and not derived.needs_body_repair(obj)]
 
 
 def _release(documents):
@@ -217,7 +231,15 @@ def apply(prepared, label):
         with document.transaction(doc, label):
             for root, link, value in prepared:
                 display.enable(root)
+                reinclude = display.state(link)[0] == 'Excluded' and value[0] != 'Excluded'
                 display.write_state(link, value, targets=targets)
+                if reinclude and link not in sources and link.TypeId == 'App::Link':
+                    # Local and legacy occurrences remain loaded. Their display
+                    # flags are NoRecompute, so explicitly resume a frozen union.
+                    from .derived_geometry import united
+                    for clone in _clones(link):
+                        if united(clone):
+                            clone.touch()
                 if link in sources:
                     if value[0] == 'Excluded':
                         refs[reference(link.LinkedObject)] = sources[link]

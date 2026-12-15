@@ -42,6 +42,10 @@ class GeometryTask(QtCore.QObject):
         self.form.remove.clicked.connect(self.remove_inputs);self.form.clear.clicked.connect(self.clear_inputs)
         self.form.preview.toggled.connect(self.refresh);self.form.update.toggled.connect(self.refresh)
         if self.form.join:self.form.join.toggled.connect(self.change_join)
+        self.keep_united=derived.united(feature)
+        if self.form.unite:
+            self.form.unite.setChecked(self.keep_united)
+            self.form.unite.toggled.connect(self.change_join)
         if self.form.browse:self.form.browse.clicked.connect(self.browse)
         self.initial=[(e.Object,s) for e in Gui.Selection.getSelectionEx('*',0) for s in e.SubElementNames or ('',)]
         Gui.Selection.addObserver(self,0);App.addDocumentObserver(self)
@@ -50,7 +54,12 @@ class GeometryTask(QtCore.QObject):
         if self.mdi:self.mdi.subWindowActivated.connect(self.schedule)
         self.fields()
         from .task_panel.remaining import clone
-        clone(self)
+        ui=clone(self)
+        if self.form.unite:
+            # Keep the shared error styling, reveal and completion handling.
+            section=ui.parameters
+            section.layout.removeWidget(section.status)
+            section.body.insertWidget(section.body.indexOf(self.form.unite)+1,section.status)
 
     def check(self):
         if self.closed:raise ValueError('The geometry task is closed')
@@ -71,9 +80,28 @@ class GeometryTask(QtCore.QObject):
         siblings=[o for o in self.definition.Group if o.TypeId=='App::Link' and o.LinkedObject==obj.LinkedObject]
         return obj.LinkedObject.Label+' ('+str(siblings.index(obj)+1)+') / '+source.Label
 
+    def single_result(self):
+        return self.form.join.isChecked() if self.extract else self.form.unite.isChecked()
+
+    def update_unite(self):
+        if self.extract:return
+        def eligible(ref):
+            source=derived.target(ref)
+            return derived.object_kind(source)=='body' and derived.solid_only(source.Shape)
+        try:
+            enabled=(len(self.refs)>=2 and (not self.feature or self.feature.GeometryKind=='body')
+                     and all(eligible(ref) for ref in self.refs))
+        except (ValueError,RuntimeError,ReferenceError,Part.OCCError):
+            enabled=False
+        with QtCore.QSignalBlocker(self.form.unite):
+            self.form.unite.setEnabled(enabled)
+            if not enabled:self.form.unite.setChecked(False)
+            elif self.feature and self.keep_united:self.form.unite.setChecked(True)
+
     def fields(self):
         self.form.objects.clear()
-        names={o.Label for o in self.owner_doc.Objects};joined=self.extract and self.form.join.isChecked()
+        self.update_unite()
+        names={o.Label for o in self.owner_doc.Objects};joined=self.single_result()
         first_name=self.feature.Label if self.feature else None
         entries=[]
         for index,ref in enumerate(self.refs):
@@ -96,23 +124,27 @@ class GeometryTask(QtCore.QObject):
         self.names.sync(entries);self.name_changed();self.summary()
 
     def name_changed(self):
-        joined=self.extract and self.form.join.isChecked()
+        joined=self.single_result()
         for i in range(self.form.objects.topLevelItemCount()):
             key=self.names.keys[0 if joined else i]
             self.form.objects.topLevelItem(i).setText(1,self.names.fields[key].text())
 
     def summary(self):
-        joined=self.extract and self.form.join.isChecked()
+        joined=self.single_result()
         count=1 if joined and self.refs else len(self.refs)
         new=max(0,count-(1 if self.feature else 0))
         summary=('Update existing result'+(' + '+str(new)+' new result'+('s' if new!=1 else '') if new else '')) if self.feature else str(new)+' new result'+('s' if new!=1 else '')
         self.form.summary.setText(summary+' · One Undo step')
 
     def change_join(self,*args):
+        if not self.extract:
+            self.keep_united=derived.united(self.feature) and self.form.unite.isChecked()
         self.fields();self.refresh()
 
     def activate(self):
         self.collecting=True
+        if not self.extract and self.single_result() and self.shared_panel.parameters.status.error:
+            return  # Keep the inline warning visible until the inputs change.
         self.form.status.setText('Pick faces on parent-owned geometry.' if self.extract else 'Click geometry in a direct child to select its whole source object.')
 
     def remove_inputs(self):
@@ -143,7 +175,8 @@ class GeometryTask(QtCore.QObject):
         ref=derived.canonical(self.doc,self.definition,self.path,obj,sub,self.extract)
         derived.evaluate(self.definition,ref,self.operation,feature=self.feature)
         if remove:self.refs=[r for r in self.refs if r!=ref]
-        elif self.feature and not self.extract:self.refs=[ref]
+        elif self.feature and not self.extract and not derived.united(self.feature) and not self.single_result():
+            self.refs=[ref]
         elif ref not in self.refs:self.refs.append(ref)
         self.fields();self.refresh()
         self.busy=True
@@ -192,7 +225,8 @@ class GeometryTask(QtCore.QObject):
                     if data and item.checkState(0)==QtCore.Qt.Checked:
                         ref=(panel.lookup(data[0]),data[1]);derived.evaluate(self.definition,ref,self.operation,feature=self.feature);refs.append(ref)
                     iterator+=1
-                if self.feature and len(refs)!=1:raise ValueError('Choose one whole source object when editing '+self.feature.Label+'.')
+                if self.feature and len(refs)!=1 and self.feature.GeometryKind!='body':
+                    raise ValueError('Choose one whole source object when editing '+self.feature.Label+'.')
                 selected.extend(refs);dialog.accept()
             except (ValueError,RuntimeError,ReferenceError,TypeError) as error:status.setError(str(error));status.show()
         buttons.accepted.connect(accept);buttons.rejected.connect(dialog.reject)
@@ -224,6 +258,9 @@ class GeometryTask(QtCore.QObject):
         self.extraction_ready(False)
         try:
             self.check()
+            joined=self.single_result()
+            self.update_unite()
+            if joined!=self.single_result():self.fields()
             self.summary()
             if not self.refs:
                 self.form.status.setText('Click the list to pick faces.' if self.extract else 'Click the list or browse direct children to choose whole objects.')
@@ -232,6 +269,10 @@ class GeometryTask(QtCore.QObject):
             if self.extract and self.form.join.isChecked():
                 shape=derived.joined_surface([value[2] for value in values])
                 values=[(values[0][0],'surface',shape)]
+            elif not self.extract and self.single_result():
+                values=[(values[0][0],'body',derived.unite_bodies(values))]
+            elif not self.extract and self.feature and not derived.united(self.feature) and len(values)>1:
+                raise ValueError('Select Unite bodies to combine the inputs or choose one replacement source.')
             if self.feature and values[0][1]!=self.feature.GeometryKind:raise ValueError('Choose another '+self.feature.GeometryKind+' for this existing result')
             self.extraction_ready(True)
             self.form.status.setText('Ready. One Undo step.' if self.form.update.isChecked() else 'Preview is paused. OK recomputes the result.')
@@ -260,7 +301,8 @@ class GeometryTask(QtCore.QObject):
         try:
             self.check();self.fields();names=self.names.values();self.busy=True
             self.results=derived.save(self.doc,self.refs,self.operation,self.feature,
-                                      join=self.extract and self.form.join.isChecked(),result_labels=names)
+                                      join=self.extract and self.single_result(),
+                                      unite=not self.extract and self.single_result(),result_labels=names)
             if self.definition.Document!=self.doc:self.doc.recompute()
         except (ValueError,RuntimeError,ReferenceError,TypeError,Part.OCCError) as error:
             self.form.status.setError(str(error));return False

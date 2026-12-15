@@ -7,11 +7,16 @@ from . import document, display, hierarchy
 
 MARKER = 'FreeCADPlus.DerivedGeometry.1'
 EXTRACT_MARKER = 'FreeCADPlus.DerivedGeometry.2'
+UNITE_MARKER = 'FreeCADPlus.DerivedGeometry.3'
 KINDS = ('body', 'surface', 'sketch', 'plane', 'curve', 'point')
 
 
 def is_derived(obj):
-    return getattr(obj, 'DerivedGeometryFormat', None) in (MARKER, EXTRACT_MARKER)
+    return getattr(obj, 'DerivedGeometryFormat', None) in (MARKER, EXTRACT_MARKER, UNITE_MARKER)
+
+
+def united(obj):
+    return getattr(obj, 'DerivedGeometryFormat', None) == UNITE_MARKER
 
 
 def owner(obj):
@@ -152,6 +157,36 @@ def evaluate(definition, ref, operation='Clone', *, feature=None, admission=True
     return source, kind, shape.copy()
 
 
+def solid_only(shape):
+    """Reject mixed compounds even when they also contain a solid."""
+    if shape.ShapeType == 'Solid':
+        return True
+    if shape.ShapeType not in ('Compound', 'CompSolid'):
+        return False
+    children = shape.childShapes()
+    return bool(children) and all(solid_only(child) for child in children)
+
+
+def unite_bodies(values):
+    # Part.getShape can strip free faces from a mixed compound when resolving
+    # an occurrence. Inspect the original as well as the transformed copy.
+    if len(values) < 2 or any(kind != 'body' or not solid_only(source.Shape) or not solid_only(shape)
+                              for source, kind, shape in values):
+        raise ValueError('Select at least two solid bodies to use Unite bodies.')
+    # Use the native Union kernel without refinement. Removing splitters
+    # would erase material boundaries between coplanar source faces.
+    solids = [solid for _, _, shape in values for solid in shape.Solids]
+    message = 'The selected bodies do not form one solid. Choose bodies that share a face or overlap.'
+    try:
+        result = solids[0].multiFuse(solids[1:])
+        if (result.isNull() or len(result.Solids) != 1 or not solid_only(result)
+                or not result.isValid() or result.Volume <= 1e-12):
+            raise ValueError(message)
+        return result.Solids[0]
+    except Part.OCCError as error:
+        raise ValueError(message) from error
+
+
 def structural_check(obj):
     if (not is_derived(obj) or obj.DerivedOperation not in ('Clone','Extract')
             or obj.GeometryKind not in KINDS
@@ -162,6 +197,13 @@ def structural_check(obj):
                 'Sketcher::SketchObjectPython' if obj.GeometryKind == 'sketch' else 'Part::FeaturePython')
     if obj.TypeId != expected or (obj.DerivedOperation == 'Extract' and obj.GeometryKind != 'surface'):
         raise ValueError('Invalid derived geometry result type')
+    if united(obj):
+        if (obj.DerivedOperation != 'Clone' or obj.GeometryKind != 'body'
+                or obj.getTypeIdOfProperty('UniteSources') != 'App::PropertyLinkSubListGlobal'
+                or obj.getTypeIdOfProperty('UniteSourceIds') != 'App::PropertyStringList'
+                or obj.getTypeIdOfProperty('UniteFinish') != 'App::PropertyMaterialList'
+                or not obj.UniteSourceIds):
+            raise ValueError('Invalid united Clone metadata')
     if obj.DerivedGeometryFormat == EXTRACT_MARKER:
         if (obj.DerivedOperation != 'Extract'
                 or obj.getTypeIdOfProperty('ExtractSources') != 'App::PropertyLinkSubListGlobal'
@@ -203,6 +245,23 @@ def remember_body(obj, source):
 def needs_body_repair(obj):
     if obj.DerivedOperation != 'Clone' or obj.GeometryKind != 'body':
         return False
+    if united(obj):
+        from .excluded import placeholder
+        refs = saved_refs(obj)[1:]
+        if len(refs) != len(obj.UniteSourceIds):
+            return True
+        for ref, expected in zip(refs, obj.UniteSourceIds):
+            link = ref[0]
+            if link is None or link.TypeId != 'App::Link' or link.LinkedObject is None:
+                return True
+            if placeholder(link.LinkedObject):
+                continue
+            try:
+                source = whole_source(owner(obj), ref, admission=False)
+                if object_kind(source) != 'body' or (expected and str(source.ID) != expected):
+                    return True
+            except (ValueError, RuntimeError, ReferenceError):
+                return True
     link, route = saved_ref(obj)
     if (not route or link is None or link.TypeId != 'App::Link' or link.LinkedObject is None
             or link.LinkedObject.Document == obj.Document or 'PlusTargetPartId' not in link.PropertiesList):
@@ -218,6 +277,10 @@ def needs_body_repair(obj):
 
 
 def saved_refs(obj):
+    if united(obj):
+        refs = [(base, sub) for base, subs in obj.UniteSources for sub in subs]
+        missing = max(0, len(obj.UniteSourceIds) - len(refs))
+        return [saved_ref(obj), *refs] + [(None, '')] * missing
     if obj.DerivedGeometryFormat == EXTRACT_MARKER:
         refs = [(base, sub) for base, subs in obj.ExtractSources for sub in subs]
         # Link-list properties may drop deleted objects. Keep missing inputs
@@ -234,7 +297,30 @@ def revision(obj):
     """Capture all saved sources/options, including their original target identities."""
     return (tuple(saved_refs(obj)), saved_ref(obj), obj.SourceObject,
             tuple(obj.ExtractSourceObjects) if obj.DerivedGeometryFormat == EXTRACT_MARKER else (),
-            joined(obj))
+            joined(obj), tuple(obj.UniteSourceIds) if united(obj) else ())
+
+
+def set_unite_sources(obj, refs, values):
+    # The first input keeps the existing Source/SourceObject contract. Further
+    # whole-object paths depend on local occurrence links, including repeated
+    # instances. No extra cross-file links survive unloading a child.
+    if len(refs) == 1:
+        if united(obj):
+            obj.DerivedGeometryFormat = MARKER
+            obj.UniteSources = []
+            obj.UniteSourceIds = []
+            obj.UniteFinish = []
+        return
+    for kind, name in (('App::PropertyLinkSubListGlobal', 'UniteSources'),
+                       ('App::PropertyStringList', 'UniteSourceIds'),
+                       ('App::PropertyMaterialList', 'UniteFinish')):
+        if name not in obj.PropertiesList:
+            obj.addProperty(kind, name, 'Derived geometry')
+            obj.setEditorMode(name, 2)
+    obj.UniteSources = [(base, [sub]) for base, sub in refs[1:]]
+    obj.UniteSourceIds = [str(source.ID) if source.Document != obj.Document else ''
+                          for source, _, _ in values[1:]]
+    obj.DerivedGeometryFormat = UNITE_MARKER
 
 
 def joined_surface(faces):
@@ -332,7 +418,17 @@ class Derived:
                 # A promoted result lives in this file even with its source unloaded.
                 return False if obj.GeometryKind == 'sketch' else None
             definition = owner(obj)
-            if obj.DerivedGeometryFormat == EXTRACT_MARKER:
+            finish = None
+            if united(obj):
+                structural_check(obj)
+                refs = saved_refs(obj)
+                values = [evaluate(definition, ref, admission=False) for ref in refs]
+                source, kind, _ = values[0]
+                shape = unite_bodies(values)
+                if App.GuiUp and obj.ViewObject is not None:
+                    from .clone_appearance import united_finish
+                    finish = united_finish(obj, definition, shape, refs, values)
+            elif obj.DerivedGeometryFormat == EXTRACT_MARKER:
                 structural_check(obj)
                 refs = saved_refs(obj)
                 if not refs or refs[0] != saved_ref(obj):
@@ -374,6 +470,11 @@ class Derived:
                 frame = App.Placement(shape.Placement)
                 obj.Shape = shape
                 obj.Placement = frame
+                if finish is not None:
+                    materials, inherited = finish
+                    obj.ViewObject.ShapeAppearance = materials
+                    if inherited is not None:
+                        obj.UniteFinish = inherited
             obj.GeometryError = ''
             if kind == 'sketch': return False  # Native Sketcher builds the shape from unconstrained geometry.
         except Exception as exc:
@@ -398,16 +499,21 @@ class ViewDerived:
     def loads(self, state): pass
 
 
-def save(doc, refs, operation='Clone', feature=None, *, join=False, result_labels=None):
+def save(doc, refs, operation='Clone', feature=None, *, join=False, unite=False, result_labels=None):
     from . import modeling
     definition, _ = modeling._context(doc)
     refs = list(dict.fromkeys(refs))
-    if not refs or (feature is not None and operation != 'Extract' and len(refs) != 1):
+    if unite and operation != 'Clone':
+        raise ValueError('Unite bodies is available only for solid Clones.')
+    if not refs or (feature is not None and operation != 'Extract' and len(refs) != 1
+                    and not unite and not united(feature)):
         raise ValueError('Choose one source when editing' if feature else 'Choose at least one source')
     if feature is not None:
         if not is_derived(feature) or owner(feature) != definition or feature.DerivedOperation != operation:
             raise ValueError('Edit a derived result owned by this component')
     values = [evaluate(definition, ref, operation, feature=feature) for ref in refs]
+    if unite:
+        unite_bodies(values)  # Preflight even when the preview is off.
     if operation == 'Extract' and join:
         joined_surface([value[2] for value in values])  # Reject before opening an Undo transaction.
     if feature is not None and values[0][1] != feature.GeometryKind:
@@ -415,14 +521,15 @@ def save(doc, refs, operation='Clone', feature=None, *, join=False, result_label
     result = []; appearances = []
     with document.transaction(definition.Document, ('Edit ' if feature else '') + operation + ' geometry'):
         root = document.validate(definition.Document); root.PlusSchema = max(root.PlusSchema,8)
-        batches = [(refs, values)] if operation == 'Extract' and join else [([ref], [value]) for ref, value in zip(refs, values)]
+        batches = [(refs, values)] if unite or (operation == 'Extract' and join) else [
+            ([ref], [value]) for ref, value in zip(refs, values)]
         if result_labels is not None and len(result_labels)!=len(batches):raise ValueError('Review the name of each result.')
         for index, (batch_refs, batch_values) in enumerate(batches):
             ref = batch_refs[0];source, kind, shape = batch_values[0]
             obj = feature if index == 0 else None
             if obj is None:
                 if kind == 'body':
-                    body = definition.newObject('PartDesign::Body','Body'); body.AllowCompound = len(shape.Solids)>1
+                    body = definition.newObject('PartDesign::Body','Body'); body.AllowCompound = not unite and len(shape.Solids)>1
                     obj = body.newObject('PartDesign::FeaturePython','Clone')
                 else:
                     typename = 'Sketcher::SketchObjectPython' if kind == 'sketch' else 'Part::FeaturePython'
@@ -431,16 +538,25 @@ def save(doc, refs, operation='Clone', feature=None, *, join=False, result_label
                 obj.Label = allocate_label(definition,label_for(kind,operation))
                 if operation == 'Clone' and kind in ('body', 'surface'):
                     appearances.append((source, obj, ref))
+            elif united(obj) and not unite:
+                appearances.append((source, obj, ref))
             if result_labels is not None:result_names.assign(obj,result_labels[index])
             obj.Source = (ref[0],[ref[1]]); obj.SourceObject = source; obj.touch()
             remember_body(obj, source)
             if operation == 'Extract':
                 set_extract_sources(obj, batch_refs, [value[0] for value in batch_values], join)
+            elif kind == 'body':
+                set_unite_sources(obj, batch_refs, batch_values)
             result.append(obj)
         definition.Document.recompute()
         for obj in result:
             if obj.GeometryError or obj.Shape.isNull() or 'Invalid' in obj.State:
                 raise ValueError(obj.GeometryError or obj.Label + ' failed to recompute: ' + str(obj.State))
-        from .clone_appearance import copy
-        for source, obj, ref in appearances:copy(source, obj, ref)
+        from .clone_appearance import copy, copy_line_style
+        for source, obj, ref in appearances:
+            if united(obj):
+                if App.GuiUp:
+                    copy_line_style(source, obj)
+            else:
+                copy(source, obj, ref)
     return result

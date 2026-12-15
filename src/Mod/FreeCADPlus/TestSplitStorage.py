@@ -210,6 +210,140 @@ class TestSplitStorage(unittest.TestCase):
         if App.GuiUp:
             self.assertEqual(set(App.listDocuments()) - self.before, {doc.Name})
 
+    def test_united_clone_across_files_partial_exclusion_and_repair(self):
+        from freecad_plus import derived_geometry as derived, editing, display, excluded
+        left=self.part('Left')
+        left.newObject('Part::Box','Base')
+        left.Document.recompute()
+        document.save_document(left.Document)
+        right=self.part('Right')
+        box=right.newObject('Part::Box','Stock')
+        right.Document.recompute()
+        document.save_document(right.Document)
+        frame=self.part('Frame')
+        doc=frame.Document
+        a=hierarchy.add_child(frame,left)
+        b=hierarchy.add_child(frame,right)
+        b.LinkPlacement=App.Placement(App.Vector(10,0,0),App.Rotation())
+        doc.recompute()
+        editing.edit((doc.File.Group[0],))
+        clone,=derived.save(doc,[(a,'Base.'),(b,'Stock.')],unite=True)
+        self.assertAlmostEqual(clone.Shape.Volume,2000)
+        box.Length=12
+        box.Document.recompute()
+        doc.recompute()
+        self.assertAlmostEqual(clone.Shape.Volume,2200)
+        document.save_document(right.Document)
+        display.set_state(frame,b,part_type='Excluded')
+        self.assertTrue(excluded.frozen(clone))
+        self.assertNotIn(right.Document,doc.OutList)
+        self.assertEqual(clone.SourceObject,left.Document.Base)
+        path=document.save_document(doc)
+        App.closeDocument(doc.Name)
+        with document.transaction(right.Document,'Replace a secondary source'):
+            right.Document.removeObject(box.Name)
+            right.newObject('Part::Box','Replacement').Length=6
+        document.save_document(right.Document)
+        self.close_files()
+        doc=document.open_document(path)
+        clone=doc.Clone
+        frame=doc.File.Definitions[0]
+        a,b=links(frame)
+        self.assertTrue(excluded.frozen(clone))
+        self.assertAlmostEqual(clone.Shape.Volume,2200)
+        display.set_state(frame,b,part_type='Bodies Only')
+        self.assertTrue(derived.needs_body_repair(clone))
+        self.assertTrue(clone.GeometryError)
+        self.assertAlmostEqual(clone.Shape.Volume,2200)
+        editing.edit((doc.File.Group[0],))
+        task=editing.edit_feature(doc,clone)
+        try:
+            self.assertFalse(task.form.unite.isEnabled())
+            task.form.objects.topLevelItem(1).setSelected(True)
+            task.remove_inputs()
+            task.pick(b,'Replacement.')
+            self.assertTrue(task.form.unite.isChecked())
+            self.assertTrue(task.accept(),task.shared_panel.error)
+            updated,=task.results
+        finally:
+            if not task.closed:
+                task.reject()
+        self.assertEqual(updated,clone)
+        self.assertFalse(clone.GeometryError)
+        self.assertAlmostEqual(clone.Shape.Volume,1600)
+        document.save_document(doc)
+        self.close_files()
+        reopened=document.open_document(path)
+        self.assertAlmostEqual(reopened.Clone.Shape.Volume,1600)
+        self.assertFalse(reopened.Clone.GeometryError)
+
+    def test_united_clone_exclude_reopen_restore_and_pattern(self):
+        import json
+        from freecad_plus import appearance, display, derived_geometry as derived, editing, transforms, excluded
+        child = self.part("Connector")
+        left = child.newObject('Part::Box', 'Housing')
+        right = child.newObject('Part::Box', 'Contact')
+        right.Placement.Base = App.Vector(10, 0, 0)
+        right.Length = 5
+        child.Document.recompute()
+        left.ViewObject.ShapeAppearance = [App.Material(DiffuseColor=(0., 1., 0.), Transparency=.1)]
+        right.ViewObject.ShapeAppearance = [App.Material(DiffuseColor=(1., 0., 0.), Transparency=.3)]
+        source = document.save_document(child.Document)
+        frame = self.part("Frame")
+        doc = frame.Document
+        link = hierarchy.add_child(frame, child)
+        editing.edit((doc.File.Group[0],))
+        refs = [(link, left.Name + '.'), (link, right.Name + '.')]
+        clone, = derived.save(doc, refs, unite=True)
+        self.assertEqual(derived.saved_refs(clone), refs)
+        with document.transaction(doc, 'Pattern one united result'):
+            body = frame.newObject('PartDesign::Body', 'PatternBody')
+            pattern = body.newObject('PartDesign::FeaturePython', 'Transform')
+            transforms.Transform(pattern)
+            pattern.TransformKind = 'Linear pattern'
+            pattern.TransformSteps = json.dumps([dict(kind='Linear pattern', axis=0, count=2, value=15, measure=0)])
+            pattern.TransformSources = [(clone, '')]
+            pattern.MergeResults = True
+        def check(doc):
+            clone = doc.Clone
+            self.assertFalse(clone.GeometryError)
+            self.assertEqual(len(clone.Shape.Solids), 1)
+            self.assertAlmostEqual(clone.Shape.Volume, 1500)
+            self.assertAlmostEqual(doc.Transform.Shape.Volume, 3000)
+            self.assertEqual(sorted(round(m.Transparency, 2) for m in appearance.materials(clone)),
+                             [.1] * 5 + [.3] * 5)
+            document.validate(doc)
+        check(doc)
+        path = document.save_document(doc)
+        self.close_files()
+        doc = document.open_document(path)
+        check(doc)
+        frame = doc.File.Definitions[0]
+        link, = links(frame)
+        display.set_state(frame, link, part_type='Excluded')
+        self.assertTrue(excluded.frozen(doc.Clone))
+        self.assertFalse(doc.OutList)
+        document.save_document(doc)
+        self.close_files()
+        offline = source.rename(source.with_suffix('.offline'))
+        doc = document.open_document(path)
+        self.assertEqual(set(App.listDocuments()) - self.before, {doc.Name})
+        doc.Clone.touch()
+        doc.recompute()
+        check(doc)
+        offline.rename(source)
+        frame = doc.File.Definitions[0]
+        link, = links(frame)
+        display.set_state(frame, link, part_type='Bodies Only')
+        self.assertFalse(excluded.frozen(doc.Clone))
+        check(doc)
+        right = link.LinkedObject.Document.Contact
+        right.Length = 7
+        right.Document.recompute()
+        doc.recompute()
+        self.assertAlmostEqual(doc.Clone.Shape.Volume, 1700)
+        self.assertAlmostEqual(doc.Transform.Shape.Volume, 3200)
+
     def test_frozen_clone_pattern_and_identity_checked_restore(self):
         from freecad_plus import display, derived_geometry as derived, transforms, excluded
         import json
