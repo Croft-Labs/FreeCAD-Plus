@@ -35,6 +35,8 @@ if App.GuiUp:
 import UtilsAssembly
 import Preferences
 from functools import partial
+from types import SimpleNamespace
+from uuid import uuid4
 
 __title__ = "Assembly Command Create Bill of Materials"
 __author__ = "Ondsel"
@@ -59,6 +61,24 @@ ColumnNames = [
 ]
 
 
+def _idle():
+    # setActiveTransaction would commit an in-flight placement or the first BOM.
+    return (
+        App.ActiveDocument is not None
+        and not App.getActiveTransaction()
+        and not any(doc.HasPendingTransaction for doc in App.listDocuments().values())
+    )
+
+
+def _begin(name):
+    if not _idle():
+        raise RuntimeError(translate("Assembly", "Finish the current task first"))
+    token = App.setActiveTransaction(name)
+    if not token:
+        raise RuntimeError(translate("Assembly", "Could not start the Bill of Materials transaction"))
+    return token
+
+
 class CommandCreateBom:
     def __init__(self):
         pass
@@ -78,20 +98,33 @@ class CommandCreateBom:
         }
 
     def IsActive(self):
-        return True
+        return not Gui.Control.activeDialog() and _idle()
 
     def Activated(self):
-        self.panel = TaskAssemblyCreateBom()
-        dialog = Gui.Control.showDialog(self.panel)
-        if dialog is not None:
+        if not self.IsActive():
+            return
+        panel = TaskAssemblyCreateBom()
+        try:
+            dialog = Gui.Control.showDialog(panel)
+            if dialog is None:
+                raise RuntimeError(translate("Assembly", "Could not open Bill of Materials"))
             dialog.setAutoCloseOnDeletedDocument(True)
-            dialog.setDocumentName(App.ActiveDocument.Name)
+            dialog.setDocumentName(panel.doc.Name)
+        except Exception:
+            panel.abortLaunch()
+            raise
+        self.panel = panel
 
 
-######### Create Exploded View Task ###########
 class TaskAssemblyCreateBom(QtCore.QObject):
     def __init__(self, bomObj=None):
         super().__init__()
+        # The spreadsheet double-click editor also constructs this task directly.
+        if Gui.Control.activeDialog() or not _idle():
+            raise RuntimeError(translate("Assembly", "Finish the current task first"))
+        self.doc = bomObj.Document if bomObj is not None else App.ActiveDocument
+        self.transaction = None
+        self.exportOnly = bomObj is None and UtilsAssembly.plusConstraints() is not None
 
         self.form = Gui.PySideUic.loadUi(":/panels/TaskAssemblyCreateBom.ui")
 
@@ -112,10 +145,17 @@ class TaskAssemblyCreateBom(QtCore.QObject):
 
         self.form.helpButton.clicked.connect(self.showHelpDialog)
 
+        try:
+            self.initialize(bomObj)
+        except Exception:
+            self.finishTransaction(True)
+            raise
+
+    def initialize(self, bomObj):
         pref = Preferences.preferences()
 
         if bomObj:
-            App.setActiveTransaction("Edit Bill Of Materials")
+            self.transaction = _begin("Edit Bill Of Materials")
 
             for name in bomObj.columnsNames:
                 if name in ColumnNames:
@@ -126,13 +166,17 @@ class TaskAssemblyCreateBom(QtCore.QObject):
 
             self.bomObj = bomObj
         else:
-            App.setActiveTransaction("Create Bill Of Materials")
-
             # Add the columns
             for name in TranslatedColumnNames:
                 self.addColItem(name)
 
-            self.createBomObject()
+            if self.exportOnly:
+                # A Plus component has no owner for a native spreadsheet. Keep
+                # settings off the document, including during refresh and Cancel.
+                self.bomObj = SimpleNamespace(columnsNames=[])
+            else:
+                self.transaction = _begin("Create Bill Of Materials")
+                self.createBomObject()
             self.bomObj.onlyParts = pref.GetBool("BOMOnlyParts", False)
             self.bomObj.detailParts = pref.GetBool("BOMDetailParts", True)
             self.bomObj.detailSubAssemblies = pref.GetBool("BOMDetailSubAssemblies", True)
@@ -150,9 +194,35 @@ class TaskAssemblyCreateBom(QtCore.QObject):
 
         self.updateColumnList()
 
+    def finishTransaction(self, abort):
+        active = App.getActiveTransaction()
+        if active and active[1] == self.transaction:
+            App.closeActiveTransaction(abort, self.transaction)
+        self.transaction = None
+
+    def abortLaunch(self):
+        try:
+            self.finishTransaction(True)
+        finally:
+            self.closeOwnDialog()
+
+    def closeOwnDialog(self):
+        dialog = Gui.Control.activeTaskDialog()
+        if dialog is not None and self.form is not None and any(
+            widget == self.form or widget.isAncestorOf(self.form)
+            for widget in dialog.getDialogContent()
+        ):
+            Gui.Control.closeDialog()
+
     def accept(self):
+        if self.exportOnly:
+            App.Console.PrintError(translate(
+                "Assembly", "Component documents cannot store a BOM spreadsheet. "
+                "Use Export, then Cancel, or view the saved BOM in Croft PLM."
+            ) + "\n")
+            return False
         self.deactivate()
-        App.closeActiveTransaction()
+        self.finishTransaction(False)
 
         self.bomObj.recompute()
 
@@ -161,8 +231,10 @@ class TaskAssemblyCreateBom(QtCore.QObject):
         return True
 
     def reject(self):
-        self.deactivate()
-        App.closeActiveTransaction(True)
+        try:
+            self.deactivate()
+        finally:
+            self.finishTransaction(True)
         return True
 
     def deactivate(self):
@@ -171,8 +243,7 @@ class TaskAssemblyCreateBom(QtCore.QObject):
         pref.SetBool("BOMDetailParts", self.form.CheckBox_detailParts.isChecked())
         pref.SetBool("BOMDetailSubAssemblies", self.form.CheckBox_detailSubAssemblies.isChecked())
 
-        if Gui.Control.activeDialog():
-            Gui.Control.closeDialog()
+        self.closeOwnDialog()
 
     def onIncludeSolids(self, val):
         self.bomObj.onlyParts = val
@@ -328,8 +399,47 @@ class TaskAssemblyCreateBom(QtCore.QObject):
         self.bomObj = Gui.doCommandEval("bomObj")
 
     def export(self):
-        self.bomObj.recompute()
-        self.bomObj.ViewObject.exportAsFile()
+        if not self.exportOnly:
+            self.exportSheet(self.bomObj)
+            return
+        if not _idle() or App.ActiveDocument != self.doc:
+            App.Console.PrintError(translate(
+                "Assembly", "Return to the original document and finish any edits before exporting."
+            ) + "\n")
+            return
+
+        # The native generator reads its document's tree roots. A transaction
+        # on the component would clear Redo even if we aborted it after export.
+        roots = self.doc.RootObjectsIgnoreLinks
+        # A temp document is assigned a filename. Leave it blank on copies
+        # of unsaved roots so the native File Name column stays empty.
+        # FreeCAD can reuse a named temporary document. Only close our own.
+        scratch = App.newDocument(
+            "BillOfMaterialsExport_" + uuid4().hex, hidden=True, temp=bool(self.doc.FileName)
+        )
+        try:
+            if App.ActiveDocument == scratch:
+                App.setActiveDocument(self.doc.Name)
+            scratch.UndoMode = 0
+            if self.doc.FileName:
+                for root in roots:
+                    scratch.addObject("App::Link", "Source").LinkedObject = root
+            else:
+                # Unsaved documents cannot be targets of cross-document links.
+                scratch.copyObject(roots, True)
+            sheet = scratch.addObject("Assembly::BomObject", "Bill of Materials")
+            sheet.columnsNames = self.bomObj.columnsNames
+            sheet.onlyParts = self.bomObj.onlyParts
+            sheet.detailParts = self.bomObj.detailParts
+            sheet.detailSubAssemblies = self.bomObj.detailSubAssemblies
+            self.exportSheet(sheet)
+        finally:
+            App.closeDocument(scratch.Name)
+
+    @staticmethod
+    def exportSheet(sheet):
+        sheet.recompute()
+        sheet.ViewObject.exportAsFile()
 
     def eventFilter(self, watched, event):
         if self.form is not None and watched == self.form.columnList:

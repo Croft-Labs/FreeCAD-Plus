@@ -14,6 +14,112 @@ class TestPlacementWorkflow(unittest.TestCase):
     tearDown = TestInstanceQuantity.tearDown
     snapshot = TestInstanceQuantity.snapshot
 
+    def test_bom_export_failure_and_cancel_preserve_clean_model(self):
+        import AssemblyGui
+        import CommandCreateBom as bom
+        command = bom.CommandCreateBom()
+        view = Gui.getDocument(self.doc.Name)
+        hierarchy.add_instance(self.owner, self.part)
+        self.doc.undo()
+        redo = self.doc.RedoCount
+        self.assertGreater(redo, 0)
+        documents = set(App.listDocuments())
+        view.Modified = False
+        before = self.snapshot()
+        command.Activated()
+        task = command.panel
+        try:
+            task.form.CheckBox_onlyParts.setChecked(True)
+            task.addColumn()
+
+            def fail(sheet):
+                self.assertNotEqual(sheet.Document, self.doc)
+                self.assertFalse(sheet.Document.FileName)
+                self.assertEqual(App.ActiveDocument, self.doc)
+                self.assertTrue(sheet.onlyParts)
+                self.assertIn("Default", sheet.columnsNames)
+                sheet.recompute()
+                self.assertIn(self.doc.Label, sheet.getContents("B2"))
+                self.assertFalse(sheet.getContents("D2").lstrip("'"))
+                raise OSError("Export failed")
+
+            with patch.object(task, "exportSheet", fail), self.assertRaisesRegex(OSError, "Export failed"):
+                task.export()
+            self.assertFalse(view.Modified)
+            self.assertEqual(self.snapshot(), before)
+            self.assertEqual(set(App.listDocuments()), documents)
+            self.assertEqual(self.doc.RedoCount, redo)
+            self.assertIsNone(App.getActiveTransaction())
+            self.assertFalse(self.doc.HasPendingTransaction)
+            document.validate(self.doc)
+        finally:
+            task.reject()
+        self.assertFalse(Gui.Control.activeDialog())
+        self.assertFalse(view.Modified)
+        self.assertEqual(self.snapshot(), before)
+        self.doc.redo()
+        document.validate(self.doc)
+        self.assertTrue(any(o.TypeId == "App::Link" for o in self.owner.Group))
+
+    def test_bom_failed_launch_and_classic_edit_preserve_existing_sheet(self):
+        import AssemblyGui
+        import CommandCreateBom as bom
+        doc = App.newDocument("Classic")
+        sheet = doc.addObject("Assembly::BomObject", "Existing")
+        sheet.columnsNames = ["Index", "Name"]
+        doc.recompute()
+        command = bom.CommandCreateBom()
+        before = doc.UndoCount
+        with patch.object(bom.TaskAssemblyCreateBom, "updateColumnList",
+                          side_effect=RuntimeError("Setup failed")):
+            with self.assertRaisesRegex(RuntimeError, "Setup failed"):
+                command.Activated()
+        self.assertEqual(doc.Objects, [sheet])
+        self.assertFalse(Gui.Control.activeDialog())
+        self.assertIsNone(App.getActiveTransaction())
+
+        with patch.object(App, "setActiveTransaction", return_value=0):
+            with self.assertRaisesRegex(RuntimeError, "Could not start"):
+                command.Activated()
+        self.assertEqual(doc.Objects, [sheet])
+
+        # Force a real showDialog failure after the native sheet has been built.
+        class OtherTask:
+            form = QtWidgets.QWidget()
+
+        other = OtherTask()
+        try:
+            with patch.object(bom.TaskAssemblyCreateBom, "updateColumnList",
+                              side_effect=lambda: Gui.Control.showDialog(other)):
+                with self.assertRaisesRegex(RuntimeError, "Active task dialog found"):
+                    command.Activated()
+            self.assertTrue(Gui.Control.activeDialog())
+            self.assertFalse(command.IsActive())
+            self.assertEqual(doc.Objects, [sheet])
+            self.assertFalse(doc.HasPendingTransaction)
+            self.assertIsNone(App.getActiveTransaction())
+            self.assertEqual(doc.UndoCount, before)
+        finally:
+            Gui.Control.closeDialog()
+
+        command.Activated()
+        task = command.panel
+        active = App.getActiveTransaction()
+        command.Activated()
+        self.assertIs(command.panel, task)
+        self.assertEqual(App.getActiveTransaction(), active)
+        self.assertTrue(task.accept())
+        self.assertEqual(len(doc.Objects), 2)
+        self.assertEqual(doc.UndoCount, before + 1)
+        self.assertIsNone(App.getActiveTransaction())
+        editor = bom.TaskAssemblyCreateBom(sheet)
+        Gui.Control.showDialog(editor)
+        editor.addColumn()
+        self.assertTrue(editor.reject())
+        self.assertEqual(sheet.columnsNames, ["Index", "Name"])
+        self.assertFalse(Gui.Control.activeDialog())
+        self.assertEqual(doc.UndoCount, before + 1)
+
     def test_link_placement_apply_then_ok_releases_clone(self):
         from freecad_plus import clone_task, modeling
         link = hierarchy.add_instance(self.owner, self.part)

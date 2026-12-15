@@ -318,6 +318,90 @@ class TestPLMUI(unittest.TestCase):
         self.lib.package(parent, self.root / "Export")
         self.assertEqual(len(list((self.root / "Export").rglob("*.cadprt"))), 2)
 
+    def test_repeated_native_bom_keeps_placed_reference_saveable(self):
+        import FreeCADGui as Gui
+        import AssemblyGui  # register the native task resources
+        import CommandCreateBom as bom
+        from croft_plm import digest
+        from freecad_plus import derived_geometry, panel
+
+        _, key = self.assembly()
+        self.fixture.close()
+        doc = self.lib.new_part("Board")
+        path = Path(doc.FileName)
+        owner = doc.File.Definitions[0]
+        editing.edit((doc.File.Group[0],))
+        source = self.lib.placement_source(key, owner)
+        local = Path(source.Document.FileName)
+        self.assertFalse(self.lib.binding(local)["edit"])
+        link = hierarchy.add_child(owner, source)
+        placed = App.Placement(App.Vector(2, 3, 4), App.Rotation(App.Vector(1, 0, 0), 90))
+        editor = Gui.TaskPlacement()
+        editor.setPlacementAndBindObject(link, "LinkPlacement")
+        editor.open()
+        link.LinkPlacement = placed
+        editor.clicked(W.QDialogButtonBox.Apply.value)
+        pending = App.getActiveTransaction()
+        self.assertTrue(pending)
+        command = bom.CommandCreateBom()
+        self.assertFalse(command.IsActive())
+        command.Activated()
+        self.assertEqual(App.getActiveTransaction(), pending)
+        editor.accept()
+        QtTest.QTest.qWait(60)
+
+        before = [(o.Name, o.ID) for o in doc.Objects], doc.UndoCount
+        self.assertTrue(command.IsActive())
+        command.Activated()
+        task = command.panel
+        try:
+            self.assertTrue(Gui.Control.activeDialog())
+            self.assertFalse(Gui.isCommandActive("Assembly_CreateBom"))
+            command.Activated()
+            self.assertIs(command.panel, task)
+            self.assertFalse(task.accept())  # No component owner for a native sheet
+            self.assertTrue(Gui.Control.activeDialog())
+            document.validate(doc)
+
+            def verify_export(sheet):
+                self.assertTrue(sheet.Document.Temporary)
+                self.assertEqual(App.ActiveDocument, doc)
+                document.validate(doc)
+                sheet.recompute()
+                self.assertEqual(sheet.getContents("B2").lstrip("'"), doc.File.Label)
+                self.assertEqual(Path(sheet.getContents("D2").lstrip("'")), path)
+
+            opened = set(App.listDocuments())
+            with patch.object(task, "exportSheet", side_effect=verify_export) as export:
+                task.export()
+                export.assert_called_once()
+            self.assertEqual(set(App.listDocuments()), opened)
+            self.assertEqual(App.ActiveDocument, doc)
+        finally:
+            task.reject()
+        dock = panel.show_panel()
+        dock.refresh()
+        self.assertFalse(dock._recovery)
+        self.assertFalse(Gui.Control.activeDialog())
+        self.assertIsNone(App.getActiveTransaction())
+        self.assertFalse(doc.HasPendingTransaction)
+        self.assertEqual(([(o.Name, o.ID) for o in doc.Objects], doc.UndoCount), before)
+        self.assertEqual(link.LinkPlacement, placed)
+        self.assertTrue(Gui.getDocument(doc.Name).Modified)
+        clone, = derived_geometry.save(doc, [(link, "Stock.")])
+        self.assertAlmostEqual(clone.Shape.Volume, 1200)
+        document.save_document(doc)
+        result, _ = self.lib.check_in(self.lib.plan(path), {owner.PlusPartId: ""}, "Board", "Place pin")
+        self.assertEqual(self.c.bom(result[owner.PlusPartId]), {key: 1})
+        self.assertEqual(digest(local), self.c.revision(key)["sha256"])
+        self.assertFalse(self.c.checkouts())
+        name = link.Name
+        self.fixture.close()
+        reopened = document.open_document(path)
+        document.validate(reopened)
+        self.assertEqual(reopened.getObject(name).LinkPlacement, placed)
+        self.assertAlmostEqual(reopened.Clone.Shape.Volume, 1200)
+
     def test_add_preview_source_without_edit_checkout(self):
         from croft_plm import digest
         from freecad_plus import component_add, derived_geometry, display, instance_task
