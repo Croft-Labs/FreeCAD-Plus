@@ -162,6 +162,112 @@ class TestPLMUI(unittest.TestCase):
         self.assertFalse(warning)
         return result[parent], result[child]
 
+    def purchase_views(self):
+        from croft_plm.workspace import Workspace
+        parent, child = self.released()
+        self.fixture.close()
+        w = Workspace(self.c)
+        project, = w.projects()
+        w.pin(project['name'], parent, project)
+        self.ctrl.show_workspace(True)
+        QtTest.QTest.qWait(100)
+        tab = self.ctrl.workspace.widget()
+        tab.activate()
+        return tab, self.ctrl.show(child), parent, child
+
+    def test_purchase_edits_in_both_browsers_preserve_bom(self):
+        from freecad_plus.plm_purchase_columns import HEADERS, LABEL
+        tab, browser, parent, child = self.purchase_views()
+        tree, table = tab.tree, browser.parts
+        def node():
+            return tree.topLevelItem(0).child(0)
+        def edit(view, index, text, mouse=False):
+            view.setCurrentIndex(index)
+            view.scrollTo(index)
+            view.setFocus()
+            QtTest.QTest.qWait(60)
+            if mouse:
+                QtTest.QTest.mouseDClick(view.viewport(), C.Qt.LeftButton, C.Qt.NoModifier,
+                                         view.visualRect(index).center())
+            else:
+                QtTest.QTest.keyClick(view, C.Qt.Key_F2)
+            editor = view.findChild(W.QLineEdit)
+            self.assertIsNotNone(editor)
+            editor.selectAll()
+            QtTest.QTest.keyClicks(editor, text)
+            QtTest.QTest.keyClick(editor, C.Qt.Key_Return)
+            QtTest.QTest.qWait(100)
+        self.assertEqual(tuple(tree.headerItem().text(i) for i in range(6, 10)), HEADERS)
+        self.assertEqual(tuple(table.horizontalHeaderItem(i).text() for i in range(6, 10)), HEADERS)
+        edit(tree, tree.indexFromItem(node(), 7), '8.49', mouse=True)
+        edit(tree, tree.indexFromItem(node(), 8), '100')
+        self.assertEqual(node().data(9, LABEL), '$0.0849')
+        self.assertEqual(node().text(4), '2')
+        browser.show_revision(child)
+        self.assertEqual(table.item(table.currentRow(), 9).data(LABEL), '$0.0849')
+        edit(table, table.model().index(table.currentRow(), 7), '4.50')
+        self.assertEqual(node().data(9, LABEL), '$0.045')
+        self.assertEqual(self.c.bom(parent), {child: 2})
+        self.assertFalse(self.ctrl.previews)
+        tab.go('All files')
+        self.assertEqual(tree.columnCount(), 9)
+        row = next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount())
+                   if tree.topLevelItem(i).data(0, C.Qt.UserRole)['id'] == child)
+        self.assertEqual(row.data(8, LABEL), '$0.045')
+        tab.go('Projects')
+        self.assertEqual(tree.columnCount(), 4)
+
+    def test_purchase_link_paste_copy_and_invalid_values(self):
+        from PySide6 import QtGui as G
+        from freecad_plus.plm_purchase_columns import LABEL
+        from freecad_plus.plm_purchasing import purchases
+        tab, browser, parent, child = self.purchase_views()
+        table = browser.parts
+        clipboard = Mock()
+        address = 'https://www.digikey.com/example'
+        def paste(column, value):
+            browser.show_revision(child)
+            table.setCurrentCell(table.currentRow(), column)
+            clipboard.text.return_value = value
+            QtTest.QTest.keyClick(table, C.Qt.Key_V, C.Qt.ControlModifier)
+            QtTest.QTest.qWait(100)
+        with patch.object(W.QApplication, 'clipboard', return_value=clipboard), \
+                patch.object(G.QDesktopServices, 'openUrl', return_value=True) as launch, \
+                patch.object(W.QMessageBox, 'warning') as warning:
+            paste(6, address)
+            browser.show_revision(child)
+            table.setCurrentCell(table.currentRow(), 6)
+            self.assertEqual(table.currentItem().data(LABEL), 'DigiKey')
+            QtTest.QTest.keyClick(table, C.Qt.Key_C, C.Qt.ControlModifier)
+            clipboard.setText.assert_called_once_with(address)
+            QtTest.QTest.mouseClick(table.viewport(), C.Qt.LeftButton, C.Qt.NoModifier,
+                                    table.visualRect(table.currentIndex()).center())
+            launch.assert_called_once_with(C.QUrl(address))
+            paste(6, 'file:///private')
+            paste(8, '0')
+            paste(9, '100')
+            self.assertEqual(warning.call_count, 2)
+            self.assertEqual(purchases(self.c)[self.cid, None].url, address)
+            self.assertIsNone(purchases(self.c)[self.cid, None].count)
+            self.assertFalse(self.ctrl.previews)
+
+    def test_private_number_never_enters_the_package_or_views(self):
+        from freecad_plus import plm_inventory
+        tab, browser, parent, child = self.purchase_views()
+        secret = 'private-example-number-799'
+        self.ctrl.set_inventory_reference(child, secret)
+        self.assertEqual(self.ctrl.inventory_reference(child), secret)
+        self.assertIsNone(self.ctrl.inventory_reference(parent))
+        self.assertTrue(plm_inventory._path(self.c).is_relative_to(Path(os.environ['PLUS_TEST_DIR'])))
+        self.assertNotIn(secret, str(tab.tree.topLevelItem(0).child(0).data(0, C.Qt.UserRole)))
+        self.assertNotIn(secret, str(browser.all_rows))
+        self.lib.package(parent, self.root / 'Export')
+        for file in (self.root / 'Export').rglob('*'):
+            if file.is_file():
+                self.assertNotIn(secret.encode(), file.read_bytes())
+        self.ctrl.set_inventory_reference(child, None)
+        self.assertIsNone(self.ctrl.inventory_reference(child))
+
     def test_workspace_project_and_mesh(self):
         from croft_plm.workspace import Workspace
         parent, child = self.released()

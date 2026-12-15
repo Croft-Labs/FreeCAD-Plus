@@ -1,3 +1,10 @@
+## Croft PLM purchasing · development only · December 15, 2026
+
+The [purchasing fields](CROFT_PLM.md#purchasing-details) live in a
+FreeCAD-only adapter over the shared workspace and the CAD file manager.
+The private inventory identifier is local to a profile and never required
+to browse a catalog. See [verification and deployment status](WORK_STATE.md).
+
 ## Viewport defaults · December 15, 2026
 
 See the [development checks and installation record](WORK_STATE.md)

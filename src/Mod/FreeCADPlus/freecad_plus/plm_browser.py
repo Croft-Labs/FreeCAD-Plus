@@ -5,6 +5,7 @@ from zipfile import ZipFile
 from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
 
 from .plm_dialogs import add_row, button, heading, hint, horizontal, selected, state, table
+from .plm_purchase_columns import Columns, HEADERS
 
 
 class Browser(W.QDialog):
@@ -12,7 +13,7 @@ class Browser(W.QDialog):
         super().__init__(ctrl.window)
         self.setWindowTitle("Croft PLM  /  Component browser")
         self.setObjectName("CroftBrowser")
-        self.resize(1310, 730)
+        self.resize(min(1650, self.screen().availableGeometry().width() - 32), 730)
         self.ctrl = ctrl
         self.c = ctrl.library.catalog
         self.collection = None
@@ -46,11 +47,18 @@ class Browser(W.QDialog):
         self.save_list = self.action("Save Collection…")
         self.save_list.setToolTip("Save the listed revisions as a new native .cadcol snapshot in this vault")
         mid.addLayout(horizontal(self.caption, None, self.save_list, self.action("Check In"), self.action("Release")))
-        self.parts = table(["Part Number", "Part Name", "Revision", "Type", "Lifecycle", "Modified"])
+        self.parts = table(["Part Number", "Part Name", "Revision", "Type", "Lifecycle", "Modified", *HEADERS])
+        self.pricing = Columns(self.parts, self.c)
+        self.pricing.changed.connect(ctrl.purchase_changed, C.Qt.QueuedConnection)
         self.parts.horizontalHeader().setSortIndicator(0, C.Qt.AscendingOrder)
-        self.parts.horizontalHeader().setMinimumSectionSize(86)
-        self.parts.horizontalHeader().setSectionResizeMode(0, W.QHeaderView.Interactive)
-        self.parts.setColumnWidth(0, 145)
+        header = self.parts.horizontalHeader()
+        header.setMinimumSectionSize(68)
+        self.parts.setWordWrap(False)
+        for col, width in enumerate((124, 215, 76, 84, 88, 96, 101, 87, 95, 87)):
+            header.setSectionResizeMode(col, W.QHeaderView.Interactive)
+            self.parts.setColumnWidth(col, width)
+            if col >= 6:
+                self.parts.horizontalHeaderItem(col).setTextAlignment(C.Qt.AlignCenter)
         mid.addWidget(self.parts)
         self.count = hint("")
         mid.addWidget(self.count)
@@ -93,7 +101,7 @@ class Browser(W.QDialog):
         side.addLayout(horizontal(self.action("Compare"), self.action("Change History"), self.action("More")))
         panes.addWidget(right)
         panes.setChildrenCollapsible(False)
-        panes.setSizes([172, 756, 355])
+        panes.setSizes([170, 1116, 320])
         self.footer = hint("")
         footer = horizontal(self.footer, button("Close", self.hide))
         footer.setStretch(0, 1)
@@ -256,6 +264,7 @@ class Browser(W.QDialog):
             rows = [self.all_rows[k] for k in pinned if k in self.all_rows]
         elif scope == "members":
             rows = [r for r in rows if r["part_id"] in self.collection]
+        self.pricing.load(6)
         self.parts.blockSignals(True)
         self.parts.setSortingEnabled(False)
         self.parts.setRowCount(0)
@@ -269,6 +278,7 @@ class Browser(W.QDialog):
                 continue
             i = add_row(self.parts, (row["part_number"], row["part_name"], row["label"],
                                      self.types[key], self.states[key], row["recorded_at"][:10]), key)
+            self.pricing.fill(self.parts.model().index(i, 0), row)
             if self.states[key] in ("Released", "In work"):
                 self.parts.item(i, 4).setForeground(G.QColor("#198665" if self.states[key] == "Released" else "#247fc0"))
         self.parts.setSortingEnabled(scope != "recent")

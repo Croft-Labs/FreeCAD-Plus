@@ -1,5 +1,68 @@
 # Croft PLM in FreeCAD Plus
 
+## Purchasing details
+
+This feature is in the **development copy only**. In Components, All
+files, Related files or CAD file manager, select a purchasing cell and
+press F2 to edit. Double-click a price, count or empty link to edit it.
+Press Enter to save or Escape to cancel. Clear a field and press Enter
+to remove its value. Ctrl+V pastes into the selected editable cell.
+Ctrl+C on a link copies the full URL. Click the supplier name to open
+the product in your default browser. Use Ctrl+click to select a link
+without opening it.
+
+Enter the USD price of **one pack** and its positive whole piece count.
+A pack of 100 switches for $8.49 displays $0.0849 per switch. A blank
+input leaves Cost/item blank, shown by a dash. An explicit zero price
+is valid. Assembly Qty, inventory on hand and the number of packs on an
+order are separate quantities.
+
+The link, cost and count are catalog data visible to users of that
+catalog. Use public product links only. These details follow a CAD
+part through renumbering and revision changes. A duplicate with a new
+identity starts blank. Managed files use their own identities. Updating
+prices does not change CAD bytes, BOM quantities or release status.
+
+### Private inventory setup
+
+For background use in the owner's configured development profile, use
+the connected FreeCAD Plus PLM controller. Supply a verified PLM
+revision or managed file ID and the full Personal Inventory
+`app_items.id`, never an abbreviated display number or a name match.
+
+```python
+from freecad_plus import plm_ui
+
+controller = plm_ui._controller
+controller.set_inventory_reference(revision_id, inventory_id)
+stored_id = controller.inventory_reference(revision_id)
+```
+
+The first call records a static number only. Passing `None` removes it.
+The private association is scoped to the FreeCAD profile, workspace
+and part or file, under `FreeCADPlus/private/inventory-refs.sqlite` in
+the profile's user data. Keep that profile private. The association is
+outside the shared PLM database, vault, package and source repository.
+It is not included when restoring the catalog on a different profile.
+
+To copy purchasing data once, use
+`controller.set_inventory_reference(revision_id, inventory_id, copy_fields=True)`.
+This explicitly opens the local Personal Inventory SQLite file read-only.
+An optional `database` argument selects a different local source. The
+copy uses an available, well-formed web URL, an unambiguous pack size
+and the latest purchased line's USD pack price. When only a line total
+exists it must divide exactly into whole cents per purchased pack.
+No request to the retailer is made. Missing or unsupported fields stay
+blank. Resolve conflicts with manual values first. Later inventory changes
+do not propagate. No user inventory is accessed on PLM startup or browsing.
+
+The optional `plus_purchase` table is created on the first public edit.
+The existing version 6 schema, shared slicer modules and backup format
+are unchanged. Catalog backups retain purchasing data. Read-only recovery
+copies cannot save edits.
+
+## Working with a catalog
+
 **Browser** and **Projects** now open the shared [project workspace](CROFT_WORKSPACE.md).
 Select **CAD file manager** for the detailed revision browser described below.
 

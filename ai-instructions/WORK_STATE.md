@@ -1,3 +1,24 @@
+## Croft PLM purchasing · development only · December 15, 2026
+
+Keep this change out of the working copy and automatic updates. The
+owner approved the three interface previews for development only.
+
+Implemented [purchasing details and private setup](CROFT_PLM.md#purchasing-details)
+in the development build. The staged copies of `plm_purchase_columns.py`,
+`plm_purchasing.py`, `plm_inventory.py`, `plm_browser.py`, `plm_controller.py`
+and both changed test modules matched their source files by SHA-256.
+No working installation update or modeling restart was requested.
+
+All 118 tests passed. The 53 catalog, workspace and purchasing tests covered
+pricing, exact item lookup, edits, backups and recovery. The 65 native PLM UI and
+adapter tests used the development executable on an isolated desktop with
+disposable profiles. Link opening and clipboard access were simulated.
+An additional one-time import used fictional records in a disposable
+database built from both Personal Inventory SQL schemas. The $8.49 pack
+of 100 displayed $0.0849 per item in both browsers. Assembly quantity
+remained two. The private number stayed out of the catalog, backup,
+exported package and views. No real inventory records were read or linked.
+
 ## Viewport defaults · December 15, 2026
 
 The owner authorized installation between parts on a clean test run.

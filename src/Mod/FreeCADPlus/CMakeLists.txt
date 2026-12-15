@@ -178,6 +178,7 @@ set(FreeCADPlus_SRCS
     TestCollectionLinks.py
     TestCollectionPanel.py
     TestCroftPLM.py
+    TestPLMPurchasing.py
     TestWorkspace.py
     TestPLMAdapter.py
     TestPLMUI.py
@@ -258,6 +259,9 @@ set(FreeCADPlus_SRCS
     freecad_plus/collection_panel.py
     freecad_plus/plm.py
     freecad_plus/plm_browser.py
+    freecad_plus/plm_purchasing.py
+    freecad_plus/plm_purchase_columns.py
+    freecad_plus/plm_inventory.py
     freecad_plus/plm_controller.py
     freecad_plus/plm_dialogs.py
     freecad_plus/plm_recovery.py
@@ -395,6 +399,7 @@ install(FILES
     TestCollectionLinks.py
     TestCollectionPanel.py
     TestCroftPLM.py
+    TestPLMPurchasing.py
     TestWorkspace.py
     TestPLMAdapter.py
     TestPLMUI.py
@@ -452,6 +457,9 @@ install(FILES
     freecad_plus/collection_panel.py
     freecad_plus/plm.py
     freecad_plus/plm_browser.py
+    freecad_plus/plm_purchasing.py
+    freecad_plus/plm_purchase_columns.py
+    freecad_plus/plm_inventory.py
     freecad_plus/plm_controller.py
     freecad_plus/plm_dialogs.py
     freecad_plus/plm_recovery.py

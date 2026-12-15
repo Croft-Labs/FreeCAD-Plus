@@ -1,3 +1,9 @@
+## Croft PLM purchasing · December 15, 2026
+
+- [x] Implement [four purchasing columns](CROFT_PLM.md#purchasing-details),
+  a private per-part reference and optional one-time import in development.
+  Keep the working installation unchanged pending separate owner direction.
+
 ## Viewport defaults · December 15, 2026
 
 - [x] Start Extrude and linear patterns at a [rounded quarter of the shorter visible side](ui-ux-specs/TASK_PANEL.md#viewport-defaults-for-extrude-and-linear-patterns--december-15-2026).

@@ -30,7 +30,7 @@ class Controller:
 
     def show_workspace(self, projects=False):
         from PySide6 import QtCore as C
-        from croft_plm.widget import WorkspaceTab
+        from .plm_purchase_columns import PurchasingTab
         import os
         if not os.getenv("PLUS_TEST_DIR"):
             settings = C.QSettings("Croft Labs", "Croft PLM")
@@ -40,7 +40,8 @@ class Controller:
         if not area:
             raise ValueError("FreeCAD document area is unavailable.")
         if self.workspace is None:
-            tab = WorkspaceTab(self.c, cad=self.inspect, publish=self.publish_mesh, advanced=self.show)
+            tab = PurchasingTab(self.c, cad=self.inspect, publish=self.publish_mesh, advanced=self.show)
+            tab.pricing.changed.connect(self.purchase_changed, C.Qt.QueuedConnection)
             sub = area.addSubWindow(tab)
             sub.setAttribute(C.Qt.WA_DeleteOnClose)
             sub.setWindowTitle("Croft PLM")
@@ -99,6 +100,28 @@ class Controller:
             b.show_revision(rid)
         b.tabs.setCurrentIndex(page)
         return b
+
+    def inventory_reference(self, revision):
+        """Background access only. Never expose this reference to the shared views."""
+        from . import plm_inventory
+        return plm_inventory.reference(self.c, revision)
+
+    def set_inventory_reference(self, revision, item, *, copy_fields=False, database=None):
+        """An explicit one-time import is separate from storing a private reference."""
+        from . import plm_inventory
+        if not copy_fields:
+            return plm_inventory.remember(self.c, revision, item)
+        result = plm_inventory.import_item(self.c, revision, item, database=database)
+        self.purchase_changed()
+        return result
+
+    def purchase_changed(self):
+        # Qt must finish closing the inline editor before rebuilding its row.
+        if self.workspace:
+            tab = self.workspace.widget()
+            tab.safe(tab.refresh)
+        if self.browser:
+            self.browser.refresh()
 
     def changed(self, message, warning="", rid=None):
         if self.browser:

@@ -83,6 +83,11 @@ specific reimplementation work is authorized.
 
 ### Owner modeling instruction · December 15, 2026
 
+**Development only by owner instruction.** Exclude the Croft PLM purchasing
+columns and private inventory reference from the working copy and automatic
+updates until the owner releases them. Do not copy this feature into a
+modeling session as part of a later update.
+
 Before each new component, check for newer verified FreeCAD Plus development
 changes and compare them with the owner's installation. If a verified update
 becomes known at any point, save the active work through Croft PLM, close

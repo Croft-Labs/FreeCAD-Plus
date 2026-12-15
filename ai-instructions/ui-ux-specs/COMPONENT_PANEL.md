@@ -1,3 +1,18 @@
+## Croft PLM purchasing columns · approved December 15, 2026
+
+In the FreeCAD Plus Components, Related files, All files and CAD file
+manager lists, append **Product link**, **Pack cost**, **Items/pack** and
+**Cost/item**. Keep the component tree's existing Qty as the required
+quantity per parent. Preserve the project list, inspector, revision
+selectors, printing columns and existing CAD actions.
+
+Show the supplier or domain as the link label. Support manual entry and
+pasting. Show a dash for missing data and retain sub-cent unit prices.
+The fourth column is calculated. Keep the Personal Inventory number out
+of all views, CAD files, shared catalog records and exported packages.
+An explicit, local [one-time copy](../CROFT_PLM.md#purchasing-details)
+can fill purchasing values. There is no live inventory connection.
+
 ## Reusing saved components · December 15, 2026
 
 The existing Add existing navigator includes [open Croft revisions](../CROFT_PLM.md)
