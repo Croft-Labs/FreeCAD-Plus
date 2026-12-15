@@ -14,6 +14,45 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
+### Excluded still depends on the child document
+
+December 15, 2026. FreeCAD Plus 2.0.0 through `550ce90348`.
+Single-position header reused in a multi-position header. Found by
+inspecting the installed menu and loading code. The following is a
+verification procedure, not a completed runtime test.
+
+1. Place a saved header as a direct child. Clone its carrier and contact
+   bodies into the parent and pattern the clones. Select Part Type >
+   Excluded for the child. Save and close both files.
+2. Reopen only the parent. Expect the patterned bodies to remain usable
+   without loading the child document. Changing the type back should
+   allow the correct source revision to load and its clones to update.
+
+The installed display filter hides an Excluded occurrence. The split
+file still requires its direct import, and Clone retains a native link
+to the source object. This prevents the intended memory saving. Closing
+a tab or hiding an occurrence cannot guarantee unloading. No verified
+workaround. Preserve the stored child identity, placement and cloned
+geometry. Check reopening with other occurrences that need the same
+source as well as with every occurrence excluded.
+
+### Removing a pattern leaves empty native body containers
+
+December 15, 2026. FreeCAD Plus 2.0.0 through `550ce90348`.
+Straight header, extracting one position from an unpublished copy.
+
+1. Start with two separate extrusions, a linear pattern for each and
+   a second pattern of the carrier row. Save the working copy.
+2. Delete the three pattern features from History in reverse order.
+   Show the two original extrusions, recompute and save.
+
+History correctly showed the two sketches and two extrusions. The saved
+file also contained three empty Body groups with no tip and zero shape
+bytes. Two still had their visibility flag set. A check that counted
+visible containers overcounted geometry. Count only actual solids and
+check that the empty groups are absent from Clone and target selection.
+The two source solids remained intact. No file edits were needed.
+
 ### Isometric shortcut reports a conflict after Resume New
 
 December 15, 2026. FreeCAD Plus 2.0.0 through `550ce90348`.
