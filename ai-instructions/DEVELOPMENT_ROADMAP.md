@@ -1,3 +1,11 @@
+## Viewport defaults · December 15, 2026
+
+- [x] Start Extrude and linear patterns at a [rounded quarter of the shorter visible side](ui-ux-specs/TASK_PANEL.md#viewport-defaults-for-extrude-and-linear-patterns--december-15-2026).
+  Cover body, sketch and component patterns, both grid directions and
+  linear steps in multi-transforms. Preserve edited and saved dimensions.
+
+See the [development checks and working copy status](WORK_STATE.md).
+
 ## Reusing child geometry · December 15, 2026
 
 - [x] Add optional [Unite bodies](PARTS_COLLECTIONS.md#united-clones) to Clone.

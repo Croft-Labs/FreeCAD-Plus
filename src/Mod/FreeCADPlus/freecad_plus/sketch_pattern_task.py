@@ -4,6 +4,7 @@ from PySide6 import QtCore, QtWidgets
 from . import sketch_pattern as pattern
 from freecad_plus.task_status import TaskStatus
 from .quantity_fields import QuantityNumber
+from .viewport_defaults import PitchDefault, quarter_view
 
 
 def combo(items):
@@ -266,6 +267,15 @@ class PatternTask(PatternControls):
         self.edit_error=''
         self.updating=False
         super().__init__(host)
+        self.pitch_defaults = []
+        if not group:
+            import FreeCADGui as Gui
+            span = quarter_view(Gui.activeDocument().activeView())
+            for extent in (self.d1, self.d2):
+                self.pitch_defaults.extend((
+                    PitchDefault(span, extent.value, extent.count, extent.spacing),
+                    PitchDefault(span, extent.value2, extent.count2, extent.spacing2),
+                ))
         self.setObjectName('SketchPatternPanel')
         host.setProperty('patternGeometryPicking', True)
         self.active_pick = self.items
@@ -583,6 +593,8 @@ class PatternTask(PatternControls):
             extent.count.setValue(5); extent.count2.setValue(3)
             if extent.kind=='linear':
                 extent.method.setCurrentIndex(0); extent.x.setValue(1); extent.y.setValue(0)
+        for default in self.pitch_defaults:
+            default.reset()
         self.activate_pick(self.items)
         self.ready=True; self.building=False
         self.sync()

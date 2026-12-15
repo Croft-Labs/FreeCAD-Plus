@@ -130,6 +130,35 @@ class TestConstructionPanels(unittest.TestCase):
             self.assertFalse(Gui.Selection.getSelectionEx());self.assertTrue(t.accept());self.settle()
             self.assertIsNone(module._active);self.assertTrue(t.shared.controller.closed)
 
+    def test_linear_pattern_defaults_follow_each_untouched_direction(self):
+        self.enter()
+        camera = Gui.activeDocument().activeView().getCameraNode()
+        camera.height.setValue(40)
+        t = self.pattern_task()
+        t.layout_mode.setCurrentIndex(1)
+        t.activate_pick(t.d2.reference)
+        t.pick(-2, 0)
+        self.ready(t)
+        self.assertEqual([d.value.value() for d in (t.d1, t.d2)], [2.5, 2.5])
+        self.assertEqual((t.angular.value.value(), t.radial.value.value()), (45, 20))
+        camera.height.setValue(1000)
+        t.d2.count.setValue(3)
+        self.assertEqual(t.d2.value.value(), 5)
+        t.d2.spacing.setCurrentIndex(1)
+        self.assertEqual(t.d2.value.value(), 10)
+        editor = t.shared.editors[t.d1.value]
+        editor.formula.setPlainText('5 mm / 2')
+        self.assertTrue(editor.commit())
+        t.d1.count.setValue(7)
+        self.assertEqual(t.d1.value.value(), 2.5)
+        self.assertEqual(editor.formula.toPlainText(), '5 mm / 2')
+        self.ready(t)
+        self.assertTrue(t.apply_pattern(), self.messages(t))
+        self.assertEqual(self.sketch.GeometryCount, 21)
+        self.assertEqual(t.d1.value.value(), 2.5)
+        t.finish_pattern()
+        self.settle()
+
     def test_patterns_shared_formulas_modes_apply_no_duplicate(self):
         for circular in (False,True):
             t=self.pattern_task(circular);count=self.sketch.GeometryCount

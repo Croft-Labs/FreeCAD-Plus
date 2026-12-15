@@ -11,6 +11,7 @@ from pivy import coin
 from freecad_plus import modeling, planes, extrusion, document, editing, hierarchy, isolation, display, task_visibility
 from freecad_plus.plane_task import Section, label, number, buttons
 from .task_status import TaskStatus
+from .viewport_defaults import quarter_view
 from freecad_plus.selection_list import SelectionList, removing, reference_key
 
 
@@ -99,6 +100,7 @@ class ExtrudeTask(QtCore.QObject):
         self.start_offset_row, self.start_offset = self.numeric(self.start.layout,'Start offset',0)
         self.extent = self.section(layout, 'Extent')
         self.sides = self.combo(self.extent.layout,'Sides',['One side','Symmetric','Two sides'])
+        self.initial_length = quarter_view(self.view) if self.engine is extrusion and feature is None else None
         self.end1 = self.end_controls(self.extent.layout, '')
         row = QtWidgets.QHBoxLayout(); self.direction_label = QtWidgets.QLabel('Direction: Profile normal'); row.addWidget(self.direction_label)
         self.reverse = QtWidgets.QPushButton('Reverse'); self.reverse.setCheckable(True)
@@ -220,6 +222,13 @@ class ExtrudeTask(QtCore.QObject):
         event=callback.getEvent()
         if (event.getState()!=coin.SoButtonEvent.DOWN or event.getButton()!=coin.SoMouseButtonEvent.BUTTON1
                 or event.wasCtrlDown() or event.wasShiftDown()):return
+        # A short Extrude can put its dragger directly over the sketch.
+        # Let Coin handle a hit on the arrow before testing the region below.
+        if self.engine is extrusion and self.pick == 'profile':
+            handles = getattr(getattr(self, 'backend', None), 'handles', ())
+            picked = callback.getPickedPoint() if handles else None
+            if picked and any(picked.getPath().containsNode(h.dragger) for h in handles):
+                return
         position=event.getPosition()
         if self.pick_region_at(int(position[0]),int(position[1])):callback.setHandled()
 
@@ -347,7 +356,8 @@ class ExtrudeTask(QtCore.QObject):
 
     def end_controls(self, layout, key):
         end = self.combo(layout,'End',['Length','Up to face','Up to shape','To first','To last','Through all'])
-        length_row, length = self.numeric(layout,'Length',8 if not key else 3)
+        initial = self.initial_length or (8 if not key else 3)
+        length_row, length = self.numeric(layout,'Length',max(.01, min(100000, initial)))
         length.setMinimum(.01)
         limit_row = self.reference(layout,'Limit',key+'limit','Pick a limiting face, plane or shape')
         offset_row, offset = self.numeric(layout,'End offset',0)

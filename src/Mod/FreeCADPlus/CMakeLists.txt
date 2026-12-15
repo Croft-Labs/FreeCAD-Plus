@@ -352,6 +352,7 @@ set(FreeCADPlus_SRCS
     freecad_plus/idle_tasks.py
     freecad_plus/numeric_fields.py
     freecad_plus/quantity_fields.py
+    freecad_plus/viewport_defaults.py
     freecad_plus/document_import.py
 )
 add_custom_target(FreeCADPlusScripts ALL SOURCES ${FreeCADPlus_SRCS})
@@ -523,6 +524,7 @@ install(FILES
     freecad_plus/idle_tasks.py
     freecad_plus/numeric_fields.py
     freecad_plus/quantity_fields.py
+    freecad_plus/viewport_defaults.py
     freecad_plus/document_import.py
     DESTINATION Mod/FreeCADPlus/freecad_plus
 )

@@ -8,6 +8,7 @@ from PySide6 import QtCore, QtWidgets, QtGui
 from pivy import coin
 from . import component_add, document, editing, hierarchy, instance_patterns as patterns, panel
 from .instance_quantity_ui import InstanceForm
+from .viewport_defaults import PitchDefault, quarter_view
 from . import isolation
 from .quantity_fields import native_units, restore_native_units
 
@@ -37,6 +38,11 @@ class InstanceTask(QtCore.QObject):
         self.pick_timer = QtCore.QTimer(self); self.pick_timer.setSingleShot(True); self.pick_timer.timeout.connect(self.pick)
         if pattern: self.load(patterns.configuration(pattern), pattern.References)
         elif initial: self.load(*initial)
+        else:
+            span = quarter_view(self.view)
+            f = self.form
+            for name, count in (('linear_spacing', f.count), ('column_spacing', f.columns), ('row_spacing', f.rows)):
+                PitchDefault(span, f.units[name], count)
         self.form.change.clicked.connect(self.change_parts)
         for widget in self.form.findChildren(QtWidgets.QComboBox): widget.currentIndexChanged.connect(self.schedule)
         for widget in self.form.findChildren(QtWidgets.QSpinBox): widget.valueChanged.connect(self.schedule)

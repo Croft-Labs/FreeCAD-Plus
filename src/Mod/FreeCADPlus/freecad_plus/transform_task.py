@@ -11,6 +11,7 @@ from .transform_ui import Form
 from .selection_list import removing, reference_key
 from .shape_preview import ShapePreview
 from .quantity_fields import units
+from .viewport_defaults import quarter_view
 
 _active = None
 
@@ -23,7 +24,8 @@ class TransformTask(QtCore.QObject):
         self.doc=Gui.activeDocument().Document;self.owner,self.path=modeling._context(self.doc)
         self.view=Gui.activeDocument().activeView();self.feature=feature;self.kind=kind
         self.closed=False;self.busy=False;self.pick_step=None;self.refs=[]
-        self.form=Form(kind,self.owner);self.preview=ShapePreview(self.view)
+        span = quarter_view(self.view) if feature is None and kind in ('Linear pattern', 'Multi-transform') else None
+        self.form=Form(kind,self.owner,span);self.preview=ShapePreview(self.view)
         self.names=result_names.Names(self.form.preview_layout,self.owner)
         self.form.preview_layout.removeWidget(self.names);self.form.preview_layout.insertWidget(0,self.names)
         self.update_names(1)

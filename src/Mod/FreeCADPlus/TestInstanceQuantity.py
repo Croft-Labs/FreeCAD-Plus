@@ -121,6 +121,38 @@ class TestInstanceQuantity(unittest.TestCase):
                 patterns.create(self.owner, [], config(), label='Rolled back')
         self.assertEqual(self.snapshot(), before)
 
+    def test_viewport_spacing_independent_axes_and_saved_grid(self):
+        camera = Gui.activeDocument().activeView().getCameraNode()
+        camera.height.setValue(40)
+        task = instance_task.open_task([self.part])
+        f = task.form
+        f.mode.setCurrentText('Linear')
+        f.count.setValue(5)
+        self.assertEqual(task.configuration()[0]['spacing'], 2.5)
+        f.mode.setCurrentText('Circular')
+        self.assertEqual(task.configuration()[0]['radius'], 50)
+        self.assertEqual(task.configuration()[0]['angular_spacing'], 72)
+        camera.height.setValue(400)
+        f.mode.setCurrentText('Grid')
+        self.assertEqual((task.configuration()[0]['spacing'], task.configuration()[0]['row_spacing']), (5, 10))
+        f.columns.setValue(5)
+        f.rows.setValue(3)
+        values = patterns.placements(task.configuration()[0])
+        self.assertEqual(len(values), 15)
+        self.assertTrue(values[-1].Base.isEqual(App.Vector(10, 10, 0), 1e-8))
+        editor = f.units['column_spacing']._formula_controller
+        editor.formula.setPlainText('0.1 in')
+        self.assertTrue(editor.commit())
+        f.columns.setValue(4)
+        self.assertAlmostEqual(task.configuration()[0]['spacing'], 2.54)
+        self.assertTrue(task.accept())
+        reopened = instance_task.open_task(pattern=task.created_pattern)
+        reopened.form.rows.setValue(5)
+        saved = reopened.configuration()[0]
+        self.assertAlmostEqual(saved['spacing'], 2.54)
+        self.assertEqual(saved['row_spacing'], 5)
+        reopened.reject()
+
     def test_task_create_preview_cancel_edit_and_stale_context(self):
         before = self.snapshot(); task = instance_task.open_task([self.part])
         task.form.mode.setCurrentText('Grid'); task.form.rows.setValue(3); task.refresh()

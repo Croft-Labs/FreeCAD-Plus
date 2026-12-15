@@ -30,7 +30,9 @@ class TestBodyPatternUnits(unittest.TestCase):
         self.assertAlmostEqual(field.value(),expected,places=9)
 
     def test_linear_keyboard_precision_geometry_and_reset(self):
+        Gui.activeDocument().activeView().getCameraNode().height.setValue(100)
         task=self.open();step=task.form.steps[0]
+        self.assertEqual(step.value.value(),25)
         for text,expected in (('0.5 in',12.7),('0.03125 in',.79375),('2.54 cm',25.4),('0.5 in',12.7)):
             self.type_length(task,step.value,text,expected)
         step.count.setValue(3);undo=self.doc.UndoCount
@@ -39,10 +41,51 @@ class TestBodyPatternUnits(unittest.TestCase):
         self.assertEqual(self.doc.UndoCount,undo+1)
         self.assertAlmostEqual(result.Shape.BoundBox.XLength,35.4,places=6)
         self.assertEqual(transforms.settings(result)[0]['units']['value'],'in')
-        self.assertFalse(task.refs);self.assertEqual(step.value.value(),10);self.assertEqual(step.value.suffix(),' mm')
+        self.assertFalse(task.refs);self.assertEqual(step.value.value(),25);self.assertEqual(step.value.suffix(),' mm')
         task.reject();name=result.Name
         self.doc.undo();self.assertIsNone(self.doc.getObject(name));self.doc.redo()
         self.assertAlmostEqual(self.doc.getObject(name).Shape.BoundBox.XLength,35.4,places=6)
+
+    def test_pitch_tracks_only_untouched_gaps_and_never_zoom(self):
+        camera = Gui.activeDocument().activeView().getCameraNode()
+        camera.height.setValue(100)
+        task = self.open()
+        step = task.form.steps[0]
+        camera.height.setValue(1000)
+        step.count.setValue(5)
+        self.assertEqual(step.value.value(), 6.25)
+        step.measure.setCurrentIndex(1)
+        self.assertEqual(step.value.value(), 25)
+        step.measure.setCurrentIndex(0)
+        self.type_length(task, step.value, '0.1 in', 2.54)
+        step.count.setValue(8)
+        self.assertAlmostEqual(step.value.value(), 2.54)
+        task.reject()
+        task = self.open('Multi-transform')
+        for axis in (0, 1):
+            task.form.add_step('Linear pattern')
+            step = task.form.steps[-1]
+            step.reference.setCurrentIndex(axis)
+            step.count.setValue(5)
+            self.assertEqual(step.value.value(), 62.5)
+        task.reject()
+
+    def test_missing_view_preserves_old_pitch_and_saved_pattern_does_not_rescale(self):
+        from unittest.mock import patch
+        with patch.object(transform_task, 'quarter_view', return_value=None):
+            task = self.open()
+        step = task.form.steps[0]
+        step.count.setValue(4)
+        self.assertEqual(step.value.value(), 10)
+        self.assertTrue(task.apply())
+        result = task.results[0]
+        task.reject()
+        Gui.activeDocument().activeView().getCameraNode().height.setValue(400)
+        task = transform_task.show(feature=result)
+        step = task.form.steps[0]
+        step.count.setValue(6)
+        self.assertEqual(step.value.value(), 10)
+        task.reject()
 
     def test_overall_length_sheet_and_immediate_apply(self):
         task=self.open(source=self.sheet);step=task.form.steps[0]

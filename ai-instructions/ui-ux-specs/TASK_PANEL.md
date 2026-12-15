@@ -1,5 +1,31 @@
 # Task panel
 
+## Viewport defaults for Extrude and linear patterns · December 15, 2026
+
+For a new task, use about one quarter of the shorter visible side of
+the 3D view, measured in model space at the current zoom. In perspective
+use the camera's focal plane. Round to an easy starting number and keep
+the usual editable, unit-aware fields. If the view is unavailable, use
+the previous fixed defaults.
+
+- Use that distance for Extrude length, including the second side when
+  enabled. Symmetric Extrude continues to display the total length.
+- For a linear body pattern, linear step of a multi-transform, sketch
+  pattern or component instance pattern, distribute the distance from
+  first to last instance. Apply it independently to both directions of
+  a rectangular pattern. A 40 mm view starts a five-instance row at
+  2.5 mm pitch, spanning 10 mm.
+- While the distance is untouched, changing the count redistributes
+  the spacing. Switching to total distance shows the full span. Once a
+  user types, enters a formula or drags the handle, preserve their input.
+  Zooming never changes the draft. Preserve saved values and expressions
+  on edit. Keep circular, radial and angular defaults unchanged.
+- A short extrusion can place the arrow over the sketch. A click on
+  the arrow still starts the drag. Other clicks retain region selection.
+
+This is a starting estimate. A profile near the edge of the view may
+still project outside it. No automatic zoom or pan is applied.
+
 ## Extrude Add on a merged pattern · December 15, 2026
 
 Add can connect a merged pattern's separate solids in a single extrusion.

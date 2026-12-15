@@ -2,6 +2,7 @@
 """Approved whole-shape transformation controls."""
 from PySide6 import QtCore, QtWidgets
 from .task_status import TaskStatus
+from .viewport_defaults import PitchDefault
 from .selection_list import SelectionList
 from .quantity_fields import QuantityNumber
 
@@ -19,7 +20,7 @@ def number(value,suffix='',minimum=-100000,maximum=100000,decimals=2):
     item.setSuffix(suffix);item.setValue(value);return item
 
 class Step(QtWidgets.QGroupBox):
-    def __init__(self,kind):
+    def __init__(self,kind,span=None):
         super().__init__(kind+' settings');self.kind=kind
         layout=QtWidgets.QFormLayout(self);layout.setFieldGrowthPolicy(QtWidgets.QFormLayout.AllNonFixedFieldsGrow)
         self.reference=combo(['XY plane','XZ plane','YZ plane','Selected plane / planar face'] if kind=='Mirror' else
@@ -50,6 +51,8 @@ class Step(QtWidgets.QGroupBox):
                 layout.addRow(label('A full circle places each copy once.'))
             self.reverse=QtWidgets.QCheckBox('Reverse direction');layout.addRow(self.reverse)
         layout.addRow(label('References and distances use the active component.'))
+        if kind == 'Linear pattern':
+            self.pitch_default = PitchDefault(span, self.value, self.count, self.measure)
 
     def length_fields(self):
         if self.kind=='Mirror':return {'offset':self.offset}
@@ -63,12 +66,15 @@ class Step(QtWidgets.QGroupBox):
         else:
             self.count.setValue(2);self.value.setValue(10 if self.kind=='Linear pattern' else 360)
             self.measure.setCurrentIndex(0);self.reverse.setChecked(False)
+            if self.kind == 'Linear pattern':
+                self.pitch_default.reset()
             if self.kind=='Polar pattern':
                 for spin in self.center:spin.setValue(0)
 
 class Form(QtWidgets.QGroupBox):
-    def __init__(self,kind,owner):
+    def __init__(self,kind,owner,span=None):
         super().__init__();self.kind=kind;self.setWindowTitle(kind);self.setMinimumWidth(490);self.setAutoFillBackground(True)
+        self.span = span
         layout=QtWidgets.QVBoxLayout(self);layout.setContentsMargins(8,8,8,8);layout.setSpacing(7)
         title=label('Editing component: '+owner.Label);font=title.font();font.setBold(True);title.setFont(font);layout.addWidget(title)
         layout.addWidget(label('Select a body or sheet. A face or edge click selects its whole object.'))
@@ -93,7 +99,7 @@ class Form(QtWidgets.QGroupBox):
             self.order.currentRowChanged.connect(self.stack.setCurrentIndex)
             self.delete.clicked.connect(self.remove_step);self.up.clicked.connect(lambda:self.move_step(-1));self.down.clicked.connect(lambda:self.move_step(1))
         else:
-            step=Step(kind);step.reset();self.steps.append(step);layout.addWidget(step)
+            step=Step(kind,self.span);step.reset();self.steps.append(step);layout.addWidget(step)
         result=QtWidgets.QGroupBox('Result');form=QtWidgets.QVBoxLayout(result)
         self.merge=QtWidgets.QCheckBox('Merge into one result');self.merge.setChecked(True);form.addWidget(self.merge)
         self.hint=label('Touching copies fuse. Separated copies stay together in one body or sheet object.');form.addWidget(self.hint)
@@ -107,7 +113,7 @@ class Form(QtWidgets.QGroupBox):
         for button in (self.done,self.apply,self.cancel):footer.addWidget(button)
         layout.addLayout(footer);layout.addStretch()
     def add_step(self,kind):
-        step=Step(kind);step.reset();self.steps.append(step);self.stack.addWidget(step);self.order.addItem(kind);self.order.setCurrentRow(self.order.count()-1)
+        step=Step(kind,self.span);step.reset();self.steps.append(step);self.stack.addWidget(step);self.order.addItem(kind);self.order.setCurrentRow(self.order.count()-1)
 
     def remove_step(self):
         index=self.order.currentRow()

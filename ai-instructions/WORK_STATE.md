@@ -1,3 +1,45 @@
+## Viewport defaults · December 15, 2026
+
+The owner authorized installation between parts on a clean test run.
+The modeling session received the request to finish the current part,
+save through Croft PLM and exit. The update waited for the working
+process to close. The working copy received only six verified modules
+under `Mod/FreeCADPlus/freecad_plus`. The previous five files and the
+SHA-256 manifest are in `rollback/viewport-defaults-20261215-01a27b03`
+beside the working app. The sixth file, `viewport_defaults.py`, is new.
+
+The [approved starting distances](ui-ux-specs/TASK_PANEL.md#viewport-defaults-for-extrude-and-linear-patterns--december-15-2026)
+come from one camera reading per new task. Use one significant digit
+when it stays within 5% of the target, otherwise two. Pitch retains up
+to three significant digits after division by the number of gaps. For a
+100 mm view and five occurrences this gives 25 mm overall and 6.25 mm
+between centers. The existing field ranges still apply. The previous
+fixed defaults remain available if the camera cannot supply a scale.
+
+A 4 mm view exposed a selection conflict when the 1 mm Extrude handle
+projected onto its profile. The sketch region picker consumed a hit
+that Coin identified as the arrow. The picker now yields that hit to
+the active Extrude dragger. Other region picks follow the existing path.
+
+The six Python modules and four regression files matched the development
+runtime by SHA-256. The helper is in both CMake file lists. No native
+rebuild, geometry evaluator, file schema, saved expression or Classic
+workflow change was needed. Tests used private Windows desktops,
+disposable FreeCAD profiles and temporary documents. All 75 development
+tests passed. The 28 Extrude checks cover profile selection, the actual
+handle drag, camera shapes, projection, fallback values and editing.
+The 47 remaining checks cover whole-shape transforms, linear and grid
+instances, sketch creation and editing, handles, units, formulas, Undo
+and persistence.
+
+All seven focused tests passed again with the installed executable on a
+private desktop. The test process verified the loaded locations of
+`viewport_defaults.py`, `extrude_task.py`, `transform_task.py`,
+`transform_ui.py`, `sketch_pattern_task.py` and `instance_task.py`.
+All six installed hashes matched after the checks. The modeling session
+received confirmation to reopen using the existing owner shortcut and
+continue. No profile or launcher changes were needed.
+
 ## Clone · Unite bodies in development · December 15, 2026
 
 The owner approved the native preview with the warning directly under

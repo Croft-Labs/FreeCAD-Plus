@@ -58,6 +58,56 @@ class ExtrudePanelTests(unittest.TestCase):
         self.assertAlmostEqual(actual.Area,expected.Area,places=7)
         self.assertEqual((len(actual.Faces),len(actual.Edges)),(len(expected.Faces),len(expected.Edges)))
 
+    def test_shorter_visible_side_rounding_perspective_and_fallback(self):
+        import math
+        from unittest.mock import Mock, patch
+        from pivy import coin
+        from freecad_plus.viewport_defaults import quarter_view
+        view = Mock()
+        viewport = view.graphicsView.return_value.viewport
+        camera = coin.SoOrthographicCamera()
+        view.getCameraNode.return_value = camera
+        camera.viewportMapping = coin.SoCamera.ADJUST_CAMERA
+        for w, h in ((1200, 600), (600, 1200)):
+            viewport.return_value = QtCore.QSize(w, h)
+            for visible, expected in ((.4, .1), (39.2, 10), (100, 25), (400, 100), (1000, 250)):
+                camera.height.setValue(visible)
+                self.assertEqual(quarter_view(view), expected)
+        camera.viewportMapping = coin.SoCamera.LEAVE_ALONE
+        # Half-width portrait. A quarter of 500 mm rounds to two significant digits.
+        self.assertEqual(quarter_view(view), 120)
+        camera = coin.SoPerspectiveCamera()
+        camera.heightAngle.setValue(math.pi / 2)
+        camera.focalDistance.setValue(20)
+        view.getCameraNode.return_value = camera
+        self.assertEqual(quarter_view(view), 10)
+        camera.focalDistance.setValue(0)
+        self.assertIsNone(quarter_view(view))
+        viewport.return_value = QtCore.QSize(0, 600)
+        self.assertIsNone(quarter_view(view))
+        self.assertIsNone(quarter_view(None))
+        with patch.object(extrude_task, 'quarter_view', return_value=None):
+            task = self.open()
+            self.assertEqual((task.settings()['length'], task.settings()['length2']), (8, 3))
+
+    def test_view_sized_length_changes_only_on_new_task(self):
+        camera = Gui.activeDocument().activeView().getCameraNode()
+        camera.height.setValue(40)
+        task = self.open()
+        self.assertEqual((task.settings()['length'], task.settings()['length2']), (10, 10))
+        self.assertAlmostEqual(task.result_shape.Volume, 20 * 14 * 10)
+        camera.height.setValue(400)
+        self.settle()
+        self.assertEqual(task.settings()['length'], 10)
+        self.assertTrue(task.controller.done())
+        feature = task.result
+        task = self.open(feature=feature)
+        self.assertEqual(task.settings()['length'], 10)
+        task.reject()
+        task = self.open()
+        self.assertEqual(task.settings()['length'], 100)
+        self.assertAlmostEqual(task.result_shape.Volume, 20 * 14 * 100)
+
     def test_new_add_subtract_preserve_evaluator(self):
         task=self.open()
         for mode in ('New Solid','Add','Subtract'):
@@ -276,10 +326,13 @@ class ExtrudePanelTests(unittest.TestCase):
     def test_actual_viewport_handle_drag(self):
         from PySide6 import QtGui
         win=Gui.getMainWindow();win.showNormal();win.resize(1400,1000);win.show()
+        # A 1 mm arrow overlaps the profile after fitting the whole part.
+        Gui.activeDocument().activeView().getCameraNode().height.setValue(4)
         task=self.open();view=task.view;view.setAnimationEnabled(False);view.viewAxonometric();QtTest.QTest.qWait(600)
         view.fitAll();QtTest.QTest.qWait(600)
         widget=view.graphicsView().viewport();handle=task.backend.handles[0]
         point,axis=handle.position();before=task.values[task.end1['length']];count=len(self.doc.Objects)
+        self.assertEqual(before, 1)
         def screen(point):
             from TestOperationHandles import viewport_point
             return viewport_point(view,point)

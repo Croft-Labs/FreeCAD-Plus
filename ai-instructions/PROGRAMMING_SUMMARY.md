@@ -1,3 +1,11 @@
+## Viewport defaults · December 15, 2026
+
+See the [development checks and installation record](WORK_STATE.md)
+and [task behavior](ui-ux-specs/TASK_PANEL.md#viewport-defaults-for-extrude-and-linear-patterns--december-15-2026).
+`viewport_defaults.py` reads the view once for each new task. Only the
+starting dimensions and the handling of overlapping Extrude arrows
+change. The camera is never a stored dependency.
+
 ## Clone solid union · December 15, 2026
 
 [Unite bodies](PARTS_COLLECTIONS.md#united-clones) uses the existing Clone
