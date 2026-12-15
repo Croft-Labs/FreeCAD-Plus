@@ -35,6 +35,20 @@ class TestExtrudeFaces(unittest.TestCase):
         extrusion.preserve_refinement_names(previous, result)
         self.assertNotIn('unrelated', result.ElementMap)
 
+    def test_partial_history_match_does_not_flatten_native_map(self):
+        face = 'PlusExtrude1_profile_Face6;:H,F'
+        edge = 'PlusExtrude1_profile_Edge7;:H,E'
+        current = {face: 'Face6', edge: 'Edge7'}
+        result = SimpleNamespace(ElementMap=current, Faces=range(6))
+        previous = SimpleNamespace(isNull=lambda: False, Faces=range(6),
+                                   ElementMap={face + ';:H,F': 'Face6', edge + ';:H,E': 'Edge8'})
+        extrusion.preserve_refinement_names(previous, result)
+        self.assertIs(result.ElementMap, current)
+        previous.ElementMap[edge + ';:H,E'] = 'Edge7'
+        extrusion.preserve_refinement_names(previous, result)
+        self.assertIsNot(result.ElementMap, current)
+        self.assertEqual(result.ElementMap, current)
+
     def profile(self, kink=False, hole=False):
         sketch = modeling.new_sketch(self.doc)
         loops = [[(0, 0), (5, -.1 if kink else 0), (10, 0),
@@ -219,6 +233,22 @@ class TestExtrudeFaces(unittest.TestCase):
                 for vertex in result.Vertexes:
                     self.assertTrue(any(vertex.Point.isEqual(old.Point,1e-7) for old in raw.Vertexes))
 
+    def test_dimension_edits_retain_new_face_support(self):
+        profile = self.profile()
+        settings = dict(extrusion.DEFAULTS, length=5, refine=True)
+        feature = extrusion.save(self.doc, [(profile, '')], {}, settings)
+        face = next('Face%d' % i for i, f in enumerate(feature.Shape.Faces, 1)
+                    if f.BoundBox.ZMin > 4.99)
+        attached = modeling.new_sketch(self.doc)
+        attached.AttachmentSupport = (feature, [face])
+        attached.MapMode = 'FlatFace'
+        self.doc.recompute()
+        for length in (8, 4):
+            extrusion.save(self.doc, [(profile, '')], {}, dict(settings, length=length), feature)
+            self.assertNotIn('Invalid', attached.State)
+            self.assertEqual(attached.AttachmentSupport[0][1][0], face)
+            self.assertAlmostEqual(attached.Placement.Base.z, length)
+
     def test_refinement_preserves_projection_names_through_edit_and_reopen(self):
         profile = self.profile()
         settings = dict(extrusion.DEFAULTS, length=5, refine=False)
@@ -233,6 +263,11 @@ class TestExtrudeFaces(unittest.TestCase):
             facade = Sketcher.ExternalGeometryFacade(projection.ExternalGeo[2])
             self.assertFalse(facade.testFlag('Missing'))
             self.assertAlmostEqual(projection.ExternalGeo[2].length(),20,places=6)
+            source, refs = projection.ExternalGeometry[0]
+            self.assertEqual(source, feature)
+            edge = source.Shape.getElement(refs[0])
+            self.assertAlmostEqual(edge.CenterOfMass.y, 15)
+            self.assertAlmostEqual(edge.CenterOfMass.z, feature.Shape.BoundBox.ZMax)
         check()
         extrusion.save(self.doc,[(profile,'')],{},dict(settings,refine=True),feature)
         self.assertEqual(len(feature.Shape.Faces),6)

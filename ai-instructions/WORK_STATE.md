@@ -1,3 +1,41 @@
+## Component modeling follow-up · December 15, 2026
+
+Used the existing development FreeCADPlus.exe and isolated Windows desktops
+with disposable profiles, synthetic geometry and a test Croft vault. No
+owner deployment or live model changes in this pass. The 12 edited Python
+modules and tests matched the development copies by SHA-256.
+
+Reproduced three failures before editing. Clicking the Length caption
+sent focus to a scroll area, a slot through a PCB broke Text, and a
+linked pattern could not grow with a mirror on its unchanged first body.
+
+- Bound dimension and Result name captions select the visible editor.
+  Rapid keyboard entry produced Optical windows at 1.28 mm. Separately,
+  16 alternating Ctrl+V pastes passed in the shared Qt fields on a
+  private clipboard. A full offscreen viewport showed graphics errors,
+  so the 3D checks used the Windows platform. The original desktop
+  automation timing remains unconfirmed.
+- Text stores an optional source-local frame with its existing recipe.
+  A unique interior anchor can recover a planar fragment, including a
+  reused face number. Checked preview, accept, reopening, a legacy
+  placement, ambiguous anchors and a removed face. If recovery fails,
+  edit Text and choose the intended support explicitly.
+- Linked patterns and completed sketch edits can keep a mirror, compound
+  or Text dependency on a retained output at the same ordinal and solid
+  volume in component coordinates. Moving or dropping a referenced output
+  still blocks the change. Checked rollback and unchanged links.
+- The combined suite exposed an additional projection failure after
+  refinement and a length edit. Preserve flat placement history only
+  when every stored Extrude name and index agree. Tests verify a fresh
+  attached sketch, rejection of a partial match, and the projected edge's
+  actual position after two length changes, save and reopen.
+
+Final Windows groups passed 32, 38 and 24 checks with no skips, covering
+83 distinct tests. This included Sketcher constraints and deferred updates,
+native editing, document titles, PLM resume and check-in. Intentional
+negative tests include missing Text support and unsafe output removal.
+Local targeted verification only. No hosted matrix or owner release.
+
 ## Extrude face references on dimension edits · December 14, 2026
 
 A width edit of a rectangular extrusion left an attached sketch with

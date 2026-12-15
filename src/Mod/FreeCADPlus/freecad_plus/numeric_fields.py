@@ -9,6 +9,26 @@ from PySide6 import QtCore, QtWidgets
 _filter = None
 
 
+class EditorCaption(QtCore.QObject):
+    """Route a click on an explicitly bound label to its visible editor."""
+    def __init__(self, label, editor):
+        super().__init__(label)
+        label.setBuddy(editor)
+        label.setCursor(QtCore.Qt.IBeamCursor)
+        label.installEventFilter(self)
+
+    def eventFilter(self, label, event):
+        if (event.type() == QtCore.QEvent.MouseButtonPress
+                and event.button() == QtCore.Qt.LeftButton):
+            editor = label.buddy()
+            if editor and editor.isEnabled() and editor.isVisible() and not editor.isReadOnly():
+                editor.setFocus(QtCore.Qt.MouseFocusReason)
+                if editor.hasFocus():
+                    editor.selectAll()
+                return True
+        return False
+
+
 def _on_view_quantity(widget):
     """Identify the transient dimension editors in the 3D view, outside task panels."""
     if (not widget.inherits('Gui::QuantitySpinBox')

@@ -110,6 +110,39 @@ class ExtrudePanelTests(unittest.TestCase):
         self.assertEqual(task.result.Label, 'Optical windows')
         self.assertAlmostEqual(task.result.Shape.BoundBox.ZLength, 1.28)
 
+    def test_rapid_name_and_length_paste_via_captions(self):
+        task = self.open()
+        win = Gui.getMainWindow()
+        QtWidgets.QApplication.setActiveWindow(win)
+        name = task.names.field
+        length = task.end1['length']
+        formula = length._formula_controller.formula
+        title = task.end1['length_row'].findChild(QtWidgets.QLabel)
+        self.assertEqual(title.text(), 'Length')
+        name.setFocus()
+        for label, editor, value in (
+            (title, formula, '2.3'),
+            (task.names.rows.labelForField(name), name, 'Optical windows'),
+            (title, formula, '1.28'),
+        ):
+            QtTest.QTest.mouseClick(label, QtCore.Qt.LeftButton)
+            focus = QtWidgets.QApplication.focusWidget()
+            self.assertIs(focus, editor)
+            # Qt's offscreen platform has a private clipboard. Never modify
+            # the desktop clipboard when these tests run on Windows.
+            if QtWidgets.QApplication.platformName() == 'offscreen':
+                QtWidgets.QApplication.clipboard().setText(value)
+                QtTest.QTest.keyClick(focus, QtCore.Qt.Key_V, QtCore.Qt.ControlModifier)
+            else:
+                QtTest.QTest.keyClicks(focus, value)
+        QtTest.QTest.keyClick(formula, QtCore.Qt.Key_Tab)
+        self.settle()
+        self.assertEqual(name.text(), 'Optical windows')
+        self.assertAlmostEqual(length.value(), 1.28)
+        self.assertTrue(task.accept())
+        self.assertEqual(task.result.Label, 'Optical windows')
+        self.assertAlmostEqual(task.result.Shape.BoundBox.ZLength, 1.28)
+
     def test_pending_target_pick_does_not_steal_paste(self):
         body = self.owner.newObject('PartDesign::Body', 'Second')
         second = body.newObject('PartDesign::Feature', 'Other')

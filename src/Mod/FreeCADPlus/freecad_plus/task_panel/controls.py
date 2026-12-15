@@ -10,6 +10,7 @@ from ..selection_list import SelectionList, removing
 from ..task_status import TaskStatus
 from ..result_names import Names as ResultNames
 from ..quantity_fields import QuantityNumber
+from ..numeric_fields import EditorCaption
 from ..dimension_formula import Editor as ExistingFormulaEditor
 from .lifecycle import Issue, ValidationFailure
 
@@ -384,7 +385,7 @@ def dimension(layout, title, *, value=0., unit='mm', minimum=-100000., maximum=1
     field.setProperty('PlusPreferenceDecimals', True)
     editor = FormulaEditor(field)
     row.addWidget(editor, 1)
-    label.setBuddy(editor)
+    EditorCaption(label, editor.formula)
     layout.addWidget(holder)
     return field, editor
 

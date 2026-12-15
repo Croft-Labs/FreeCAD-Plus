@@ -249,6 +249,71 @@ class TestExtrudeWorkflow(TestFeatureCenteredModeling):
         saved = json.loads(sketch.PlusEditVisibility)['objects']
         self.assertTrue(all(self.doc.getObject(name) for name in saved))
 
+    def test_pattern_resize_keeps_an_unchanged_referenced_body(self):
+        from freecad_plus import extrude_outputs, sketch_pattern_linked as linked
+        from TestLinkedSketchPattern import options
+        sketch = self.circle(2)
+        source = self.make(sketch, length=5)
+        mirror = self.owner.newObject('Part::Mirroring', 'Keep')
+        mirror.Source = source.getParentGeoFeatureGroup()
+        self.doc.recompute()
+        original = mirror.Source
+        key = linked.save(sketch, [0], options(3))
+        self.assertEqual(len(extrude_outputs.others(source)), 2)
+        self.assertEqual(mirror.Source, original)
+        self.assertFalse(source.ExtrudeError)
+        retained = extrude_outputs.others(source)[0]
+        mirror.Source = retained.getParentGeoFeatureGroup()
+        self.doc.recompute()
+        linked.save(sketch, [0], options(2), key)
+        self.assertEqual(extrude_outputs.others(source), [retained])
+        self.assertEqual(mirror.Source, retained.getParentGeoFeatureGroup())
+        self.assertAlmostEqual(mirror.Shape.Volume, 20 * math.pi)
+        # A different pitch moves the referenced second solid. Fail before
+        # touching its body or accepting a different solid at that index.
+        with self.assertRaisesRegex(ValueError, 'dependent'):
+            linked.save(sketch, [0], options(3, 15), key)
+        self.doc.recompute()
+        self.assertEqual(extrude_outputs.others(source), [retained])
+        self.assertEqual(mirror.Source, retained.getParentGeoFeatureGroup())
+        self.assertAlmostEqual(retained.Shape.CenterOfMass.x, 10)
+
+    def test_pattern_resize_retains_compound_source(self):
+        from freecad_plus import extrude_outputs, sketch_pattern_linked as linked
+        from TestLinkedSketchPattern import options
+        sketch = self.circle(2)
+        key = linked.save(sketch, [0], options(2))
+        source = self.make(sketch, length=5)
+        bodies = [obj.getParentGeoFeatureGroup() for obj in (source, *extrude_outputs.others(source))]
+        compound = self.owner.newObject('Part::Compound', 'Pair')
+        compound.Links = bodies
+        self.doc.recompute()
+        linked.save(sketch, [0], options(3), key)
+        self.assertEqual(compound.Links, bodies)
+        self.assertEqual(len(compound.Shape.Solids), 2)
+        self.assertAlmostEqual(compound.Shape.Volume, 40 * math.pi)
+        with self.assertRaisesRegex(ValueError, 'dependent'):
+            linked.save(sketch, [0], options(4, 15), key)
+        self.doc.recompute()
+        self.assertEqual(compound.Links, bodies)
+        self.assertEqual(len(extrude_outputs.others(source)), 2)
+
+    def test_unchanged_pattern_source_keeps_its_lettering(self):
+        from freecad_plus import sketch_pattern_linked as linked, text_profile as text
+        from TestLinkedSketchPattern import options
+        sketch = self.circle(5)
+        source = self.make(sketch, length=2)
+        index = next(i for i, f in enumerate(source.Shape.Faces, 1)
+                     if isinstance(f.Surface, Part.Plane) and f.normalAt(0, 0).z > .99)
+        legend = text.save(self.doc, (source, f'Face{index}'), dict(text.DEFAULTS, text='SCL', height=1.))
+        before = legend.Placement
+        key = linked.save(sketch, [0], options(3, 15))
+        linked.save(sketch, [0], options(2, 15), key)
+        self.assertFalse(source.ExtrudeError)
+        self.assertFalse(legend.TextError)
+        self.assertEqual(text.support(legend)[0], source)
+        self.assertTrue(legend.Placement.isSame(before, 1e-7))
+
     def test_pattern_resize_protects_referenced_output(self):
         from freecad_plus import extrude_outputs, sketch_pattern_linked as linked
         from TestLinkedSketchPattern import options

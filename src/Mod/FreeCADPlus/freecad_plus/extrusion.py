@@ -371,12 +371,15 @@ def preserve_refinement_names(previous, result):
     infer an initial correspondence when the complete geometry is unchanged;
     removed vertices/partial edges deliberately receive no replacement.
     """
-    if previous.isNull() or not previous.ElementMap:
+    if previous.isNull():
+        return
+    saved = previous.ElementMap
+    if not saved:
         return
     names = dict(result.ElementMap)
     original_count = len(names)
     groups = {}
-    for name, index in previous.ElementMap.items():
+    for name, index in saved.items():
         groups.setdefault(index, []).append(name)
     missing = []
     for index, aliases in groups.items():
@@ -416,10 +419,18 @@ def preserve_refinement_names(previous, result):
                 if len(matches) == 1:
                     for name in aliases:
                         names.setdefault(name, matches[0])
-    # Reassigning even the same dictionary flattens native child maps. The
-    # next placement transform can then change a saved face's history suffix
-    # on a dimension-only edit. Only publish a map when we added aliases.
+    # Reassigning an unchanged dictionary flattens native child maps.
+    # Normally leave these intact. After a refinement added aliases, the
+    # saved shape may already be flat. Its next placement needs the same
+    # history marker (;:H,E rather than ;:H:5,E) to keep projections alive.
+    # Reproduce that representation only for an exact full-map match,
+    # including the original profile, topology, element type and ordinal.
     if len(names) != original_count:
+        result.ElementMap = names
+    elif len(saved) == len(names) and all(
+            name.startswith('PlusExtrude1_') and name.endswith(';:H,' + index[0])
+            and saved.get(name + ';:H,' + index[0]) == index
+            for name, index in names.items()):
         result.ElementMap = names
 
 

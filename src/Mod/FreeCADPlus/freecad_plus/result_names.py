@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Draft result labels. Object identities and geometry references never change."""
 from PySide6 import QtCore, QtWidgets
+from .numeric_fields import EditorCaption
 
 
 def checked(value):
@@ -78,6 +79,7 @@ class Names(QtWidgets.QWidget):
         for key,title,value in entries:
             field=QtWidgets.QLineEdit(self.drafts.get(key,value));field.setObjectName('PlusResultName')
             field.setAccessibleName(title);self.rows.addRow(title,field);self.fields[key]=field
+            EditorCaption(self.rows.labelForField(field), field)
             field.textChanged.connect(lambda text,key=key:self.edited(key,text))
 
     def edited(self,key,text):

@@ -34,15 +34,65 @@ def whole_outputs(owner, feature):
     return tuple(results)
 
 
+def _same_solid(output, candidate):
+    """Prove a retained ordinal still occupies the same volume in component space."""
+    body = output.getParentGeoFeatureGroup()
+    owner = body.getParentGeoFeatureGroup()
+    if 'Invalid' in output.State or output.Shape.isNull():
+        return False
+    current = output.Shape.Solids
+    if len(current) != 1:
+        return False
+    previous = current[0].copy()
+    transform = owner.getGlobalPlacement().inverse().multiply(body.getGlobalPlacement())
+    previous.Placement = transform.multiply(previous.Placement)
+    if not previous.isValid() or not candidate.isValid():
+        return False
+    if any(abs(getattr(previous.BoundBox, key) - getattr(candidate.BoundBox, key)) > 1e-7
+           for key in ('XMin', 'XMax', 'YMin', 'YMax', 'ZMin', 'ZMax')):
+        return False
+    volume = previous.Volume
+    if volume <= 0 or abs(candidate.Volume - volume) > volume * 1e-9:
+        return False
+    try:
+        return abs(previous.common(candidate).Volume - volume) <= volume * 1e-9
+    except (Part.OCCError, RuntimeError):
+        return False
+
+
+def _tracks_solid(parent, obj):
+    # Whole-body consumers and recoverable planar Text supports can keep
+    # their exact object. Arbitrary subelement links remain protected.
+    if parent.TypeId == 'Part::Mirroring':
+        return parent.Source == obj
+    if parent.TypeId == 'Part::Compound':
+        return obj in parent.Links
+    if getattr(parent, 'PlusTextVersion', 0) == 1:
+        return bool(parent.TextSupport and parent.TextSupport[0] == obj)
+    return False
+
+
 def _unused(output, source):
+    """Deletion always requires an unreferenced body, including retained consumers."""
+    _check_output(output, source)
+
+
+def _check_output(output, source, retained=None):
     body = output.getParentGeoFeatureGroup()
     allowed = {body, body.getParentGeoFeatureGroup(), output, *others(source)}
     allowed.update((body.Origin, *body.Origin.OriginFeatures))
+    unchanged = None
     for obj in (body, output, body.Origin, *body.Origin.OriginFeatures):
         for parent in obj.InList:
-            if parent not in allowed:
-                raise ValueError(f'{output.Label} has a dependent feature, {parent.Label}. '
-                                 'Resolve the dependency before changing the separate bodies.')
+            if parent in allowed:
+                continue
+            if retained is not None and obj in (body, output) and _tracks_solid(parent, obj):
+                if unchanged is None:
+                    unchanged = _same_solid(output, retained)
+                if unchanged:
+                    continue
+            raise ValueError(f'{output.Label} has a dependent feature, {parent.Label}. '
+                             'Resolve the dependency before changing the separate bodies.')
     if list(body.Group) != [output]:
         raise ValueError(f'{output.Label} has dependent features in {body.Label}. Resolve them first.')
 
@@ -95,14 +145,15 @@ def prepare_sketch(sketch):
             result, _, _ = source.Proxy.evaluated(source, owner)
         except (ValueError, RuntimeError, Part.OCCError):
             continue
-        count = len(result.Solids)
-        if count and count != 1 + len(existing):
+        solids = result.Solids
+        if solids and len(solids) != 1 + len(existing):
             # Check the entire batch before making the first ownership change.
-            for output in [source, *existing]:
-                _unused(output, source)
-            changes.append((source, count))
-    for source, count in changes:
-        plan(source, count)
+            for index, output in enumerate([source, *existing]):
+                retained = solids[index] if index < len(solids) else None
+                _check_output(output, source, retained)
+            changes.append((source, existing, len(solids)))
+    for source, existing, count in changes:
+        _resize(source, existing, count)
 
 
 def plan(source, count, *, remapping=False):
@@ -110,10 +161,14 @@ def plan(source, count, *, remapping=False):
     existing = others(source)
     if count <= 1 and not existing and 'ExtrudeSolids' not in source.PropertiesList:
         return
-    definition = source.getParentGeoFeatureGroup().getParentGeoFeatureGroup()
     if count != 1 + len(existing) or (existing and remapping):
         for obj in [source, *existing]:
-            _unused(obj, source)
+            _check_output(obj, source)
+    _resize(source, existing, count)
+
+
+def _resize(source, existing, count):
+    definition = source.getParentGeoFeatureGroup().getParentGeoFeatureGroup()
     if 'ExtrudeSolids' not in source.PropertiesList:
         source.addProperty('Part::PropertyPartShape', 'ExtrudeSolids', 'Extrude')
         source.setEditorMode('ExtrudeSolids', 2)

@@ -7,10 +7,12 @@ example `PCB · Face10`. A plane shows its label alone. Preselecting a face
 and picking it inside Text use the same display convention. The collector
 retains the full reference for selection, recompute and later editing.
 
-When a board edit loses a face reference, Text can recover a unique planar
-face on the same feature at the same depth and orientation. Open Text and
-accept the recovered face to update the link. If there is no unique match,
-edit Text and pick the intended support.
+When a board edit loses a face reference, Text looks on the same feature
+at the same depth and orientation. If a cut splits the face, the saved
+anchor must be inside exactly one fragment. The lettering keeps its
+position, orientation and editable offsets through preview and reopen.
+Accept the recovered face in Text to update the native link. When the
+anchor lies in a gap or on a shared edge, pick the intended support.
 
 ## Appearance on whole bodies · December 14, 2026
 
@@ -30,9 +32,11 @@ from the selection independently. Compound uses the owning bodies of current
 tips and initializes the result with the input face materials.
 
 On leaving Sketcher or saving a standalone linked pattern, a New Solid
-Extrude can add or retire separate output bodies. Existing references
-block unsafe changes. Resolve the dependent features before retrying.
-During sketch editing, the previous results stay visible until exit.
+Extrude can add or retire separate output bodies. A mirror, compound or
+Text feature can keep an unchanged body at the same position in the
+output list. Moving or deleting a referenced output still requires
+resolving its dependencies. During sketch editing, the previous results
+stay visible until exit.
 
 ## Image Trace curve quality — December 13, 2026
 
@@ -145,8 +149,9 @@ display. [Installed workflow and limits](../evidence/step-workflow-20261207/READ
 
 ## Dimension entry and sketch snaps · December 14, 2026
 
-Clicking a displayed task dimension value selects its expression for
-replacement. A delayed target picker respects a newer field selection.
+Clicking a displayed task dimension value or its caption selects the
+expression for replacement. The Result name caption selects its own
+field. A delayed target picker respects a newer field selection.
 Sketcher checks competing snap suggestions against existing constraints.
 It keeps compatible suggestions and preserves the user's dimensions.
 An already inconsistent sketch still requires correction.

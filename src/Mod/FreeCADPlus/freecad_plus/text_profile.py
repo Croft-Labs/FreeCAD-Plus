@@ -51,7 +51,11 @@ def canonical(owner, ref):
     return obj, sub
 
 
-def frame(owner, ref):
+def frame(owner, ref, feature=None):
+    if feature is not None:
+        previous, recovered = _resolve(feature)
+        if recovered is not None and previous == ref:
+            return recovered
     if not ref or ref[0] is None:
         raise ValueError('Select a plane or planar face.')
     obj, sub = ref
@@ -179,13 +183,16 @@ def lettering(cfg):
     return block, (width, top - bottom)
 
 
-def placement(owner, ref, cfg):
-    return frame(owner, ref).multiply(App.Placement(V(cfg['x'], cfg['y'], 0),
-                                                   App.Rotation(V(0, 0, 1), cfg['rotation'])))
+def _offset(cfg):
+    return App.Placement(V(cfg['x'], cfg['y'], 0), App.Rotation(V(0, 0, 1), cfg['rotation']))
 
 
-def solve(owner, ref, cfg):
-    position = placement(owner, ref, cfg)
+def placement(owner, ref, cfg, feature=None):
+    return frame(owner, ref, feature).multiply(_offset(cfg))
+
+
+def solve(owner, ref, cfg, feature=None):
+    position = placement(owner, ref, cfg, feature)
     shape, size = lettering(cfg)
     shape.Placement = position.multiply(shape.Placement)
     return shape, size
@@ -194,6 +201,7 @@ def solve(owner, ref, cfg):
 def settings(obj):
     recipe = json.loads(obj.TextSettings)
     recipe.pop('_supportPlane', None)
+    recipe.pop('_supportFrame', None)
     return quantity_links.recipe(obj, recipe)
 
 
@@ -205,44 +213,93 @@ def _plane_key(owner, source, attachment):
     return [list(normal), normal.dot(local.Base)]
 
 
-def support(obj):
+def _interior(face, point):
+    # Face.isInside includes boundaries. A point on a new cut edge does
+    # not identify one side of the cut, even if only one side survived.
+    return (face.isInside(point, 1e-6, True)
+            and not any(edge.isInside(point, 1e-6, True) for edge in face.Edges))
+
+
+def _resolve(obj):
+    """Return the current support and any recovered, component-local frame."""
     value = obj.TextSupport
     if not value or value[0] is None:
-        return None
+        return None, None
     source, subs = value
     ref = source, subs[0] if subs else ''
     owner = obj.getParentGeoFeatureGroup()
     if ('Invalid' in source.State or owner is None
             or document.owned_path(owner, source) is None):
-        return None
-    key = json.loads(obj.TextSettings).get('_supportPlane')
-    if not ref[1] and not key:
-        return ref
+        return None, None
+    recipe = json.loads(obj.TextSettings)
+    key = recipe.get('_supportPlane')
+    hint = recipe.get('_supportFrame')
+    if not ref[1] and not key and (source.TypeId in ('App::Plane', 'PartDesign::Plane', 'Part::DatumPlane')
+                                  or planes.is_plane(source)):
+        return ref, None
     try:
         current = frame(owner, ref)
     except (ValueError, RuntimeError, Part.OCCError):
         current = None
-    # Prefer native topology tracking, including changes in board thickness.
-    # A renumbered side or bottom face must not silently redirect lettering.
+    to_owner = owner.getGlobalPlacement().inverse().multiply(source.getGlobalPlacement())
+    saved = (App.Placement(V(*hint['origin']), App.Rotation(*hint['rotation'])) if hint else None)
     if current is not None:
-        if not key or V(*_plane_key(owner, source, current)[0]).dot(V(*key[0])) > 1 - 1e-8:
-            return ref
-    if not key and not obj.Shape.isNull():
-        # Files predating the plane hint can use the last valid text frame.
-        cfg = settings(obj)
-        offset = App.Placement(V(cfg['x'], cfg['y'], 0), App.Rotation(V(0, 0, 1), cfg['rotation']))
-        key = _plane_key(owner, source, obj.Placement.multiply(offset.inverse()))
+        if not key:
+            return ref, None
+        normal, depth = _plane_key(owner, source, current)
+        if V(*normal).dot(V(*key[0])) > 1 - 1e-8:
+            # Native face tracking wins on thickness changes. After a repair,
+            # keep the previous in-plane origin rather than recenter the label.
+            if saved is None:
+                return ref, None
+            if hint['fixed']:
+                saved.Base = saved.Base + V(*normal) * (depth - key[1])
+                recovered = to_owner.multiply(saved)
+                anchor = recovered.multVec(_offset(settings(obj)).Base)
+                if not hint['interior'] or _interior(planes.shape(owner, ref), anchor):
+                    return ref, recovered
+                # A subsequent split may have reused the repaired face index.
+                current = None
+            else:
+                local = to_owner.inverse().multVec(current.Base)
+                if (not hint['interior'] or abs(depth - key[1]) > 1e-6
+                        or (local - saved.Base).Length < 1e-6):
+                    return ref, None
+        else:
+            current = None
+    if saved is None and not obj.Shape.isNull():
+        # Earlier files can still supply a last valid frame. If an existing
+        # plane key disagrees, the source may have moved. Do not use a stale
+        # position to choose between fragments in that case.
+        previous = obj.Placement.multiply(_offset(settings(obj)).inverse())
+        normal, depth = _plane_key(owner, source, previous)
+        if not key:
+            key = normal, depth
+        if V(*normal).dot(V(*key[0])) > 1 - 1e-8 and abs(depth - key[1]) < 1e-6:
+            saved = to_owner.inverse().multiply(previous)
     if not key or source.Shape.isNull():
-        return None
-    # Never search another feature or break a tie by face index or area.
+        return None, None
     normal, distance = V(*key[0]), key[1]
     shape = source.Shape.copy()
     shape.Placement = source.Placement.inverse().multiply(shape.Placement)
-    matches = [i for i, face in enumerate(shape.Faces, 1)
+    matches = [(i, face) for i, face in enumerate(shape.Faces, 1)
                if isinstance(face.Surface, Part.Plane)
                and face.normalAt(0, 0).dot(normal) > 1 - 1e-8
                and abs(face.CenterOfMass.dot(normal) - distance) < 1e-6]
-    return (source, f'Face{matches[0]}') if len(matches) == 1 else None
+    if len(matches) == 1 and current is not None:
+        return ref, None
+    if saved is not None and (hint['interior'] if hint else len(matches) > 1):
+        # Only an anchor strictly inside a unique fragment resolves a split.
+        # A lone remnant at the right depth can still be the wrong surface.
+        point = saved.multVec(_offset(settings(obj)).Base)
+        matches = [(i, face) for i, face in matches if _interior(face, point)]
+    if len(matches) != 1:
+        return None, None
+    return (source, f'Face{matches[0][0]}'), to_owner.multiply(saved) if saved else None
+
+
+def support(obj):
+    return _resolve(obj)[0]
 
 
 class Text:
@@ -258,10 +315,10 @@ class Text:
         try:
             owner = obj.getParentGeoFeatureGroup()
             cfg = settings(obj)
-            ref = support(obj)
+            ref, recovered = _resolve(obj)
             if ref is None:
                 raise ValueError('Text support is missing or ambiguous. Edit Text and select the intended planar face.')
-            position = placement(owner, ref, cfg)
+            position = (recovered or frame(owner, ref)).multiply(_offset(cfg))
             block, _ = lettering(cfg)
             shape = Part.makeCompound(block.Wires)
             shape.Placement = position
@@ -300,7 +357,15 @@ def save(doc, ref, cfg, feature=None, name=None, metadata=None):
     attachment = frame(owner, ref)
     recipe = dict(cfg)
     if ref[1]:
+        previous_ref, recovered = _resolve(feature) if feature else (None, None)
+        fixed = recovered is not None and previous_ref == ref
+        if fixed:
+            attachment = recovered
+        local = ref[0].getGlobalPlacement().inverse().multiply(owner.getGlobalPlacement()).multiply(attachment)
+        anchor = attachment.multVec(_offset(cfg).Base)
         recipe['_supportPlane'] = _plane_key(owner, ref[0], attachment)
+        recipe['_supportFrame'] = dict(origin=list(local.Base), rotation=list(local.Rotation.Q),
+                                       fixed=fixed, interior=_interior(planes.shape(owner, ref), anchor))
     previous = json.loads(feature.TextSettings) if feature else None
     with document.transaction(owner.Document, 'Edit Text' if feature else 'Create Text'):
         if feature is None:

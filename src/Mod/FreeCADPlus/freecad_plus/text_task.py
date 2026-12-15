@@ -218,7 +218,7 @@ class TextTask(QtCore.QObject):
         self.status.setText('Click the anchor point inside the text block.')
 
     def anchor_frame(self):
-        return self.world.multiply(text.placement(self.owner, self.input_references()[0], self.config()))
+        return self.world.multiply(text.placement(self.owner, self.input_references()[0], self.config(), self.feature))
 
     def pick_world(self, world):
         self.check()
@@ -233,7 +233,7 @@ class TextTask(QtCore.QObject):
             raise ValueError('Pick a point inside the text block.')
         # Offsets refer to the anchor in unrotated support coordinates. Move
         # that origin to the pick so changing the pivot does not move the text.
-        offset = self.world.multiply(text.frame(self.owner, ref)).inverse().multVec(world)
+        offset = self.world.multiply(text.frame(self.owner, ref, self.feature)).inverse().multVec(world)
         values = [(self.numbers['x'], offset.x), (self.numbers['y'], offset.y)]
         if any(not self.shared.editable(field) or not field.minimum() <= value <= field.maximum()
                for field, value in values):
@@ -326,7 +326,7 @@ class TextTask(QtCore.QObject):
 
     def evaluate_preview(self):
         cfg = self.config()
-        shape, self.size = text.solve(self.owner, self.input_references()[0], cfg)
+        shape, self.size = text.solve(self.owner, self.input_references()[0], cfg, self.feature)
         return GeometryPreview(result=shape, overlay=shape)
 
     def render(self, *, automatic=None, force=False):
@@ -370,6 +370,8 @@ class TextTask(QtCore.QObject):
             ui.errors.present(issues)
             if not issues:
                 message = 'Select a plane or planar face and enter text.'
+                if not refs and self.feature and self.feature.TextError:
+                    message = 'The original support could not be restored. Select the intended plane or planar face.'
                 if ready:
                     message = 'Closed profiles ready for Extrude.' if self.valid else 'Preview needs update.'
                 self.status.setText('Click the anchor point inside the text block.' if self.picking else message)
@@ -417,7 +419,7 @@ class TextTask(QtCore.QObject):
             issues.append(Issue('Select a plane or planar face.', 'Attachment'))
         else:
             try:
-                text.solve(self.owner, refs[0], self.config())
+                text.solve(self.owner, refs[0], self.config(), self.feature)
             except Exception as exc:
                 issues.append(Issue(str(exc), 'Text and font'))
         return issues

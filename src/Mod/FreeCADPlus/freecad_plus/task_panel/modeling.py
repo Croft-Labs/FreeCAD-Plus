@@ -7,6 +7,7 @@ from PySide6 import QtCore, QtWidgets
 from pivy import coin
 from freecad_plus import document, editing, modeling, planes, task_selection, feature_visibility
 from freecad_plus import task_visibility, result_names
+from freecad_plus.numeric_fields import EditorCaption
 from freecad_plus.selection_list import reference_key
 from . import (TaskController, Issue, ValidationFailure, ReferenceCollector,
                ResourceScope, ContextGuard, PreviewController, PreviewMode, Operation, GeometryPreview)
@@ -128,6 +129,7 @@ class ModelingPanel:
         row=holder.layout().itemAt(0).layout()
         placeholder=QtWidgets.QWidget();row.replaceWidget(field,placeholder)
         editor=FormulaEditor(field);row.replaceWidget(placeholder,editor);placeholder.deleteLater()
+        EditorCaption(row.itemAt(0).widget(), editor.formula)
         self.editors[field]=editor
         return holder,field
 

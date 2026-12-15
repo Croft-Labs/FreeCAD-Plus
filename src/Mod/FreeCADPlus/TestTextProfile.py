@@ -275,6 +275,75 @@ class TextTests(unittest.TestCase):
         self.assertEqual(text.support(obj), (plate, 'Face6'))
         self.assertAlmostEqual(obj.Placement.Base.z, 5.)
 
+    def test_split_face_preserves_anchor_through_edit_and_reopen(self):
+        from freecad_plus import text_task
+        plate = self.owner.newObject('Part::Feature', 'PCB')
+        plate.Shape = Part.makeBox(60, 40, 5)
+        self.doc.recompute()
+        cfg = dict(text.DEFAULTS, text='SCL', x=14., y=-3., rotation=20., height=2.)
+        obj = text.save(self.doc, (plate, 'Face6'), cfg)
+        expected = obj.Placement
+        # The new slot divides the top face. The legend's anchor is on
+        # the right, not at either new face's center of mass.
+        plate.Shape = Part.makeCompound([Part.makeBox(25, 40, 5), Part.makeBox(25, 40, 5, V(35, 0, 0))])
+        obj.TextSupport = (plate, ['Face999'])
+        self.doc.recompute()
+        self.assertFalse(obj.TextError)
+        ref = text.support(obj)
+        self.assertGreater(planes.shape(self.owner, ref).CenterOfMass.x, 35)
+        self.assertTrue(obj.Placement.isSame(expected, 1e-7))
+        task = text_task.show(obj)
+        task.render(force=True)
+        self.assertTrue(task.valid)
+        self.assertTrue(task.anchor_frame().isSame(task.world.multiply(expected), 1e-7))
+        self.assertTrue(task.accept())
+        self.assertNotIn('999', str(obj.TextSupport))
+        self.assertEqual(text.settings(obj)['x'], 14.)
+        path = self.output / 'split.cadprt'
+        name = obj.Name
+        document.save_document(self.doc, path)
+        App.closeDocument(self.doc.Name)
+        self.doc = document.open_document(path)
+        restored = self.doc.getObject(name)
+        restored.touch()
+        self.doc.recompute()
+        self.assertFalse(restored.TextError)
+        self.assertTrue(restored.Placement.isSame(expected, 1e-7))
+
+    def test_split_face_with_existing_file_and_renumbered_plane(self):
+        import json
+        plate = self.owner.newObject('Part::Feature', 'PCB')
+        plate.Shape = Part.makeBox(60, 40, 5)
+        self.doc.recompute()
+        cfg = dict(text.DEFAULTS, text='SDA', x=14., y=3., height=2.)
+        older = text.save(self.doc, (plate, 'Face6'), cfg)
+        older.TextSettings = json.dumps(cfg)
+        current = text.save(self.doc, (plate, 'Face6'), dict(cfg, text='GND', y=-3.))
+        old_pose = older.Placement
+        pose = current.Placement
+        plate.Shape = Part.makeCompound([Part.makeBox(25, 40, 5), Part.makeBox(25, 40, 5, V(35, 0, 0))])
+        older.TextSupport = (plate, ['Face999'])
+        # A still-valid Face6 now names the wrong side of the slot.
+        current.TextSupport = (plate, ['Face6'])
+        self.doc.recompute()
+        for legend, expected in ((older, old_pose), (current, pose)):
+            self.assertFalse(legend.TextError)
+            ref = text.support(legend)
+            self.assertGreater(planes.shape(self.owner, ref).CenterOfMass.x, 35)
+            self.assertTrue(legend.Placement.isSame(expected, 1e-7))
+
+    def test_missing_face_does_not_move_legend_to_unrelated_remnant(self):
+        plate = self.owner.newObject('Part::Feature', 'PCB')
+        plate.Shape = Part.makeBox(60, 40, 5)
+        self.doc.recompute()
+        obj = text.save(self.doc, (plate, 'Face6'), dict(text.DEFAULTS, text='VCC', x=14.))
+        plate.Shape = Part.makeBox(25, 40, 5)
+        obj.TextSupport = (plate, ['Face999'])
+        self.doc.recompute()
+        self.assertIsNone(text.support(obj))
+        self.assertTrue(obj.Shape.isNull())
+        self.assertIn('Edit Text', obj.TextError)
+
     def test_ambiguous_support_requires_explicit_repair(self):
         plate = self.owner.newObject('Part::Feature', 'PCB')
         plate.Shape = Part.makeBox(60, 40, 5)
