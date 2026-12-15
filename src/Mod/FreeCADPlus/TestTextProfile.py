@@ -222,6 +222,13 @@ class TextTests(unittest.TestCase):
         self.assertEqual(marker.Source, other)
         self.assertTrue(other.Shape.isValid())
 
+    def test_attachment_label(self):
+        from freecad_plus.text_task import attachment_label
+        plane = self.ref[0]
+        self.assertEqual(attachment_label((plane, '')), plane.Label)
+        for sub in ('Face10', ';PlusExtrude1_338_Whole_16_Face10;:H,F;:H,F.Face10'):
+            self.assertEqual(attachment_label((plane, sub)), plane.Label + ' · Face10')
+
     def test_face_attachment(self):
         plate = self.owner.newObject('Part::Feature', 'Plate')
         plate.Shape = Part.makeBox(60, 40, 5)

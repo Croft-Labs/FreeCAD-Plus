@@ -1,5 +1,12 @@
 # Task panel
 
+## Text attachments · December 14, 2026
+
+The attachment field shows the feature label and local face number, for
+example `PCB · Face10`. A plane shows its label alone. Preselecting a face
+and picking it inside Text use the same display convention. The collector
+retains the full reference for selection, recompute and later editing.
+
 ## Appearance on whole bodies · December 14, 2026
 
 Use member colors restores a compound's finishes from its current linked

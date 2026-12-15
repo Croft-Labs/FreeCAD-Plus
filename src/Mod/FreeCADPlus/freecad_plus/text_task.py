@@ -20,6 +20,13 @@ from .task_panel.session import PanelUI
 _active = None
 
 
+def attachment_label(ref):
+    """Display the local face number while keeping the mapped reference intact."""
+    obj, sub = ref
+    element = Part.splitSubname(sub)[2] if sub else ''
+    return obj.Label + (' · ' + element if element else '')
+
+
 class TextTask(QtCore.QObject):
     def __init__(self, feature=None):
         super().__init__()
@@ -57,7 +64,7 @@ class TextTask(QtCore.QObject):
 
         attachment = section('Attachment')
         self.plane = GeometryField('Plane or planar face', ReferenceCollector(key=reference_key, multiple=False),
-                                   describe=lambda ref: ref[0].Label + (' · ' + ref[1] if ref[1] else ''))
+                                   describe=attachment_label)
         attachment.addWidget(self.plane)
 
         content = section('Text and font')

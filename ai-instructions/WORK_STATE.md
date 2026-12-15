@@ -1,3 +1,17 @@
+## Text attachment display · December 14, 2026
+
+Preselecting a PCB face exposed an internal mapped name in Text. Use the
+same native subelement parser as Plane for display only. Restarted the
+owner shortcut, resumed the saved draft through PLM, confirmed the same
+selection displays Face10 and completed an attached label and extrusion.
+The owner rollback copy is in `rollback/20261214-text-attachment`.
+Syntax checked the implementation and test for plane, plain and mapped face
+names. The isolated GUI test suite was not run.
+
+One Bottom-view shortcut warning appeared after Appearance and Save.
+Repeated direct view changes and Save followed by Bottom and Fit All
+worked without a second warning. Shortcut bindings remain unchanged.
+
 ## Removing shared results in History · December 14, 2026
 
 Recursive removal of a compound could leave unowned features in an otherwise
