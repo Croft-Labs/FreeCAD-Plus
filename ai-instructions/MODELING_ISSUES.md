@@ -14,6 +14,29 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
+### Clone reports an unfinished operation after editing Link Placement
+
+December 15, 2026, Plus 2.0.0 through `51371224ed`. KY-040 encoder
+module with a five-position right-angle header. Observed in one session.
+
+1. Add the loaded native header as an existing component using its board
+   offsets. In Assembly, select its occurrence and edit Link Placement
+   using the ellipsis in Properties.
+2. Set the rotation axis to X, enter 90 degrees, click Apply and then OK.
+   Clear the selection and choose Modeling > Clone.
+
+Expected Clone to offer the positioned header. The Tasks panel was empty
+but Clone reported “Finish the current operation first”. Saving preserved
+the correct link coordinates and rotation. Closing the documents and
+using Resume New in the same session still left Clone blocked.
+
+Recovery verified once. Save through Croft, close the saved documents,
+exit normally, relaunch from the owner shortcut and use Resume New.
+Clone then accepted the whole body. All five contacts lined up with the
+bores. Excluding the source retained the local colors and geometry.
+The source digest stayed unchanged. The triggering transaction remains
+unconfirmed. Preserve transaction guards when investigating.
+
 ### Follow-up only · Copy a saved design into an existing part's next draft
 
 December 15, 2026, Plus 2.0.0 through `fdcdabd304`. Owner requested a later
@@ -41,6 +64,9 @@ This can make similar pending parts hard to identify. Open the matching
 draft by name and verify its number in Parts and Check In. Both showed
 the saved engineering number. Leave the managed filename unchanged.
 
+Reproduced on the KY-040 encoder module with `51371224ed` on December 15.
+Parts and Check In retained the correct number after a full restart.
+
 ### Croft read-only preview offers no body to Add existing
 
 December 15, 2026, Plus 2.0.0 through `fdcdabd304`. Single-position header.
@@ -52,7 +78,15 @@ an unnecessary new revision. Verify the source is unchanged, uncheck it
 in the parent's check-in plan and end only that checkout. The End checkout
 prompt must explicitly preserve the checked-in revision and working file.
 
+Reproduced with the five-way right-angle header through `51371224ed`
+on December 15. The temporary checkout and recovery still worked.
+
 ### Removing a pattern leaves empty native body containers
+
+Also observed on December 15 through `51371224ed` when replacing two
+patterns in a duplicated right-angle header with a single pattern of a
+united contact and carrier. Two empty containers remained alongside the
+one solid result. Whole-body promotion of the final result worked.
 
 December 15, 2026. FreeCAD Plus 2.0.0 through `550ce90348`.
 Straight header, extracting one position from an unpublished copy.
