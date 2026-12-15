@@ -399,13 +399,22 @@ unrelated deletion/reordering, Undo and save/reopen. Leaders read `L3 = 15 mm`.
 Formulas such as `0.10 * L1` use this sketch's own dimension; saved bindings remain
 native canonical references. Deletion must not silently retarget consumers.
 
-The sketch list has three columns: automatic read-only Dimension ID (this sketch),
-optional Shared name (all sketches), Value / expression. A shared name retains the
-local ID and can expose a local formula across sketches. Blank shared names stay
-local. One letter followed by digits is reserved, case-insensitively; WingChord
-and Width2 are valid. Legacy reserved names retain canonical bindings and remain
-qualified where they could conflict. The datum editor shows its ID and optional
-shared name; measured dimensions remain controlled by geometry.
+The sketch list has single-line **ID**, **Variable name** and **Value / expression**
+headers. The read-only ID column fits three characters plus padding and expands
+for longer IDs such as `L100`. The other columns split the remaining table width
+40/60, with room for both headers. Hovering over each heading explains the scope
+of the ID, the part-wide name, or the values and formulas the field accepts.
+
+The serial continues past 99 and is shared across dimension types in each sketch.
+An optional variable name makes the dimension available throughout the part and
+keeps its local ID. An expression can reference IDs in this sketch and previously
+defined variables. A new name must be unique in the part and begin with an ASCII
+letter or underscore. Subsequent characters may also be digits. Names consisting
+of a single letter followed only by digits are reserved in either case, as are
+unit names and expression constants. `WingChord` and `Width2` are valid. Legacy
+reserved names retain canonical bindings and remain qualified where they could
+conflict. The datum editor shows its ID and optional shared name. Geometry
+controls measured dimensions.
 
 Carbon Copy offers Independent — local dimensions and Linked to source.
 Independent copies remap internal formulas to destination IDs, including nonempty

@@ -1,3 +1,18 @@
+## Sketch dimension table · December 15, 2026
+
+Development only at the owner's request. The approved layout has a compact
+ID column, a 40/60 split for the two editable columns and hover help on all
+three headers. Read-only cells use a darker background with light text.
+Numbering, expressions and variable naming rules are unchanged.
+
+All 29 focused native sketch, variable and validation tests passed on a
+private desktop. A sketch with 105 lengths reopened and assigned `L106`
+to the next length. The table showed `L100` in full alongside `HolePitch`.
+Changing it to 18 mm recalculated `L100 / 2` as 9 mm. A separate check
+verified the name rules, duplicate rejection and a cross-sketch formula.
+The light-theme offscreen rendering matched the approved preview, including
+the tooltips. The native dark-theme capture confirmed readable IDs.
+
 ## History column label · December 15, 2026
 
 The development copy now shows **Feature name** beside **Nickname**.

@@ -24,9 +24,47 @@ class LocalDimensions(unittest.TestCase):
         self.sketch.addConstraint(Sketcher.Constraint('Distance',2,42.0))
         self.assertEqual(local.names(self.sketch),['L1','L2','L4'])
     def test_reserved_and_descriptive_names(self):
-        for name in ['L1','X1','b12','A5','R04']:
+        for name in ['L1','X1','b12','A5','R04','L100','x123','2Width','Hole pitch','Wing-Width','mm']:
             with self.assertRaises(ValueError):variables.check_name(name)
-        for name in ['WingChord','Width2','ThicknessRatio']:variables.check_name(name)
+        for name in ['WingChord','Width2','ThicknessRatio','L_100','_offset','HolePitch']:
+            variables.check_name(name)
+
+    def test_three_digit_serial_and_table_width(self):
+        import FreeCADGui as Gui
+        from PySide6 import QtWidgets,QtTest
+        lines=[Part.LineSegment(App.Vector(0,y,0),App.Vector(10,y,0)) for y in range(60,162)]
+        indices=self.sketch.addGeometry(lines,True)
+        self.sketch.addConstraint([Sketcher.Constraint('Distance',i,10.0) for i in indices])
+        self.doc.recompute()
+        self.assertEqual(local.names(self.sketch)[98:101],['L99','L100','L101'])
+        local.edit_dimension(self.sketch,99,name='HolePitch')
+        local.edit_dimension(self.sketch,100,text='L100 / 2')
+        path=Path(os.environ['PLUS_TEST_DIR'])/'long-local-dimensions.FCStd'
+        self.doc.saveAs(str(path))
+        App.closeDocument(self.doc.Name)
+        self.doc=App.openDocument(str(path))
+        self.sketch=self.doc.getObject('Sketch')
+        i=self.sketch.addGeometry(Part.LineSegment(App.Vector(0,162,0),App.Vector(10,162,0)),True)
+        self.sketch.addConstraint(Sketcher.Constraint('Distance',i,10.0))
+        self.assertEqual(local.names(self.sketch)[-1],'L106')
+        local.edit_dimension(self.sketch,99,text='18 mm')
+        self.assertAlmostEqual(self.sketch.getDatum(100).Value,9)
+        Gui.activeDocument().setEdit(self.sketch.Name)
+        try:
+            QtTest.QTest.qWait(500)
+            panel=Gui.getMainWindow().findChild(QtWidgets.QWidget,'PlusLocalDimensions')
+            self.assertIsNotNone(panel)
+            grid=panel.findChild(QtWidgets.QTableWidget)
+            self.assertEqual(grid.rowCount(),106)
+            self.assertEqual(grid.item(99,0).text(),'L100')
+            self.assertEqual(grid.item(99,1).text(),'HolePitch')
+            self.assertIn('L100',grid.item(100,2).text())
+            self.assertGreaterEqual(grid.columnWidth(0),grid.fontMetrics().horizontalAdvance('L100')+8)
+            grid.scrollToItem(grid.item(99,0),QtWidgets.QAbstractItemView.PositionAtCenter)
+            QtTest.QTest.qWait(120)
+            panel.grab().save(str(path.with_name('dimension-table-100.png')))
+        finally:Gui.activeDocument().resetEdit()
+
     def test_shared_alias_keeps_local_id(self):
         local.edit_dimension(self.sketch,0,name='WingChord')
         self.assertEqual(local.names(self.sketch)[0],'L1')
@@ -124,7 +162,19 @@ class LocalDimensions(unittest.TestCase):
             self.assertIsNotNone(panel)
             grid=panel.findChild(QtWidgets.QTableWidget)
             self.assertEqual(grid.columnCount(),3);self.assertEqual(grid.rowCount(),3)
+            headers=[grid.horizontalHeaderItem(j) for j in range(3)]
+            self.assertEqual([h.text() for h in headers],['ID','Variable name','Value / expression'])
+            for j,scope in enumerate(('this sketch only','anywhere in this part','previously defined variable names')):
+                self.assertIn(scope,headers[j].toolTip())
+                self.assertGreaterEqual(grid.columnWidth(j),grid.horizontalHeader().sectionSizeHint(j))
+            self.assertLessEqual(grid.columnWidth(0),grid.fontMetrics().horizontalAdvance('D88')+16)
+            space=grid.viewport().width()-grid.columnWidth(0)
+            if all(grid.horizontalHeader().sectionSizeHint(j)<=p*space for j,p in [(1,.4),(2,.6)]):
+                self.assertAlmostEqual(grid.columnWidth(1),space*.4,delta=1)
+                self.assertEqual(grid.columnWidth(1)+grid.columnWidth(2),space)
             self.assertFalse(grid.item(0,0).flags() & QtCore.Qt.ItemIsEditable)
+            ink=grid.palette().text().color().lightness()
+            self.assertGreater(abs(ink-grid.item(0,0).background().color().lightness()),100)
             grid.item(0,1).setText('WingChord');QtTest.QTest.qWait(400)
             self.assertEqual(local.rows(self.sketch)[0]['shared'],'WingChord')
             grid.item(1,2).setText('0.1 * L1');QtTest.QTest.qWait(400)

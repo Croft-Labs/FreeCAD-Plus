@@ -171,27 +171,56 @@ def attach(sketch):
         def __init__(self):
             super().__init__('Dimensions and variables',parent);self.setObjectName('PlusLocalDimensions');self.snapshot=None;self.busy=False
             layout=QtWidgets.QVBoxLayout(self);self.grid=QtWidgets.QTableWidget(0,3)
-            self.grid.setHorizontalHeaderLabels(['Dimension ID\nThis sketch','Shared name\nAll sketches','Value /\nexpression'])
-            self.grid.verticalHeader().hide();self.grid.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.Stretch)
+            self.grid.setHorizontalHeaderLabels(['ID','Variable name','Value / expression'])
+            for column, tip in enumerate((
+                'Use this ID to reference the dimension in this sketch only.',
+                'Use this name to reference the dimension anywhere in this part.',
+                'Enter a value or a formula. You can use dimension IDs\nfrom this sketch and previously defined variable names.',
+            )):
+                self.grid.horizontalHeaderItem(column).setToolTip(tip)
+            self.grid.verticalHeader().hide()
+            header=self.grid.horizontalHeader()
+            header.setSectionResizeMode(QtWidgets.QHeaderView.Fixed)
+            header.setMinimumSectionSize(1)
+            self.grid.viewport().installEventFilter(self)
             self.grid.setMinimumHeight(150);layout.addWidget(self.grid)
-            hint=QtWidgets.QLabel('IDs are automatic and read-only. Add a descriptive shared name to use a dimension in other sketches.');hint.setWordWrap(True);layout.addWidget(hint)
+            hint=QtWidgets.QLabel('IDs are automatic and read-only. Add a variable name to use a dimension throughout the part.');hint.setWordWrap(True);layout.addWidget(hint)
             self.status=TaskStatus('');layout.addWidget(self.status)
             self.grid.itemChanged.connect(self.changed);self.grid.cellClicked.connect(self.select)
             self.timer=QtCore.QTimer(self);self.timer.timeout.connect(self.refresh);self.timer.start(350);self.refresh()
+        def fit_columns(self):
+            grid=self.grid
+            header=grid.horizontalHeader()
+            fm=grid.fontMetrics()
+            width=max([fm.horizontalAdvance('D88')]+[fm.horizontalAdvance(r['id']) for r in self.snapshot or []])+14
+            grid.setColumnWidth(0,width)
+            space=grid.viewport().width()-width
+            names=max(header.sectionSizeHint(1),round(space*.4))
+            grid.setColumnWidth(1,names)
+            grid.setColumnWidth(2,max(header.sectionSizeHint(2),space-names))
+        def eventFilter(self,watched,event):
+            if event.type()==QtCore.QEvent.Resize and watched is self.grid.viewport():
+                self.fit_columns()
+            return super().eventFilter(watched,event)
         def refresh(self):
             if self.grid.state()==QtWidgets.QAbstractItemView.EditingState:return
             try:current=rows(sketch)
             except (ReferenceError,RuntimeError):self.timer.stop();return
             if current==self.snapshot:return
             self.snapshot=current;self.busy=True;self.grid.setRowCount(len(current))
+            # Keep read-only cells legible with the active theme's text color.
+            read_only=QtGui.QColor('#353a42' if self.grid.palette().text().color().lightness()>128 else '#eef1f5')
             for i,row in enumerate(current):
                 for j,key in enumerate(('id','shared','value')):
                     item=QtWidgets.QTableWidgetItem(row[key]);item.setData(QtCore.Qt.UserRole,row['id'])
                     if j==0 or j==2 and row['measured']:
-                        item.setFlags(item.flags() & ~QtCore.Qt.ItemIsEditable);item.setBackground(QtGui.QColor('#eef1f5'))
-                    if j==0:item.setToolTip('Automatically assigned. Available only in '+sketch.Label+'.')
+                        item.setFlags(item.flags() & ~QtCore.Qt.ItemIsEditable);item.setBackground(read_only)
+                    if j==0:
+                        item.setTextAlignment(QtCore.Qt.AlignCenter)
+                        item.setToolTip('Automatically assigned. Available only in '+sketch.Label+'.')
                     if j==1:item.setToolTip('Optional name for all sketches. One letter followed by digits is reserved.')
                     self.grid.setItem(i,j,item)
+            self.fit_columns()
             self.busy=False
         def changed(self,item):
             if self.busy:return
