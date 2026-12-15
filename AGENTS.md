@@ -77,7 +77,24 @@ specific reimplementation work is authorized.
   Preserve useful existing builds, settings and source archives. Verify a replacement
   shortcut before removing any build it referenced.
 - Coherent validated commits may be pushed to the configured origin fork. Verify
-  remote state afterward. No force-push, upstream push, release or deployment is authorized.
+  remote state afterward. No force-push, upstream push or release is authorized.
+  Deployment requires owner approval. The following standing instruction
+  covers the owner's local FreeCAD Plus working copy during modeling.
+
+### Owner modeling instruction · December 15, 2026
+
+Before each new component, check for newer verified FreeCAD Plus development
+changes and compare them with the owner's installation. If a verified update
+becomes known at any point, save the active work through Croft PLM, close
+the documents and exit FreeCAD Plus safely. Back up the affected installed
+files, install all verified changes in the owner's copy, verify the update
+and resume through the existing owner shortcut. Preserve unsaved work and
+the owner profile. A source edit alone does not establish verification.
+
+Save and close checked-in documents immediately unless the next component
+needs the open reference. Reuse whole promoted bodies and set the source
+occurrence to Excluded. For new sizes of the same design, duplicate the
+checked-in patterned file in Croft PLM and edit the occurrence counts.
 
 ## Project exception
 

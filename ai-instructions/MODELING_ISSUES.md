@@ -14,37 +14,43 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
-### Excluded still depends on the child document
+### Follow-up only · Copy a saved design into an existing part's next draft
 
-December 15, 2026. FreeCAD Plus 2.0.0 through `550ce90348`.
-Single-position header reused in a multi-position header. Found by
-inspecting the installed menu and loading code. The following is a
-verification procedure, not a completed runtime test.
+December 15, 2026, Plus 2.0.0 through `fdcdabd304`. Owner requested a later
+workflow test. Leave earlier components unchanged during this batch.
 
-1. Place a saved header as a direct child. Clone its carrier and contact
-   bodies into the parent and pattern the clones. Select Part Type >
-   Excluded for the child. Save and close both files.
-2. Reopen only the parent. Expect the patterned bodies to remain usable
-   without loading the child document. Changing the type back should
-   allow the correct source revision to load and its clones to update.
+Given a checked-in patterned header, including an in-work revision, copy
+the design into a new draft of a different existing header. Keep the
+destination identity, number, name and history. Preserve the promoted
+bodies, excluded source revision, placement, appearances and editable
+patterns. Check out the destination, adjust the occurrence count, save,
+check in and verify both histories. Use disposable parts for the test.
+Check the row count and contact style as well as the position count.
 
-The installed display filter hides an Excluded occurrence. The split
-file still requires its direct import, and Clone retains a native link
-to the source object. This prevents the intended memory saving. Closing
-a tab or hiding an occurrence cannot guarantee unloading. No verified
-workaround. Preserve the stored child identity, placement and cloned
-geometry. Check reopening with other occurrences that need the same
-source as well as with every occurrence excluded.
+Command and source review found that Duplicate creates a new independent
+identity. Replace Revision switches a child reference. Neither provides
+this overwrite-as-new-draft workflow. Duplicate is suitable for new sizes.
 
-December 15 source verification in an isolated profile. The revised code
-reopened an independent parent with only its document loaded and the source
-file offline. Its promoted solid stayed valid. Increasing the local pattern
-from two to three copies changed its volume as expected. Restoring a loaded
-type reconnected the verified source. Removing an excluded child with a
-clone and two dependent patterns required explicit confirmation. Undo
-restored all three features. A revision missing the original body could
-be repaired in the existing Clone feature, preserving the pattern identity.
-Keep this entry open for verification in the owner's installation.
+### Resume New shows the original automatic number after renumbering
+
+December 15, 2026, Plus 2.0.0 through `fdcdabd304`. Multi-row header.
+Create a new Croft part, edit its number in Parts, save, close and choose
+Resume New before first check-in. Expected the saved engineering number.
+The picker retained the initial automatic number beside the correct name.
+This can make similar pending parts hard to identify. Open the matching
+draft by name and verify its number in Parts and Check In. Both showed
+the saved engineering number. Leave the managed filename unchanged.
+
+### Croft read-only preview offers no body to Add existing
+
+December 15, 2026, Plus 2.0.0 through `fdcdabd304`. Single-position header.
+Open a checked-in component with Croft Open, return to an editable parent
+and use Assembly > Add Component > Add existing. A reusable source is
+expected, but Open provides a preview without a loaded definition. A
+temporary checkout makes the source selectable and adds a step to avoid
+an unnecessary new revision. Verify the source is unchanged, uncheck it
+in the parent's check-in plan and end only that checkout. The End checkout
+prompt must explicitly preserve the checked-in revision and working file.
 
 ### Removing a pattern leaves empty native body containers
 
@@ -135,6 +141,44 @@ were discarded. Check for preference or check-in side effects separately.
 
 Move resolved entries here with the fix commit and the result of repeating
 the original steps in FreeCAD Plus. Retain the original report.
+
+### Excluded still depends on the child document
+
+December 15, 2026. FreeCAD Plus 2.0.0 through `550ce90348`.
+Single-position header reused in a multi-position header. Found by
+inspecting the installed menu and loading code. The following is a
+verification procedure, not a completed runtime test.
+
+1. Place a saved header as a direct child. Clone its carrier and contact
+   bodies into the parent and pattern the clones. Select Part Type >
+   Excluded for the child. Save and close both files.
+2. Reopen only the parent. Expect the patterned bodies to remain usable
+   without loading the child document. Changing the type back should
+   allow the correct source revision to load and its clones to update.
+
+The installed display filter hides an Excluded occurrence. The split
+file still requires its direct import, and Clone retains a native link
+to the source object. This prevents the intended memory saving. Closing
+a tab or hiding an occurrence cannot guarantee unloading. No verified
+workaround. Preserve the stored child identity, placement and cloned
+geometry. Check reopening with other occurrences that need the same
+source as well as with every occurrence excluded.
+
+December 15 source verification in an isolated profile. The revised code
+reopened an independent parent with only its document loaded and the source
+file offline. Its promoted solid stayed valid. Increasing the local pattern
+from two to three copies changed its volume as expected. Restoring a loaded
+type reconnected the verified source. Removing an excluded child with a
+clone and two dependent patterns required explicit confirmation. Undo
+restored all three features. A revision missing the original body could
+be repaired in the existing Clone feature, preserving the pattern identity.
+Verified on December 15 in the owner's updated installation through
+`fdcdabd304`. Placed the single position and cloned both whole bodies.
+Excluded the occurrence, closed the separate source, patterned both clones
+in two directions and reopened the saved parent with only the parent in
+Parts. Both clones and all four patterns survived, with no external native
+file links. The final shapes had one carrier and 80 separate post solids.
+Check-in preserved one pinned source revision without changing that source.
 
 ### A width edit breaks a sketch attached to the top of an extrusion
 

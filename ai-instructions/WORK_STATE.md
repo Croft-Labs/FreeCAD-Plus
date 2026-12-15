@@ -1,3 +1,20 @@
+## Owner installation and modeling verification · December 15, 2026
+
+Installed the 18 runtime modules from `fdcdabd304` in the owner's Plus 2.0.0
+after saving the pending Croft model and closing the application. Verified
+the 17 prior files against the base commit, backed them up with a SHA-256
+manifest and verified all destination hashes including the new excluded.py.
+The desktop launcher and profile are unchanged. All twelve focused tests
+listed below passed against the installed modules in isolated runs of
+eight, two and two. Reopened through the owner shortcut.
+
+In the owner UI, placed a managed child, promoted both whole bodies,
+excluded the child, closed the source and created four editable patterns.
+The reopened parent retained one carrier and 80 contact solids with no
+native child file links. Croft checked in the parent with one pinned source.
+The original checkout matched the source revision byte for byte and ended
+without creating a new revision. Both documents were closed.
+
 ## Independent child loading, repair and removal · December 15, 2026
 
 Owner approved the four Part Type tooltips, true unloading and the Remove
@@ -30,10 +47,8 @@ images byte for byte. No owner model or vault was used in these tests.
   instance keyboard tests both passed. The revision fixtures intentionally
   emit a missing-source diagnostic before the repair.
 
-Source verification only. No new executable, installed payload changes,
-owner file migration or PLM release. Installation requires separate owner
-authorization. The existing seventeen affected Python modules matched the
-starting checkout. Include the new excluded.py module with them.
+The initial tests covered source only. The subsequent owner installation
+is recorded above. No executable rebuild, bulk migration or PLM release.
 
 ## Owner installation and modeling checkpoint · December 15, 2026
 
