@@ -1,0 +1,84 @@
+# FreeCAD Plus modeling issues
+
+Use this log for the next modeling checkpoint. Add one entry per distinct
+issue under Open. For a repeat, update the existing entry with the new
+conditions or frequency. Save the work through Croft PLM before trying a
+workaround. Stop if continuing could damage the part or lose edits.
+
+Record the date, installed version or update, part and feature, steps to
+reproduce, expected and actual results, impact, and any safe workaround.
+Include a diagnostic timestamp when useful. Keep private file paths, PLM
+identifiers, inventory records and personal data out of this shared file.
+
+## Open
+
+<!-- Add entries here using a short heading for each issue. -->
+
+### Add offers a hidden source instead of the visible pair of plates
+
+December 15, 2026. FreeCAD Plus 2.0.0 with the extrusion map patch.
+Cylindrical three-cell holder, radial divider.
+
+1. Extrude a centered 21 mm circle by 2 mm. Make a two-position Z pattern
+   at 50 mm spacing with Merge into one result enabled. Leave the two
+   separated plates visible and the source hidden.
+2. Sketch a 10 by 0.6 mm radial web on XY at Z = 2 mm. Extrude 48 mm,
+   choose Add, and inspect the automatic target. Select the plate pattern
+   in History and update the preview.
+3. Expect the visible pair as the target or a clear explanation if a
+   multi-solid target is unsupported. The panel reported only one solid
+   and named the original extrusion. The preview reported one solid.
+   On acceptance the new feature belonged to the hidden original body.
+   The visible pair still had two plates and no visible web.
+
+Saved and inspected the working copy. Undo restored the web sketch. New
+followed by a three-position polar pattern made the web visible as a
+separate fused body meeting both plates. Check target eligibility and
+visibility before changing the automatic selection rules.
+
+### A width edit breaks a sketch attached to the top of an extrusion
+
+December 14, 2026. FreeCAD Plus 2.0.0 before the extrusion map patch.
+Flat three-cell holder, first bay recess.
+
+1. Extrude an origin-anchored 36.4 by 51.8 mm rectangle by 12.9 mm.
+   Sketch a recess on the top face and cut back 11.7 mm.
+2. Edit the initial width to 12.8 mm and recompute. Expect the top plane
+   to remain usable. The recess lost its plane, the stored attachment
+   became `?Face6`, and recompute reported a missing plane reference.
+
+Reattaching the recess sketch to XY at Z = 12.9 mm restored the model.
+Commit `a5c4e725dd` avoids rewriting an unchanged native element map.
+The isolated regression passed. In the restarted installation a new
+sketch on a cut face survived depth edits from 11.7 to 11.6 mm and back.
+Repeat the original new-body width edit before moving this to Verified fixes.
+
+### The document tab shows a generated filename after naming the part
+
+December 14–15, 2026. FreeCAD Plus 2.0.0 before the pending owner update.
+Flat three-cell holder, new managed part.
+
+Create a named part in Croft, edit its part number in Parts, save, and
+resume the new part. Expect the component name in the window title and
+document tab. Both showed the working filename stem, while History and
+Check In showed the correct name. This makes the active part hard to
+identify. Verify the name and number in Check In and keep the managed
+filename unchanged. Retest with the updated title handling.
+
+### Applying Sketcher preferences leaves multiple documents marked modified
+
+December 15, 2026. FreeCAD Plus 2.0.0 with the extrusion map patch.
+Two checked-in flat holders and one saved cylindrical holder open.
+
+After saving all three, switch Sketcher General on-view parameters from
+Position and dimensions to Dimensions only and accept Preferences.
+Expect this tool preference to leave saved models clean. The active model
+showed a modification star and both other documents prompted to save
+during normal exit. The precise trigger for the two background documents
+is unverified. Save each managed working file when prompted. No changes
+were discarded. Check for preference or check-in side effects separately.
+
+## Verified fixes
+
+Move resolved entries here with the fix commit and the result of repeating
+the original steps in FreeCAD Plus. Retain the original report.
