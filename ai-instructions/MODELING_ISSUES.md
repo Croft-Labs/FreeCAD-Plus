@@ -14,27 +14,6 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
-### Saving a large collection can fail at the final folder rename
-
-December 15, 2026, Plus 2.0.0 with the viewport update at `4b1f33368d`.
-After checking in and closing the miniature roller limit switch, select
-the switches project in the component browser. Choose Save Collection
-for all 31 checked-in revisions in the synced vault and enter a new name.
-Expect one collection with all 31 revisions. Two attempts returned
-WinError 5 at the rename from the staging folder to the collection name.
-Neither left a published collection. The cause of the denial is unknown.
-
-Keep the checked-in revisions intact. Verify that the destination does
-not already exist before retrying in Croft. After a short wait the same
-name and selection succeeded on the third attempt. The browser showed
-31 of 31 saved revisions. The index digest and all member archives passed
-verification. No manual vault changes were needed.
-
-The same failure recurred on December 15 for a collection of 46 released
-headers and connectors. The first attempt failed at the rename. After
-checking that the target was absent, a second save succeeded. Verified
-all 46 revisions and the collection digest.
-
 ### A filleted pushbutton head can look gray while Appearance shows red
 
 December 15, 2026, Plus 2.0.0 with the viewport update at `4b1f33368d`.
@@ -85,6 +64,20 @@ this overwrite-as-new-draft workflow. Duplicate is suitable for new sizes.
 
 These tests used disposable documents and a separate profile. Owner-session
 confirmation is pending. See [development checks](WORK_STATE.md).
+
+### Intermittent access denial during Save Collection
+
+The working session recorded Windows error 5 on December 15 at
+22:39:55 and 22:40:16 UTC for 31 drafts and 22:51:30 UTC for 46 released
+revisions. In both cases, a later manual save under the same name worked.
+Both original collections passed their index and archive checks.
+
+Holding a nested file open reproduced this failure on Windows. The
+original process holding the file is unknown. The fix retries the last
+rename for temporary Windows access and sharing errors, reusing the
+verified snapshot. Both collection sizes recovered automatically in
+development. A competing save under the same name was preserved.
+See the [diagnostic events](DIAGNOSTICS.md#what-is-recorded).
 
 ### Bill of Materials can leave an unowned object after a second launch
 

@@ -1,3 +1,9 @@
+## Croft PLM collection save · December 15, 2026
+
+[Save Collection](CROFT_PLM.md) now retries a blocked final rename on
+Windows. See [verification](WORK_STATE.md#save-collection--december-15-2026)
+and [recovery events](DIAGNOSTICS.md#what-is-recorded).
+
 ## Croft PLM purchasing · development only · December 15, 2026
 
 The [purchasing fields](CROFT_PLM.md#purchasing-details) live in a

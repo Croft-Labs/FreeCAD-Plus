@@ -1,3 +1,8 @@
+## Croft PLM collection save · December 15, 2026
+
+- [x] Recover from [temporary Windows rename failures](MODELING_ISSUES.md#intermittent-access-denial-during-save-collection)
+  without rebuilding the selection or overwriting an existing collection.
+
 ## Croft PLM purchasing · December 15, 2026
 
 - [x] Implement [four purchasing columns](CROFT_PLM.md#purchasing-details),

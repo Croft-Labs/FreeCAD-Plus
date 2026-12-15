@@ -163,6 +163,13 @@ used for working copies in this profile and workspace, newest first.
 It does not infer access from modification dates. The Overview thumbnail
 depends on the saved CAD file. Use Open for a full read-only 3D view.
 
+**Save Collection** packages the listed, checked-in revisions. On Windows,
+if a temporary file lock blocks the final folder rename, FreeCAD Plus
+retries that step for up to 3.15 seconds of total wait time. The original
+selection stays fixed. An existing destination is never replaced. If the
+operation still fails, check whether the collection already exists and
+whether the vault is writable before saving again.
+
 **Duplicate** forks the selected snapshot with a new owner identity
 and part number. A matching open owner must have saved, verified bytes.
 Its child files remain shared. For a closed assembly the engine materializes

@@ -32,6 +32,12 @@ Do not reload edited modules into an owner session with an open feature task.
 
 ## What is recorded
 
+For a collection that failed to appear, check `collection_publish_failed`
+and the warning dialog. A temporary lock followed by a successful save
+records `collection_publish_recovered`. Both include the revision count,
+attempt count and Windows error code when available. A code alone does
+not identify the process holding a file.
+
 - UTC timestamp, process/session identity, application version at startup.
 - Affected document's full filename, internal name and label; unsaved documents
   explicitly have no filename. The active document is recorded separately.

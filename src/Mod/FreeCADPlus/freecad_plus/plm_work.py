@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import tempfile
+from time import sleep
 from uuid import uuid4
 from xml.etree.ElementTree import ParseError
 from zipfile import BadZipFile
@@ -19,6 +20,39 @@ from . import document, external, file_contract, independent_files, part_identit
 
 
 _PENDING_FOLDER = re.compile(r"[0-9a-f]{16}(?:/parent)*")
+
+
+def _publish_collection(package, target, count):
+    """Allow short-lived Windows readers to finish without rebuilding a snapshot."""
+    from . import diagnostics
+
+    # Windows can report access denied for a handle on *any* nested file.
+    # Keep the existing atomic, no-replace rename. Never copy into the final
+    # directory or pump GUI events while the save is in progress.
+    delays = (0.05, 0.1, 0.2, 0.4, 0.8, 1.6, None)
+    code = None
+    try:
+        for attempt, delay in enumerate(delays, 1):
+            if os.path.lexists(target):
+                raise FileExistsError("A collection with this name already exists. Choose a new name.")
+            try:
+                package.rename(target)
+                break
+            except OSError as exc:
+                code = getattr(exc, "winerror", None)
+                if (code not in (5, 32, 33) or delay is None
+                        or os.path.lexists(target) or not package.is_dir()):
+                    raise
+                sleep(delay)
+    except OSError as exc:
+        diagnostics.report(str(exc), event="collection_publish_failed",
+                           operation="Save Collection",
+                           context=dict(revisions=count, attempts=attempt, winerror=code))
+        raise
+    if attempt > 1:
+        diagnostics.report(f"Saved {count} revisions on attempt {attempt} after Windows error {code}.",
+                           event="collection_publish_recovered", operation="Save Collection",
+                           level="info", context=dict(revisions=count, attempts=attempt, winerror=code))
 
 
 def normalized(path):
@@ -690,9 +724,7 @@ class Library:
             native = collection_store.create(package / (name + ".cadcol"), parts)
             index = dict(workspace=self.catalog.workspace, revisions=ids, sha256=digest(native.path))
             (package / "revisions.json").write_text(json.dumps(index), encoding="utf-8")
-            if os.path.lexists(target):
-                raise FileExistsError(target)
-            package.rename(target)
+            _publish_collection(package, target, len(ids))
         return target / native.path.name
 
 

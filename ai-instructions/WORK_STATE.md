@@ -1,3 +1,36 @@
+## Save Collection · December 15, 2026
+
+The working session reported three denials on the final directory
+rename. The [issue record](MODELING_ISSUES.md#intermittent-access-denial-during-save-collection)
+describes reproduction on Windows. Only the last rename is retried for
+Windows errors 5, 32 and 33. Six waits total 3.15 seconds. Existing names
+and other errors stop publication. New local diagnostics distinguish
+recovery from failure. The interface, PLM database and collection format
+are unchanged.
+
+Tested with disposable profiles on a private Windows desktop. With a
+temporary open member in each package, collections of 31 draft and 46
+released revisions both encountered four real Windows access denials
+and published on attempt five. All 77 member hashes and both collection
+indexes matched. No staging directories remained. Separate tests checked
+the browser selection, persistent errors, competing names, retry limits
+and recovery without reconstructing the snapshot.
+
+All 54 headless catalog, workspace and purchasing checks passed. Two
+conversion tests initially lacked the source-only TestFileContract
+fixture. Both passed with that fixture and the complete 68-test native
+UI and adapter suite then passed in one run. The separate 31/46 member
+test passed again alongside all four focused tests on the installed
+executable in isolation. Recovery diagnostics recorded the error code,
+revision count and five attempts for each size.
+
+After the current part was checked in and the owner session exited,
+only `freecad_plus/plm_work.py` was installed. Source, development and
+working module SHA-256 values matched. The previous module, update and
+manifest are under `rollback/collection-save-20261215-01a27b03` beside
+the working application. The owner shortcut still targets the original
+launcher. No purchasing modules or release dialog changes were deployed.
+
 ## Croft PLM purchasing · development only · December 15, 2026
 
 Keep this change out of the working copy and automatic updates. The

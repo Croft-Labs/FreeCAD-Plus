@@ -688,6 +688,79 @@ class TestPLMUI(unittest.TestCase):
         self.assertEqual(browser.listed_revisions(), (child,))
         self.assertEqual(self.lib.saved_collections(), {"Fasteners": (child,)})
 
+    @unittest.skipUnless(os.name == "nt", "Windows directory rename sharing rules")
+    def test_collection_recovers_from_open_member_without_rebuilding(self):
+        from croft_plm import digest
+        from freecad_plus import collection_store, diagnostics
+        parent, child = self.assembly()
+        self.fixture.close()
+        rename = Path.rename
+        attempts = []
+        reader = None
+
+        def publish(source, target):
+            nonlocal reader
+            if source.name == "snapshot":
+                attempts.append(source)
+                if reader is None:
+                    reader = next(source.rglob("*.cadprt")).open("rb")
+                    self.addCleanup(reader.close)
+                self.assertFalse(target.exists())
+            return rename(source, target)
+
+        def wait(delay):
+            if len(attempts) == 2:
+                reader.close()
+
+        with patch.object(Path, "rename", publish), patch.object(plm_work, "sleep", wait), \
+                patch.object(self.lib, "package", wraps=self.lib.package) as build, \
+                patch.object(diagnostics, "report") as report:
+            path = self.lib.save_collection("Wing set", [parent, child])
+        self.assertEqual(attempts, [attempts[0]] * 3)
+        self.assertEqual(build.call_count, 2)
+        self.assertEqual(report.call_args.kwargs["event"], "collection_publish_recovered")
+        self.assertEqual(report.call_args.kwargs["context"]["attempts"], 3)
+        self.assertEqual(self.lib.saved_collections(), {"Wing set": (parent, child)})
+        members = collection_store.resolve(collection_store.read(path))
+        self.assertEqual([digest(m.path) for m in members],
+                         [self.c.revision(k)["sha256"] for k in (parent, child)])
+        self.assertEqual(list(self.lib.collection_directory.iterdir()), [path.parent])
+
+    def test_collection_publish_bounds_retries_and_reports_failure(self):
+        from freecad_plus import diagnostics
+        package, target = self.root / "snapshot", self.root / "Intended"
+        package.mkdir()
+        for code in (5, 32, 33, 112):
+            error = OSError("test publication failure")
+            error.winerror = code
+            with self.subTest(code=code), patch.object(Path, "rename", side_effect=error) as move, \
+                    patch.object(plm_work, "sleep") as wait, patch.object(diagnostics, "report") as report:
+                with self.assertRaises(OSError) as raised:
+                    plm_work._publish_collection(package, target, 31)
+                self.assertIs(raised.exception, error)
+                self.assertEqual(move.call_count, 1 if code == 112 else 7)
+                self.assertEqual(wait.call_count, move.call_count - 1)
+                self.assertEqual(report.call_args.kwargs["event"], "collection_publish_failed")
+                self.assertEqual(report.call_args.kwargs["context"]["winerror"], code)
+                self.assertFalse(target.exists())
+                self.assertTrue(package.is_dir())
+
+    def test_collection_publish_preserves_new_destination_during_wait(self):
+        package, target = self.root / "snapshot", self.root / "Intended"
+        package.mkdir()
+        error = PermissionError("temporary lock")
+        error.winerror = 5
+
+        def competing_save(delay):
+            target.mkdir()
+            (target / "revisions.json").write_bytes(b"other snapshot")
+
+        with patch.object(Path, "rename", side_effect=error) as move, \
+                patch.object(plm_work, "sleep", competing_save), self.assertRaises(FileExistsError):
+            plm_work._publish_collection(package, target, 46)
+        self.assertEqual(move.call_count, 1)
+        self.assertEqual((target / "revisions.json").read_bytes(), b"other snapshot")
+
     def test_renamed_pending_owner_keeps_title_and_identity_on_check_in(self):
         title = 'Barometer BMP180, HW-415, 5 pin'
         doc = self.lib.new_part('Barometer BMP180, I2C, 4 pin')
