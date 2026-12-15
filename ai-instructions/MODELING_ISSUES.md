@@ -14,26 +14,6 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
-### A downstream Boolean can lose the housing color after a pattern edit
-
-December 15, 2026, Plus 2.0.0 through `fdcdabd304`. Hilitchi XH plug
-housing, union of the patterned cream housing and two shoulder tabs.
-
-1. Create the two-position union with a uniform natural-white target.
-   Check it in. Duplicate for three positions, adjust the main count
-   and tab spacing, recompute, save and check in. Duplicate for four
-   positions and adjust both patterns again. Recompute, fit and save.
-2. Expect one cream solid on all sizes. The three-position thumbnail
-   looked correct but its 50-face union still had the 37 original
-   materials. The four-position thumbnail rendered gray with 37 entries
-   for 63 faces. The upstream clone and pattern were still cream and
-   the Appearance dialog reported the intended color on the union.
-3. For a uniformly colored result, select the final union in History,
-   open Appearance, choose Change, confirm the existing color, choose
-   Done and save. Verified a cream thumbnail and 63 material entries
-   for 63 faces. Do not use this on intentionally multicolored results.
-   Check the material count after future edits. Geometry remained valid.
-
 ### Follow-up only · Copy a saved design into an existing part's next draft
 
 December 15, 2026, Plus 2.0.0 through `fdcdabd304`. Owner requested a later
@@ -158,6 +138,53 @@ is unverified. Save each managed working file when prompted. No changes
 were discarded. Check for preference or check-in side effects separately.
 
 ## Verified fixes
+
+### Resume New lost the folder of a duplicated assembly
+
+December 15, 2026, Plus 2.0.0 through `92b50c68a9`. Hilitchi XH
+five-position housing with an excluded child and a promoted section.
+
+1. Duplicate a checked-in assembly whose child uses a sibling path.
+   Renumber, edit the two patterns, recompute, save and close the copy
+   before first check-in. Select the copy in Croft > Resume New.
+2. Expected the saved draft to reopen. Croft said the original file was
+   unavailable even though the file was present. Only the last folder
+   name was remembered, so successive pending duplicates could also
+   replace one another in the picker. Keep the saved file in place.
+   On an older install, check in before closing a new duplicate.
+3. Verified `a4ab4ce6eb` with isolated tests and on the owner installation.
+   It remembers the full managed folder and only recovers an older entry
+   if the original filename is unique in the allowed layout and the part
+   and document identities match. After restarting, Resume New reopened
+   the same saved housing with its full history. Its first check-in
+   retained one source revision. Closed the file and verified no checkouts.
+
+### A downstream Boolean can lose the housing color after a pattern edit
+
+December 15, 2026, Plus 2.0.0 through `fdcdabd304`. Hilitchi XH plug
+housing, union of the patterned cream housing and two shoulder tabs.
+
+1. Create the two-position union with a uniform natural-white target.
+   Check it in. Duplicate for three positions, adjust the main count
+   and tab spacing, recompute, save and check in. Duplicate for four
+   positions and adjust both patterns again. Recompute, fit and save.
+2. Expect one cream solid on all sizes. The three-position thumbnail
+   looked correct but its 50-face union still had the 37 original
+   materials. The four-position thumbnail rendered gray with 37 entries
+   for 63 faces. The upstream clone and pattern were still cream and
+   the Appearance dialog reported the intended color on the union.
+3. For a uniformly colored result, select the final union in History,
+   open Appearance, choose Change, confirm the existing color, choose
+   Done and save. Verified a cream thumbnail and 63 material entries
+   for 63 faces. Do not use this on intentionally multicolored results.
+   Check the material count after future edits. Geometry remained valid.
+
+Verified `92b50c68a9` in isolated tests and in the installed owner UI.
+Duplicated the four-position housing, changed count to five and adjusted
+tab spacing. Recompute and save preserved 76 cream materials on 76 faces
+without manual recoloring. Reopening and check-in retained the appearance.
+The previously checked-in three-position draft was left unchanged.
+
 
 Move resolved entries here with the fix commit and the result of repeating
 the original steps in FreeCAD Plus. Retain the original report.

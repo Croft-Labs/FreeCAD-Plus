@@ -1,3 +1,23 @@
+## Modeling checks for duplicate assemblies · December 15, 2026
+
+Verified two narrow repairs in the development sources and in the owner's
+installed Plus 2.0.0. Each deployment followed a normal exit, a base-file
+check and a rollback backup. Verified target hashes and launcher and used
+the same desktop shortcut. The combined installed run passed all seven
+TestBooleanFinish and TestPendingFolders tests. Temporary path markers and
+mock opening calls isolated the folder tests from the owner's catalog.
+
+- `92b50c68a9` keeps uniform Boolean finishes synchronized with face count
+  while leaving mixed face overrides alone. The owner UI produced one
+  natural-white solid with 76 materials for 76 faces after resizing a
+  duplicate with two patterns. No manual color correction was needed.
+- `a4ab4ce6eb` preserves nested Croft duplicate paths in Resume New. The
+  installed app recovered the original, previously inaccessible pending
+  draft after restart. Verified the same saved name, number, fully
+  constrained shoulder sketch, promoted body, two patterns and final
+  union. Check-in recorded just the new draft and one pinned child.
+  Closed the file and confirmed no checkouts. See [modeling issues](MODELING_ISSUES.md).
+
 ## Owner installation and modeling verification · December 15, 2026
 
 Installed the 18 runtime modules from `fdcdabd304` in the owner's Plus 2.0.0
