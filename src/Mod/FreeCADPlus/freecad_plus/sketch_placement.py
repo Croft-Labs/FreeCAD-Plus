@@ -10,6 +10,17 @@ def is_managed(obj):
     return getattr(obj, 'PlusSketchPlacementVersion', None) == 1
 
 
+def protect_placement(feature):
+    """The attachment solver owns Placement, including its Position subfields."""
+    if is_managed(feature) and feature.isDerivedFrom('Sketcher::SketchObject'):
+        # Do not hide a pre-existing expression from a user who needs to clear it.
+        if any(path == 'Placement' or path.startswith('Placement.')
+               for path, _ in feature.ExpressionEngine):
+            return
+        if not feature.getEditorMode('Placement'):
+            feature.setEditorMode('Placement', 1)
+
+
 def plane_object(refs):
     if len(refs) != 1:
         return None
@@ -118,6 +129,7 @@ def configure(feature, refs, origin_refs=(), axis_refs=(), axis='X', flipped=Fal
         feature.addProperty('App::PropertyBool', 'NormalToLine', 'Sketch placement')
         feature.setEditorMode('NormalToLine', 2)
     feature.NormalToLine = normal_to_line
+    protect_placement(feature)
     from .quantity_fields import save as save_units
     save_units(feature, quantity_units)
     recompute(feature)

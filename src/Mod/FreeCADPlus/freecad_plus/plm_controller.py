@@ -132,6 +132,19 @@ class Controller:
             W.QMessageBox.warning(self.window, "Croft PLM", str(exc))
 
     def execute(self, action, rid, component, browser):
+        if action == "Save Collection…":
+            b = self.browser
+            ids = b.listed_revisions()
+            name, ok = W.QInputDialog.getText(
+                b, "Save Collection", f"Save all {len(ids)} listed revisions as a new .cadcol snapshot.\n"
+                "Working edits are excluded. Enter a collection name.")
+            if ok:
+                path = self.library.save_collection(name, ids)
+                b.reset_filters()
+                b.refresh()
+                b.select_scope("snapshot:" + path.stem)
+                b.footer.setText("Saved collection   /   " + str(path))
+            return
         if action in ("Projects", "Browser"):
             return self.show_workspace(action == "Projects")
         if action in ("Search", "Collections"):

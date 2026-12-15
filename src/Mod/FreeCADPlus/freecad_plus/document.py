@@ -454,7 +454,7 @@ def refresh_restored(doc, existing):
     root = validate(doc)
     if root.PlusSchema != file_contract.SPLIT_SCHEMA:
         return
-    from . import derived_geometry, external
+    from . import derived_geometry, external, sketch_placement
 
     # Native XLink time stamps have one-second resolution. A child saved
     # independently in the same second can leave a perfectly valid but
@@ -470,6 +470,8 @@ def refresh_restored(doc, existing):
             if view and not view.Modified:
                 clean.append(view)
         for obj in owner.Objects:
+            if App.GuiUp and obj.TypeId == 'Sketcher::SketchObject':
+                sketch_placement.protect_placement(obj)
             if (derived_geometry.is_derived(obj) and obj.SourceObject is not None
                     and obj.SourceObject.Document != owner):
                 obj.touch()

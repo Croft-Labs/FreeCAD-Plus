@@ -47,6 +47,26 @@ def _unused(output, source):
         raise ValueError(f'{output.Label} has dependent features in {body.Label}. Resolve them first.')
 
 
+def _shared_finish(outputs):
+    """Only propagate a uniform finish. Never guess how to remap face overrides."""
+    from . import appearance
+    reference = None
+    for output in outputs:
+        if output.ViewObject is None or output.Shape.isNull():
+            return None
+        prop = appearance.material_property(output)
+        value = getattr(output.ViewObject, prop)
+        materials = list(value) if prop == 'ShapeAppearance' else [value]
+        if not materials:
+            return None
+        if reference is None:
+            reference = appearance.clone(materials[0])
+        for material in materials:
+            if any(getattr(material, key) != getattr(reference, key) for key in appearance.FIELDS):
+                return None
+    return reference
+
+
 def plan(source, count, *, remapping=False):
     """Resize as part of the caller's transaction. Refuse ambiguous remapping."""
     existing = others(source)
@@ -66,11 +86,16 @@ def plan(source, count, *, remapping=False):
         for name in names:
             if definition.Document.getObject(name):
                 definition.Document.removeObject(name)
+    finish = _shared_finish([source, *existing]) if count > len(existing) + 1 else None
     for index in range(len(existing) + 1, count):
         body = definition.newObject('PartDesign::Body', 'Body')
         obj = body.newObject('PartDesign::FeaturePython', 'ExtrudeResult')
         Result(obj, source, index)
         ViewResult(obj.ViewObject)
+        if finish is not None:
+            from . import appearance
+            prop = appearance.material_property(obj)
+            setattr(obj.ViewObject, prop, [finish] if prop == 'ShapeAppearance' else finish)
         obj.Label = f'{source.Label} ({index + 1})'
         body.Tip = obj
         body.Visibility = obj.Visibility = True

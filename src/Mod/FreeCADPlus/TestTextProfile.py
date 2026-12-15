@@ -102,10 +102,16 @@ class TextTests(unittest.TestCase):
             self.assertTrue(all(p.Shape.isValid() for p in [result, *extrude_outputs.others(result)]))
 
     def test_change_body_count(self):
+        from freecad_plus import appearance
         obj = self.make('O')
         f = self.extrude(obj)
+        appearance.apply(self.owner, [(f, None)], (1., 1., 1.), 15)
         text.save(self.doc, self.ref, dict(text.settings(obj), text='Oi'), obj)
         self.assertEqual(len(extrude_outputs.others(f)), 2)
+        for result in extrude_outputs.others(f):
+            for material in appearance.materials(result):
+                self.assertEqual(tuple(material.DiffuseColor[:3]), (1., 1., 1.))
+                self.assertAlmostEqual(material.Transparency, .15, places=5)
         text.save(self.doc, self.ref, dict(text.settings(obj), text='8'), obj)
         self.assertEqual(len(extrude_outputs.others(f)), 0)
         self.assertEqual(len([b for b in self.owner.Group if b.TypeId=='PartDesign::Body']), 1)
@@ -252,6 +258,23 @@ class TextTests(unittest.TestCase):
         self.extrude(obj, feature)
         self.assertEqual(body.Tip, base)
         self.assertEqual(len(extrude_outputs.others(feature)), 1)
+
+    def test_live_offset_in_history_editor(self):
+        from freecad_plus import text_task
+        obj = self.make('1234', y=10.8)
+        task = text_task.show(obj)
+        task.scheduler.flush()
+        previous = task.offsets.summary.text()
+        editor = task.shared.editors[task.numbers['y']]
+        editor.formula.setPlainText('13.5 mm')
+        self.assertTrue(task.scheduler.timer.isActive())
+        task.scheduler.flush()
+        self.assertTrue(task.valid)
+        self.assertNotEqual(previous, task.offsets.summary.text())
+        self.assertAlmostEqual(task.config()['y'], 13.5)
+        self.assertAlmostEqual(text.settings(obj)['y'], 10.8)
+        self.assertTrue(task.accept())
+        self.assertAlmostEqual(text.settings(obj)['y'], 13.5)
 
     def test_custom_anchor(self):
         from freecad_plus import text_task

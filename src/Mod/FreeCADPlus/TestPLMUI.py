@@ -276,6 +276,32 @@ class TestPLMUI(unittest.TestCase):
             self.lib.duplicate(key, "Refuse unsaved changes")
         self.assertEqual(digest(path), before)
 
+    def test_browser_collection_pins_filtered_revisions(self):
+        from freecad_plus import collection_store
+        parent, child = self.assembly()
+        self.fixture.close()
+        browser = self.ctrl.show()
+        browser.search.setText("Pin")
+        self.assertEqual(browser.listed_revisions(), (child,))
+        with patch.object(W.QInputDialog, "getText", return_value=("Fasteners", True)):
+            browser.save_list.click()
+        self.assertEqual(browser.scope(), "snapshot:Fasteners")
+        path = self.vault / "collections" / "Fasteners" / "Fasteners.cadcol"
+        member, = collection_store.resolve(collection_store.read(path))
+        self.assertFalse(member.error)
+        self.assertEqual(digest(member.path), self.c.revision(child)["sha256"])
+        self.assertFalse(self.c.checkouts())
+        with self.assertRaises(FileExistsError):
+            self.lib.save_collection("Fasteners", [parent])
+        with self.assertRaises(ValueError):
+            self.lib.save_collection("../Other", [child])
+        with self.assertRaises(ValueError):
+            self.lib.save_collection("Repeated", [child, child])
+        self.lib.release([parent, child])
+        browser.refresh()
+        self.assertEqual(browser.listed_revisions(), (child,))
+        self.assertEqual(self.lib.saved_collections(), {"Fasteners": (child,)})
+
     def test_resume_before_first_check_in(self):
         doc = self.lib.new_part("Panel")
         path = Path(doc.FileName)

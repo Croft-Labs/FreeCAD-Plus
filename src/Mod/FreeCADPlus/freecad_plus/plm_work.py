@@ -4,7 +4,9 @@ from contextlib import contextmanager
 from hashlib import sha256
 from pathlib import Path
 import json
+import os
 import re
+import shutil
 import tempfile
 from uuid import uuid4
 
@@ -517,6 +519,82 @@ class Library:
         """Publish an exact validated configuration with a portable inventory."""
         return self.catalog.reconstruct(
             rid, destination, validate=lambda path: self.validate_snapshot(rid, path))
+
+    @property
+    def collection_directory(self):
+        folder = self.catalog.vault.root / "collections"
+        if folder.resolve() != folder:
+            raise ValueError("Unexpected collection folder redirect.")
+        return folder
+
+    def saved_collections(self):
+        """List PLM snapshots without loading linked CAD documents or touching their blobs."""
+        directory = self.collection_directory
+        if not directory.is_dir():
+            return {}
+        result = {}
+        for folder in sorted(directory.iterdir(), key=lambda p: p.name.casefold()):
+            index = folder / "revisions.json"
+            native = folder / (folder.name + ".cadcol")
+            if folder.name.startswith(".") or not index.is_file() or not native.is_file():
+                continue
+            if index.resolve() != index or native.resolve() != native:
+                continue
+            try:
+                record = json.loads(index.read_text(encoding="utf-8"))
+                if (isinstance(record, dict) and record.get("workspace") == self.catalog.workspace
+                        and isinstance(record.get("revisions"), list) and record["revisions"]
+                        and all(isinstance(key, str) for key in record["revisions"])
+                        and record.get("sha256") == digest(native)):
+                    result[folder.name] = tuple(record["revisions"])
+            except (OSError, ValueError):
+                continue
+        return result
+
+    def save_collection(self, name, revisions):
+        """Export a portable native collection from immutable revisions, never live documents."""
+        from . import collection_store
+        from croft_plm.vault import locator
+        name = name.strip()
+        if not name or name.startswith(".") or name.endswith(".") or len(name) > 80:
+            raise ValueError("Use a collection name of 1 to 80 characters without leading or trailing dots.")
+        locator(name + ".cadprt", filename=True)
+        ids = tuple(revisions)
+        rows = [self.catalog.revision(key) for key in ids]
+        if not rows or len({row["part_id"] for row in rows}) != len(rows):
+            raise ValueError("List exactly one saved revision per component.")
+        if any(row["disposition"] == "abandoned" for row in rows):
+            raise ValueError("Exclude abandoned drafts before saving a collection.")
+        self.catalog.vault.bind(self.catalog.workspace)
+        folder = self.collection_directory
+        folder.mkdir(exist_ok=True)
+        target = folder / name
+        if os.path.lexists(target):
+            raise FileExistsError("A collection with this name already exists. Choose a new name.")
+        # Reconstruct outside the vault. Only publish verified copies, never a
+        # checkout, hard link or path back to a mutable working directory.
+        with tempfile.TemporaryDirectory() as local, tempfile.TemporaryDirectory(
+                dir=folder, prefix=".snapshot-") as staging:
+            package = Path(staging) / "snapshot"
+            package.mkdir()
+            parts = []
+            for i, rid in enumerate(ids, 1):
+                source = Path(local) / str(i)
+                root = self.package(rid, source)
+                copy = package / f"{i:03d}"
+                shutil.copytree(source, copy)
+                member = copy / root.relative_to(source)
+                for path, key in self.graph(rid, member).items():
+                    if digest(path) != self.catalog.revision(key)["sha256"]:
+                        raise ValueError("The collection copy differs from its saved revision.")
+                parts.append(member)
+            native = collection_store.create(package / (name + ".cadcol"), parts)
+            index = dict(workspace=self.catalog.workspace, revisions=ids, sha256=digest(native.path))
+            (package / "revisions.json").write_text(json.dumps(index), encoding="utf-8")
+            if os.path.lexists(target):
+                raise FileExistsError(target)
+            package.rename(target)
+        return target / native.path.name
 
 
 def working_filename(value):

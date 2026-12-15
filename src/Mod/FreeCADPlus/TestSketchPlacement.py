@@ -45,6 +45,16 @@ class TestSketchPlacement(unittest.TestCase):
     def sketch(self, refs=None):
         return placement.save(self.doc, refs or [(self.xy, '')])
 
+    def test_only_associative_sketch_placement_is_read_only(self):
+        plain = self.owner.newObject('Sketcher::SketchObject', 'PlainSketch')
+        mode = plain.getEditorMode('Placement')
+        placement.protect_placement(plain)
+        self.assertEqual(plain.getEditorMode('Placement'), mode)
+        sketch = self.sketch()
+        self.assertIn('ReadOnly', sketch.getEditorMode('Placement'))
+        placement.save(self.doc, [(self.xy, '')], feature=sketch, offset=1.2)
+        self.assertAlmostEqual(sketch.Placement.Base.z, 1.2)
+
     def test_inherited_plane_frame_and_associative_update(self):
         support = self.owner.newObject('PartDesign::Plane', 'Support')
         support.Placement = App.Placement(App.Vector(8, 5, 10), App.Rotation(App.Vector(0, 0, 1), 30))

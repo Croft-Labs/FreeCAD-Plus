@@ -3793,6 +3793,13 @@ void CmdSketcherConstrainLock::activated(int iMsg)
     const std::vector<std::string>& SubNames = selection[0].getSubNames();
     auto* Obj = static_cast<Sketcher::SketchObject*>(selection[0].getObject());
 
+    if (SubNames.empty()) {
+        Gui::TranslatedUserWarning(Obj, QObject::tr("Wrong selection"),
+                                   QObject::tr("Select vertices from the sketch."));
+        getSelection().clearSelection();
+        return;
+    }
+
     std::vector<int> GeoId;
     std::vector<Sketcher::PointPos> PosId;
 
@@ -3804,10 +3811,12 @@ void CmdSketcherConstrainLock::activated(int iMsg)
         GeoId.push_back(GeoIdt);
         PosId.push_back(PosIdt);
 
-        if ((it != std::prev(SubNames.end())
-             && (isEdge(GeoIdt, PosIdt) || (GeoIdt < 0 && GeoIdt >= Sketcher::GeoEnum::VAxis)))
-            || (it == std::prev(SubNames.end()) && isEdge(GeoIdt, PosIdt))) {
-            if (selection.size() == 1) {
+        // A dimension label can overlap its vertex. Its Constraint name
+        // resolves to GeoUndef, which is neither an edge nor a point.
+        const bool relativeOrigin = SubNames.size() > 1 && it == std::prev(SubNames.end());
+        if (!isVertex(GeoIdt, PosIdt)
+            || (!relativeOrigin && GeoIdt == Sketcher::GeoEnum::RtPnt)) {
+            if (SubNames.size() == 1) {
                 Gui::TranslatedUserWarning(
                     Obj,
                     QObject::tr("Wrong selection"),

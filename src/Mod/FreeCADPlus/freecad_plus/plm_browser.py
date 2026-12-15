@@ -43,7 +43,9 @@ class Browser(W.QDialog):
         mid = W.QVBoxLayout(middle)
         mid.setContentsMargins(8, 0, 8, 0)
         self.caption = heading("Components")
-        mid.addLayout(horizontal(self.caption, None, self.action("Check In"), self.action("Release")))
+        self.save_list = self.action("Save Collection…")
+        self.save_list.setToolTip("Save the listed revisions as a new native .cadcol snapshot in this vault")
+        mid.addLayout(horizontal(self.caption, None, self.save_list, self.action("Check In"), self.action("Release")))
         self.parts = table(["Part Number", "Part Name", "Revision", "Type", "Lifecycle", "Modified"])
         self.parts.horizontalHeader().setSortIndicator(0, C.Qt.AscendingOrder)
         self.parts.horizontalHeader().setMinimumSectionSize(86)
@@ -120,6 +122,9 @@ class Browser(W.QDialog):
     def run(self, action):
         self.ctrl.dispatch(action, self.focus_id, browser=True)
 
+    def listed_revisions(self):
+        return tuple(self.parts.item(i, 0).data(C.Qt.UserRole) for i in range(self.parts.rowCount()))
+
     def menu(self, pos=None):
         if pos is not None:
             index = self.parts.indexAt(pos)
@@ -155,8 +160,15 @@ class Browser(W.QDialog):
         library.sync_work()
         self.active = {r["revision_id"] for r in self.c.checkouts().values()}
         self.all_rows = {row["id"]: row for row in self.rows}
+        try:
+            self.saved_lists = library.saved_collections()
+            collection_warning = ""
+        except (ValueError, OSError) as exc:
+            self.saved_lists = {}
+            collection_warning = "   /   Collections unavailable: " + str(exc)
+        pinned = {key for keys in self.saved_lists.values() for key in keys}
         # A restored catalog can predate local recent entries or checkouts.
-        for key in self.active.union(library.recent):
+        for key in self.active.union(library.recent, pinned):
             if key not in self.all_rows:
                 try:
                     self.all_rows[key] = self.c.revision(key)
@@ -180,11 +192,16 @@ class Browser(W.QDialog):
             self.nav_item(key, text)
         for name in self.projects:
             self.nav_item("project:" + name, "    " + name)
+        if self.saved_lists:
+            self.nav_item("snapshots", "Saved collections")
+            self.nav.item(self.nav.count()-1).setFlags(C.Qt.NoItemFlags)
+            for name in self.saved_lists:
+                self.nav_item("snapshot:" + name, "    " + name)
         if self.collection is not None:
             self.nav_item("members", self.collection_name)
         self.nav.blockSignals(False)
         self.select_scope(old or "all")
-        self.footer.setText("Connected   /   " + self.c.vault.root.name)
+        self.footer.setText("Connected   /   " + self.c.vault.root.name + collection_warning)
         self.footer.setToolTip(str(self.c.vault.root))
 
     def scope(self):
@@ -234,6 +251,9 @@ class Browser(W.QDialog):
             rows = [self.all_rows[k] for k in self.active]
         elif scope.startswith("project:"):
             rows = [r for r in rows if r["part_id"] in self.projects.get(scope[8:], set())]
+        elif scope.startswith("snapshot:"):
+            pinned = self.saved_lists[scope[9:]]
+            rows = [self.all_rows[k] for k in pinned if k in self.all_rows]
         elif scope == "members":
             rows = [r for r in rows if r["part_id"] in self.collection]
         self.parts.blockSignals(True)
@@ -254,7 +274,12 @@ class Browser(W.QDialog):
         self.parts.setSortingEnabled(scope != "recent")
         self.parts.blockSignals(False)
         count = self.parts.rowCount()
+        self.save_list.setEnabled(bool(count))
         self.count.setText(f"{count} components" if count else "No matches. Import saved parts or change the filters.")
+        if scope.startswith("snapshot:"):
+            missing = len(pinned) - len(rows)
+            self.count.setText(f"{count} of {len(pinned)} saved revisions shown"
+                               + (f" · {missing} unavailable in this catalog" if missing else ""))
         index = next((i for i in range(count) if self.parts.item(i, 0).data(C.Qt.UserRole) == current), 0)
         if count:
             self.parts.selectRow(index)

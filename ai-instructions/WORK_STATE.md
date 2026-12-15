@@ -1,3 +1,22 @@
+## Native collection snapshots and model editing · December 14, 2026
+
+In Croft PLM Search, Save Collection exports the listed saved revisions into
+a new folder under collections in the selected vault. Saved collections in
+the sidebar retain the original revision IDs. The project view continues to
+show current revisions. Checked nine exported file hashes and verified that
+the list persisted after reopening the owner installation.
+
+Verified live Text offset changes and collapsed summaries in History.
+Expanding a four-character legend to 22 glyph solids preserved a uniform
+finish. A sketch driven by the Plus attachment solver now shows its computed
+Placement as read-only. Edit dimensions in the sketch or change its support.
+Rebuilt SketcherGui and verified that Lock Position warns on a selected
+dimension and preserves the fully constrained sketch.
+
+Added GUI regression cases. Syntax checked the Python changes and tested
+the workflows through the installed UI. The isolated-profile suite was
+not run during this owner-installation session.
+
 ## Compound, Appearance and PLM working files · December 14, 2026
 
 In the owner installation, selecting a patterned multi-output Extrude used

@@ -122,6 +122,9 @@ class TextTask(QtCore.QObject):
             self.shared.dimensions.add(key, field, editor, section=group, errors=self.shared.errors)
             self.shared.editors[field] = editor
             editor.validityChanged.connect(self.action_state)
+            # Formula edits update the backing quantity with its signals blocked.
+            # Schedule the preview after the editor evaluates the user's input.
+            editor.formula.textChanged.connect(self.changed)
             field.valueChanged.connect(self.changed)
             field.committed.connect(self.changed)
         self.plane.changed.connect(self.changed)
