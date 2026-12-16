@@ -103,7 +103,7 @@ def validate_for_save(doc, *, writing=True):
 
 
 def sync_title(root):
-    """The display name owns the window title only in single-definition files."""
+    """Keep the saved document label in sync. The view separately displays its part number."""
     from . import file_contract, part_identity
     if (root.PlusSchema == file_contract.SPLIT_SCHEMA and len(root.Definitions) == 1
             and root.Definitions[0] is not None):

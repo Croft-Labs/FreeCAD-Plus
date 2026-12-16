@@ -1,5 +1,11 @@
 # Model view window
 
+## Part tabs and application title · December 15, 2026
+
+Display the part number in each part tab. Keep the modified indicator on
+the tab and the saved name in the document. The main window shows only
+FreeCAD Plus and the application version, including when switching views.
+
 ## Coordinate visibility and label correction — December 7, 2026
 
 Activating a nested part must preserve Bodies Only filtering on its ancestors;

@@ -58,7 +58,9 @@ class TestPartIdentity(unittest.TestCase):
         self.assertEqual(doc.Label, revised)
         mdi = Gui.getMainWindow().findChild(QtWidgets.QMdiArea)
         QtTest.QTest.qWait(100)
-        self.assertIn(revised, mdi.activeSubWindow().windowTitle())
+        self.assertIn(ids.number(part), mdi.activeSubWindow().windowTitle())
+        self.assertNotIn(revised, mdi.activeSubWindow().windowTitle())
+        self.assertEqual(Gui.getMainWindow().windowTitle(), 'FreeCAD Plus ' + '.'.join(App.Version()[:3]))
         doc.undo()
         self.assertEqual(doc.Label, original)
         doc.redo()
@@ -73,13 +75,34 @@ class TestPartIdentity(unittest.TestCase):
         doc = document.open_document(self.path)
         part = document.validate(doc).Definitions[0]
         QtTest.QTest.qWait(100)
-        self.assertIn(revised, mdi.activeSubWindow().windowTitle())
+        self.assertIn(ids.number(part), mdi.activeSubWindow().windowTitle())
         self.assertEqual(doc.Label, revised)
         self.assertEqual((ids.auto_number(part), ids.number(part), str(doc.Uid)), identity)
         self.assertEqual(Path(doc.FileName), self.path)
         legacy = self.doc.Label
         hierarchy.rename_definition(self.wing, 'New wing')
         self.assertEqual(self.doc.Label, legacy)
+
+    def test_tab_and_history_follow_part_number_without_changing_document_label(self):
+        doc = document.new_document('Plate', split=True)
+        part = document.validate(doc).Definitions[0]
+        editing.edit((document.validate(doc).Group[0],))
+        mdi = Gui.getMainWindow().findChild(QtWidgets.QMdiArea)
+        old = ids.number(part)
+        new = old + '-NEW'
+        ids.renumber(part, new)
+        for index, value in enumerate((new, old, new)):
+            if index == 1:
+                doc.undo()
+            elif index == 2:
+                doc.redo()
+            QtTest.QTest.qWait(200)
+            item = self.dock.trees[2].topLevelItem(0)
+            self.assertEqual(item.text(0), value)
+            self.assertEqual(item.text(panel.HistoryTree.NICKNAME), 'Plate')
+            self.assertIn(value, mdi.activeSubWindow().windowTitle())
+            self.assertEqual(doc.Label, 'Plate')
+            self.assertEqual(Gui.getMainWindow().windowTitle(), 'FreeCAD Plus ' + '.'.join(App.Version()[:3]))
 
     def test_duplicate_names_roundtrip(self):
         def state(part):

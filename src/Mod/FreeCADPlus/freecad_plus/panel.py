@@ -228,8 +228,8 @@ def projection(doc, active=None, active_path=(), assembly_root=None, assembly_pa
         planes = group('Planes', tuple(history_row(features[role], role.replace('_', ' ')) for role in roles[3:]))
         history.insert(0, group('Coordinate System', (history_row(point, 'Origin'), axes, planes)))
         history.insert(0, Row(('history-component', identity(active)), 'history_component',
-                              display_name(active), identity(active),
-                              tuple(identity(item) for item in active_path)))
+                              part_identity.name(active), identity(active),
+                              tuple(identity(item) for item in active_path), number=part_identity.number(active)))
     if _split(root):
         parts = tuple(Row(('model', (), identity(part)), 'model', part_identity.name(part),
                           identity(part)) for part in external.available_definitions(root))
@@ -386,7 +386,9 @@ class HistoryTree(QtWidgets.QTreeWidget):
         header.setSectionResizeMode(1, QtWidgets.QHeaderView.Fixed)
         header.setSectionResizeMode(self.NICKNAME, QtWidgets.QHeaderView.Stretch)
         self.setColumnWidth(1, 28)
-        self.setColumnWidth(0, self.fontMetrics().horizontalAdvance('Extrude 01 (new body)') + 48)
+        self._feature_width = self.fontMetrics().horizontalAdvance('Extrude 01 (new body)') + 48
+        self._auto_width = self._feature_width
+        self.setColumnWidth(0, self._auto_width)
         header.moveSection(1, 0)
         header.moveSection(self.NICKNAME, 2)
         header.setSectionsMovable(False)
@@ -394,6 +396,14 @@ class HistoryTree(QtWidgets.QTreeWidget):
         self.setTreePosition(0)
         self.headerItem().setToolTip(0, 'Automatic name in component history order')
         self.headerItem().setToolTip(self.NICKNAME, 'Double-click a nickname or press F2 to edit')
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        # Leave room for the part name in a narrow dock. Respect manual header drags.
+        if (self.columnWidth(0) == getattr(self, '_auto_width', None)
+                and not self.isColumnHidden(self.NICKNAME)):
+            self._auto_width = min(self._feature_width, max(85, self.viewport().width() // 2 - 10))
+            self.setColumnWidth(0, self._auto_width)
 
     def feature_columns(self, active):
         self.setHeaderHidden(not active)
@@ -403,11 +413,15 @@ class HistoryTree(QtWidgets.QTreeWidget):
     def drawRow(self, painter, option, index):
         row = index.siblingAtColumn(0).data(_ROLE)
         if row is not None and row.kind == 'history_component':
-            # Only the component identity spans the eye and name columns.
+            # Keep the icon at the left edge while aligning the name with Nickname.
             option = QtWidgets.QStyleOptionViewItem(option)
-            option.rect.setLeft(0)
-            option.rect.setRight(self.viewport().width() - 1)
+            option.rect.setLeft(self.columnViewportPosition(1))
+            split = self.columnViewportPosition(self.NICKNAME)
+            option.rect.setRight(split - 1)
             self.itemDelegate().paint(painter, option, index.siblingAtColumn(0))
+            option.rect.setLeft(split)
+            option.rect.setWidth(self.columnWidth(self.NICKNAME))
+            self.itemDelegate().paint(painter, option, index.siblingAtColumn(self.NICKNAME))
             return
         super().drawRow(painter, option, index)
 
@@ -1059,9 +1073,14 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 owner, owner_path = self._assembly_context(current, active, path)
                 from .assembly_ui import state as instance_state
                 rows = projection(doc, active, path, owner, owner_path, instance_state(self))
-                if state.get('component_window'):
-                    label = (part_identity.name(active) if self.files.host() else external.qualified_label(active, doc)) if active else doc.Label
-                    state['window'].widget().setWindowTitle(label + ' [*]')
+                if 'window' in state:
+                    root = document.validate(doc)
+                    tab_part = active
+                    if not state.get('component_window') and len(root.Definitions) == 1:
+                        tab_part = root.Definitions[0]
+                    if tab_part or state.get('component_window'):
+                        label = part_identity.number(tab_part) if tab_part else doc.Label
+                        state['window'].widget().setWindowTitle(label + ' [*]')
                 if active and path:
                     self._state(current)['last'][identity(active)] = tuple(identity(o) for o in path)
             rows = (self.files.rows(rows[0]), rows[1], rows[2])
@@ -1087,6 +1106,10 @@ class ComponentPanel(QtWidgets.QDockWidget):
                               (row.kind == 'file' or (row.kind == 'occurrence' and not row.anchor)))
                     item.setForeground(0, QtGui.QBrush(QtGui.QColor(128, 128, 128))
                                        if dimmed else QtGui.QBrush())
+                    if row.kind == 'history_component':
+                        item.setFont(HistoryTree.NICKNAME, font)
+                        item.setBackground(HistoryTree.NICKNAME, item.background(0))
+                        item.setData(HistoryTree.NICKNAME, _ACTIVE, is_active)
                     if index < 2:
                         for role in (_ACTIVE, _EDITED):
                             item.setData(1, role, item.data(0, role))
@@ -1370,7 +1393,10 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 flags = QtCore.Qt.ItemIsEnabled | QtCore.Qt.ItemIsSelectable
                 if index == 2 and row.kind == 'history_component':
                     item.setIcon(1, QtGui.QIcon())
-                    item.setToolTip(0, 'Active component - right-click to rename')
+                    item.setText(0, row.number)
+                    item.setText(HistoryTree.NICKNAME, row.label)
+                    item.setToolTip(0, row.number + '\nActive component - right-click to rename')
+                    item.setToolTip(HistoryTree.NICKNAME, row.label)
                 elif index == 2 and self._history_eyes:
                     shown = row.visible
                     item.setIcon(1, _eye_icon(shown, tree.palette().text().color()))

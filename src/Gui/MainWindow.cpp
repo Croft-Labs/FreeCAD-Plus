@@ -444,6 +444,7 @@ struct MainWindowP
 MainWindow::MainWindow(QWidget* parent, Qt::WindowFlags f)
     : QMainWindow(parent, f /*WDestructiveClose*/)
 {
+    setWindowTitle(QString());
     d = new MainWindowP;
     d->splashscreen = nullptr;
     d->activeView = nullptr;
@@ -1554,7 +1555,6 @@ void MainWindow::onWindowActivated(QMdiSubWindow* mdi)
 {
     if (!mdi) {
         setWindowTitle(QString());
-        setWindowModified(false);
         return;
     }
 
@@ -1928,12 +1928,7 @@ void MainWindow::_updateActions()
 
     d->actionUpdateDelay = 0;
 
-    if (auto view = activeWindow()) {
-        setWindowTitle(view->buildWindowTitle());
-        if (auto document = view->getGuiDocument()) {
-            setWindowModified(document->isModified());
-        }
-    }
+    setWindowTitle(QString());
 }
 
 void MainWindow::updateEditorActions()
@@ -2715,37 +2710,10 @@ QMdiArea* MainWindow::getMdiArea() const
     return d->mdiArea;
 }
 
-void MainWindow::setWindowTitle(const QString& string)
+void MainWindow::setWindowTitle(const QString&)
 {
-    QString title;
-    QString appname = QCoreApplication::applicationName();
-    if (appname.isEmpty()) {
-        appname = QString::fromLatin1(App::Application::Config()["ExeName"].c_str());
-    }
-
-    // allow one to disable version number
-    ParameterGrp::handle hGen = App::GetApplication().GetParameterGroupByPath(
-        "User parameter:BaseApp/Preferences/General"
-    );
-    bool showVersion = hGen->GetBool("ShowVersionInTitle", true);
-
-    if (showVersion) {
-        // set main window title with FreeCAD Version
-        title = QString::fromStdString(App::Application::getNameWithVersion());
-    }
-    else {
-        title = appname;
-    }
-
-    if (SafeMode::SafeModeEnabled()) {
-        title = QStringLiteral("%1 (%2)").arg(title, tr("Safe Mode"));
-    }
-
-    if (!string.isEmpty()) {
-        title = QStringLiteral("[*] %1 - %2").arg(string, title);
-    }
-
-    QMainWindow::setWindowTitle(title);
+    // Document identity and modification state belong to the individual tabs.
+    QMainWindow::setWindowTitle(QString::fromStdString(App::Application::getNameWithVersion()));
 }
 
 // ----------------------------------------------------------

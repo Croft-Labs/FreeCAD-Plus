@@ -1,3 +1,12 @@
+## Component identity and release selection · December 15, 2026
+
+In History, show the active part number next to its icon under **Feature name**
+and the part name under **Nickname**. Keep the active shading, context menu
+and existing rename behavior across both fields.
+
+In Croft PLM, [Release revisions](../CROFT_PLM.md#release-selection) supports
+search, filters, bulk selection and review before release.
+
 ## Croft PLM purchasing columns · approved December 15, 2026
 
 In the FreeCAD Plus Components, Related files, All files and CAD file

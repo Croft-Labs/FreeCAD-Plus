@@ -146,7 +146,8 @@ class TestComponentRename(unittest.TestCase):
     def test_history_heading_context_menu_rename_undo_and_save(self):
         tree = self.widget.trees[2]; self.widget.tabs.setCurrentIndex(2); settle()
         heading = tree.topLevelItem(0)
-        self.assertEqual(heading.text(0), self.child.Label)
+        self.assertEqual(heading.text(0), panel.part_identity.number(self.child))
+        self.assertEqual(heading.text(panel.HistoryTree.NICKNAME), self.child.Label)
         self.assertEqual(heading.data(0, panel._ROLE).kind, 'history_component')
         self.assertTrue(heading.font(0).bold()); self.assertTrue(heading.icon(1).isNull())
         self.assertFalse(heading.flags() & QtCore.Qt.ItemIsDragEnabled)
@@ -159,16 +160,16 @@ class TestComponentRename(unittest.TestCase):
         self.rename(2, heading, 'Mounting plate', context_x=8, before_accept=dialog_capture)
         self.assertEqual(self.child.Label, 'Mounting plate')
         self.assertIs(tree.topLevelItem(0), heading)
-        self.assertEqual(heading.text(0), 'Mounting plate')
+        self.assertEqual(heading.text(panel.HistoryTree.NICKNAME), 'Mounting plate')
         self.assertEqual(self.doc.UndoCount, undo+1)
         self.assertEqual(editing.context_path(self.doc), context)
         for _, row in self.rows(0)+self.rows(1)+self.rows(2):
             if row.ref == panel.identity(self.child): self.assertEqual(row.label, 'Mounting plate')
         self.widget.grab().save(str(self.output/'history-renamed.png'))
-        self.doc.undo(); settle(); self.assertEqual(heading.text(0), original)
-        self.doc.redo(); settle(); self.assertEqual(heading.text(0), 'Mounting plate')
+        self.doc.undo(); settle(); self.assertEqual(heading.text(panel.HistoryTree.NICKNAME), original)
+        self.doc.redo(); settle(); self.assertEqual(heading.text(panel.HistoryTree.NICKNAME), 'Mounting plate')
         self.rename(2, heading, 'Cancelled name', cancel=True, context_x=60)
-        self.assertEqual(heading.text(0), 'Mounting plate')
+        self.assertEqual(heading.text(panel.HistoryTree.NICKNAME), 'Mounting plate')
         self.assertEqual({o.Name:(o.ID, o.Visibility) for o in self.doc.Objects}, before)
         document.save_document(self.doc, self.output/'HistoryRename.cadprt')
         (self.output/'expected.json').write_text(json.dumps({'definition':self.child.Name,
@@ -200,7 +201,7 @@ class TestComponentRename(unittest.TestCase):
         self.assertEqual(self.child.Label, name)
         self.assertTrue(any('active component changed' in call.args[0] for call in feedback.call_args_list))
         self.widget.refresh()
-        self.assertEqual(self.widget.trees[2].topLevelItem(0).text(0), self.parent.Label)
+        self.assertEqual(self.widget.trees[2].topLevelItem(0).text(panel.HistoryTree.NICKNAME), self.parent.Label)
         editing.edit_file(self.doc); settle()
         self.assertFalse(any(row.kind == 'history_component' for _, row in self.rows(2)))
 
@@ -213,7 +214,7 @@ class TestComponentRename(unittest.TestCase):
         original = definition.Label
         self.rename(2, self.widget.trees[2].topLevelItem(0), 'External plate', context_x=60)
         self.assertEqual(definition.Label, 'External plate')
-        self.assertIn('External plate', self.widget.trees[2].topLevelItem(0).text(0))
+        self.assertEqual('External plate', self.widget.trees[2].topLevelItem(0).text(panel.HistoryTree.NICKNAME))
         source.undo(); settle(); self.assertEqual(definition.Label, original)
 
 
