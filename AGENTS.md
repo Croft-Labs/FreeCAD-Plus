@@ -83,6 +83,11 @@ specific reimplementation work is authorized.
 
 ### Owner modeling instruction · December 15, 2026
 
+Keep the December 15 Release filters, component identity display, title bar
+and Copy / Extract Bodies command in development until the owner requests
+working installation. Exclude these changes from automatic updates. Use the
+development reader for documents containing local copies of format 4.
+
 Keep the December 15 follow-up fixes for Add existing, on-view sketch
 dimensions, selection nicknames and fillet appearance in development only.
 Exclude them from automatic updates until the owner requests installation.

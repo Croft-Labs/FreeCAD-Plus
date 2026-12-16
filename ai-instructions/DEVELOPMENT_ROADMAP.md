@@ -1,3 +1,12 @@
+## Approved development changes · December 15, 2026
+
+- [x] Filter and bulk-select checked-in drafts in [Release revisions](CROFT_PLM.md#release-selection).
+- [x] Separate the number and name in History, put part numbers on document
+  tabs and keep the application name and version in the main window title.
+- [x] [Copy / Extract Bodies](ui-ux-specs/TASK_PANEL.md#copy--extract-bodies)
+  in the active component, including local associative copies and snapshots.
+- [ ] Working installation remains deferred by the owner.
+
 ## Croft PLM collection save · December 15, 2026
 
 - [x] Recover from [temporary Windows rename failures](MODELING_ISSUES.md#intermittent-access-denial-during-save-collection)

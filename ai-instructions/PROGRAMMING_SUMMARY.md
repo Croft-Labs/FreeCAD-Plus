@@ -1,3 +1,15 @@
+## Copy / Extract Bodies, identity and release selection · December 15, 2026
+
+Local copies use derived geometry format 4. The feature stores references
+to the chosen stages or an independent shape. The existing derived geometry
+proxy handles recompute with `copy_geometry.py`. The shared task uses
+`copy_task.py` for local selections and per-copy placement. Continue using
+Clone for child occurrences. Older Clones and extracts keep their readers.
+
+The History heading and part tabs read the existing definition identity.
+Release filters operate on checked-in drafts and preserve the catalog's
+release plan. [Development status](WORK_STATE.md).
+
 ## Croft PLM collection save · December 15, 2026
 
 [Save Collection](CROFT_PLM.md) now retries a blocked final rename on

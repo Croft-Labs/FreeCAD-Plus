@@ -1,3 +1,41 @@
+## Approved development changes · December 15, 2026
+
+This batch stays in the development checkout and runtime. The modeling
+installation was left alone. Use development for documents with new copies
+or extracts until the working application has a format 4 reader.
+
+- [Release selection](CROFT_PLM.md#release-selection) searches by number,
+  name or change set and filters on project membership and type. Checked
+  revisions hidden by a filter block publication, including direct submit.
+- [History](ui-ux-specs/COMPONENT_PANEL.md) and [tabs](ui-ux-specs/MODEL_VIEW_WINDOW.md)
+  use the definition's part number. The native title uses the built application
+  name and version. Document labels, part names and file paths are unchanged.
+- [Copy / Extract Bodies](ui-ux-specs/TASK_PANEL.md#copy--extract-bodies)
+  pins body picks to the selected feature. Source-independent results store
+  a shape with no source links. A linked result can inherit new finishes
+  and keep local overrides. The reader supports existing Clone and Extract
+  formats. Editing a legacy extract through this panel writes the new format.
+
+Rebuilt FreeCADGui in the retained development tree. The 22 changed Python
+modules and test files matched the staged runtime by SHA-256. Native checks
+used non-visible private Windows desktops, disposable settings and synthetic
+catalogs. The final runs passed all 101 checks with no skips.
+
+- 53 covered geometry, Clone compatibility, exact History and viewport
+  selection, sheet extraction, contact errors, appearances, independent
+  placements and expressions, Apply, Cancel, editing, Undo, Redo and reopen.
+- 48 covered PLM, renaming, part identity and three native panel captures.
+  The conversion test used the source-only TestFileContract fixture.
+
+Early runs exposed stale tests for the former face-only default, legacy
+format on edit, deleted widgets after Done and different native color
+representations. Checks now verify the selected mode, saved links, closed
+dialog results and each object's own initial finish. Native captures led
+to a narrower initial History column and higher contrast in dark mode.
+Validations for missing sources, separated solids, disconnected faces and
+duplicate numbers intentionally exercised the error paths. Local verification
+only. Hosted CI skipped for the coordinated development push.
+
 ## Modeling follow-up · December 15, 2026
 
 These four fixes stay in development. The working application, owner
