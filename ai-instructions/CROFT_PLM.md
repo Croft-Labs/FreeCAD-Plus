@@ -1,5 +1,17 @@
 # Croft PLM in FreeCAD Plus
 
+## Release selection
+
+Search checked-in drafts by part number, name or change set. Combine
+search with project membership and Part or Assembly. **Select All** checks
+every draft. With filters active, **Select All Shown** adds the visible
+matches. **Clear Selection** clears all checks, including hidden ones.
+
+Changing filters preserves the checked drafts. Release stays disabled
+while any checked row is hidden. **Show Selected** displays all checked
+drafts together. **Reset Filters** restores the full list. Normal dependency,
+checkout, effectivity and replacement checks still apply.
+
 ## Purchasing details
 
 This feature is in the **development copy only**. In Components, All

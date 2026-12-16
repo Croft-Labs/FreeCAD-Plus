@@ -285,7 +285,7 @@ class CheckIn(Form):
 
 class Release(Form):
     def __init__(self, controller, drafts, focus=None):
-        super().__init__(controller, "Release revisions", "Freeze the exact checked-in snapshots.", 880, 570)
+        super().__init__(controller, "Release revisions", "Freeze the exact checked-in snapshots.", 1010, 704)
         self.table = table(["Include", "Number", "Component", "Draft", "Release as", "Type"], 2)
         by_id = {r["id"]: r for r in drafts}
         initial = {focus} if focus in by_id else set()
@@ -293,12 +293,42 @@ class Release(Form):
             initial.update(set(self.c.bom(focus, recursive=True)) & by_id.keys())
         elif focus is None and len(drafts) == 1:
             initial = set(by_id)
+        self.projects = self.c.projects()
+        self.filters = []
         for r in drafts:
             key = r["id"]
+            kind = "Assembly" if self.c.bom(key) else "Part"
+            search = " ".join((r["part_number"], r["part_name"], self.c.change_number(r["change_id"])))
+            self.filters.append((r["part_id"], kind, search.casefold()))
             add_row(self.table, ("", r["part_number"], r["part_name"], r["label"],
-                                 label(r["version"] + 1), "Assembly" if self.c.bom(key) else "Part"),
+                                 label(r["version"] + 1), kind),
                     key, key in initial)
-        self.body.addWidget(heading("Revisions to freeze"))
+        self.findDraft = W.QLineEdit()
+        self.findDraft.setPlaceholderText("Search by part number, name or change set")
+        self.findDraft.setClearButtonEnabled(True)
+        self.findDraft.setTextMargins(6,0,6,0)
+        self.projectBox = W.QComboBox()
+        self.projectBox.addItems(["All projects", *sorted(self.projects)])
+        self.projectBox.setMinimumWidth(222)
+        self.typeBox = W.QComboBox()
+        self.typeBox.addItems(["All types", "Part", "Assembly"])
+        self.typeBox.setMinimumWidth(135)
+        self.resetFilters = button("Reset Filters", self.reset_filters)
+        self.resetFilters.setMinimumWidth(105)
+        for field in (self.findDraft, self.projectBox, self.typeBox, self.resetFilters):
+            field.setMinimumHeight(34)
+        filters = horizontal(self.findDraft, self.projectBox, self.typeBox, self.resetFilters)
+        filters.setStretch(0,1)
+        self.body.addLayout(filters)
+        self.selectShown = button("Select All", lambda: self.select_rows(True))
+        self.selectShown.setMinimumWidth(136)
+        self.clearSelection = button("Clear Selection", lambda: self.select_rows(False))
+        self.clearSelection.setMinimumWidth(122)
+        self.stats = heading("", 14)
+        self.stats.setWordWrap(False)
+        self.review = button("Show Selected", lambda: self.reset_filters(True))
+        self.review.setMinimumWidth(118)
+        self.body.addLayout(horizontal(self.selectShown, self.clearSelection, None, self.stats, self.review))
         self.body.addWidget(self.table)
         self.start = date_field()
         self.end = date_field(C.QDate.currentDate().addDays(1))
@@ -317,8 +347,62 @@ class Release(Form):
         self.start.dateChanged.connect(self.sync)
         self.end.dateChanged.connect(self.sync)
         self.limited.toggled.connect(self.sync)
+        self.selected_only = False
+        self.findDraft.textChanged.connect(self.filter_changed)
+        self.projectBox.currentIndexChanged.connect(self.filter_changed)
+        self.typeBox.currentIndexChanged.connect(self.filter_changed)
         self.table.itemChanged.connect(self.sync)
         self.sync()
+
+    def filter_changed(self, *args):
+        self.selected_only = False
+        self.sync()
+
+    def reset_filters(self, review=False):
+        with (C.QSignalBlocker(self.findDraft), C.QSignalBlocker(self.projectBox),
+              C.QSignalBlocker(self.typeBox)):
+            self.findDraft.clear()
+            self.projectBox.setCurrentIndex(0)
+            self.typeBox.setCurrentIndex(0)
+        self.selected_only = review
+        self.sync()
+
+    def select_rows(self, include):
+        with C.QSignalBlocker(self.table):
+            for i in range(self.table.rowCount()):
+                if not include or not self.table.isRowHidden(i):
+                    self.table.item(i, 0).setCheckState(C.Qt.Checked if include else C.Qt.Unchecked)
+        self.sync()
+
+    def update_rows(self, picks):
+        if not picks:
+            self.selected_only = False
+        query = self.findDraft.text().casefold().split()
+        project = self.projects[self.projectBox.currentText()] if self.projectBox.currentIndex() else None
+        kind = self.typeBox.currentText() if self.typeBox.currentIndex() else None
+        selected = set(picks.values())
+        shown = set()
+        for i, (part, category, search) in enumerate(self.filters):
+            visible = (i in selected if self.selected_only else
+                       (project is None or part in project) and (not kind or kind == category)
+                       and all(term in search for term in query))
+            self.table.setRowHidden(i, not visible)
+            if visible:
+                shown.add(i)
+        hidden = len(selected - shown)
+        filtered = bool(self.selected_only or query or project is not None or kind)
+        total = len(self.filters)
+        count = f"{len(shown)} of {total} shown" if filtered else f"{total} in work"
+        self.stats.setText(f"{count}    ·    {len(selected)} selected" +
+                           (f"    ·    {hidden} hidden" if hidden else ""))
+        warning = "#ffbf69" if self.palette().window().color().lightness() < 128 else "#995312"
+        self.stats.setStyleSheet("color:" + warning if hidden else "")
+        self.resetFilters.setEnabled(filtered)
+        self.selectShown.setText("Select All Shown" if filtered else "Select All")
+        self.selectShown.setEnabled(bool(shown - selected))
+        self.clearSelection.setEnabled(bool(selected))
+        self.review.setEnabled(bool(selected) and not self.selected_only)
+        return hidden
 
     def dates(self):
         return dict(on=self.start.date().toPython(),
@@ -332,7 +416,11 @@ class Release(Form):
         self.error.hide()
         self.subtitle.setText("Freeze the exact checked-in snapshots.")
         self.summary.setToolTip("")
-        self.summary.setStyleSheet("color:#aa5914")
+        dark = self.palette().window().color().lightness() < 128
+        self.summary.setStyleSheet("color:#ffbf69" if dark else "color:#aa5914")
+        if self.update_rows(picks):
+            self.summary.setText("Some selected revisions are hidden. Use Show Selected to review them before release.")
+            return
         if not picks:
             self.summary.setText("Select checked-in drafts to release.")
             return
@@ -363,12 +451,15 @@ class Release(Form):
                 names += f" and {len(retiring) - 2} more"
             self.summary.setText(f"On {self.start.date().toString('yyyy-MM-dd')}, this replaces {names}.")
         else:
-            self.summary.setStyleSheet("color:#168264")
+            self.summary.setStyleSheet("color:#68daba" if dark else "color:#168264")
             self.summary.setText("All dependencies resolved")
         self.submit.setEnabled(True)
 
     def commit(self):
-        return self.library.release(list(checked(self.table)), **self.dates(), note=self.note.text().strip())
+        picks = checked(self.table)
+        if any(self.table.isRowHidden(i) for i in picks.values()):
+            raise ValueError("Review all selected revisions before release.")
+        return self.library.release(list(picks), **self.dates(), note=self.note.text().strip())
 
 
 class Revise(Form):
