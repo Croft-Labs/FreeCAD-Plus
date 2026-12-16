@@ -7,6 +7,7 @@ import math
 from contextlib import contextmanager
 from PySide6 import QtCore
 from . import planes, boolean
+from .history_operations import selection_label
 from .dressup_task import DressUpTask
 from .thicken_task import ThickenTask
 from .boolean_task import BooleanTask
@@ -91,7 +92,7 @@ class DressUpPanel(SecondaryPanel,DressUpTask):
     def preview_target(self):return None
     def refresh_fields(self):
         super().refresh_fields()
-        self.solid_label.setText('Solid: '+self.links['target'][0].Label if self.links else 'Solid: pick an edge or face')
+        self.solid_label.setText('Solid: '+selection_label(self.links['target'][0],self.owner) if self.links else 'Solid: pick an edge or face')
         self.pickers['profile'].clear_button.setEnabled(bool(self.links or self.refs))
 
     def input_references(self):
@@ -161,8 +162,7 @@ class ThickenPanel(SecondaryPanel,ThickenTask):
     def geometry_issue(self,error):
         return Issue(str(error),'Operation') if 'target' in str(error).lower() else super().geometry_issue(error)
 
-    @staticmethod
-    def describe(ref):return ref[0].Label+' · '+(ref[1] or 'Whole sheet')
+    def describe(self,ref):return selection_label(ref[0],self.owner)+' · '+(ref[1] or 'Whole sheet')
 
     def update_output(self):pass
     def update_layout(self):
@@ -195,8 +195,7 @@ class BooleanPanel(SecondaryPanel,BooleanTask):
         return Issue(text,'Advanced' if 'tolerance' in lower else 'Target solid' if 'target' in lower else
                      'Profile' if 'tool' in lower else 'Boolean')
 
-    @staticmethod
-    def describe(ref):return ref[0].Label
+    def describe(self,ref):return selection_label(ref[0],self.owner)
 
     def configure_adapter(self):
         super().configure_adapter()

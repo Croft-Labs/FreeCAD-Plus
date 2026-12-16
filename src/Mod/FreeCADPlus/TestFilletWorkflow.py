@@ -53,7 +53,14 @@ class TestFilletWorkflow(unittest.TestCase):
     def refs(self):return [Part.splitSubname(sub)[2] for _,sub in self.task.refs] if self.task else list(self.feature.Base[1])
     def source(self):return self.task.links['target'][0] if self.task else self.feature.Base[0]
     def all_edges(self):return self.task.all_edges.isChecked() if self.task else self.feature.UseAllEdges
-    def shape(self):return self.task.result_shape if self.task else self.feature.Shape
+    def shape(self):
+        if not self.task:
+            return self.feature.Shape
+        # Connected selection can queue a preview after the last pick event.
+        if self.task.scheduler.timer.isActive():
+            self.task.scheduler.flush()
+        self.assertIsNotNone(self.task.result_shape, self.task.status.text())
+        return self.task.result_shape
     def activate(self):
         if self.task:self.task.activate_list()
         else:self.button.setChecked(True)
@@ -79,6 +86,86 @@ class TestFilletWorkflow(unittest.TestCase):
                  if box.isVisible() and box.button(QtWidgets.QDialogButtonBox.Cancel))
         QtTest.QTest.mouseClick(box.button(QtWidgets.QDialogButtonBox.Cancel),QtCore.Qt.LeftButton)
         QtTest.QTest.qWait(50)
+
+    def test_history_nickname_in_edge_target_and_appearance_lists(self):
+        from freecad_plus import appearance_task, extrude_task, history_operations, panel
+        self.solid.Label = 'Push cap'
+        history_operations.set_nickname(self.solid, 'Locking sleeve', 'Extrude 01')
+        self.enter(self.solid, 'Edge3')
+        self.assertEqual(self.task.solid_label.text(), 'Solid: Locking sleeve')
+        self.assertEqual(self.items.item(0).text(), 'Locking sleeve · Edge3')
+        self.assertEqual(self.source(), self.solid)
+        self.cancel()
+        history_operations.set_nickname(self.solid, 'Panel bezel', 'Extrude 01')
+        Gui.Selection.clearSelection()
+        task = extrude_task.show()
+        try:
+            task.modes['Add'].click()
+            task.pick = 'target'
+            self.gesture(self.solid)
+            self.assertEqual(task.fields['target'].text(), 'Panel bezel')
+            self.assertEqual(task.links['target'], (self.solid, ''))
+        finally:
+            task.reject()
+        key = panel.identity(self.solid)
+        task = appearance_task.open_task(self.owner, ((key, ''),))
+        try:
+            self.assertEqual(task.form.catalog[key]['label'], 'Panel bezel')
+            self.assertEqual(task.form.targets, [(key, None)])
+        finally:
+            task.reject()
+        history_operations.set_nickname(self.solid, '', 'Extrude 01')
+        self.assertEqual(history_operations.selection_label(self.solid, self.owner), 'Extrude 01')
+        self.assertEqual(self.solid.Label, 'Push cap')
+
+    def test_fillet_rim_keeps_uniform_finish_in_scene_and_on_disk(self):
+        import os
+        from pathlib import Path
+        from pivy import coin
+        from freecad_plus import appearance, dressup
+        sketch = modeling.new_sketch(self.doc)
+        sketch.addGeometry(Part.Circle(App.Vector(), App.Vector(0,0,1), 11), False)
+        self.doc.recompute()
+        base = extrusion.save(self.doc, [(sketch,'')], {}, dict(extrusion.DEFAULTS,length=10))
+        red = (203/255, 33/255, 31/255)
+        appearance.apply(self.owner, [(base,None)], red)
+        self.assertEqual(len(base.ViewObject.ShapeAppearance), 3)
+        rim = next('Edge'+str(i+1) for i,e in enumerate(base.Shape.Edges) if e.CenterOfMass.z > 9)
+        result = dressup.save(self.doc, [(base,rim)], {'target':(base,'')}, dict(dressup.DEFAULTS,radius=2))
+
+        def check(obj):
+            self.assertEqual(len(obj.Shape.Faces), 4)
+            self.assertEqual(len(obj.ViewObject.ShapeAppearance), 1)
+            search = coin.SoSearchAction()
+            search.setType(coin.SoMaterial.getClassTypeId())
+            search.setInterest(coin.SoSearchAction.ALL)
+            search.setSearchingAll(True)
+            search.apply(obj.ViewObject.RootNode)
+            nodes = [p.getTail() for p in search.getPaths() if str(p.getTail().getName()) == 'ShapeMaterial']
+            self.assertTrue(nodes)
+            for node in nodes:
+                for actual, expected in zip(node.diffuseColor[0].getValue(), red):
+                    self.assertAlmostEqual(actual, expected, delta=1/255)
+        check(result)
+        name = result.Name
+        path = Path(os.environ['PLUS_TEST_DIR'])/'red-rim.cadprt'
+        document.save_document(self.doc, path)
+        App.closeDocument(self.doc.Name)
+        self.doc = document.open_document(path)
+        check(self.doc.getObject(name))
+
+    def test_inheritance_does_not_flatten_distinct_finishes(self):
+        from freecad_plus import appearance
+        appearance.apply(self.owner, [(self.solid,None)], (.8,.1,.1))
+        appearance.apply(self.owner, [(self.solid,2)], transparency=35)
+        values = appearance.inherited_materials(self.solid)
+        self.assertEqual(len(values), 6)
+        self.assertAlmostEqual(values[1].Transparency, .35)
+        self.assertAlmostEqual(values[0].Transparency, 0)
+        appearance.apply(self.owner, [(self.solid,2)], (.1,.2,.8), transparency=0)
+        values = appearance.inherited_materials(self.solid)
+        self.assertEqual(len(values), 6)
+        self.assertNotEqual(values[0].DiffuseColor, values[1].DiffuseColor)
 
     def test_whole_solid_and_empty_entry_require_explicit_edges(self):
         for selected in (self.solid, self.body, None):
@@ -206,10 +293,13 @@ class TestFilletWorkflow(unittest.TestCase):
         other = modeling.new_sketch(self.doc)
         for geo in self.sketch.Geometry:other.addGeometry(geo,False)
         other.Placement.Base.z=20;self.doc.recompute()
+        third = modeling.new_sketch(self.doc)
+        for geo in self.sketch.Geometry:third.addGeometry(geo,False)
+        third.Placement.Base.z=30;self.doc.recompute()
         sheet=self.owner.newObject('Part::Feature','Sheet');sheet.Shape=Part.makePlane(8,8);self.doc.recompute()
         for module,refs in ((extrude_task,[(self.sketch,'Edge1'),(self.sketch,'Edge2')]),
                             (revolve_task,[(self.sketch,'Edge1'),(self.sketch,'Edge2')]),
-                            (loft_task,[(self.sketch,''),(other,'')]),
+                            (loft_task,[(self.sketch,''),(other,''),(third,'')]),
                             (thicken_task,[(sheet,'Face1')]),
                             (shell_task,[(self.solid,'Face1'),(self.solid,'Face2')])):
             Gui.Selection.clearSelection();task=module.show()
@@ -250,6 +340,10 @@ class TestFilletWorkflow(unittest.TestCase):
                 self.assertEqual(len(task.axis_refs),1);self.gesture(self.sketch,'Edge1',True);self.assertFalse(task.axis_refs)
             finally:task.reject()
         other=modeling.new_sketch(self.doc);other.addGeometry(Part.Circle(App.Vector(),App.Vector(0,0,1),2),False)
+        third=modeling.new_sketch(self.doc);third.addGeometry(Part.Circle(App.Vector(),App.Vector(0,0,1),3),False)
+        other.Placement.Base.z=20;third.Placement.Base.z=30
+        from freecad_plus import history_operations
+        history_operations.set_nickname(other,'Upper ring','Sketch 02')
         self.doc.recompute();Gui.Selection.clearSelection();task=loft_task.show()
         try:
             p=panel._panel;p.refresh();QtTest.QTest.qWait(150);tree=p.trees[2]
@@ -262,9 +356,13 @@ class TestFilletWorkflow(unittest.TestCase):
                 QtTest.QTest.qWait(100)
             click(self.sketch);click(other);click(self.sketch)
             self.assertEqual([ref[0] for ref in task.refs],[self.sketch,other])
-            click(other,True);self.assertEqual([ref[0] for ref in task.refs],[self.sketch])
-            click(other,True);self.assertEqual([ref[0] for ref in task.refs],[self.sketch])
-            click(self.sketch,True);self.assertFalse(task.refs)
+            self.assertIn('Upper ring', task.profiles.item(1).text())
+            click(third)
+            self.assertEqual([ref[0] for ref in task.refs],[self.sketch,other,third])
+            click(other,True);self.assertEqual([ref[0] for ref in task.refs],[self.sketch,third])
+            click(other,True);self.assertEqual([ref[0] for ref in task.refs],[self.sketch,third])
+            # The ordered Loft collector requires a minimum of two profiles.
+            click(self.sketch,True);self.assertEqual([ref[0] for ref in task.refs],[self.sketch,third])
         finally:task.reject()
 
     def test_real_shift_viewport_removes_connected_edges(self):

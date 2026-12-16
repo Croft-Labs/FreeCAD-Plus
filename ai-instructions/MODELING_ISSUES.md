@@ -14,71 +14,6 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
-### Add existing sometimes stays open after Done
-
-December 15, 2026, Plus 2.0.0 after the Save Collection update
-(`eb8a066598`). Observed with the water level, optical pulse and tachometer
-boards using Windows accessibility controls. Manual reproduction is pending.
-
-1. Save the board and open a checked-in header read-only through Croft.
-2. Return to the board and choose Assembly > Add Component > Add existing.
-3. Select the header, enter offsets for one occurrence, press Tab and click Done.
-
-Expected one occurrence and a closed task. On these three boards the
-first click left the task open with the correct coordinates, one preview
-and no error. The parent still showed no unsaved change. This makes it
-unclear whether the placement committed. A focus change or input timing
-may account for the first click.
-
-Wait for the panel to settle. Check the occurrence count and the active
-task before retrying. Only if the task is still open and no instance was
-added, click Done once more. Each board then showed exactly one occurrence.
-Placement, Clone, Excluded and check-in all succeeded.
-
-### On-view dimension entry sometimes needs another confirmation
-
-December 15, 2026, same installed version. On the optical pulse board,
-start a center circle or centered rectangle with Position and dimensions
-enabled. Enter the coordinates, confirm the center, then enter and confirm
-the size. The expected result is a committed profile with driving dimensions.
-During keyboard automation the circle remained a preview once, and the
-rectangle showed a locked height and an active width after confirmation.
-Sketcher still reported an empty sketch. Manual reproduction is pending.
-
-Check the active field before proceeding. Confirm a remaining correct
-dimension with Enter. If the preview is wrong and the sketch is still
-empty, end only the drawing tool and enter the dimensions again. Verify
-the dimension table and Fully constrained status before exiting Sketcher.
-
-### A filleted pushbutton head can look gray while Appearance shows red
-
-December 15, 2026, Plus 2.0.0 with the viewport update at `4b1f33368d`.
-On the 22 mm emergency stop switch, color the head red, fillet the upper
-rim to 2 mm, then open Text to add the sign lettering. Expect the rounded
-head to remain red. In one session it appeared gray, although Appearance
-on the final fillet still showed `#CB211F`. The exact trigger is unconfirmed.
-The mismatch makes visual review unreliable.
-
-For this uniformly colored head, select the final rim feature in History,
-reapply red in Appearance, then save and check the thumbnail. Using
-`#CE211F` restored a red head in the saved view. Avoid recoloring an
-entire result if it has different finishes on individual faces.
-
-### Selection lists retain the previous feature name after a nickname change
-
-December 15, 2026, Plus 2.0.0 with the viewport update at `4b1f33368d`.
-Observed on the locking toggle and miniature paddle switch. Duplicate a
-pushbutton, change the cap extrusion nickname in History to “Locking
-sleeve”, save, then select its top edge in Fillet & Chamfer. Expect the
-current nickname in the selection list. The list still showed “Push cap”
-beside Edge3. On the paddle switch, Extrude Add showed “Button stem”
-after selecting “Panel bezel”. Appearance also showed the old names for
-two renamed bodies. These labels make the target ambiguous.
-
-The selections and saved geometry were correct. Select the current
-History row, verify the highlighted shape, location and preview, then
-check the saved result. Do not change internal names to align the labels.
-
 ### Follow-up only · Copy a saved design into an existing part's next draft
 
 December 15, 2026, Plus 2.0.0 through `fdcdabd304`. Owner requested a later
@@ -100,6 +35,97 @@ this overwrite-as-new-draft workflow. Duplicate is suitable for new sizes.
 
 These tests used disposable documents and a separate profile. Owner-session
 confirmation is pending. See [development checks](WORK_STATE.md).
+
+### Add existing sometimes stays open after Done
+
+December 15, 2026, Plus 2.0.0 after the Save Collection update
+(`eb8a066598`). Observed with the water level, optical pulse and tachometer
+boards using Windows accessibility controls. Manual reproduction is pending.
+
+1. Save the board and open a checked-in header read-only through Croft.
+2. Return to the board and choose Assembly > Add Component > Add existing.
+3. Select the header, enter offsets for one occurrence, press Tab and click Done.
+
+Expected one occurrence and a closed task. On these three boards the
+first click left the task open with the correct coordinates, one preview
+and no error. The parent still showed no unsaved change. This makes it
+unclear whether the placement committed. A focus change or input timing
+may account for the first click.
+
+Wait for the panel to settle. Check the occurrence count and the active
+task before retrying. Only if the task is still open and no instance was
+added, click Done once more. Each board then showed exactly one occurrence.
+Placement, Clone, Excluded and check-in all succeeded.
+
+**Development check, December 15.** Tab could focus the underlying numeric
+control. A delayed preview restored the Ready line while the pointer was
+down and moved Done by 22 pixels. Only the visible editor takes focus now,
+and the status line retains its space. A disposable read-only PLM source
+placed exactly once at the three entered coordinates on one press and
+release. The test also completed Clone, Excluded, check-in and reopen.
+
+### On-view dimension entry sometimes needs another confirmation
+
+December 15, 2026, same installed version. On the optical pulse board,
+start a center circle or centered rectangle with Position and dimensions
+enabled. Enter the coordinates, confirm the center, then enter and confirm
+the size. The expected result is a committed profile with driving dimensions.
+During keyboard automation the circle remained a preview once, and the
+rectangle showed a locked height and an active width after confirmation.
+Sketcher still reported an empty sketch. Manual reproduction is pending.
+
+Check the active field before proceeding. Confirm a remaining correct
+dimension with Enter. If the preview is wrong and the sketch is still
+empty, end only the drawing tool and enter the dimensions again. Verify
+the dimension table and Fully constrained status before exiting Sketcher.
+
+**Development check, December 15.** Reproduced a lost draft when a pointer
+move refreshed the unlocked value during entry. The active field now keeps
+the typed draft while the label moves. Center, size, Tab and Enter with
+interleaved pointer movement produced one fully constrained circle and
+one centered rectangle. The exact input timing in the original session
+is unknown.
+
+### A filleted pushbutton head can look gray while Appearance shows red
+
+December 15, 2026, Plus 2.0.0 with the viewport update at `4b1f33368d`.
+On the 22 mm emergency stop switch, color the head red, fillet the upper
+rim to 2 mm, then open Text to add the sign lettering. Expect the rounded
+head to remain red. In one session it appeared gray, although Appearance
+on the final fillet still showed `#CB211F`. The exact trigger is unconfirmed.
+The mismatch makes visual review unreliable.
+
+For this uniformly colored head, select the final rim feature in History,
+reapply red in Appearance, then save and check the thumbnail. Using
+`#CE211F` restored a red head in the saved view. Avoid recoloring an
+entire result if it has different finishes on individual faces.
+
+**Development check, December 15.** The three-face cylinder passed three
+materials to a four-face fillet. The renderer needs one whole-shape
+material or an entry for every face. Uniform inherited finishes now use
+one material. The scene graph retained the red through save and reopen.
+Distinct colors and transparencies remain separate. Existing saved parts
+were left untouched.
+
+### Selection lists retain the previous feature name after a nickname change
+
+December 15, 2026, Plus 2.0.0 with the viewport update at `4b1f33368d`.
+Observed on the locking toggle and miniature paddle switch. Duplicate a
+pushbutton, change the cap extrusion nickname in History to “Locking
+sleeve”, save, then select its top edge in Fillet & Chamfer. Expect the
+current nickname in the selection list. The list still showed “Push cap”
+beside Edge3. On the paddle switch, Extrude Add showed “Button stem”
+after selecting “Panel bezel”. Appearance also showed the old names for
+two renamed bodies. These labels make the target ambiguous.
+
+The selections and saved geometry were correct. Select the current
+History row, verify the highlighted shape, location and preview, then
+check the saved result. Do not change internal names to align the labels.
+
+**Development check, December 15.** Fillet, Extrude Add, Loft and Appearance
+resolve explicit History nicknames for their picks. Clearing an override
+restored the numbered name in the test. The saved label, selected feature,
+edge and geometry references did not change.
 
 ### Intermittent access denial during Save Collection
 

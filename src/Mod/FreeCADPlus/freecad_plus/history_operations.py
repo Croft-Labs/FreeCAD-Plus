@@ -76,6 +76,25 @@ def nickname(obj, technical):
     return legacy.group(1) if legacy else label
 
 
+def selection_label(obj, owner):
+    """Show explicit History edits without changing the saved result or reference."""
+    if NICKNAME not in obj.PropertiesList:
+        return obj.Label
+    if getattr(obj, NICKNAME):
+        return getattr(obj, NICKNAME)
+    # Clearing a nickname requests the current automatic name. Only that case
+    # needs the owning part's ordered History, including features in other bodies.
+    from . import document
+    from .measurements import is_measurement
+    counts = {}
+    for feature in document.history(owner.Document, owner):
+        if not is_measurement(feature):
+            name = automatic_name(feature, counts)
+            if feature == obj:
+                return name
+    return obj.Label
+
+
 def set_nickname(obj, text, technical):
     """Persist only explicit edits. An empty override follows the automatic name."""
     from . import document

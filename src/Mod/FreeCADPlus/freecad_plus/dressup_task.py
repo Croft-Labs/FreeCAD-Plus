@@ -7,6 +7,7 @@ from PySide6 import QtCore,QtWidgets
 from pivy import coin
 from . import document,dressup,editing,extrude_task,modeling,planes
 from .plane_task import label
+from .history_operations import selection_label
 from .selection_list import removing,reference_key
 
 
@@ -105,7 +106,7 @@ class DressUpTask(extrude_task.ExtrudeTask):
 
     def refresh_fields(self):
         super().refresh_fields()
-        self.solid_label.setText('Solid: '+self.links['target'][0].Label if self.links else 'Solid: pick an edge or face')
+        self.solid_label.setText('Solid: '+selection_label(self.links['target'][0],self.owner) if self.links else 'Solid: pick an edge or face')
 
     def eventFilter(self,obj,event):
         if not self.ready or self.closed:return False

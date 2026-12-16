@@ -103,7 +103,16 @@ def instances(task):
                           reset=reset,title='Instances'))
     from .scene_style import selector
     selector(task,ui.parameters.body,task.refresh)
-    for key,field in task.form.units.items():ui.dimension(key,field)
+    for key,field in task.form.units.items():
+        ui.dimension(key,field)
+        # Only the formula page participates in Tab navigation. Reaching the
+        # underlying InputField delays the last coordinate's blur until Done.
+        field.hide()
+    # A queued preview can restore the one-line Ready message during a click.
+    # Keep the buttons in place between press and release.
+    policy=task.form.status.sizePolicy()
+    policy.setRetainSizeWhenHidden(True)
+    task.form.status.setSizePolicy(policy)
     ui.stack_dimension_rows()
     return ui
 

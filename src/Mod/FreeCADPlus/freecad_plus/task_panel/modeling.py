@@ -7,6 +7,7 @@ from PySide6 import QtCore, QtWidgets
 from pivy import coin
 from freecad_plus import document, editing, modeling, planes, task_selection, feature_visibility
 from freecad_plus import task_visibility, result_names
+from freecad_plus.history_operations import selection_label
 from freecad_plus.numeric_fields import EditorCaption
 from freecad_plus.selection_list import reference_key
 from . import (TaskController, Issue, ValidationFailure, ReferenceCollector,
@@ -135,7 +136,7 @@ class ModelingPanel:
 
     def reference(self,layout,title,key,placeholder):
         collector=ReferenceCollector(key=reference_key,multiple=False)
-        widget=GeometryField(title,collector,describe=lambda ref:ref[0].Label+
+        widget=GeometryField(title,collector,describe=lambda ref:selection_label(ref[0],self.owner)+
                              (' · '+Part.splitSubname(ref[1])[2] if ref[1] else ''))
         widget.field.setPlaceholderText(placeholder);self.fields[key]=widget.field;self.pickers[key]=widget
         widget.activated.connect(lambda key=key:self.activate_picker(key))
@@ -143,10 +144,9 @@ class ModelingPanel:
         layout.addWidget(widget)
         return widget
 
-    @staticmethod
-    def describe(ref):
+    def describe(self,ref):
         obj,sub=ref; element=Part.splitSubname(sub)[2]
-        return obj.Label+' · '+(element or ('Whole sketch' if obj.isDerivedFrom('Sketcher::SketchObject') else 'All curves'))
+        return selection_label(obj,self.owner)+' · '+(element or ('Whole sketch' if obj.isDerivedFrom('Sketcher::SketchObject') else 'All curves'))
 
     def configure_form(self):
         super().configure_form()

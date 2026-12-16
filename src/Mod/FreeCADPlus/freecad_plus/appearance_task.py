@@ -7,6 +7,7 @@ import Part
 from PySide6 import QtCore, QtGui
 from . import appearance, panel, extrude_outputs
 from .appearance_ui import AppearanceForm
+from .history_operations import selection_label
 from .selection_list import removing
 
 _active = None
@@ -27,7 +28,7 @@ class AppearanceTask(QtCore.QObject):
         self.edit_context = self.view.getActiveObject('PlusEdit', False)
         self.objects = {panel.identity(obj): obj for obj in appearance.results(owner, include_history=True)}
         self.shapes = {key: obj.Shape for key, obj in self.objects.items() if hasattr(obj, 'Shape')}
-        catalog = {key: {'label': obj.Label, 'faces': ['Face'+str(i+1) for i in range(appearance.face_count(obj))]}
+        catalog = {key: {'label': selection_label(obj, owner), 'faces': ['Face'+str(i+1) for i in range(appearance.face_count(obj))]}
                    for key, obj in self.objects.items()}
         chosen = []
         for ref, sub in selection_snapshot() if initial is None else initial:

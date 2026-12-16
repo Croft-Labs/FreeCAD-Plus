@@ -1,3 +1,38 @@
+## Modeling follow-up · December 15, 2026
+
+These four fixes stay in development. The working application, owner
+profile and modeling files have not been updated. See the reproductions in
+[the modeling log](MODELING_ISSUES.md).
+
+- Add existing keeps the backend quantity controls out of the Tab sequence
+  and reserves space for the Ready message so a delayed preview cannot
+  move Done during the click. A failed click previously left zero links.
+- The native on-view label still follows pointer movement while protecting
+  the focused draft. Rebuilt FreeCADGui in the retained development tree.
+  A pointer move could erase pending text before the existing confirmation
+  handler ran. The exact timing of the original report remains unconfirmed.
+- Shared selection fields and Appearance read explicit History nicknames
+  without renaming the model or changing references. Clearing a nickname
+  resolves the automatic name in the owning part's current History.
+- Newly created features that inherit a uniform finish use one material
+  across topology changes. The check compares all six supported material
+  fields. It leaves mixed finishes intact and does not rewrite old files.
+
+The first broad check found eight failures that also occurred with the
+previous development Python modules. Four tests read a connected-edge
+preview before its queued update. The other four expected removal below
+Loft's two-profile minimum, an older part menu or the pre-November 29
+Extrude entry visibility. Tests now drain a pending preview, exercise
+removal from three profiles, check the two-profile limit and include
+the current menu and visibility rules. All eight passed on rerun.
+
+All 79 distinct native checks passed on private desktops with disposable
+settings, documents and PLM catalogs. The first group covered 31 placement
+and sketch cases. Another 45 covered Fillet, Appearance and Extrude.
+Three additional panel checks initially skipped for lack of the isolated
+GUI flag and passed with it enabled. Verified the development runtime
+against all 17 changed Python sources and the native rebuild.
+
 ## Croft PLM New Part · December 15, 2026
 
 The owner approved the single dialog for development and the working copy.

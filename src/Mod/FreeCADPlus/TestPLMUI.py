@@ -509,6 +509,7 @@ class TestPLMUI(unittest.TestCase):
         self.assertAlmostEqual(reopened.Clone.Shape.Volume, 1200)
 
     def test_add_preview_source_without_edit_checkout(self):
+        from PySide6.QtGui import QAccessible
         from croft_plm import digest
         from freecad_plus import component_add, derived_geometry, display, instance_task
         _, key = self.assembly()
@@ -540,10 +541,33 @@ class TestPLMUI(unittest.TestCase):
         self.assertEqual(self.lib.binding(local)['revision'], key)
         task = instance_task.open_task(picker.selected_definitions, opened=picker.opened)
         try:
-            self.assertTrue(task.commit(), task.form.status.text())
+            ui = task.shared_panel
+            QtTest.QTest.qWait(150)
+            offsets = (-3.81, -13.5, 1.6)
+            for field, value in zip(task.form.positions['quantity'], offsets):
+                edit = ui.editors[field].formula
+                edit.setFocus()
+                QAccessible.queryAccessibleInterface(edit).setText(QAccessible.Text.Value, f'{value} mm')
+                QtTest.QTest.qWait(145)
+            QtTest.QTest.keyClick(edit, C.Qt.Key_Tab)
+            QtTest.QTest.qWait(250)
+            self.assertNotIn(W.QApplication.focusWidget(), task.form.units.values())
+            done = ui.completion.done
+            self.assertTrue(done.isEnabled())
+            point = done.mapToGlobal(done.rect().center())
+            QtTest.QTest.mousePress(done, C.Qt.LeftButton)
+            QtTest.QTest.qWait(120)
+            # Release at the original screen point even if the task reflowed.
+            QtTest.QTest.mouseRelease(done, C.Qt.LeftButton, C.Qt.NoModifier, done.mapFromGlobal(point))
+            QtTest.QTest.qWait(150)
+            self.assertTrue(task.closed)
             link, = task.created
+            self.assertEqual([item for item in owner.Group if item.TypeId == 'App::Link'], [link])
+            for actual, expected in zip(link.Placement.Base, offsets):
+                self.assertAlmostEqual(actual, expected)
         finally:
-            task.finish()
+            if not task.closed:
+                task.finish()
         clone, = derived_geometry.save(doc, [(link, 'Stock.')])
         display.set_state(owner, link, part_type='Excluded')
         document.save_document(doc)

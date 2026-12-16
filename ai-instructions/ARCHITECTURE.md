@@ -858,6 +858,11 @@ focus loss it marked the label user-set and created an unsolicited dimension.
 Normal typed values still defer; explicit steps publish immediately. No constraint
 deletion, solver changes or persistent preference overrides implement this fix.
 
+While an on-view spin box has focus and a typed draft, EditableDatumLabel
+updates the label position without overwriting its numeric input. The existing
+commit filter publishes that value on Tab or Enter. An untouched field still
+tracks pointer movement and Sketcher owns locking and constraint creation.
+
 ComponentPanel owns a temporary (document/view, previous tab, active tokens) scope.
 Custom Plane/Sketch/Extrude tasks register their instance; native feature editors
 register through Gui slotInEdit/slotResetEdit. Only first entry selects History;

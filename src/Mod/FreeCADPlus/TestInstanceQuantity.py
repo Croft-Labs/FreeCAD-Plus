@@ -153,6 +153,32 @@ class TestInstanceQuantity(unittest.TestCase):
         self.assertEqual(saved['row_spacing'], 5)
         reopened.reject()
 
+    def test_done_keeps_its_position_while_the_last_offset_commits(self):
+        task = instance_task.open_task([self.part])
+        try:
+            QtTest.QTest.qWait(150)
+            ui = task.shared_panel
+            field = task.form.positions['quantity'][-1]
+            edit = ui.editors[field].formula
+            edit.setFocus()
+            edit.selectAll()
+            QtTest.QTest.keyClicks(edit, '1.6 mm')
+            QtTest.QTest.qWait(150)
+            done = ui.completion.done
+            point = done.mapToGlobal(done.rect().center())
+            QtTest.QTest.mousePress(done, QtCore.Qt.LeftButton)
+            QtTest.QTest.qWait(120)
+            local = done.mapFromGlobal(point)
+            self.assertTrue(done.rect().contains(local))
+            QtTest.QTest.mouseRelease(done, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, local)
+            QtTest.QTest.qWait(120)
+            self.assertTrue(task.closed)
+            link, = task.created
+            self.assertAlmostEqual(link.Placement.Base.z, 1.6)
+        finally:
+            if not task.closed:
+                task.reject()
+
     def test_task_create_preview_cancel_edit_and_stale_context(self):
         before = self.snapshot(); task = instance_task.open_task([self.part])
         task.form.mode.setCurrentText('Grid'); task.form.rows.setValue(3); task.refresh()

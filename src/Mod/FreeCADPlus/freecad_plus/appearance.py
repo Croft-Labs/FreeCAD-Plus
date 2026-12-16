@@ -11,6 +11,17 @@ def clone(material):
     return App.Material(**{key: getattr(material, key) for key in FIELDS})
 
 
+def inherited_materials(obj):
+    """Use FreeCAD's whole-shape binding for a uniform finish across topology changes."""
+    values = obj.ViewObject.ShapeAppearance
+    # A multi-entry binding only renders when the list matches the face count.
+    # A fillet can change that count. Preserve distinct finishes in full.
+    if len(values) > 1 and all(getattr(value, key) == getattr(values[0], key)
+                               for value in values[1:] for key in FIELDS):
+        return values[:1]
+    return values
+
+
 def results(owner, include_history=False):
     """Catalog owned geometry; historical features require explicit selection."""
     found = []

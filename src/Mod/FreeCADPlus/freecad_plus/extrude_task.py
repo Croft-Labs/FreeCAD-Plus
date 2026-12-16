@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Approved shared Extrude creation/editing task; no model writes before OK."""
 from . import result_names
+from .history_operations import selection_label
 from .feature_visibility import committing
 from . import task_selection
 import FreeCAD as App
@@ -414,10 +415,10 @@ class ExtrudeTask(QtCore.QObject):
         self.profiles.clear()
         for obj,sub in self.refs:
             element = Part.splitSubname(sub)[2]
-            self.profiles.addItem(obj.Label + ' · ' + (element or ('Whole sketch' if obj.isDerivedFrom('Sketcher::SketchObject') else 'All curves')))
+            self.profiles.addItem(selection_label(obj,self.owner) + ' · ' + (element or ('Whole sketch' if obj.isDerivedFrom('Sketcher::SketchObject') else 'All curves')))
         for key,field in self.fields.items():
             ref = self.links.get(key)
-            field.setText(ref[0].Label+('.'+Part.splitSubname(ref[1])[2] if Part.splitSubname(ref[1])[2] else '') if ref else '')
+            field.setText(selection_label(ref[0],self.owner)+('.'+Part.splitSubname(ref[1])[2] if Part.splitSubname(ref[1])[2] else '') if ref else '')
 
     def clear_reference(self,key):
         self.links.pop(key,None)
@@ -773,7 +774,7 @@ class ExtrudeTask(QtCore.QObject):
             self.status.setText(('Sheet preview · %d face%s, no thickness.' % (len(result.Faces), '' if len(result.Faces)==1 else 's'))
                                 if self.output()=='Sheet' else 'Result preview · one solid.' if self.display.currentText()=='Result' else
                                 'Tool volume · '+('creates a separate solid.' if target is None else
-                                ('adds to ' if self.mode()=='Add' else 'removes from ')+target.Label+'.'))
+                                ('adds to ' if self.mode()=='Add' else 'removes from ')+selection_label(target,self.owner)+'.'))
             if self.visible.isChecked():
                 hidden=[self.feature] if self.feature else []
                 if self.display.currentText()=='Result':

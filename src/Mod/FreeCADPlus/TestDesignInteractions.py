@@ -742,6 +742,59 @@ class TestSketchCreationAndTaskTabs(unittest.TestCase):
         self.assertEqual(len(dimensions),1);self.assertAlmostEqual(dimensions[0].Value,25.)
         Gui.activeDocument().resetEdit();App.closeActiveTransaction();settle()
 
+    def test_center_and_size_drafts_survive_pointer_motion_before_confirmation(self):
+        tools = App.ParamGet('User parameter:BaseApp/Preferences/Mod/Sketcher/Tools')
+        self.addCleanup(tools.SetInt, 'OnViewParameterVisibility', tools.GetInt('OnViewParameterVisibility', 1))
+        tools.SetInt('OnViewParameterVisibility', 2)
+        sketch = modeling.new_sketch(self.doc)
+        self.doc.recompute()
+        modeling._enter_editor(self.doc, self.owner, (document.validate(self.doc).Group[0],), sketch)
+        settle()
+        view = Gui.activeDocument().activeView()
+        view.setAnimationEnabled(False)
+        view.viewTop()
+        view.getCameraNode().height.setValue(80)
+        viewport = view.graphicsView().viewport()
+        settle()
+        qt = QtCore.Qt
+
+        def move(step):
+            pos = viewport.rect().center() + QtCore.QPoint(130 + step, -62 + step)
+            event = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(pos),
+                QtCore.QPointF(viewport.mapToGlobal(pos)), qt.NoButton, qt.NoButton, qt.NoModifier)
+            QtWidgets.QApplication.sendEvent(viewport, event)
+            QtTest.QTest.qWait(25)
+
+        for command, values, count in (
+            ('Circle', ('-7.62', '-5.6', '1'), 1),
+            ('Rectangle_Center', ('0', '1.6', '5.6', '3.3'), 6),
+        ):
+            Gui.runCommand('Sketcher_Create' + command)
+            settle()
+            move(0)
+            for index, value in enumerate(values):
+                field = QtWidgets.QApplication.focusWidget()
+                self.assertTrue(field and field.inherits('Gui::QuantitySpinBox'), (command, value))
+                field.selectAll()
+                QtTest.QTest.keyClicks(field, value)
+                draft = field.text()
+                move(3 * (index + 1))
+                self.assertEqual(field.text(), draft)
+                key = qt.Key_Return if index in (1, len(values)-1) else qt.Key_Tab
+                QtTest.QTest.keyClick(field, key)
+                QtTest.QTest.qWait(25)
+            settle()
+            self.assertEqual(sketch.GeometryCount, count)
+            self.assertTrue(sketch.FullyConstrained)
+            QtTest.QTest.keyClick(viewport, qt.Key_Escape)
+            settle()
+        self.assertAlmostEqual(sketch.Geometry[0].Center.x, -7.62)
+        self.assertAlmostEqual(sketch.Geometry[0].Center.y, -5.6)
+        self.assertAlmostEqual(sketch.Geometry[1].length(), 5.6)
+        self.assertAlmostEqual(sketch.Geometry[2].length(), 3.3)
+        Gui.activeDocument().resetEdit()
+        App.closeActiveTransaction()
+
     def test_onview_tab_and_return_commit_separate_rectangle_dimensions(self):
         sketch = modeling.new_sketch(self.doc)
         self.doc.recompute()

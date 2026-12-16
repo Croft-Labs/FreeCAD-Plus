@@ -4,6 +4,7 @@ import FreeCADGui as Gui
 from PySide6 import QtCore, QtWidgets
 from freecad_plus import editing, feature_visibility, task_selection
 from freecad_plus.extrude_task import ExtrudeTask
+from freecad_plus.history_operations import selection_label
 from freecad_plus.selection_list import reference_key
 from . import TaskController, Issue, ValidationFailure, ReferenceCollector, PreviewController, PreviewMode, ResourceScope
 from .controls import Section, SectionErrors, CompletionButtons, GeometryField, FormulaEditor, DimensionFields, PreviewScheduler
@@ -86,7 +87,7 @@ class StandalonePanel:
     def add_picker(self,key,field,*,multiple=True,title=None,removed=()):
         field.removeEventFilter(self)
         picker=GeometryField(title or key.title(),ReferenceCollector(key=reference_key,multiple=multiple),
-                             describe=lambda ref:ref[0].Label+(' · '+ref[1] if ref[1] else ''))
+                             describe=lambda ref:selection_label(ref[0],self.owner)+(' · '+ref[1] if ref[1] else ''))
         replace_widget(self.form,field,picker)
         self.pickers[key]=picker
         picker.activated.connect(lambda:self.activate_picker(key))

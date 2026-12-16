@@ -83,6 +83,10 @@ specific reimplementation work is authorized.
 
 ### Owner modeling instruction · December 15, 2026
 
+Keep the December 15 follow-up fixes for Add existing, on-view sketch
+dimensions, selection nicknames and fillet appearance in development only.
+Exclude them from automatic updates until the owner requests installation.
+
 Keep the Sketch Constraints **Dimensions and variables** layout, header
 tooltips and three-character variable name minimum in development only.
 Exclude these changes from automatic updates until the owner requests

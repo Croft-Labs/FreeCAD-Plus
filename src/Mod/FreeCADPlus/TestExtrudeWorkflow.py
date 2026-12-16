@@ -159,7 +159,8 @@ class TestSheetExtrude(unittest.TestCase):
         Gui.activateWorkbench('PartDesignWorkbench')
         curve=self.owner.newObject('Part::Feature','Curve');curve.Shape=Part.makeLine(App.Vector(),App.Vector(10,0,0))
         hidden=self.owner.newObject('Part::Feature','Hidden');hidden.Shape=curve.Shape;hidden.Visibility=False;self.doc.recompute()
-        task=extrude_task.show();self.assertFalse(curve.Visibility)
+        # Entry inherits the part's current eyes. Output changes filter curves.
+        task=extrude_task.show();self.assertTrue(curve.Visibility);self.assertFalse(hidden.Visibility)
         task.outputs['Sheet'].click();self.assertTrue(curve.Visibility);self.assertFalse(hidden.Visibility)
         task.outputs['Solid'].click();self.assertFalse(curve.Visibility)
         task.reject();self.assertTrue(curve.Visibility);self.assertFalse(hidden.Visibility)

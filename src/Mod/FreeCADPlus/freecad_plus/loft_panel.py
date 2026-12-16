@@ -7,6 +7,7 @@ import Part
 from PySide6 import QtCore, QtWidgets
 from . import document, loft, loft_profiles, modeling, planes, task_selection
 from .selection_list import SelectionList, reference_key, removing
+from .history_operations import selection_label
 from .task_panel import Issue
 
 
@@ -107,7 +108,7 @@ class LoftProfiles:
                 self.profiles.clear()
                 for i,row in enumerate(self.profile_rows):
                     source=row['source'];element=Part.splitSubname(source[1])[2] if source else ''
-                    label=source[0].Label+(' · '+element if element else '') if source else 'Select a profile…'
+                    label=selection_label(source[0],self.owner)+(' · '+element if element else '') if source else 'Select a profile…'
                     item=QtWidgets.QListWidgetItem(f'{i+1}. {label}');item.setData(QtCore.Qt.UserRole,i);self.profiles.addItem(item)
                 self.profiles.setCurrentRow(index)
             self.profile_selected(index)
@@ -119,7 +120,7 @@ class LoftProfiles:
         row=self.profile_rows[index];source=row['source'];self.pick='profile'
         self.profile_buttons['Remove'].setEnabled(len(self.profile_rows)>2)
         self.profile_buttons['Up'].setEnabled(index>0);self.profile_buttons['Down'].setEnabled(index+1<len(self.profile_rows))
-        self.curve_hint.setText((f'Profile {index+1}: {source[0].Label}. ' if source else 'Choose a source for this profile. ')+
+        self.curve_hint.setText((f'Profile {index+1}: {selection_label(source[0],self.owner)}. ' if source else 'Choose a source for this profile. ')+
                                'Select connected curves; Solid requires a closed contour. Shift-click to remove.')
         try:available=loft_profiles.available(self.owner,source) if source else []
         except (ValueError,RuntimeError):available=[]
@@ -161,7 +162,7 @@ class LoftProfiles:
         if not choices:
             self.pick='profile';self.profiles.setFocus()
             self.errors.present((Issue('Select a sketch, profile face or curves in the viewport or History.','Profiles'),));return
-        labels=[f'{ref[0].Label} ({ref[0].Name})' for ref in choices]
+        labels=[f'{selection_label(ref[0],self.owner)} ({ref[0].Name})' for ref in choices]
         label,ok=QtWidgets.QInputDialog.getItem(self.form,'Add profile','Profile source',labels,0,False)
         if ok:self.append_profile(choices[labels.index(label)],allow_repeat=True)
 

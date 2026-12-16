@@ -825,7 +825,9 @@ def save_feature(doc, refs, links, values, feature, engine):
             engine.Feature(feature)
             engine.ViewFeature(feature.ViewObject)
             if target:
-                for prop in ('ShapeAppearance', 'LineColor', 'PointColor', 'Transparency', 'DisplayMode'):
+                from .appearance import inherited_materials
+                feature.ViewObject.ShapeAppearance = inherited_materials(target)
+                for prop in ('LineColor', 'PointColor', 'Transparency', 'DisplayMode'):
                     setattr(feature.ViewObject, prop, getattr(target.ViewObject, prop))
         elif body != old_body:
             if engine is sys.modules[__name__] and extrude_outputs.others(feature):

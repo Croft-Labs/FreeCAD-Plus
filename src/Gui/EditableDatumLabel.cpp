@@ -306,6 +306,14 @@ void EditableDatumLabel::setSpinboxValue(double val, const Base::Unit& unit)
         return;
     }
 
+    // Sketcher refreshes unlocked labels as the pointer moves. The focused
+    // quantity still owns a draft until Tab/Enter or focus loss publishes it.
+    // Replacing the text here would also drain that edit with signals blocked.
+    if (spinBox->hasFocus() && spinBox->property("presentationEdited").toBool()) {
+        positionSpinbox();
+        return;
+    }
+
     QSignalBlocker block(spinBox);
     spinBox->setValue(Base::Quantity(val, unit));
     value = val;
