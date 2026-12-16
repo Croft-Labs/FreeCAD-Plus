@@ -100,7 +100,7 @@ class TestDerivedGeometry(unittest.TestCase):
         task.reject()
         self.assertEqual(self.snapshot(),before)
         task=clone_task.show(extract=True)
-        self.assertIsNone(task.form.unite)
+        self.assertFalse(task.form.unite.isEnabled())
         self.assertIsNotNone(task.form.join)
         task.reject()
 
@@ -403,7 +403,7 @@ class TestDerivedGeometry(unittest.TestCase):
         result=task.results[0];task=editing.edit_feature(self.doc,result)
         QtTest.QTest.qWait(80);task.form.grab().save(str(self.out/'clone-edit.png'))
         before=self.snapshot();task.reject();self.assertEqual(self.snapshot(),before)
-        task=clone_task.show(extract=True);task.pick(result,'Face1');QtTest.QTest.qWait(80)
+        task=clone_task.show(extract=True);task.form.faces.click();task.pick(result,'Face1');QtTest.QTest.qWait(80)
         self.assertFalse(task.form.status.error,task.form.status.text())
         task.form.grab().save(str(self.out/'extract-create.png'))
         accepted=task.accept();self.assertTrue(accepted,task.form.status.text() if not accepted else '')

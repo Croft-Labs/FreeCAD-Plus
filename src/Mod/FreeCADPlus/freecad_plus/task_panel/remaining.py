@@ -82,7 +82,9 @@ def clone(task):
     def reset():
         from .. import task_selection
         task.feature=None;task.feature_ref=None;task.revision=None;task.refs=[]
-        task.pending.clear();task.pick_timer.stop();task.clear_preview();task.fields()
+        task.pending.clear();task.pick_timer.stop();task.clear_preview()
+        if task.copy_options:task.copy_options.reset()
+        task.fields()
         task_selection.completed(task)
     ui=groups(NativePanel(task,commit=task.commit,pending=lambda:bool(task.refs),reset=reset,title='Sources'))
     from .scene_style import selector

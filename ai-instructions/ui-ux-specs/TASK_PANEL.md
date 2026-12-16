@@ -1,5 +1,23 @@
 # Task panel
 
+## Copy / Extract Bodies
+
+Start in **Bodies**. Click solid or sheet results in the current component,
+including a Clone or an earlier feature in History. A face or edge pick
+identifies its whole result. Choose **Faces** for individual faces. **Join
+faces** makes a connected sheet from faces that share edges. Clear it for
+separate results. **Unite bodies** is available only for multiple solid
+inputs that can make one valid solid. Put the error directly under the box.
+
+**Associative** and **Retain appearances** start on. A link follows edits
+to the selected stage and ignores later features. Clearing Associative
+stores independent geometry. Each result supports its own subsequent edits.
+
+One copy starts at the source position. **Number of copies** excludes
+the original. Edit translation and rotation for each copy in the component
+frame. All results in one Apply share an Undo step. Done finishes the pending
+batch once. Cancel discards pending changes and leaves applied results.
+
 ## Viewport defaults for Extrude and linear patterns · December 15, 2026
 
 For a new task, use about one quarter of the shorter visible side of

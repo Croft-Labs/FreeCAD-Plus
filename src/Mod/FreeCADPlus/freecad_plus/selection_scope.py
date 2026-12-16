@@ -22,7 +22,7 @@ def _current():
             face = task.collecting and task.form.mode == 'face'
             return ('surface' if face else 'curve', token + (task.form.mode, task.collecting))
         if module == 'clone_task':
-            face = task.extract and task.collecting
+            face = task.extract and task.operation == 'Extract' and task.collecting
             return ('surface' if face else 'curve', token + (task.extract, task.collecting))
         # Task classes declare collector capabilities, independently of labels.
         if task.pick in getattr(task, 'face_collectors', ()):

@@ -87,12 +87,12 @@ class TestResultNames(unittest.TestCase):
         self.assertEqual(obj.Label,'Offset plane');self.assertEqual(obj.ID,identity)
 
     def test_multi_extract_names_follow_sources(self):
-        task=clone_task.GeometryTask(True);task.form.join.setChecked(False)
+        task=clone_task.GeometryTask(True);task.form.faces.click();task.form.join.setChecked(False)
         task.refs=[(self.box,'Face1'),(self.box,'Face2')];task.fields()
         self.assertEqual(task.names.values(),['extracted surface','extracted surface (2)'])
         self.type_name(task.names.fields[task.names.keys[1]],'Side wall')
         task.refs.reverse();task.fields();self.assertEqual(task.names.values()[0],'Side wall')
-        undo=self.doc.UndoCount;self.assertTrue(task.accept(),task.form.status.text())
+        undo=self.doc.UndoCount;self.assertTrue(task.accept())
         self.assertEqual(task.results[0].Label,'Side wall');self.assertEqual(self.doc.UndoCount,undo+1)
 
     def test_transform_per_result_labels_and_apply_reset(self):

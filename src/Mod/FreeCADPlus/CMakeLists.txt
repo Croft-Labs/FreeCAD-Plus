@@ -168,6 +168,7 @@ set(FreeCADPlus_SRCS
     TestInstanceQuantity.py
     TestInstanceRemoval.py
     TestDerivedGeometry.py
+    TestCopyBodies.py
     TestJoinedExtraction.py
     TestAddComponent.py
     TestAssemblyConstraints.py
@@ -334,6 +335,8 @@ set(FreeCADPlus_SRCS
     freecad_plus/boolean.py
     freecad_plus/boolean_task.py
     freecad_plus/derived_geometry.py
+    freecad_plus/copy_geometry.py
+    freecad_plus/copy_task.py
     freecad_plus/clone_ui.py
     freecad_plus/clone_task.py
     freecad_plus/thicken.py
@@ -373,7 +376,7 @@ install(FILES freecad_plus/reference_image.py freecad_plus/reference_image_ui.py
     freecad_plus/reference_image_task.py DESTINATION Mod/FreeCADPlus/freecad_plus)
 install(FILES TestInstanceQuantity.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestInstanceRemoval.py DESTINATION Mod/FreeCADPlus)
-install(FILES TestDerivedGeometry.py DESTINATION Mod/FreeCADPlus)
+install(FILES TestDerivedGeometry.py TestCopyBodies.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestJoinedExtraction.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestMeshImport.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestPartIdentity.py DESTINATION Mod/FreeCADPlus)
@@ -512,6 +515,8 @@ install(FILES
     freecad_plus/boolean.py
     freecad_plus/boolean_task.py
     freecad_plus/derived_geometry.py
+    freecad_plus/copy_geometry.py
+    freecad_plus/copy_task.py
     freecad_plus/clone_ui.py
     freecad_plus/clone_task.py
     freecad_plus/thicken.py

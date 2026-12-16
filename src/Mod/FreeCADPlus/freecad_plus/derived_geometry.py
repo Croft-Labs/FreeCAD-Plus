@@ -8,11 +8,16 @@ from . import document, display, hierarchy
 MARKER = 'FreeCADPlus.DerivedGeometry.1'
 EXTRACT_MARKER = 'FreeCADPlus.DerivedGeometry.2'
 UNITE_MARKER = 'FreeCADPlus.DerivedGeometry.3'
+COPY_MARKER = 'FreeCADPlus.DerivedGeometry.4'
 KINDS = ('body', 'surface', 'sketch', 'plane', 'curve', 'point')
 
 
 def is_derived(obj):
-    return getattr(obj, 'DerivedGeometryFormat', None) in (MARKER, EXTRACT_MARKER, UNITE_MARKER)
+    return getattr(obj, 'DerivedGeometryFormat', None) in (MARKER, EXTRACT_MARKER, UNITE_MARKER, COPY_MARKER)
+
+
+def copied(obj):
+    return getattr(obj, 'DerivedGeometryFormat', None) == COPY_MARKER
 
 
 def united(obj):
@@ -56,7 +61,7 @@ def whole_source(definition, ref, *, admission=True):
     if link is None or link.TypeId != 'App::Link' or link not in definition.Group:
         raise ValueError('Clone accepts objects from direct child occurrences only')
     if any(Part.splitSubname(sub)[1:]):
-        raise ValueError('Clone accepts whole objects only. Clone the body, then use Extract geometry for faces.')
+        raise ValueError('Clone accepts whole objects only. Clone the body, then use Copy / Extract Bodies for faces.')
     if admission and display.state(link)[0] == 'Excluded':
         raise ValueError('Excluded children cannot supply new Clone inputs')
     obj = target(ref)
@@ -80,7 +85,7 @@ def face_source(definition, ref):
     if base != obj or Part.splitSubname(sub)[0]:
         raise ValueError('Choose a face on an object owned by the edited component')
     if not Part.splitSubname(sub)[2].startswith('Face'):
-        raise ValueError('Extract geometry requires a face')
+        raise ValueError('Choose a face in Faces mode.')
     if 'Invalid' in obj.State or getattr(obj, 'GeometryError', ''):
         raise ValueError('Repair the source object before extracting its faces')
     return obj
@@ -103,6 +108,10 @@ def canonical(doc, definition, edit_path, obj, sub, extract=False):
         route = document.owned_path(definition, obj)
         if route is None: raise ValueError('Select the source through its component occurrence')
         local = ''.join(o.Name + '.' for o in route) + sub
+    if extract == 'body':
+        from .copy_geometry import stage
+        resolved = definition.getSubObject(local, 1)
+        return stage(definition, resolved)[0], ''
     if not extract:
         name, _, tail = local.partition('.')
         link = next((o for o in definition.Group if o.Name == name), None)
@@ -188,7 +197,7 @@ def unite_bodies(values):
 
 
 def structural_check(obj):
-    if (not is_derived(obj) or obj.DerivedOperation not in ('Clone','Extract')
+    if (not is_derived(obj) or obj.DerivedOperation not in (('Copy', 'Extract') if copied(obj) else ('Clone', 'Extract'))
             or obj.GeometryKind not in KINDS
             or obj.getTypeIdOfProperty('Source') != 'App::PropertyLinkSubGlobal'
             or obj.getTypeIdOfProperty('SourceObject') != 'App::PropertyXLink'):
@@ -204,8 +213,16 @@ def structural_check(obj):
                 or obj.getTypeIdOfProperty('UniteFinish') != 'App::PropertyMaterialList'
                 or not obj.UniteSourceIds):
             raise ValueError('Invalid united Clone metadata')
-    if obj.DerivedGeometryFormat == EXTRACT_MARKER:
-        if (obj.DerivedOperation != 'Extract'
+    if copied(obj):
+        from .copy_geometry import AXES
+        if (obj.GeometryKind not in ('body', 'surface')
+                or not all(key in obj.PropertiesList for key in (*AXES, 'SnapshotShape', 'CopyFinish',
+                                                                  'Associative', 'RetainAppearances', 'UniteBodies'))
+                or (obj.UniteBodies and obj.GeometryKind != 'body')
+                or (obj.JoinSurfaces and obj.DerivedOperation != 'Extract')):
+            raise ValueError('Invalid Copy / Extract Bodies metadata')
+    if copied(obj) or obj.DerivedGeometryFormat == EXTRACT_MARKER:
+        if ((not copied(obj) and obj.DerivedOperation != 'Extract')
                 or obj.getTypeIdOfProperty('ExtractSources') != 'App::PropertyLinkSubListGlobal'
                 or obj.getTypeIdOfProperty('ExtractSourceObjects') != 'App::PropertyLinkListGlobal'
                 or obj.getTypeIdOfProperty('ExtractFaceCount') != 'App::PropertyInteger'
@@ -281,7 +298,7 @@ def saved_refs(obj):
         refs = [(base, sub) for base, subs in obj.UniteSources for sub in subs]
         missing = max(0, len(obj.UniteSourceIds) - len(refs))
         return [saved_ref(obj), *refs] + [(None, '')] * missing
-    if obj.DerivedGeometryFormat == EXTRACT_MARKER:
+    if copied(obj) or obj.DerivedGeometryFormat == EXTRACT_MARKER:
         refs = [(base, sub) for base, subs in obj.ExtractSources for sub in subs]
         # Link-list properties may drop deleted objects. Keep missing inputs
         # visible and invalid until explicitly repaired instead of shrinking a shell.
@@ -290,11 +307,15 @@ def saved_refs(obj):
 
 
 def joined(obj):
-    return obj is not None and obj.DerivedGeometryFormat == EXTRACT_MARKER and obj.JoinSurfaces
+    return obj is not None and (copied(obj) or obj.DerivedGeometryFormat == EXTRACT_MARKER) and obj.JoinSurfaces
 
 
 def revision(obj):
     """Capture all saved sources/options, including their original target identities."""
+    if copied(obj):
+        from .copy_geometry import coordinates
+        return (tuple(saved_refs(obj)), coordinates(obj), obj.Associative, obj.RetainAppearances,
+                obj.UniteBodies, obj.JoinSurfaces, tuple(obj.ExtractSourceObjects))
     return (tuple(saved_refs(obj)), saved_ref(obj), obj.SourceObject,
             tuple(obj.ExtractSourceObjects) if obj.DerivedGeometryFormat == EXTRACT_MARKER else (),
             joined(obj), tuple(obj.UniteSourceIds) if united(obj) else ())
@@ -331,7 +352,7 @@ def joined_surface(faces):
     if any(face.common(other).Area > 1e-10
            for i, face in enumerate(faces) for other in faces[:i]):
         raise ValueError('Cannot join overlapping surfaces. Remove duplicate or overlapping faces, '
-                         'or clear Join surfaces to extract them separately.')
+                         'or clear Join faces to extract them separately.')
     # Part.getShape returns copies in the component frame. Edges from distinct
     # copies/objects can coincide without sharing a native TShape identity.
     reached = {0}
@@ -344,14 +365,14 @@ def joined_surface(faces):
         reached.update(adjacent)
     if len(reached) != len(faces):
         raise ValueError('Cannot join these surfaces: the selection contains disconnected groups. '
-                         'Select faces connected by shared edges, or clear Join surfaces to extract them separately.')
+                         'Select faces connected by shared edges, or clear Join faces to extract them separately.')
     # Native shell construction sews copied coincident boundaries when needed.
     # Keep a shell even if all faces of a closed solid were selected.
     result = Part.makeShell(faces)
     if (result.ShapeType != 'Shell' or not result.isValid() or result.Solids
             or len(result.Faces) != len(faces)):
         raise ValueError('These faces cannot form one valid joined surface. '
-                         'Remove overlapping or branching faces, or clear Join surfaces.')
+                         'Remove overlapping or branching faces, or clear Join faces.')
     return result
 
 
@@ -378,6 +399,8 @@ def set_extract_sources(obj, refs, sources, join):
 
 
 def label_for(kind, operation='Clone'):
+    if operation == 'Copy':
+        return 'copied ' + ('sheet' if kind == 'surface' else 'body')
     return ('cloned ' if operation == 'Clone' else 'extracted ') + kind
 
 
@@ -413,6 +436,9 @@ class Derived:
                 App.Console.PrintError(message + '\n')
             return
         try:
+            if copied(obj):
+                from .copy_geometry import execute
+                return execute(obj)
             from . import excluded
             if excluded.frozen(obj):
                 # A promoted result lives in this file even with its source unloaded.

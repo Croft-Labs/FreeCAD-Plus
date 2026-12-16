@@ -27,7 +27,7 @@ class SourceList(QtWidgets.QTreeWidget):
 class GeometryForm(QtWidgets.QGroupBox):
     def __init__(self,definition,extract=False,feature=None):
         super().__init__()
-        self.setWindowTitle('Extract geometry' if extract else 'Clone')
+        self.setWindowTitle('Copy / Extract Bodies' if extract else 'Clone')
         layout=QtWidgets.QVBoxLayout(self); layout.setContentsMargins(6,6,6,6)
         def note(text,bold=False):
             label=QtWidgets.QLabel(text); label.setWordWrap(True); label.setTextFormat(QtCore.Qt.PlainText)
@@ -36,45 +36,74 @@ class GeometryForm(QtWidgets.QGroupBox):
             layout.addWidget(label);return label
         note('Editing component: '+definition.Label,True)
         if feature: note('Editing: '+feature.Label)
-        note('Select faces on an object owned by '+definition.Label+'.' if extract else
-             'Click a body, surface or sketch in a direct child component.')
-        header=QtWidgets.QHBoxLayout();header.addWidget(QtWidgets.QLabel('Faces' if extract else 'Whole objects'));header.addStretch()
+        if extract:
+            mode=QtWidgets.QHBoxLayout()
+            self.bodies=QtWidgets.QRadioButton('Bodies')
+            self.faces=QtWidgets.QRadioButton('Faces')
+            self.bodies.setChecked(True)
+            mode.addWidget(self.bodies);mode.addWidget(self.faces);mode.addStretch()
+            layout.addLayout(mode)
+            self.hint=note('Select solid or sheet bodies in the view or History.')
+        else:
+            note('Click a body, surface or sketch in a direct child component.')
+        header=QtWidgets.QHBoxLayout();header.addWidget(QtWidgets.QLabel('Selected geometry' if extract else 'Whole objects'));header.addStretch()
         self.browse=None
         if not extract:
             self.browse=QtWidgets.QPushButton('Browse direct children…');header.addWidget(self.browse)
         layout.addLayout(header)
         self.objects=SourceList()
-        self.objects.setHeaderLabels(['Source face' if extract else 'Source object','Result name'])
+        self.objects.setHeaderLabels(['Source' if extract else 'Source object','Result name'])
         layout.addWidget(self.objects)
         actions=QtWidgets.QHBoxLayout();self.remove=QtWidgets.QPushButton('Remove');self.clear=QtWidgets.QPushButton('Clear')
         actions.addWidget(self.remove);actions.addWidget(self.clear);actions.addStretch();layout.addLayout(actions)
         self.join=None
         self.unite=None
         if extract:
-            note('To extract a child component’s face, first clone its whole object into '+definition.Label+'.')
-            self.join=QtWidgets.QCheckBox('Join surfaces')
+            self.associative=QtWidgets.QCheckBox('Associative')
+            self.associative.setChecked(True)
+            layout.addWidget(self.associative)
+            self.link_hint=note('Changes to the selected source update each copy.')
+            self.retain=QtWidgets.QCheckBox('Retain appearances')
+            self.retain.setChecked(True)
+            layout.addWidget(self.retain)
+            self.unite=QtWidgets.QCheckBox('Unite bodies')
+            self.unite.setToolTip('Combine touching or intersecting solid bodies into one solid per copy.')
+            self.unite.setEnabled(False); layout.addWidget(self.unite)
+            self.join=QtWidgets.QCheckBox('Join faces')
             self.join.setChecked(bool(getattr(feature,'JoinSurfaces',False)) if feature else True)
             layout.addWidget(self.join)
             self.join.setToolTip('Create one surface from faces connected by shared edges. Clear to create a separate History result for each face.')
             self.join_hint=note('')
             self.join.toggled.connect(self.update_join_hint)
             self.update_join_hint()
+            self.join.hide();self.join_hint.hide()
+            copies=QtWidgets.QHBoxLayout()
+            copies.addWidget(QtWidgets.QLabel('Number of copies'))
+            self.copies=QtWidgets.QSpinBox();self.copies.setRange(1,10000)
+            copies.addWidget(self.copies,1);layout.addLayout(copies)
+            self.placement=QtWidgets.QGroupBox('Placement')
+            placement=QtWidgets.QVBoxLayout(self.placement);layout.addWidget(self.placement)
+            self.position=QtWidgets.QComboBox();self.position.addItem('Copy 1')
+            self.position.hide();placement.addWidget(self.position)
+            self.offset=QtWidgets.QComboBox();self.offset.addItems(['Translation','Rotation'])
+            placement.addWidget(self.offset)
+            self.axes=QtWidgets.QVBoxLayout()
+            placement.addLayout(self.axes)
         else:
             self.unite=QtWidgets.QCheckBox('Unite bodies')
             self.unite.setToolTip('Select two or more solid bodies that form one connected solid. Keeps the child appearances.')
             self.unite.setEnabled(False)
             layout.addWidget(self.unite)
-            note('Clicking a face or edge selects its whole source object. Use Extract geometry for individual faces.')
+            note('Clicking a face or edge selects its whole source object. Use Copy / Extract Bodies for individual faces.')
             note('Source construction history stays in the child. Parent features can modify the cloned result or combine it with a parent body.')
         group=QtWidgets.QGroupBox('Preview');self.preview_layout=QtWidgets.QVBoxLayout(group);layout.addWidget(group)
         self.preview=QtWidgets.QCheckBox('Show preview');self.preview.setChecked(True);self.preview_layout.addWidget(self.preview)
         self.update=QtWidgets.QCheckBox('Recompute on update');self.update.setChecked(True);self.preview_layout.addWidget(self.update)
-        self.update.setToolTip('Automatically refresh the preview. Saved results always retain their source association.')
-        note('Updates from the selected faces on the parent-owned object.' if extract else
-             'Updates from the source in the parent coordinate system.')
+        self.update.setToolTip('Refresh the preview automatically when inputs change.')
+        if not extract:note('Updates from the source in the parent coordinate system.')
         self.status=TaskStatus();layout.addWidget(self.status)
         self.summary=note('');layout.addStretch()
 
     def update_join_hint(self,*args):
-        self.join_hint.setText('Creates one extracted surface. Selected faces must form a connected set sharing edges.' if self.join.isChecked() else
-                              'Creates one extracted surface per face, each with its own History entry. Faces do not need to touch.')
+        self.join_hint.setText('Faces must share edges to form one sheet body.' if self.join.isChecked() else
+                              'Creates a separate sheet body for each face.')

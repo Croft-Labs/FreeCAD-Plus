@@ -53,7 +53,7 @@ class TestRemainingPanels(unittest.TestCase):
         self.assertFalse(task.refs);count=len(self.doc.Objects);undo=self.doc.UndoCount
         self.assertTrue(task.accept());self.assertEqual((len(self.doc.Objects),self.doc.UndoCount),(count,undo))
     def test_extract_shared_picker_failure_retention_apply_cancel(self):
-        task=clone_task.show(extract=True);ui=self.shared(task);task.pick(self.box,'Face1');task.refresh()
+        task=clone_task.show(extract=True);task.form.faces.click();ui=self.shared(task);task.pick(self.box,'Face1');task.refresh()
         self.assertEqual(len(ui.pickers['sources'].collector.references),1)
         self.capture(task,'extract');self.assertTrue(task.apply(),task.form.status.text())
         result=task.results[0];identity=result.ID;count=len(self.doc.Objects)

@@ -68,7 +68,8 @@ def nickname(obj, technical):
     if 'TransformKind' in obj.PropertiesList:
         choices.append('Pattern')
     if 'DerivedOperation' in obj.PropertiesList:
-        choices.append(('cloned ' if name == 'Clone' else 'extracted ') + getattr(obj, 'GeometryKind', ''))
+        from .derived_geometry import label_for
+        choices.append(label_for(obj.GeometryKind, name))
     bases = '(?:' + '|'.join(re.escape(choice) for choice in choices) + ')'
     if not label or label == obj.Name or re.fullmatch(bases + r'(?:\d{3,}| \d+| \(\d+\))?', label):
         return technical

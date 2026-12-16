@@ -1,5 +1,11 @@
 # Toolbars and buttons
 
+## Copy / Extract Bodies · December 15, 2026
+
+In Modeling → Other, replace Extract geometry with **Copy / Extract Bodies**.
+Retain the existing command identifier `Plus_ExtractGeometry`. Clone remains
+the command for geometry from direct children. See the [task panel](TASK_PANEL.md#copy--extract-bodies).
+
 ## Resume New — December 14, 2026
 
 Croft PLM → Review → Resume New and the CAD file manager list the current

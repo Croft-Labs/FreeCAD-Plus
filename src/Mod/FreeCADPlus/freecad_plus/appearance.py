@@ -149,8 +149,14 @@ def apply(owner, targets, color=None, transparency=None, *, members=False, mode=
             if transparency is not None: values[index].Transparency = transparency / 100.0
         updates.append((obj, prop, values if prop == 'ShapeAppearance' else values[0]))
     with document.transaction(owner.Document, 'Change appearance'):
+        from .derived_geometry import copied
         for obj, prop, value in updates:
             setattr(obj.ViewObject, prop, value)
+            # A view-only paint edit does not dirty the model dependency graph.
+            for child in set(obj.InList):
+                if (copied(child) and child.Associative and child.RetainAppearances
+                        and obj in child.ExtractSourceObjects):
+                    child.touch()
         if mode:
             for obj in grouped:
                 obj.ViewObject.DisplayMode = mode

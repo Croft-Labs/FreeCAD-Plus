@@ -43,10 +43,14 @@ def _different(left, right):
 
 
 def united_finish(obj, definition, shape, refs, values):
-    from . import boolean, pattern_appearance, planes
+    from . import boolean
     finishes = [source_materials(value[0], ref) for ref, value in zip(refs, values)]
     inherited = boolean._union_materials(shape, [value[2] for value in values], finishes)
-    previous = obj.UniteFinish
+    return preserve_overrides(obj, definition, shape, inherited, obj.UniteFinish)
+
+
+def preserve_overrides(obj, definition, shape, inherited, previous):
+    from . import pattern_appearance, planes
     update = inherited if _different(previous, inherited) else None
     if not previous or obj.Shape.isNull():
         return inherited, update

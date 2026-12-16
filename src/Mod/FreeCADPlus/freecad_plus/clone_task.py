@@ -25,7 +25,7 @@ class GeometryTask(QtCore.QObject):
         self.context=(self.doc,self.view,panel.identity(self.definition),tuple(panel.identity(o) for o in self.path))
         self.feature=feature;self.feature_ref=panel.identity(feature) if feature else None
         self.operation=feature.DerivedOperation if feature else ('Extract' if extract else 'Clone')
-        self.extract=self.operation=='Extract'
+        self.extract=self.operation in ('Extract','Copy')
         if feature and (not derived.is_derived(feature) or derived.owner(feature)!=self.definition):
             raise ValueError('Edit a derived result owned by this component')
         self.revision=derived.revision(feature) if feature else None
@@ -41,10 +41,14 @@ class GeometryTask(QtCore.QObject):
         self.form.objects.removeRequested.connect(self.remove_inputs)
         self.form.remove.clicked.connect(self.remove_inputs);self.form.clear.clicked.connect(self.clear_inputs)
         self.form.preview.toggled.connect(self.refresh);self.form.update.toggled.connect(self.refresh)
+        self.copy_options = None
+        if self.extract:
+            from .copy_task import CopyOptions
+            self.copy_options = CopyOptions(self)
         if self.form.join:self.form.join.toggled.connect(self.change_join)
         self.keep_united=derived.united(feature)
         if self.form.unite:
-            self.form.unite.setChecked(self.keep_united)
+            if not self.extract:self.form.unite.setChecked(self.keep_united)
             self.form.unite.toggled.connect(self.change_join)
         if self.form.browse:self.form.browse.clicked.connect(self.browse)
         self.initial=[(e.Object,s) for e in Gui.Selection.getSelectionEx('*',0) for s in e.SubElementNames or ('',)]
@@ -55,6 +59,7 @@ class GeometryTask(QtCore.QObject):
         self.fields()
         from .task_panel.remaining import clone
         ui=clone(self)
+        if self.extract:self.copy_options.attach(ui)
         if self.form.unite:
             # Keep the shared error styling, reveal and completion handling.
             section=ui.parameters
@@ -75,13 +80,12 @@ class GeometryTask(QtCore.QObject):
 
     def title(self,ref):
         obj,sub=ref
-        if self.extract:return obj.Label+' / '+Part.splitSubname(sub)[2] if obj else 'Missing source'
         source=derived.target(ref)
         siblings=[o for o in self.definition.Group if o.TypeId=='App::Link' and o.LinkedObject==obj.LinkedObject]
         return obj.LinkedObject.Label+' ('+str(siblings.index(obj)+1)+') / '+source.Label
 
     def single_result(self):
-        return self.form.join.isChecked() if self.extract else self.form.unite.isChecked()
+        return self.copy_options.combined() if self.extract else self.form.unite.isChecked()
 
     def update_unite(self):
         if self.extract:return
@@ -99,6 +103,7 @@ class GeometryTask(QtCore.QObject):
             elif self.feature and self.keep_united:self.form.unite.setChecked(True)
 
     def fields(self):
+        if self.extract:return self.copy_options.fields()
         self.form.objects.clear()
         self.update_unite()
         names={o.Label for o in self.owner_doc.Objects};joined=self.single_result()
@@ -107,7 +112,7 @@ class GeometryTask(QtCore.QObject):
         for index,ref in enumerate(self.refs):
             try:
                 source=derived.target(ref)
-                kind='surface' if self.extract else derived.object_kind(source)
+                kind=derived.object_kind(source)
                 title=self.title(ref)
                 if self.feature and (index==0 or joined):name=self.feature.Label
                 elif joined and first_name:name=first_name
@@ -126,12 +131,14 @@ class GeometryTask(QtCore.QObject):
     def name_changed(self):
         joined=self.single_result()
         for i in range(self.form.objects.topLevelItemCount()):
-            key=self.names.keys[0 if joined else i]
+            index = self.copy_options.results[i] if self.extract else (0 if joined else i)
+            key=self.names.keys[index]
             self.form.objects.topLevelItem(i).setText(1,self.names.fields[key].text())
 
     def summary(self):
         joined=self.single_result()
         count=1 if joined and self.refs else len(self.refs)
+        if self.extract:count *= self.form.copies.value()
         new=max(0,count-(1 if self.feature else 0))
         summary=('Update existing result'+(' + '+str(new)+' new result'+('s' if new!=1 else '') if new else '')) if self.feature else str(new)+' new result'+('s' if new!=1 else '')
         self.form.summary.setText(summary+' · One Undo step')
@@ -145,14 +152,18 @@ class GeometryTask(QtCore.QObject):
         self.collecting=True
         if not self.extract and self.single_result() and self.shared_panel.parameters.status.error:
             return  # Keep the inline warning visible until the inputs change.
-        self.form.status.setText('Pick faces on parent-owned geometry.' if self.extract else 'Click geometry in a direct child to select its whole source object.')
+        self.form.status.setText(self.form.hint.text() if self.extract else 'Click geometry in a direct child to select its whole source object.')
 
     def remove_inputs(self):
         indexes=sorted((self.form.objects.indexOfTopLevelItem(i) for i in self.form.objects.selectedItems()),reverse=True)
+        if self.extract:
+            if self.copy_options.frozen:return
+            indexes=sorted({self.form.objects.topLevelItem(i).data(0,QtCore.Qt.UserRole) for i in indexes},reverse=True)
         for index in indexes:self.refs.pop(index)
         self.fields();self.refresh()
 
     def clear_inputs(self):
+        if self.extract and self.copy_options.frozen:return
         self.refs=[];self.fields();self.refresh()
 
     def addSelection(self,doc,name,sub,*args):
@@ -172,8 +183,14 @@ class GeometryTask(QtCore.QObject):
 
     def pick(self,obj,sub,remove=False):
         self.check()
-        ref=derived.canonical(self.doc,self.definition,self.path,obj,sub,self.extract)
-        derived.evaluate(self.definition,ref,self.operation,feature=self.feature)
+        if self.extract and self.copy_options.frozen:return
+        mode = 'body' if self.operation == 'Copy' else self.extract
+        ref=derived.canonical(self.doc,self.definition,self.path,obj,sub,mode)
+        if self.operation == 'Copy':
+            from .copy_geometry import body_value
+            body_value(self.definition,ref,self.feature)
+        else:
+            derived.evaluate(self.definition,ref,self.operation,feature=self.feature)
         if remove:self.refs=[r for r in self.refs if r!=ref]
         elif self.feature and not self.extract and not derived.united(self.feature) and not self.single_result():
             self.refs=[ref]
@@ -263,16 +280,16 @@ class GeometryTask(QtCore.QObject):
             if joined!=self.single_result():self.fields()
             self.summary()
             if not self.refs:
-                self.form.status.setText('Click the list to pick faces.' if self.extract else 'Click the list or browse direct children to choose whole objects.')
+                self.form.status.setText(self.form.hint.text() if self.extract else 'Click the list or browse direct children to choose whole objects.')
                 return
-            values=[derived.evaluate(self.definition,r,self.operation,feature=self.feature) for r in self.refs]
-            if self.extract and self.form.join.isChecked():
-                shape=derived.joined_surface([value[2] for value in values])
-                values=[(values[0][0],'surface',shape)]
-            elif not self.extract and self.single_result():
-                values=[(values[0][0],'body',derived.unite_bodies(values))]
-            elif not self.extract and self.feature and not derived.united(self.feature) and len(values)>1:
-                raise ValueError('Select Unite bodies to combine the inputs or choose one replacement source.')
+            if self.extract:
+                values = self.copy_options.preview()
+            else:
+                values=[derived.evaluate(self.definition,r,self.operation,feature=self.feature) for r in self.refs]
+                if self.single_result():
+                    values=[(values[0][0],'body',derived.unite_bodies(values))]
+                elif self.feature and not derived.united(self.feature) and len(values)>1:
+                    raise ValueError('Select Unite bodies to combine the inputs or choose one replacement source.')
             if self.feature and values[0][1]!=self.feature.GeometryKind:raise ValueError('Choose another '+self.feature.GeometryKind+' for this existing result')
             self.extraction_ready(True)
             self.form.status.setText('Ready. One Undo step.' if self.form.update.isChecked() else 'Preview is paused. OK recomputes the result.')
@@ -300,9 +317,11 @@ class GeometryTask(QtCore.QObject):
     def commit(self):
         try:
             self.check();self.fields();names=self.names.values();self.busy=True
-            self.results=derived.save(self.doc,self.refs,self.operation,self.feature,
-                                      join=self.extract and self.single_result(),
-                                      unite=not self.extract and self.single_result(),result_labels=names)
+            if self.extract:
+                self.results = self.copy_options.save(names)
+            else:
+                self.results=derived.save(self.doc,self.refs,self.operation,self.feature,
+                                          unite=self.single_result(),result_labels=names)
             if self.definition.Document!=self.doc:self.doc.recompute()
         except (ValueError,RuntimeError,ReferenceError,TypeError,Part.OCCError) as error:
             self.form.status.setError(str(error));return False
@@ -314,6 +333,7 @@ class GeometryTask(QtCore.QObject):
         global _active
         if self.closed:return True
         self.closed=True;self.timer.stop();self.pick_timer.stop();self.clear_preview()
+        if self.copy_options:self.copy_options.scheduler.close()
         Gui.Selection.removeObserver(self);App.removeDocumentObserver(self);editing.remove_context_observer(self.schedule)
         if self.mdi:
             try:self.mdi.subWindowActivated.disconnect(self.schedule)
@@ -345,8 +365,8 @@ def show(feature=None,extract=False):
 class Command:
     def __init__(self,extract=False):self.extract=extract
     def GetResources(self):
-        return dict(MenuText='Extract geometry' if self.extract else 'Clone',
-            ToolTip='Extract faces from parent-owned geometry' if self.extract else 'Clone whole objects from direct children',
+        return dict(MenuText='Copy / Extract Bodies' if self.extract else 'Clone',
+            ToolTip='Copy solid or sheet bodies, or extract faces in the active component' if self.extract else 'Clone whole objects from direct children',
             Pixmap='PartDesign_SubShapeBinder' if self.extract else 'PartDesign_Clone')
     def IsActive(self):
         doc=App.ActiveDocument
@@ -355,7 +375,7 @@ class Command:
         try:show(extract=self.extract)
         except (ValueError,RuntimeError,ReferenceError) as error:
             from .thicken_task import show_error
-            show_error('Extract geometry' if self.extract else 'Clone',str(error))
+            show_error('Copy / Extract Bodies' if self.extract else 'Clone',str(error))
 
 
 def install():

@@ -72,7 +72,7 @@ MODELING = (
         ('Trim & Slice', 'medium', ('Plus_TrimBody',)),
         ('Delete Face / Defeaturing', 'medium', ('PartDesign_Defeaturing',)),
         ('Clone', 'medium', ('Plus_Clone',)),
-        ('Extract geometry', 'medium', ('Plus_ExtractGeometry',)),
+        ('Copy / Extract Bodies', 'medium', ('Plus_ExtractGeometry',)),
         ('Appearance', 'large', ('Plus_Appearance',)),
     )),
 )

@@ -123,10 +123,13 @@ class TestJoinedExtraction(unittest.TestCase):
     def test_task_default_error_recovery_gestures_and_no_preview_writes(self):
         from freecad_plus import clone_task,selection_scope,selection_list
         box=self.box();before=self.snapshot();task=clone_task.show(extract=True)
+        self.assertTrue(task.form.bodies.isChecked())
+        task.form.faces.click()
         self.assertTrue(task.form.join.isChecked());self.assertEqual(selection_scope.current()[0],'surface')
         Gui.Selection.addSelection(box,'Face1');QtTest.QTest.qWait(80)
         Gui.Selection.addSelection(box,'Face2');QtTest.QTest.qWait(80)
         self.assertEqual(len(task.refs),2);self.assertTrue(task.form.status.error)
+        self.assertIn('Join faces', task.form.status.text())
         self.assertIsNone(task.overlay);self.assertFalse(task.accept());self.assertEqual(self.snapshot(),before)
         dock=Gui.getMainWindow().findChild(QtWidgets.QDockWidget,'Tasks')
         button=task.shared_panel.completion.apply
@@ -155,7 +158,8 @@ class TestJoinedExtraction(unittest.TestCase):
         self.assertEqual(old.DerivedGeometryFormat,derived.MARKER)
         task=clone_task.show(feature=old);self.assertFalse(task.form.join.isChecked());task.reject()
         task=clone_task.show(feature=old);task.form.join.setChecked(True);task.pick(box,'Face3')
-        self.assertTrue(task.accept());self.assertEqual(old.DerivedGeometryFormat,derived.EXTRACT_MARKER)
+        self.assertTrue(task.accept());self.assertEqual(old.DerivedGeometryFormat,derived.COPY_MARKER)
+        self.assertEqual(derived.saved_refs(old), [(box, 'Face1'), (box, 'Face3')])
         task=clone_task.show(feature=old)
         old.JoinSurfaces=False;before=self.snapshot()
         self.assertFalse(task.accept());self.assertIn('source changed',task.form.status.text())
@@ -184,7 +188,7 @@ class TestJoinedExtraction(unittest.TestCase):
         links=[hierarchy.add_children(self.owner,[owner])[0] for _ in range(2)]
         editing.edit((self.top,links[1]));before={o.Name:o.ID for o in self.doc.Objects};undo=source.UndoCount
         from freecad_plus import clone_task
-        task=clone_task.show(extract=True);task.pick(box,'Face1');task.pick(box,'Face3')
+        task=clone_task.show(extract=True);task.form.faces.click();task.pick(box,'Face1');task.pick(box,'Face3')
         self.assertTrue(task.accept());result=task.results[0]
         self.assertEqual(result.Document,source);self.assertEqual(derived.owner(result),owner)
         self.assertEqual(source.UndoCount,undo+1);self.assertEqual({o.Name:o.ID for o in self.doc.Objects},before)
