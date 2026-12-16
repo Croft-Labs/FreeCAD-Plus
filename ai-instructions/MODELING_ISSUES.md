@@ -14,6 +14,39 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
+### A five-section wing loft can pinch and twist despite a one-solid preview
+
+December 16, 2026. FreeCAD Plus 2.0.0 through `3e22036d95`.
+RC airframe exterior study, main wing.
+
+1. Make five smooth closed 3D Curves on parallel XZ planes, in span order.
+   Use matching leading-edge starts and the same traversal on each airfoil.
+   Put the tips at ±914.4 mm, intermediate sections at ±252 mm and root at zero.
+2. Loft Add these five curves to the fuselage. Check the preview, save through
+   Croft, hide the curves and look straight down on the whole wing.
+
+Expected the sections to preserve the taper on both sides. Both outer panels
+twisted into narrow pinches. The preview reported one solid. The saved loft
+had no error and had Ruled surface off, despite an attempted click on the
+option. It is unclear whether the click registered. A solid count alone cannot
+verify the planform. Kept the draft unreleased. Check the option visually and
+inspect the top view before accepting a repair. No verified workaround yet.
+
+### Reference image rotation can display a length after Apply
+
+December 16, 2026. FreeCAD Plus 2.0.0 through `3e22036d95`.
+RC airframe study, orthogonal reference images.
+
+1. Attach the top image to XY, expand Offsets and rotation, and choose Apply.
+2. Apply a second image on XZ. Choose YZ for the third image and type
+   `90 deg` in Rotation on plane.
+
+Expected an angle field throughout. The field changed to millimeters after
+Apply and rejected the explicit angle as incompatible. The bare number
+`90` was accepted and displayed as 90.00 mm. Verified the front image
+was upright and the saved orientation corresponded to a 90-degree in-plane
+turn. Use the bare numeric angle and verify the preview for this case.
+
 ### Existing Union keeps the original colors after recoloring its inputs
 
 December 16, 2026. FreeCAD Plus 2.0.0 through `3e22036d95`.
