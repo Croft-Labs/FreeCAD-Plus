@@ -47,6 +47,32 @@ class TestCroftPLM(unittest.TestCase):
         links = tuple(Placement(uid(), "../Library/PIN-01.cadprt", pin.part_id) for _ in range(2))
         return replace(host, placements=links), pin
 
+    def test_parallel_child_folders_keep_both_locators_for_one_pinned_leaf(self):
+        c = self.service
+        pin = self.part()
+        banks = [replace(self.part(number, number), placements=(
+            Placement(uid(), "seed/PIN-01.cadprt", pin.part_id),)) for number in ("Long", "Short")]
+        parent = replace(self.part("Shield", "Shield"), placements=tuple(
+            Placement(uid(), f"{bank.number}/{bank.path.name}", bank.part_id) for bank in banks))
+        keys = c.check_in([parent, *banks, pin])
+        released = c.release(list(keys.values()), on="2026-01-01")
+        top = released[keys[parent.part_id]]
+        self.assertEqual(c.bom(top, recursive=True)[released[keys[pin.part_id]]], 2)
+        restored = c.checkout(top, self.root / "restored")
+        for bank in banks:
+            self.assertEqual(digest(restored.parent / bank.number / "seed/PIN-01.cadprt"), pin.sha256)
+        # A different pin revision at the second locator would be ambiguous.
+        newer = self.save(self.edit(pin, b"revised"))
+        bank = self.edit(banks[1], b"changed bank")
+        second = self.save(replace(bank, placements=(
+            replace(bank.placements[0], revision_id=newer),)))
+        updated = self.edit(parent, b"updated shield")
+        with self.assertRaisesRegex(ValueError, "Ambiguous FreeCAD filename"):
+            self.save(replace(updated, placements=(
+                replace(parent.placements[0], revision_id=released[keys[banks[0].part_id]]),
+                replace(parent.placements[1], revision_id=second))))
+        self.assertEqual(c.head(parent.part_id)["id"], top)
+
     def downgrade(self, version):
         self.service.close()
         with sqlite3.connect(self.db) as db:

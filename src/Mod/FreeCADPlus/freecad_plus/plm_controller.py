@@ -489,7 +489,7 @@ class Controller:
             self.library.bind(key, path, child)
         else:
             folder = self.library.folder()
-            document.check_open_paths(self.library.graph(key, folder / row["filename"]))
+            plm_work.check_snapshot_paths(self.library.graph(key, folder / row["filename"]))
             path = self.library.checkout(key, folder, edit_part=child)
         return self.open_working(path, key, child)
 

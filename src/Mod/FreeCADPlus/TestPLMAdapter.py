@@ -14,6 +14,25 @@ from freecad_plus import (collection_links, collection_store, document, hierarch
                           independent_files, part_identity, plm)
 
 
+class TestSharedLeaf(unittest.TestCase):
+    def test_only_saved_identical_excluded_leaves_can_repeat(self):
+        from unittest.mock import Mock
+        catalog = Mock()
+        catalog.history.return_value = [dict(sha256="same", disposition=None)]
+        a, b = Path("left/pin.cadprt"), Path("right/pin.cadprt")
+        graph = {p: dict(part_id="pin", dependencies=set()) for p in (a, b)}
+        hashes = {a: "same", b: "same"}
+        plm._check_copies(catalog, graph, hashes, set(), set())
+        for selected, live, values in [({a}, set(), hashes), (set(), {b}, hashes),
+                                       (set(), set(), {a: "same", b: "changed"}),
+                                       (set(), set(), {a: "new", b: "new"})]:
+            with self.assertRaisesRegex(ValueError, "Multiple working copies"):
+                plm._check_copies(catalog, graph, values, selected, live)
+        graph[a]["dependencies"].add(Path("child.cadprt"))
+        with self.assertRaisesRegex(ValueError, "Multiple working copies"):
+            plm._check_copies(catalog, graph, hashes, set(), set())
+
+
 class TestPLMAdapter(unittest.TestCase):
     def setUp(self):
         if not os.environ.get("PLUS_TEST_DIR") or App.listDocuments():

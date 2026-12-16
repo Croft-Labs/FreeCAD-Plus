@@ -55,6 +55,15 @@ def _publish_collection(package, target, count):
                            level="info", context=dict(revisions=count, attempts=attempt, winerror=code))
 
 
+def check_snapshot_paths(graph):
+    """Check one filename per pinned revision before materializing a snapshot.
+
+    Parallel folders may each contain the same excluded leaf. Native open
+    separately checks every live path, including any reactivated component.
+    """
+    document.check_open_paths({(rid, path.name): path for path, rid in graph.items()}.values())
+
+
 def normalized(path):
     return str(Path(path).resolve())
 
@@ -351,7 +360,7 @@ class Library:
             stage = Path(tmp) / "copy"
             source = self.catalog.checkout(rid, stage)
             graph = self.graph(rid, source)
-            document.check_open_paths(graph)
+            check_snapshot_paths(graph)
             with private_document(source, graph) as doc:
                 output = independent_files.copy_part(doc, source.with_name(filename), part_name=name)
             if digest(source) != self.catalog.revision(rid)["sha256"]:
@@ -456,12 +465,12 @@ class Library:
         if path is None:
             folder = self.folder()
             layout = c.configuration(revision)
-            document.check_open_paths(folder / item["path"] for item in layout["files"])
+            check_snapshot_paths(self.graph(revision, folder / layout["root"]))
             path = c.checkout(revision, folder)
         graph = self.graph(revision, path)
         if any(not p.is_relative_to(self.working) or p.is_relative_to(c.vault.root) for p in graph):
             raise ValueError("The reference copy must stay in the local working directory.")
-        document.check_open_paths(graph)
+        check_snapshot_paths(graph)
         self.validate_snapshot(revision, path)
         bindings = {}
         for file, key in graph.items():
@@ -517,6 +526,12 @@ class Library:
                 raise ValueError(f"{snap.path.name} was replaced by another part")
         plan = Plan()
         for snap in batch:
+            if snap.part_id in plan:
+                previous = self.binding(plan[snap.part_id].path) or {}
+                current = self.binding(snap.path) or {}
+                if (previous.get("edit") or current.get("edit")
+                        or previous.get("revision") != current.get("revision")):
+                    raise ValueError("Multiple working copies of one part in a change set")
             plan[snap.part_id] = snap
             plan.tokens[snap.part_id] = (self.binding(snap.path) or {}).get("token")
         return plan
@@ -826,6 +841,6 @@ def inspect_shape(library, rid, *, with_count=False):
         if existing:
             return detached(existing)
         graph = library.graph(rid, path)
-        document.check_open_paths(graph)
+        check_snapshot_paths(graph)
         with private_document(path, graph) as doc:
             return detached(doc)

@@ -204,6 +204,12 @@ a new folder. Existing destinations are refused.
 
 ## Step 5 · Checkout, check-in and change sets
 
+Two subassemblies can use the same excluded part from different
+reference folders when that part has no children. Check In verifies
+both saved files and keeps each relative path. Review shows one row for
+the shared part. Conflicting edits, live copies, differing contents and
+ambiguous revision pins still block check-in.
+
 1. Select a revision in the browser and choose **Check Out**. Resume an
    existing checkout or create a local working copy. **Checked out**
    lists active work, including unavailable files. A part can have one

@@ -461,6 +461,20 @@ the unchanged hidden seed, edit, Undo, Redo and save/reopen.
 
 ## Verified fixes
 
+### Check In rejected a shared excluded pin in two header sizes
+
+December 16, 2026 · FreeCAD Plus 2.0.0 through `3e22036d95`. On the
+Mega V3 prototyping shield, add two different header banks derived
+from one single-pin part. Promote their bodies, exclude both, save and
+check in the shield. The two reference folders contain identical copies
+of the excluded pin. Check In reported “Multiple working copies of one
+part in a change set” before showing the review. It should offer the
+parent once and preserve both pins in the assembly graph.
+
+Keep the saved parent in Resume New until updated. Leave the managed
+folders untouched. The [verified repair](WORK_STATE.md#shared-excluded-pins--december-16-2026)
+allowed the original shield to check in and reopen without modeling changes.
+
 ### Boolean Union loses tool materials
 
 December 15, 2026, Plus 2.0.0 through `a4ab4ce6eb`. Single-position screw

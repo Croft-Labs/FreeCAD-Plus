@@ -60,7 +60,11 @@ def resolve_paths(revision_id, revision, placements):
                 raise ValueError("Conflicting pinned revisions at one path")
             return
         filename = posixpath.basename(path)
-        if names.setdefault(_key(filename), path) != path:
+        # Two independently staged headers can pin the same excluded pin.
+        # Keep both locators. A different revision remains ambiguous even if
+        # the underlying bytes match, as does any repeated assembly filename.
+        previous = names.setdefault(_key(filename), (path, rid))
+        if previous[0] != path and (previous[1] != rid or placements(rid)):
             raise ValueError("Ambiguous FreeCAD filename in checkout")
         entries[key] = path, rid
         for relative, child in placements(rid).values():

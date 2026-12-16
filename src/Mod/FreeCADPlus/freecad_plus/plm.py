@@ -83,7 +83,7 @@ def _saved(paths):
                     raise ValueError(f"Save {doc.Label} before checking in")
 
 
-def _inspect(path, header, graph):
+def _inspect(path, header, graph, live):
     with ZipFile(path) as archive:
         tree = ET.fromstring(archive.read("Document.xml"))
     objects = {o.get("name"): o for o in tree.findall("./ObjectData/Object")}
@@ -102,6 +102,7 @@ def _inspect(path, header, graph):
     for link in tree.findall(".//XLink[@file]"):
         if link.get("file"):
             locator(link.get("file"))
+            live.add((path.parent / link.get("file")).resolve())
     types = {o.get("name"): o.get("type") for o in tree.findall("./Objects/Object")}
     for node in definition.findall("./Properties/Property[@name='Group']/LinkList/Link"):
         key = node.get("value")
@@ -121,6 +122,26 @@ def _inspect(path, header, graph):
     return auto, number or part_identity._default(auto), name, placements
 
 
+def _check_copies(catalog, graph, hashes, selected, live):
+    """A shared excluded leaf can occur in several independent reference folders."""
+    copies = {}
+    for path, header in graph.items():
+        copies.setdefault(header["part_id"], set()).add(path)
+    for part, paths in copies.items():
+        if len(paths) == 1:
+            continue
+        # Only dormant dependencies are safe. Never merge two edits or silently
+        # choose a tree by digest (identical parent bytes can pin different children).
+        sample = next(iter(paths))
+        if (paths.isdisjoint(selected) and paths.isdisjoint(live)
+                and all(not graph[p]["dependencies"] and hashes[p] == hashes[sample]
+                        and p.name == sample.name for p in paths)
+                and any(row["sha256"] == hashes[sample] and row["disposition"] != "abandoned"
+                        for row in catalog.history(part))):
+            continue
+        raise ValueError("Multiple working copies of one part in a change set")
+
+
 def prepare(catalog, paths, *, include_dependencies=False, pins=None, bases=None, notes=None):
     """Plan a check-in without changing the catalog. Pins, bases and notes use part UUIDs.
 
@@ -137,8 +158,6 @@ def prepare(catalog, paths, *, include_dependencies=False, pins=None, bases=None
         graph.update(external.archive_graph(path, include_excluded=True))
     if any("part_id" not in h for h in graph.values()):
         raise ValueError("Use independent schema 11 files. Convert legacy copies first.")
-    if len({h["part_id"] for h in graph.values()}) != len(graph):
-        raise ValueError("Multiple working copies of one part in a change set")
     _saved(graph)
     hashes = {p: digest(p) for p in graph}
     # Bind parsed fields to the exact bytes the engine will seal, including all
@@ -147,6 +166,9 @@ def prepare(catalog, paths, *, include_dependencies=False, pins=None, bases=None
         current = external.archive_graph(path, include_excluded=True)
         if any(graph.get(p) != h for p, h in current.items()):
             raise ValueError("The assembly changed during inspection")
+    live = set()
+    data = {p: _inspect(p, h, graph, live) for p, h in graph.items()}
+    _check_copies(catalog, graph, hashes, selected, live)
     if include_dependencies:
         selected.update(graph)
     pins = pins or {}
@@ -154,7 +176,6 @@ def prepare(catalog, paths, *, include_dependencies=False, pins=None, bases=None
     if ((set(pins) & selected_ids) or set(notes or {}) - selected_ids
             or set(bases or {}) - selected_ids):
         raise ValueError("Check the selected parts, pins, bases and notes")
-    data = {p: _inspect(p, h, graph) for p, h in graph.items()}
     checked = set()
 
     def verify(path, rid):

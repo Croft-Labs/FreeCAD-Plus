@@ -1,3 +1,20 @@
+## Shared excluded pins · December 16, 2026
+
+The [Mega shield failure](MODELING_ISSUES.md#check-in-rejected-a-shared-excluded-pin-in-two-header-sizes)
+reproduced in the working copy and in a read-only inspection of the saved
+assembly. The PLM adapter now checks every copy of a shared excluded leaf.
+The vault retains both paths for the same pinned leaf revision. Native
+open still checks all live filenames. No CAD files or catalog records
+require migration.
+
+Verified the four Python modules in development and in the backed-up
+working installation. Each passed 43 disposable catalog tests and one
+isolated adapter test. Read-only inspection checked nine paths, eight
+review rows and seven placements. After restart through the owner
+shortcut, Resume New recovered the saved shield. Check In published
+only the parent draft. Its read-only revision reopened and closed
+normally. No checkout remained. No binary changes.
+
 ## Development verification · Task diagnostics and sketch patterns · December 15, 2026
 
 The development build contains this follow-up. The installed application
