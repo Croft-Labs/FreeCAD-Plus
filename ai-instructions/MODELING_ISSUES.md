@@ -14,6 +14,38 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
+### Existing Union keeps the original colors after recoloring its inputs
+
+December 16, 2026. FreeCAD Plus 2.0.0 through `3e22036d95`.
+Brushless motor, rotor bell and mounting base of a duplicated model.
+
+1. Duplicate a saved three-color motor. Adjust its dimensions. Use
+   Appearance on the fillet and the final mounting cut upstream of Union.
+   Change the bell from orange to black and the base from gray to red.
+2. Save through Croft. Open the existing Union, confirm its preview,
+   change the result nickname, accept and save again.
+
+Expected the updated Union to reflect the new input colors on the
+corresponding faces. The saved input features had black and red materials.
+The Union still had the old orange and gray alongside the steel shaft
+after both saves. This affects identification of variants. A new Union
+correctly took the new colors. In this saved duplicate with no downstream
+features, I removed only the final Union, showed the source tips again,
+added the variant's front shoulder and rebuilt the Union. Verified one
+solid with all three intended materials and seven constrained sketches.
+Do not remove a feature with dependents to work around this.
+
+### Removing a final Union leaves an empty Body
+
+December 16, 2026. FreeCAD Plus 2.0.0 through `3e22036d95`.
+Same motor copy. Save the model, select just the last Union in History,
+press Delete, show its three source tips and make a new Union. Save again.
+Expected the removed result's container to be gone, as with the earlier
+pattern deletion repair. The old container remained with no tip, no
+members and no solid, with visibility enabled. It did not appear as
+geometry. Counting visible containers alone overstates the result count.
+Verify the actual tips and solids. The new Union had one valid solid.
+
 ## Withdrawn · December 15, 2026
 
 ### Copy a saved design into an existing part's next draft
