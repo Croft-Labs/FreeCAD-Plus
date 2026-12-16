@@ -14,22 +14,16 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
-### Follow-up only · Copy a saved design into an existing part's next draft
+## Withdrawn · December 15, 2026
 
-December 15, 2026, Plus 2.0.0 through `fdcdabd304`. Owner requested a later
-workflow test. Leave earlier components unchanged during this batch.
+### Copy a saved design into an existing part's next draft
 
-Given a checked-in patterned header, including an in-work revision, copy
-the design into a new draft of a different existing header. Keep the
-destination identity, number, name and history. Preserve the promoted
-bodies, excluded source revision, placement, appearances and editable
-patterns. Check out the destination, adjust the occurrence count, save,
-check in and verify both histories. Use disposable parts for the test.
-Check the row count and contact style as well as the position count.
-
-Command and source review found that Duplicate creates a new independent
-identity. Replace Revision switches a child reference. Neither provides
-this overwrite-as-new-draft workflow. Duplicate is suitable for new sizes.
+The owner withdrew this proposal after preview. For an existing part,
+add the source as a direct child, promote the required whole bodies with
+**Clone** and set the child to [Part Type → Excluded](PARTS_COLLECTIONS.md#excluding-an-independent-child--december-15-2026).
+Clone brings over the resulting geometry. For a header with a different
+position count, clone the repeating unit and create the editable pattern
+in the destination. Verify the row count and contact style as well.
 
 ## Verified in development · December 15, 2026
 
