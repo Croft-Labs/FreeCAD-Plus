@@ -1,3 +1,10 @@
+## Task diagnostics and sketch pattern spacing · December 15, 2026
+
+Shared panels distinguish [preview input and failed submissions](DIAGNOSTICS.md#what-is-recorded).
+Constraint-based sketch patterns retain typed numeric spacing as editable
+dimensions. Their expression bindings use the full formula before dividing
+a total span into pitches. See [development verification](WORK_STATE.md).
+
 ## Copy / Extract Bodies, identity and release selection · December 15, 2026
 
 Local copies use derived geometry format 4. The feature stores references

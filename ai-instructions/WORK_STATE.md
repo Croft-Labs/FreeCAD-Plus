@@ -1,3 +1,45 @@
+## Development verification · Task diagnostics and sketch patterns · December 15, 2026
+
+The development build contains this follow-up. The installed application
+remains at the [previous delivery](#working-installation--december-15-2026).
+
+- [Diagnostics](DIAGNOSTICS.md#what-is-recorded) now distinguish missing
+  preview input from failed submissions. With the original code, presenting
+  one unchanged section problem 100 times called the recorder 200 times.
+  The same check now calls it once. Two failed Apply attempts followed by
+  a failed Done produce three separate events. Native status failures retain
+  their original cause. The controls still show the same validation messages.
+- Five sketch-pattern checks also failed on the original runtime. They assumed
+  synchronous preview, the old preview accessor, a fixed 20 mm default, or the
+  previous controls and error locations. Updated tests exercise the shared
+  panel, including retention of the last valid direction on a rejected pick.
+  Exercising the visible formula editor exposed a separate Apply failure.
+  Constraint-based sketch patterns tried to concatenate a missing property
+  name for a typed expression. Numeric pitches now stay editable. The full
+  formula drives other pitches, with grouping before division for total spans.
+  A 2.54 mm pitch survived reopening and a change from four to five positions.
+  A two-direction grid followed a variable change after reopening. The guard
+  against discarding independent constraint expressions still passed.
+- Circle activation follows native Sketcher behavior. Before pointer movement
+  or a construction-mode change, focus stays in the view. In 15 disposable
+  trials, normal pointer movement or changing modes initialized entry. One
+  trial used a restart for comparison. All produced a single fully constrained
+  circle with the expected center and size. No Circle change was needed.
+- No native hasher warning or reference damage reproduced. A rotated,
+  translated Clone of a bored solid retained its finish and extracted
+  cylindrical face through exclusion, offline reopen, reconnection and a
+  radius edit. The face center, area and parent volume followed the expected
+  geometry. No geometry transfer code or native warning was changed.
+
+Validation ran on private Windows desktops with isolated profiles and
+disposable files. All 177 final checks passed with zero skips. These covered
+84 diagnostics, shared panel, status and Extrude checks, 41 pattern checks,
+and 52 geometry, placement, Croft PLM and sketch-entry checks. The 15 Circle
+trials above ran separately. All 14 changed Python files compiled and matched
+the staged development files by SHA-256. The ten corresponding installed
+modules still matched the earlier source after line-ending normalization.
+No installation, working-session restart or hosted CI run was performed.
+
 ## Working installation · December 15, 2026
 
 The owner authorized all pending development changes through `9a9bcca0be`.

@@ -55,6 +55,58 @@ class TestPatternEditing(unittest.TestCase):
         if os.environ.get('PLUS_TEST_DIR'):
             self.doc.saveAs(str(Path(os.environ['PLUS_TEST_DIR'])/'edited-pattern.FCStd'))
 
+    def test_typed_pitch_reopens_and_stays_editable(self):
+        import tempfile
+        self.seed()
+        ref = dict(document=str(self.doc.Uid), entered='2.54', expression='(2.54) * 1 mm')
+        options = fixture.linear(d1=fixture.extent(count=4, value=2.54,
+            units={'@reference:value': json.dumps(ref)}))
+        pattern.apply(self.s, [0], options, True)
+        group = self.group()
+        with tempfile.TemporaryDirectory(dir=os.environ.get('PLUS_TEST_DIR')) as directory:
+            path = str(Path(directory) / 'pitch.FCStd')
+            self.doc.saveAs(path)
+            App.closeDocument(self.doc.Name)
+            self.doc = App.openDocument(path)
+            self.s = self.doc.Sketch
+            _, ids, restored = editing.load(self.s, group)
+            self.assertAlmostEqual(restored['d1']['value'], 2.54)
+            restored['d1']['count'] = 5
+            copies = editing.update(self.s, group, ids, restored, True)
+            self.assertEqual(self.s.solve(), 0)
+            self.assertEqual(len(copies), 4)
+            self.assertAlmostEqual(self.s.Geometry[copies[-1]].Center.x - self.s.Geometry[0].Center.x, 10.16)
+
+    def test_total_expression_and_direct_property_remain_associative(self):
+        import tempfile
+        self.seed()
+        params = self.doc.addObject('App::VarSet', 'Parameters')
+        params.addProperty('App::PropertyLength', 'Pitch')
+        params.Pitch = 4
+        def units(**data):
+            return {'@reference:value': json.dumps(dict(document=str(self.doc.Uid), **data))}
+        options = fixture.linear(directions='Two directions',
+            d1=fixture.extent(count=4, value=12, spacing='Total distance',
+                              units=units(expression='Parameters.Pitch + 8 mm')),
+            d2=fixture.extent(count=2, value=4, reference=(-2, 0),
+                              units=units(object=params.Name, property='Pitch')))
+        pattern.apply(self.s, [0], options, True)
+        group = self.group()
+        with tempfile.TemporaryDirectory(dir=os.environ.get('PLUS_TEST_DIR')) as directory:
+            path = str(Path(directory) / 'formula.FCStd')
+            self.doc.saveAs(path)
+            App.closeDocument(self.doc.Name)
+            self.doc = App.openDocument(path)
+            self.s = self.doc.Sketch
+            self.doc.Parameters.Pitch = 7
+            self.doc.recompute()
+            self.assertEqual(self.s.solve(), 0)
+            self.assertNotIn('Invalid', self.s.State)
+            _, _, current = editing.load(self.s, group)
+            self.assertAlmostEqual(current['d1']['value'], 15)
+            self.assertAlmostEqual(current['d2']['value'], 7)
+            self.assertEqual(len(editing.load(self.s, group)[0]['instances']), 7)
+
     def test_total_units_refresh_and_symmetric_negative_extents(self):
         self.seed();s=self.s
         options=fixture.linear(d1=fixture.extent(mode='Two dimensions',count=4,count2=3,value=12,value2=5,spacing='Total distance',unit='in'))

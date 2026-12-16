@@ -64,6 +64,7 @@ def slots(options):
 
 
 def save_definition(sketch,group,ids,options,dimensions,instances,helpers):
+    from . import variables
     from .quantity_links import materialize,resolve
     for extent in (options.get(axis,{}) for axis in ('d1','d2','angular','radial')):
         materialize(sketch,extent.get('units',{}))
@@ -72,10 +73,22 @@ def save_definition(sketch,group,ids,options,dimensions,instances,helpers):
         axis,suffix=driver_field(constraint.PatternDriver,options)
         extent=options[axis];raw=extent.get('units',{}).get('@reference:value'+suffix)
         if not raw:continue
-        source,prop,_=resolve(json.loads(raw),sketch.Document,sketch)
+        ref = json.loads(raw)
+        source, prop, value = resolve(ref, sketch.Document, sketch)
+        if 'expression' in ref:
+            # The formula editor also exports ordinary typed numbers. Their
+            # unit-converted pitch is already in the editable constraint.
+            entered = ref.get('entered', '')
+            if (re.fullmatch(r'\s*[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?\s*', entered)
+                    or variables.literal_unit(entered, value.Unit)):
+                del extent['units']['@reference:value' + suffix]
+                continue
+            expression = '(' + ref['expression'] + ')'
+        else:
+            expression = source.Name + '.' + prop
         count=extent.get('count'+suffix,2);spacing=extent.get('spacing'+suffix,'Pitch')
         divisor=(count if axis=='angular' and abs(extent.get('value'+suffix,0)-360)<pattern.EPS else count-1) if spacing in ('Total distance','Total angle') else 1
-        sketch.setExpression('Constraints[%d]'%index,source.Name+'.'+prop+'/'+str(divisor))
+        sketch.setExpression('Constraints[%d]' % index, expression + '/' + str(divisor))
     keys=[str(f.Id) for f in sketch.GeometryFacadeList]
     record=dict(version=1,inputs=[keys[i] for i in ids],options=options_refs(sketch,options),
                 dimensions=bool(dimensions),helpers=[keys[i] for i in helpers],

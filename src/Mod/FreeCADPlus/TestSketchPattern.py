@@ -266,11 +266,19 @@ class TestPatternTask(unittest.TestCase):
         from freecad_plus.selection_list import pick_intent
         with pick_intent(remove): self.Gui.Selection.addSelection(self.s, name)
         self.QtTest.QTest.qWait(50)
+        self.flush_preview()
+
+    def flush_preview(self):
+        # The shared panel debounces geometry and owns the preview cache.
+        if self.p.scheduler.timer.isActive():
+            self.p.scheduler.flush()
 
     def test_allocation_failure_logs_trace_retains_inputs_and_allows_retry(self):
         from unittest.mock import patch
         self.enter(); self.pick(self.p.items, 'Edge1'); self.pick(self.p.d1.reference, 'H_Axis')
         self.p.d1.count.setValue(3)
+        self.flush_preview()
+        self.assertTrue(self.p.apply.isEnabled())
         before = (self.s.GeometryCount, self.s.ConstraintCount)
         with patch.object(pattern, '_spacing_chains', side_effect=MemoryError('Not enough memory available')):
             with patch.object(App.Console, 'PrintError') as report:
@@ -278,7 +286,7 @@ class TestPatternTask(unittest.TestCase):
         self.assertEqual((self.s.GeometryCount, self.s.ConstraintCount), before)
         self.assertEqual(self.p.items.count(), 1)
         self.assertEqual(self.p.d1.count.value(), 3)
-        self.assertIn('Not enough memory available', self.p.status.text())
+        self.assertIn('Not enough memory available', self.p.sections['Geometry'].status.text())
         report.assert_called_once()
         diagnostic = report.call_args.args[0]
         self.assertIn('Sketch Pattern Apply failed:', diagnostic)
@@ -297,11 +305,15 @@ class TestPatternTask(unittest.TestCase):
         self.assertEqual(self.p.items.count(), 1)
         self.pick(self.p.items, 'Edge1', True); self.assertEqual(self.p.items.count(), 0)
         self.pick(self.p.items, 'Edge1'); self.pick(self.p.d1.reference, 'H_Axis')
-        self.p.d1.count.setValue(3); self.assertTrue(self.p.apply.isEnabled(), self.p.status.text())
+        initial_pitch = self.p.d1.value.value()
+        self.p.d1.count.setValue(3)
+        self.flush_preview()
+        self.assertTrue(self.p.apply.isEnabled(), self.p.status.text())
         self.p.apply.click(); self.assertEqual(sum(not self.s.getConstruction(i) for i in range(self.s.GeometryCount)), 4, self.p.status.text())
         self.assertGreater(self.s.ConstraintCount, 0)
         self.assertEqual(self.p.items.count(), 0); self.assertFalse(self.p.d1.reference.text())
-        self.assertEqual(self.p.d1.count.value(),5);self.assertEqual(self.p.d1.value.value(),20)
+        self.assertEqual(self.p.d1.count.value(), 5)
+        self.assertAlmostEqual(self.p.d1.value.value(), initial_pitch)
         self.assertEqual(self.p.mode.currentText(),'Linear');self.assertEqual(self.p.layout_mode.currentIndex(),0)
         self.assertTrue(self.p.lock.isChecked());self.assertFalse(self.p.hide_spacing.isChecked())
         self.assertTrue(all(value is None for value in self.p.references.values()))
@@ -320,8 +332,10 @@ class TestPatternTask(unittest.TestCase):
         self.pick(self.p.center, 'RootPoint'); self.pick(self.p.radial.reference, 'Edge2')
         self.p.angular.count.setValue(4); self.p.angular.spacing.setCurrentText('Total angle'); self.p.angular.value.setValue(360)
         self.p.radial.count.setValue(2); self.p.radial.value.setValue(5)
+        self.flush_preview()
         self.assertTrue(self.p.apply.isEnabled(), self.p.status.text())
-        self.assertEqual(len(self.p.get_preview()), 7)
+        self.assertIsNotNone(self.p.preview_controller.geometry.result)
+        self.assertEqual(len(self.p._preview), 7)
         self.win.findChild(self.QtWidgets.QDockWidget, 'Tasks').grab().save(str(Path(os.environ['PLUS_TEST_DIR']) / 'pattern-circular.png'))
         self.p.apply.click(); self.assertEqual(self.s.GeometryCount, 9, self.p.status.text())
         self.p.cancel.click(); self.QtTest.QTest.qWait(100)
@@ -336,15 +350,24 @@ class TestPatternTask(unittest.TestCase):
             self.pick(e.reference, axis)
             e.extent.setCurrentText('Two dimensions'); e.count.setValue(3); e.count2.setValue(2)
             e.value.setValue(10); e.value2.setValue(7)
-        self.assertEqual(len(self.p.get_preview()), 15)
+        self.flush_preview()
+        self.assertIsNotNone(self.p.preview_controller.geometry.result)
+        self.assertEqual(len(self.p._preview), 15)
         self.p.d2.reverse.setChecked(True)
+        self.flush_preview()
         self.assertTrue(self.p.apply.isEnabled(), self.p.status.text())
         self.win.findChild(self.QtWidgets.QDockWidget, 'Tasks').grab().save(str(Path(os.environ['PLUS_TEST_DIR']) / 'pattern-linear.png'))
         spin = self.p.d1.value
-        spin.setFocus(); spin.selectAll()
-        self.QtTest.QTest.keyClicks(spin, '12')
         self.assertEqual(spin.value(), 10)
-        self.QtTest.QTest.keyClick(spin, QtCore.Qt.Key_Return)
+        field = self.p.shared.editors[spin].formula
+        field.setFocus(); field.selectAll()
+        self.QtTest.QTest.keyClicks(field, '12')
+        # The live formula editor updates the preview, never the sketch.
+        self.assertEqual(self.s.GeometryCount, 2)
+        self.assertEqual(field.toPlainText(), '12')
+        self.QtTest.QTest.keyClick(field, QtCore.Qt.Key_Tab)
+        self.QtTest.QTest.qWait(100)
+        self.flush_preview()
         self.assertEqual(spin.value(), 12)
         self.p.lock.setChecked(True); self.p.apply.click()
         self.assertEqual(self.s.solve(), 0)
@@ -361,15 +384,21 @@ class TestPatternTask(unittest.TestCase):
         self.assertEqual(self.p.references[self.p.center], (1, 3))
         self.assertTrue(self.p.apply.isEnabled(), self.p.status.text())
         self.p.mode.setCurrentText('Linear'); self.pick(self.p.d1.reference, 'H_Axis')
+        accepted = self.p.references[self.p.d1.reference]
         self.pick(self.p.d1.reference, 'Edge2')
-        self.assertFalse(self.p.apply.isEnabled()); self.assertTrue(self.p.status.error)
+        self.assertEqual(self.p.references[self.p.d1.reference], accepted)
+        self.assertTrue(self.p.sections['d1'].status.error)
         self.pick(self.p.d1.reference, 'V_Axis'); self.assertTrue(self.p.apply.isEnabled())
         self.pick(self.p.d1.reference, 'H_Axis', True)
         self.assertTrue(self.p.d1.reference.text())
         self.pick(self.p.d1.reference, 'V_Axis', True)
         self.assertFalse(self.p.d1.reference.text())
-        self.p.items.setCurrentRow(0); self.p.remove.click(); self.assertEqual(self.p.items.count(), 0)
-        self.pick(self.p.items, 'Edge1'); self.p.clear.click(); self.assertEqual(self.p.items.count(), 0)
+        self.p.items.setCurrentRow(0)
+        self.p.shared.pickers['geometry'].remove_button.click()
+        self.assertEqual(self.p.items.count(), 0)
+        self.pick(self.p.items, 'Edge1')
+        self.p.shared.pickers['geometry'].clear_button.click()
+        self.assertEqual(self.p.items.count(), 0)
         self.p.done.click(); self.QtTest.QTest.qWait(100)
 
     def test_real_viewport_click_shift_axis_and_apply(self):
