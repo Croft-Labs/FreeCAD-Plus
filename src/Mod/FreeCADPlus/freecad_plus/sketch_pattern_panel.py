@@ -8,6 +8,7 @@ from . import sketch_pattern as pattern,sketch_pattern_linked as linked,sketch_p
 from .sketch_pattern_task import PatternTask,PatternControls
 from .task_panel import GeometryPreview,Operation,Issue,ValidationFailure
 from .task_panel.controls import Section
+from .task_panel.lifecycle import InputRequired
 from .task_panel.session import PanelUI,sectionize
 from .task_panel.native_preview import LinearHandle,AngularHandle
 
@@ -136,7 +137,7 @@ class PatternPanel(PatternTask):
         if self.edit_error:raise ValueError(self.edit_error)
         if not self.items.count():raise ValueError('Select the geometry to pattern.')
         options=self.preview_options()
-        if options is None:raise ValueError('Choose the direction and center references.')
+        if options is None:raise InputRequired('Choose the direction and center references.')
         self._helper_preview=[]
         self._preview=pattern.preview(self.sketch,self.geometry_ids(),options,not self.linked and self.lock.isChecked(),self._helper_preview)
         result=Part.makeCompound([g.toShape() for g in self._preview])
@@ -152,7 +153,8 @@ class PatternPanel(PatternTask):
                 automatic=self.automatic.isChecked() if automatic is None else automatic,refresh=force)
             self.valid=bool(self.shared.preview.geometry and self.shared.preview.geometry.result)
             issues=list(self.shared.issues());error=self.shared.preview.error
-            if self.items.count() and error:issues.append(Issue(str(error),'Geometry'))
+            if self.items.count() and error:
+                issues.append(Issue(str(error), 'Geometry', pending=isinstance(error, InputRequired)))
             self.shared.errors.present(issues)
             if not issues:self.status.setText('Ready to create the pattern.' if self.valid else 'Choose geometry and pattern references.');self.status.show()
             if self.visible.isChecked() and self.shared.preview.geometry:self.update_helpers()

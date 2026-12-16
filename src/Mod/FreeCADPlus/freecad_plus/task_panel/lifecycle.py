@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Operation-independent completion, validation and failure retention."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Protocol
 
 
@@ -10,6 +10,12 @@ class Issue:
     section: str = ''
     field: str = ''
     blocking: bool = True
+    pending: bool = False  # Missing preview input still blocks completion.
+    action: str = ''       # Set only when reporting a submission to its panel.
+
+
+class InputRequired(ValueError):
+    """An incomplete preview, distinct from a failed calculation."""
 
 
 class ValidationFailure(ValueError):
@@ -46,13 +52,17 @@ class TaskController:
         self.needs_reset = False
         self.issues = ()
 
-    def _report(self, issues):
+    def _report(self, issues, action=''):
         self.issues = tuple(issues)
-        self.report(self.issues)
+        if action and any(issue.blocking for issue in self.issues):
+            self.report(tuple(replace(issue, action=action) if issue.blocking else issue
+                              for issue in self.issues))
+        else:
+            self.report(self.issues)
 
-    def _error(self, error):
+    def _error(self, error, action=''):
         self._report(error.issues if isinstance(error, ValidationFailure)
-                     else (Issue(str(error)),))
+                     else (Issue(str(error)),), action)
 
     def validate(self):
         """Non-mutating validation for action availability. Do not flush here."""
@@ -66,6 +76,9 @@ class TaskController:
         return not any(issue.blocking for issue in self.issues)
 
     def apply(self):
+        return self._apply('Apply')
+
+    def _apply(self, action):
         if self.closed or self.busy:
             return False
         self.busy = True
@@ -75,7 +88,7 @@ class TaskController:
             # If reset failed after a successful commit, never commit twice.
             if not self.needs_reset:
                 self.operation.flush()
-                self._report(self.operation.validate())
+                self._report(self.operation.validate(), action)
                 if any(issue.blocking for issue in self.issues):
                     return False
                 if self.operation.commit() is not True:
@@ -88,9 +101,9 @@ class TaskController:
         except Exception as error:
             if self.needs_reset:
                 self._report((Issue('The operation was applied, but resetting the task failed: '
-                                    + str(error) + '. Retrying will only reset the task.'),))
+                                    + str(error) + '. Retrying will only reset the task.'),), action)
             else:
-                self._error(error)
+                self._error(error, action)
             return False
         finally:
             self.busy = False
@@ -102,9 +115,9 @@ class TaskController:
         try:
             pending = self.needs_reset or self.operation.has_pending()
         except Exception as error:
-            self._error(error)
+            self._error(error, 'Done')
             return False
-        if pending and not self.apply():
+        if pending and not self._apply('Done'):
             return False
         return self._close(discard=False)
 
@@ -125,7 +138,7 @@ class TaskController:
             self.closed = True
             return True
         except Exception as error:
-            self._error(error)
+            self._error(error, 'Cancel' if discard else 'Done')
             return False
         finally:
             self.busy = False

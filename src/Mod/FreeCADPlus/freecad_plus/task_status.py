@@ -44,15 +44,23 @@ class TaskStatus(QtWidgets.QLabel):
         self.setWordWrap(True)
         self.setTextFormat(QtCore.Qt.PlainText)
         self.error=False
+        self.reported_error=None
 
     def setText(self, text):
         self.error=False
+        self.reported_error=None
         self.setStyleSheet('')
         super().setText(text)
 
     def setError(self, text):
         from . import diagnostics
         diagnostics.report(text, event='plus_task_error')
+        self.displayError(text)
+        self.reported_error=text
+
+    def displayError(self, text):
+        """Render an error that the submitting task already recorded."""
+        self.reported_error=None
         reveal=not self.error or self.text()!=text
         self.error=True
         self.setStyleSheet('QLabel { border: 2px solid #bd780b; border-radius: 3px; '

@@ -5,6 +5,7 @@ The host supplies commit, pending and close semantics. In particular this adapte
 does not turn measurements, textured images or assembly solver previews into BReps.
 Original widgets remain authoritative for their values, signals and saved recipes.
 """
+import sys
 from PySide6 import QtCore, QtWidgets
 from shiboken6 import isValid
 from .controls import Section, SectionErrors, CompletionButtons, FormulaEditor, DimensionFields, GeometryField
@@ -46,6 +47,7 @@ class NativePanel(QtCore.QObject):
         form=form or task.form
         super().__init__(form)
         self.task=task;self.form=form;self.commit_native=commit;self.pending_native=pending
+        self.committing = False
         self.close_native=close or task.reject;self.close_options={};self.reset_native=reset;self.after_apply=False
         self.closed=False;self.error='';self.updating=False;self.state_busy=False;self.finishing=False;self.resources=ResourceScope()
         self.status=status or getattr(task,'status',None) or form.status
@@ -67,7 +69,7 @@ class NativePanel(QtCore.QObject):
                 layout=item.layout();layout.setParent(None);self.parameters.body.addLayout(layout)
             else:self.parameters.body.addItem(item)
         root.addWidget(self.parameters)
-        self.errors=SectionErrors(self.status);self.errors.register(title,self.parameters)
+        self.errors=SectionErrors(self.status, operation=type(task).__name__);self.errors.register(title,self.parameters)
         root.addWidget(self.status)
         # Route native validation to the section without replacing its exception handling.
         self.set_status_error=self.status.setError;self.set_status_text=self.status.setText
@@ -170,11 +172,17 @@ class NativePanel(QtCore.QObject):
     def has_pending(self):return bool(self.pending_native())
 
     def commit(self):
-        self.error=''
-        result=self.commit_native()
-        if result is not True:
-            raise ValidationFailure(Issue(self.error or 'The operation was not applied. Inputs are retained.',next(iter(self.sections))))
-        return True
+        self.error = ''
+        self.committing = True
+        self.commit_cause = None
+        try:
+            if self.commit_native() is not True:
+                message = self.error or 'The operation was not applied. Inputs are retained.'
+                raise ValidationFailure(Issue(message, next(iter(self.sections)))) from self.commit_cause
+            return True
+        finally:
+            self.committing = False
+            self.commit_cause = None
 
     def reset_after_apply(self):
         self.reset_native();self.after_apply=True
@@ -192,15 +200,20 @@ class NativePanel(QtCore.QObject):
         try:
             for picker in self.pickers.values():picker.refresh()
             self.errors.present(issues)
-            # Retain the native status API for the host's eligibility checks and
-            # diagnostics while showing scoped errors only inside their section.
+            # Keep the native eligibility state in sync without logging a second event.
             if issues:
-                self.set_status_error('\n'.join(dict.fromkeys(issue.message for issue in issues)))
+                self.status.displayError('\n'.join(dict.fromkeys(issue.message for issue in issues)))
                 self.status.setVisible(any(issue.section not in self.sections for issue in issues))
         finally:self.updating=False
 
     def native_error(self, message):
         if self.updating:return self.set_status_error(message)
+        if self.committing:
+            # Native adapters can catch an exception, set a status and return
+            # False. Report it once via the controller, preserving its cause.
+            self.error = message
+            self.commit_cause = sys.exc_info()[1]
+            return self.status.displayError(message)
         self.error=message;self.report((Issue(message,next(iter(self.sections))),));self.action_state()
 
     def native_text(self, message):

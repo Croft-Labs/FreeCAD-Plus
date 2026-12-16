@@ -32,6 +32,19 @@ Do not reload edited modules into an owner session with an open feature task.
 
 ## What is recorded
 
+The shared panel reports a validation issue once while it stays active.
+Its section and the overall task status can both display the message.
+Correcting the field and triggering the same issue again creates a new
+record. The same issue on a different task also has its own record.
+
+A missing Extrude target or an incomplete sketch pattern direction or
+center during preview produces an informational `plus_task_input` event.
+The input still blocks completion. An invalid pick or a failed submission
+produces `plus_task_error`. For a controller submission, check
+`context.action` for Apply, Done or Cancel and `context.section` and
+`context.field` for the available input location. Each failed attempt is
+retained. Native status adapters preserve caught exceptions as causes.
+
 For a collection that failed to appear, check `collection_publish_failed`
 and the warning dialog. A temporary lock followed by a successful save
 records `collection_publish_recovered`. Both include the revision count,
@@ -70,8 +83,9 @@ Each session uses a 5 MiB rotating file with two backups. Startup prunes the
 diagnostic directory to the 20 most recent matching files; a running session can
 add two rotations. Concurrent active files may remain while Windows holds them
 open. Records, tracebacks, pending console text and in-memory history are bounded.
-Identical event/context pairs within 30 seconds are suppressed; a later occurrence
-includes the suppression count. Each written record flushes immediately.
+For events outside the shared panel's validation path, the recorder suppresses
+identical event and context pairs within 30 seconds. A later occurrence includes
+the suppression count. Each written record flushes immediately.
 
 Reporting failures are contained and exposed in `diagnostics.last_failure`; they
 do not replace the modeling exception, change rollback or recompute geometry.

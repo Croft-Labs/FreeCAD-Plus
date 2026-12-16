@@ -49,6 +49,97 @@ class TestDiagnostics(unittest.TestCase):
     def entries(self):
         return [json.loads(line) for line in self.writer.path.read_text(encoding='utf-8').splitlines()]
 
+    def shared_panel(self):
+        from types import SimpleNamespace
+        from freecad_plus.task_panel.native_panel import NativePanel
+        from freecad_plus.task_status import TaskStatus
+        form = QtWidgets.QWidget()
+        self.addCleanup(form.deleteLater)
+        task = SimpleNamespace(form=form, status=TaskStatus(), reject=lambda: True)
+        QtWidgets.QVBoxLayout(form).addWidget(task.status)
+        return NativePanel(task, commit=lambda: True, pending=lambda: True)
+
+    def test_shared_section_records_once_per_occurrence(self):
+        from freecad_plus.task_panel import Issue
+        panel = self.shared_panel()
+        issue = Issue('Missing fixture selection', 'Parameters', 'profile')
+        with patch.object(self.writer, 'record', wraps=self.writer.record) as spy:
+            for _ in range(100):
+                panel.report((issue,))
+            self.assertEqual(spy.call_count, 1)
+        self.assertFalse(panel.parameters.status.isHidden())
+        self.assertTrue(panel.status.isHidden())
+        self.assertEqual(panel.status.text(), issue.message)
+        self.assertTrue(panel.status.error)
+        panel.report(())
+        self.assertTrue(panel.parameters.status.isHidden())
+        panel.report((issue,))
+        self.shared_panel().report((issue,))
+        self.assertEqual(len(self.entries()), 3)
+
+    def test_legacy_pick_rejection_has_one_traceback(self):
+        from freecad_plus.task_panel import Issue
+        from freecad_plus.task_panel.controls import Section, SectionErrors
+        from freecad_plus.task_status import TaskStatus
+        status, section = TaskStatus(), Section('Profile')
+        self.addCleanup(status.deleteLater)
+        self.addCleanup(section.deleteLater)
+        errors = SectionErrors(status)
+        errors.register('Profile', section)
+        try:
+            raise ValueError('Rejected profile')
+        except ValueError as error:
+            status.setError(str(error))
+        errors.present((Issue(status.text(), 'Profile'),))
+        self.assertEqual(len(self.entries()), 1)
+        self.assertIn('Rejected profile', self.entries()[0]['traceback'])
+        self.assertEqual(section.status.text(), 'Rejected profile')
+
+    def test_repeated_submission_failures_are_retained(self):
+        from freecad_plus.task_panel import Issue, ValidationFailure
+        panel = self.shared_panel()
+        def fail():
+            raise ValidationFailure(Issue('Rejected on commit', 'Parameters'))
+        panel.commit_native = fail
+        self.assertFalse(panel.controller.apply())
+        self.assertFalse(panel.controller.apply())
+        self.assertFalse(panel.controller.done())
+        entries = self.entries()
+        self.assertEqual(len(entries), 3)
+        self.assertEqual([e['context']['action'] for e in entries], ['Apply', 'Apply', 'Done'])
+        self.assertTrue(all(e['exception'] == 'ValidationFailure' for e in entries))
+        self.assertFalse(panel.closed)
+
+    def test_pending_input_keeps_blocking_and_separate_submission_records(self):
+        from freecad_plus.task_panel import Issue
+        panel = self.shared_panel()
+        issue = Issue('Pick a direction', 'Parameters', 'axis', pending=True)
+        panel.validate = lambda: (issue,)
+        self.assertFalse(panel.controller.validate())
+        self.assertFalse(panel.controller.validate())
+        self.assertTrue(panel.parameters.status.error)
+        self.assertFalse(panel.controller.done())
+        self.assertFalse(panel.controller.done())
+        self.assertEqual([(e['event'], e['level'], e['context']['action']) for e in self.entries()],
+                         [('plus_task_input', 'info', ''), ('plus_task_error', 'error', 'Done'),
+                          ('plus_task_error', 'error', 'Done')])
+
+    def test_native_rejection_is_not_reported_twice_on_apply(self):
+        panel = self.shared_panel()
+        def reject():
+            try:
+                raise ValueError('Geometry fixture failed')
+            except ValueError:
+                panel.status.setError('Native operation failed')
+                return False
+        panel.commit_native = reject
+        self.assertFalse(panel.controller.apply())
+        self.assertEqual(len(self.entries()), 1)
+        self.assertEqual(self.entries()[0]['context']['action'], 'Apply')
+        self.assertEqual(panel.parameters.status.text(), 'Native operation failed')
+        self.assertIn('ValueError: Geometry fixture failed', self.entries()[0]['traceback'])
+        self.assertIsNone(panel.commit_cause)
+
     def test_task_error_preserves_exception_and_background_file_identity(self):
         from freecad_plus.task_status import TaskStatus
         doc = self.document()

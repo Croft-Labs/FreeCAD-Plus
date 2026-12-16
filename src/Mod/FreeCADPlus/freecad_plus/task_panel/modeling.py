@@ -152,7 +152,7 @@ class ModelingPanel:
         super().configure_form()
         self.configure_adapter()
         self.install_profile_collector()
-        self.errors=SectionErrors(self.status)
+        self.errors=SectionErrors(self.status, operation=type(self).__name__)
         for title,section in self.sections.items():self.errors.register(title,section)
         self.dimension_fields=DimensionFields(self.source_doc,self.owner,self.feature)
         for key,field in self.quantity_fields().items():
@@ -330,6 +330,9 @@ class ModelingPanel:
             self.valid=False;self.errors.present((Issue(str(error)),));self.action_state()
 
     def geometry_issue(self,error):
+        from .lifecycle import InputRequired
+        if isinstance(error, InputRequired):
+            return Issue(str(error), 'Operation', 'target', pending=True)
         text=str(error);lower=text.lower()
         section=('Operation' if any(word in lower for word in ('target','one solid','contact')) else
                  'Profile' if any(word in lower for word in ('profile','sketch','wire','curve')) else

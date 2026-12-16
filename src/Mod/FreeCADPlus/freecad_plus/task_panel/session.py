@@ -79,7 +79,7 @@ class Layers:
 class PanelUI:
     def __init__(self,task,form,sections,*,preview=None):
         self.task=task;self.form=form;self.sections=sections;self.pickers={};self.editors={};self.handles=[]
-        self.errors=SectionErrors(task.status)
+        self.errors=SectionErrors(task.status, operation=type(task).__name__)
         for key,section in sections.items():self.errors.register(key,section)
         self.dimensions=DimensionFields(task.owner.Document,task.owner,getattr(task,'feature',None))
         self.preview_section=preview or Section('Preview')

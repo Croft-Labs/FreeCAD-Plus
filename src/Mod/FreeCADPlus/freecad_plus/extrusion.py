@@ -84,7 +84,8 @@ def validate(definition, refs, links, values, feature=None, *, stored=False):
             raise ValueError('Extrude cannot depend on itself or a downstream feature.')
     if values['operation'] != 'New Solid':
         if 'target' not in links:
-            raise ValueError('Select the target solid to modify.')
+            from .task_panel.lifecycle import InputRequired
+            raise InputRequired('Select the target solid to modify.')
         target = links['target'][0]
         bridge = can_bridge(target, values['operation'])
         if feature is not None and target == references(feature).get('target', (None, ''))[0]:

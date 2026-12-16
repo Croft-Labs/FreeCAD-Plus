@@ -161,7 +161,7 @@ class Recorder:
 
     @safe
     def record(self, event, message, *, level='error', obj=None, doc=None,
-               operation=None, exc_info=None, infer=True, context=None):
+                operation=None, exc_info=None, infer=True, context=None, deduplicate=True):
         if self.closed or getattr(_local, 'writing', False):
             return
         _local.writing = True
@@ -202,20 +202,21 @@ class Recorder:
                 entry['exception'] = error[0].__name__
                 entry['traceback'] = ''.join(traceback.format_exception(*error))[-24000:]
             with self.lock:
-                key = (event, level, entry['message'], operation,
-                       json.dumps(entry['document'], sort_keys=True), obj.Name if obj is not None else '',
-                       json.dumps(source, sort_keys=True))
-                now = time.monotonic()
-                previous = self.seen.get(key)
-                if previous and now-previous[0] < 30:
-                    self.seen[key] = (previous[0], previous[1]+1)
-                    return
-                if previous and previous[1]:
-                    entry['repeats_suppressed'] = previous[1]
-                self.seen[key] = (now, 0)
-                self.seen.move_to_end(key)
-                while len(self.seen) > 256:
-                    self.seen.popitem(last=False)
+                if deduplicate:
+                    key = (event, level, entry['message'], operation,
+                           json.dumps(entry['document'], sort_keys=True), obj.Name if obj is not None else '',
+                           json.dumps(source, sort_keys=True))
+                    now = time.monotonic()
+                    previous = self.seen.get(key)
+                    if previous and now-previous[0] < 30:
+                        self.seen[key] = (previous[0], previous[1]+1)
+                        return
+                    if previous and previous[1]:
+                        entry['repeats_suppressed'] = previous[1]
+                    self.seen[key] = (now, 0)
+                    self.seen.move_to_end(key)
+                    while len(self.seen) > 256:
+                        self.seen.popitem(last=False)
                 entry['recent_operations'] = list(self.recent)
                 raw = logging.LogRecord('FreeCADPlusDiagnostics', logging.ERROR, '', 0,
                                         json.dumps(entry, ensure_ascii=False), (), None)
@@ -387,6 +388,18 @@ class Recorder:
                     exc_info=(args.exc_type, args.exc_value, args.exc_traceback))
         if self.previous_thread_hook:
             self.previous_thread_hook(args)
+
+
+@safe
+def task_issue(issue, operation):
+    """The panel already filtered redraws. Never merge independent attempts or tasks."""
+    if _service is None or not issue.message.strip():
+        return
+    pending = issue.pending and not issue.action
+    _service.record('plus_task_input' if pending else 'plus_task_error', issue.message,
+                    level='info' if pending else 'error', operation=operation,
+                    context=dict(section=issue.section, field=issue.field, action=issue.action),
+                    deduplicate=False)
 
 
 @safe

@@ -255,6 +255,26 @@ class ExtrudePanelTests(unittest.TestCase):
         self.assertIsNone(task.result_shape);self.assertGreater(task.backend.input_count,0)
         task.visible.setChecked(True);task.render();self.assertAlmostEqual(task.tool_shape.Volume,20*14*12)
 
+    def test_missing_target_is_pending_until_submission(self):
+        from freecad_plus import diagnostics
+        from unittest.mock import patch
+        task = self.open('Add')
+        target = task.links.pop('target')
+        with patch.object(diagnostics._service, 'record') as record:
+            task.render()
+            task.render()
+            self.assertFalse(task.valid)
+            self.assertTrue(task.operation.status.error)
+            self.assertFalse(task.controller.apply())
+            self.assertEqual(task.refs, [(self.profile, '')])
+            task.links['target'] = target
+            task.render()
+            self.assertTrue(task.valid)
+            self.assertFalse(task.operation.status.error)
+        events = [(args[0], kwargs['level'], kwargs['context']['action'])
+                  for args, kwargs in record.call_args_list if args[0].startswith('plus_task_')]
+        self.assertEqual(events, [('plus_task_input', 'info', ''), ('plus_task_error', 'error', 'Apply')])
+
     def test_failure_retains_input_and_has_no_final_fallback(self):
         task=self.open('Add');self.profile.Placement.Base=App.Vector(0,0,25);self.doc.recompute()
         task.display.setCurrentIndex(1);task.render()

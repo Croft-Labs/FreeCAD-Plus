@@ -31,7 +31,7 @@ class Section(ExistingSection):
         messages = list(dict.fromkeys(issue.message for issue in issues))
         if messages:
             self.header.setChecked(True)
-            self.status.setError('\n'.join(messages))
+            self.status.displayError('\n'.join(messages))
             self.status.show()
         else:
             self.status.setText('')
@@ -40,8 +40,10 @@ class Section(ExistingSection):
 
 class SectionErrors:
     """Unknown/multi-section failures go to the task-level status, never vanish."""
-    def __init__(self, fallback):
+    def __init__(self, fallback, *, operation=None):
         self.fallback = fallback
+        self.operation = operation
+        self._active = set()
         self.sections = {}
         self.fields = {}
         self._operation_issues = ()
@@ -57,17 +59,29 @@ class SectionErrors:
 
     def present(self, issues, *, focus=False):
         self._operation_issues = tuple(issues)
-        self._render(focus=focus)
+        self._render(focus=focus, submitted=True)
 
-    def _render(self, *, focus=False):
+    def _render(self, *, focus=False, submitted=False):
         issues = self._operation_issues + tuple(
             Issue(message, section, field) for (section, field), message in self._field_messages.items())
+        # A legacy picker can report the exception before forwarding its text
+        # to a section. Keep that traceback, without logging the mirror again.
+        active = set()
+        for issue in issues:
+            key = (issue.section, issue.field, issue.message, issue.pending)
+            attempt = submitted and issue.action
+            if key not in active and (attempt or (
+                    key not in self._active and issue.message != self.fallback.reported_error)):
+                from .. import diagnostics
+                diagnostics.task_issue(issue, self.operation)
+            active.add(key)
+        self._active = active
         for key, section in self.sections.items():
             section.set_issues(issue for issue in issues if issue.section == key)
         messages = list(dict.fromkeys(issue.message for issue in issues
                                       if issue.section not in self.sections))
         if messages:
-            self.fallback.setError('\n'.join(messages))
+            self.fallback.displayError('\n'.join(messages))
             self.fallback.show()
         else:
             self.fallback.setText('')
