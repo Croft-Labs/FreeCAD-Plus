@@ -14,6 +14,29 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
+### A pocket after a multicolor Union can turn the whole socket gray
+
+December 16, 2026. FreeCAD Plus 2.0.0 through `3e22036d95`.
+XT90 female socket, two axial contact bores.
+
+1. Unite a yellow keyed housing and a gold terminal pair. The terminals
+   extend slightly past the nose and project from the rear of the housing.
+2. Sketch two 4.5 mm circles on 11 mm centers with a linked sketch
+   pattern. Extrude Subtract both through the nose of the Union.
+3. Recompute, save through Croft and inspect the fitted isometric view.
+
+Expected yellow on the case and gold on the unchanged contact faces.
+The resulting solid appeared entirely gray. The saved Union still had
+23 face materials while the final body showed a single default gray.
+The cut was valid, but the two materials could no longer be distinguished.
+
+Verified workaround in the same working file after saving. Undo the cut
+and Union. Use the same constrained sketch in two Extrude Subtract
+operations, one on the housing and one on the terminals. Confirm their
+separate finishes, then Unite last. The saved result had one solid with
+27 faces and 27 matching appearance entries in the two intended colors.
+The same approach survived the two smaller socket sizes.
+
 ### A five-section wing loft can pinch and twist despite a one-solid preview
 
 December 16, 2026. FreeCAD Plus 2.0.0 through `3e22036d95`.
