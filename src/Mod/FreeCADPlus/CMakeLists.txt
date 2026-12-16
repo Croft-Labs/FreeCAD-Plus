@@ -203,6 +203,7 @@ set(FreeCADPlus_SRCS
     TestLoftWorkflow.py
     TestLoftProfiles.py
     TestLoftGuides.py
+    TestEngineering.py
     TestSweepWorkflow.py
     TestHelixWorkflow.py
     TestCombinedDressUp.py
@@ -320,6 +321,15 @@ set(FreeCADPlus_SRCS
     freecad_plus/revolution.py
     freecad_plus/revolve_task.py
     freecad_plus/loft.py
+    freecad_plus/loft_sections.py
+    freecad_plus/engineering_task.py
+    freecad_plus/geometry_picker.py
+    freecad_plus/material_library.py
+    freecad_plus/material_texture.py
+    freecad_plus/physical_material.py
+    freecad_plus/procurement.py
+    freecad_plus/procurement_ui.py
+    freecad_plus/surface_finish.py
     freecad_plus/loft_profiles.py
     freecad_plus/loft_guides.py
     freecad_plus/loft_guide_panel.py
@@ -422,6 +432,7 @@ install(FILES
     TestLoftWorkflow.py
     TestLoftProfiles.py
     TestLoftGuides.py
+    TestEngineering.py
     TestSweepWorkflow.py
     TestHelixWorkflow.py
     TestCombinedDressUp.py
@@ -500,6 +511,15 @@ install(FILES
     freecad_plus/revolution.py
     freecad_plus/revolve_task.py
     freecad_plus/loft.py
+    freecad_plus/loft_sections.py
+    freecad_plus/engineering_task.py
+    freecad_plus/geometry_picker.py
+    freecad_plus/material_library.py
+    freecad_plus/material_texture.py
+    freecad_plus/physical_material.py
+    freecad_plus/procurement.py
+    freecad_plus/procurement_ui.py
+    freecad_plus/surface_finish.py
     freecad_plus/loft_profiles.py
     freecad_plus/loft_guides.py
     freecad_plus/loft_guide_panel.py

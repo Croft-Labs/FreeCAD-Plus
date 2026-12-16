@@ -245,21 +245,31 @@ def coons(bottom,top,left,right):
 def build(sections, guide_shapes, values):
     if len(guide_shapes)<2:raise GuideError('Select at least two guide curves, or clear guides for an ordinary Loft.')
     if values['ruled'] or values['closed']:raise GuideError('Turn off Ruled surface and Closed when using guide curves.')
-    if any(len(section)!=1 or section[0].ShapeType=='Vertex' for section in sections):
-        raise GuideError('Guided Loft requires one contour per profile, without holes or vertex endpoints.')
-    profiles=[Chain(section[0],f'Profile {i+1}') for i,section in enumerate(sections)]
+    if any(len(section)!=1 for section in sections):
+        raise GuideError('Guided Loft requires one contour per profile, without holes.')
+    tips = {i: s[0].Point for i,s in enumerate(sections) if s[0].ShapeType == 'Vertex'}
+    if any(i not in (0,len(sections)-1) for i in tips) or len(tips)==len(sections):
+        raise GuideError('A guided point needs an adjacent contour and must be an end profile.')
+    profiles=[None if i in tips else Chain(section[0],f'Profile {i+1}') for i,section in enumerate(sections)]
     guides=[Chain(shape,f'Guide {i+1}') for i,shape in enumerate(guide_shapes)]
-    closed=profiles[0].closed
-    if any(p.closed!=closed for p in profiles):raise GuideError('Use all open or all closed profiles.')
+    first = next(i for i,p in enumerate(profiles) if p)
+    closed=profiles[first].closed
+    if any(p.closed!=closed for p in profiles if p):raise GuideError('Use all open or all closed profiles.')
     if any(g.closed for g in guides):raise GuideError('Guide curves must be open.')
     rows=[];columns=[[] for _ in guides]
     for i,p in enumerate(profiles):
         row=[]
         for j,g in enumerate(guides):
+            if p is None:
+                ends = [k for k,q in ((0.,g.curves[0].value(0.)),(float(len(g.curves)),g.curves[-1].value(1.)))
+                        if (q-tips[i]).Length<=TOL]
+                if len(ends)!=1: raise GuideError(f'Guide {j+1} must end at the point of profile {i+1}.')
+                columns[j].append(ends[0])
+                continue
             try:a,b=crossing(p,g)
             except GuideError as error:raise GuideError(f'Guide {j+1}, profile {i+1}: {error}') from error
             row.append(a);columns[j].append(b)
-        if len({round(v,7) for v in row})!=len(row):raise GuideError(f'Profile {i+1}: guides must cross at distinct points.')
+        if p and len({round(v,7) for v in row})!=len(row):raise GuideError(f'Profile {i+1}: guides must cross at distinct points.')
         rows.append(row)
     directions=[]
     for j,column in enumerate(columns):
@@ -267,8 +277,11 @@ def build(sections, guide_shapes, values):
         if all(d>TOL for d in diffs):directions.append(True)
         elif all(d<-TOL for d in diffs):directions.append(False)
         else:raise GuideError(f'Guide {j+1}: profile order does not follow the guide.')
-    order=sorted(range(len(guides)),key=lambda j:rows[0][j]);profile_directions=[]
+    order=sorted(range(len(guides)),key=lambda j:rows[first][j]);profile_directions=[]
     for i,(p,row) in enumerate(zip(profiles,rows)):
+        if p is None:
+            profile_directions.append(True)
+            continue
         sequence=sorted(range(len(guides)),key=lambda j:row[j])
         if closed:
             k=sequence.index(order[0]);sequence=sequence[k:]+sequence[:k]
@@ -285,17 +298,26 @@ def build(sections, guide_shapes, values):
     for j,g in enumerate(guides):trimmed.append(g.segment(columns[j][0],columns[j][-1],directions[j]).toShape())
     for j,a in enumerate(trimmed):
         for b in trimmed[j+1:]:
-            if a.distToShape(b)[0]<=TOL:raise GuideError('Guide curves cross or touch between profiles.')
+            if a.distToShape(b)[0]<=TOL:
+                if not tips or a.common(b).Length>TOL or any(
+                        all((v.Point-q).Length>TOL for q in tips.values()) for v in a.section(b).Vertexes):
+                    raise GuideError('Guide curves cross or touch between profiles.')
+    def section(i,a,b):
+        if i not in tips:
+            return profiles[i].segment(rows[i][a],rows[i][b],profile_directions[i])
+        # Collapse the entire parametric edge, not a small substitute ring.
+        c=Part.BSplineCurve()
+        c.buildFromPolesMultsKnots([tips[i],tips[i]], [2,2], [0.,1.], False, 1)
+        return c
     faces=[]
     pairs=list(zip(order,order[1:]+([order[0]] if closed else [])))
     for a,b in pairs:
         for i in range(len(profiles)-1):
-            faces.extend(coons(profiles[i].segment(rows[i][a],rows[i][b],profile_directions[i]),
-                               profiles[i+1].segment(rows[i+1][a],rows[i+1][b],profile_directions[i+1]),
+            faces.extend(coons(section(i,a,b),section(i+1,a,b),
                                guides[a].segment(columns[a][i],columns[a][i+1],directions[a]),
                                guides[b].segment(columns[b][i],columns[b][i+1],directions[b])))
     if values['output']=='Solid':
-        faces.extend([Part.Face(profiles[0].shape),Part.Face(profiles[-1].shape)])
+        faces.extend(Part.Face(p.shape) for p in (profiles[0],profiles[-1]) if p)
     if len(faces)>512:raise GuideError('This network needs too many patches. Use separate Lofts or simplify the curves.')
     shell=Part.makeShell(faces)
     if values['output']=='Solid':

@@ -41,7 +41,7 @@ def _mapped(shape, candidates, fallback=None):
         if best is None:
             if fallback is None:
                 raise ValueError('Cannot match a merged face to its source appearance')
-            best = fallback[index]
+            best = fallback(face) if callable(fallback) else fallback[index]
         values.append(appearance.clone(best))
     return values
 

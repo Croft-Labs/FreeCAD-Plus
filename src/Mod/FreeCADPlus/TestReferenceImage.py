@@ -88,6 +88,10 @@ class TestReferenceImage(unittest.TestCase):
         self.assertTrue(task.apply(),task.form.status.text());feature=task.result;identity=feature.ID
         self.assertEqual(task.filename,'');self.assertEqual(task.form.points.count(),0);self.assertEqual(task.form.alpha.value(),0)
         self.assertEqual(task.form.angle.value(),0);self.assertFalse(task.form.done.isEnabled())
+        for angle in (task.form.angle, *task.form.rotations):
+            self.assertAlmostEqual(angle.parse('90 deg'), 90)
+            self.assertIn('°', angle.textFromValue(90.))
+            with self.assertRaises(ValueError): angle.parse('90 mm')
         task.reject();task=editing.edit_feature(self.doc,feature)
         self.assertAlmostEqual(task.form.angle.value(),12.35)
         task.form.alpha.setValue(50);self.assertTrue(task.accept())

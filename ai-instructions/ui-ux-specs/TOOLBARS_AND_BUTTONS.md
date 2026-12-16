@@ -1,5 +1,12 @@
 # Toolbars and buttons
 
+## Materials and surfaces · December 16, 2026
+
+The **Materials** design tab groups Assign Material, Material Library
+and Mass Properties. Modeling → Surface includes Tangent Cap and Surface
+Blend. Guided Loft uses the existing Loft command. See the
+[task instructions](TASK_PANEL.md#materials-and-measurement--december-16-2026).
+
 ## Copy / Extract Bodies · December 15, 2026
 
 In Modeling → Other, replace Extract geometry with **Copy / Extract Bodies**.

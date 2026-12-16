@@ -132,6 +132,15 @@ class _Observer:
         try:
             if prop == 'Id':
                 from .part_identity import check_number
+                from .procurement import valid_number
+                suffix=obj.Meta.get('PlusPurchasedSource','')
+                if suffix:
+                    tail='('+suffix+')'
+                    if not obj.Id.endswith(tail):
+                        raise ValueError('The source part suffix is managed by PLM.')
+                    valid_number(obj.Id[:-len(tail)])
+                else:
+                    valid_number(obj.Id)
                 check_number(obj, obj.Id)
             else:
                 check_name(obj.Document, obj.Label, obj)

@@ -163,7 +163,7 @@ def renumber(part, value):
     doc = part.Document
     if part not in document.validate(doc).Definitions:
         raise ValueError("Choose a component definition.")
-    value = value.strip()
+    from .procurement import valid_number
     if number(part) == value:
         return False
     if any(flag in part.getPropertyStatus("Id") for flag in ("ReadOnly", "Immutable")):
@@ -173,6 +173,10 @@ def renumber(part, value):
     if App.getActiveTransaction() or doc.HasPendingTransaction:
         raise ValueError("Finish the current operation first")
     try:
+        valid_number(value)
+        suffix=part.Meta.get('PlusPurchasedSource','')
+        if suffix:
+            value += '('+valid_number(suffix)+')'
         check_number(part, value)
     except ValueError:
         from . import diagnostics

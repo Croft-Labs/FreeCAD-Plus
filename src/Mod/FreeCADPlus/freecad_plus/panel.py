@@ -238,6 +238,11 @@ def projection(doc, active=None, active_path=(), assembly_root=None, assembly_pa
     return (parts, instance_rows(assembly_rows, condensed), tuple(history))
 
 
+def _union_output(obj):
+    from . import boolean
+    return boolean.is_boolean(obj) and boolean.settings(obj)['kind'] == 'Union'
+
+
 def _solid_transform(obj):
     return obj.TypeId == 'PartDesign::FeaturePython' and bool(getattr(obj, 'TransformGroup', None))
 
@@ -746,7 +751,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 rows = [item.data(0, _ROLE) for item in watched.selectedItems()]
                 try:
                     objects = (lookup(row.ref) for row in rows if row and row.kind == 'history' and row.ref)
-                    if any(obj.TypeId == 'Part::Compound' or _solid_transform(obj)
+                    if any(obj.TypeId == 'Part::Compound' or _solid_transform(obj) or _union_output(obj)
                            or extrude_outputs.others(obj) for obj in objects):
                         event.accept()
                         if event.type() == QtCore.QEvent.KeyPress and not event.isAutoRepeat():
@@ -1463,6 +1468,18 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 if any(item not in owner.Group for item in inputs):
                     raise ValueError('The compound has members outside the active component.')
                 return doc, feature, (feature.Name,), inputs
+            if _union_output(feature):
+                from . import boolean, planes
+                if len(boolean.outputs(feature)) != 1:
+                    raise ValueError('Remove dependent Boolean outputs first.')
+                body = boolean.removable(feature)
+                if body not in owner.Group or body.Tip != feature:
+                    raise ValueError('Select the final Union in the active component.')
+                sources = [boolean.references(feature)['target'], *planes.flatten(feature.ProfileReferences)]
+                inputs = tuple(ref[0] for ref in sources if not boolean.consumed_elsewhere(owner, ref, feature)
+                               and ref[0].getParentGeoFeatureGroup() in owner.Group
+                               and ref[0].getParentGeoFeatureGroup().Tip == ref[0])
+                return doc, feature, (body.Name, feature.Name), inputs
             # A solid transform owns its own Body. Other occurrences remain
             # separate History rows. Never sweep unrelated empty containers.
             transform = _solid_transform(feature)
@@ -1483,6 +1500,9 @@ class ComponentPanel(QtWidgets.QDockWidget):
         if compound:
             operation = 'Remove compound'
             message = f'Remove “{feature.Label}” and keep all {len(inputs)} source objects?'
+        elif _union_output(feature):
+            operation = 'Remove Union'
+            message = f'Remove “{feature.Label}” and its output body? The source bodies will be kept.'
         elif _solid_transform(feature):
             operation = 'Remove transformation'
             message = f'Remove “{feature.Label}” and its output body? The sources will be kept.'
@@ -1496,6 +1516,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
             return
         if review() != (doc, feature, names, inputs):
             raise ValueError('The selected result changed. Review it again.')
+        union = _union_output(feature)
         diagnostics.breadcrumb(operation, doc=doc)
         with document.transaction(doc, 'Remove History result'):
             Gui.Selection.clearSelection()
@@ -1505,7 +1526,10 @@ class ComponentPanel(QtWidgets.QDockWidget):
             if any(doc.getObject(name) is not None for name in names):
                 raise ValueError('The result could not be removed completely. No changes were kept.')
             for member in inputs:
-                if not any(p.TypeId == 'Part::Compound' for p in member.InList):
+                if union:
+                    from . import boolean
+                    boolean.set_visibility((member, ''), True)
+                elif not any(p.TypeId == 'Part::Compound' for p in member.InList):
                     member.Visibility = True
         self.refresh()
 
@@ -1634,10 +1658,13 @@ class ComponentPanel(QtWidgets.QDockWidget):
         definition = target()
         field = part_identity.number if renumber else part_identity.name
         binding, previous = self._binding, field(definition)
+        entry=previous
+        if renumber and definition.Meta.get('PlusPurchasedSource'):
+            entry=previous.split('(',1)[0]
         label, accepted = QtWidgets.QInputDialog.getText(
             self, 'Edit Part Number' if renumber else 'Rename Component',
             'Part number (all instances):' if renumber else 'Part name (all instances):',
-            QtWidgets.QLineEdit.Normal, previous)
+            QtWidgets.QLineEdit.Normal, entry)
         if not accepted:
             return False
         self._clipboard_guard()

@@ -6,6 +6,7 @@ DESIGN_TABS = (
     ('Modeling', 'PartDesignWorkbench'),
     ('Sketch', 'SketcherWorkbench'),
     ('Assembly', 'AssemblyWorkbench'),
+    ('Materials', 'PartDesignWorkbench'),
     ('Mesh', 'MeshWorkbench'),
     ('View', None),
     ('Part', 'PartWorkbench'),
@@ -45,6 +46,8 @@ MODELING = (
     ('Surface', (
         ('3D Curve', 'medium', ('FreeCADPlus_Curve3D',)),
         ('Thicken', 'large', ('Plus_Thicken',)),
+        ('Tangent Cap', 'medium', ('FreeCADPlus_TangentCap',)),
+        ('Surface Blend', 'medium', ('FreeCADPlus_SurfaceBlend',)),
         ('Filling', 'small', ('Surface_Filling',)),
         ('Fill Boundary Curves', 'small', ('Surface_GeomFillSurface',)),
         ('Sections', 'small', ('Surface_Sections',)),

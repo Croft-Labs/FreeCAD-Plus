@@ -144,18 +144,20 @@ def _result_finish(obj, piece, definition, editing):
 
     target = references(feature)['target']
     previous = None
-    if not obj.Shape.isNull() and saved:
+    tracked = 'PlusPaintedFaces' in obj.PropertiesList
+    if not tracked and not obj.Shape.isNull() and saved:
         if pattern_appearance.uniform([saved]):
             # Older unions were painted with the first target material. Explicit
             # acceptance repairs that default. Reopen alone must not repaint it.
             if not editing or not pattern_appearance.uniform([saved, appearance.materials(target[0])[:1]]):
                 return _resized_uniform_appearance(saved, len(piece.Faces))
-        else:
+        elif not editing:
             previous = planes.shape(definition, (obj, '')), appearance.materials(obj)
     inputs = [target, *planes.flatten(feature.ProfileReferences)]
     sources = [planes.shape(definition, ref) for ref in inputs]
     finishes = [appearance.materials(source) for source, _ in inputs]
-    return _union_materials(piece, sources, finishes, previous)
+    base = _union_materials(piece, sources, finishes, previous)
+    return appearance.with_overrides(obj, definition, piece, base) if tracked else base
 
 
 def assign_shape(obj, shape, definition, *, editing=False):
@@ -272,6 +274,9 @@ def save(doc, refs, links, values, feature=None):
             if i == 0: Boolean(obj); feature = obj
             else: BooleanPiece(obj); obj.BooleanSource = feature; obj.BooleanIndex = i
             ViewBoolean(obj.ViewObject); members.append(obj); created.append(obj)
+            if v['kind'] == 'Union':
+                from .appearance import track_paint
+                track_paint(obj)
         for body in discard:
             definition.Document.removeObject(body.Group[0].Name)
             definition.Document.removeObject(body.Name)

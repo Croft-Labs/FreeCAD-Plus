@@ -286,6 +286,10 @@ def edit_feature(doc, feature):
     definition, path = context_path(doc)
     if feature not in history(definition.Document, definition):
         raise ValueError("The feature must belong to the edited component")
+    if hasattr(feature, 'PatchSettings'):
+        import json
+        from . import engineering_task
+        return engineering_task.show(json.loads(feature.PatchSettings)['mode'],feature)
     from . import surface_groups
     if surface_groups.is_group(feature) or surface_groups.is_result(feature):
         from . import surface_group_task

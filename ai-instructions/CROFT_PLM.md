@@ -1,5 +1,38 @@
 # Croft PLM in FreeCAD Plus
 
+## Procurement and material use · December 16, 2026
+
+New Part accepts **Unspecified**, **Purchased**, **Manufactured** or
+**Modified Purchased**. Existing records start Unspecified. A purchased
+item can carry a manufacturer and size. New numbers and renumbering accept
+ASCII letters, digits, hyphens and underscores. PLM adds the parentheses in
+`CNC-001(EXT-002)`. Enter only the project number. The complete number is
+checked against existing, pending and locally reserved numbers.
+
+For a modified purchase, **Browse** searches checked-in purchased and
+unclassified sources by any combination of words from number, name,
+manufacturer and size. Sort or filter the results, then choose one source.
+New Part adds it at the origin as a Reference. Clone only the geometry needed.
+On check-in, the dependency must still have the same placement ID, part and
+pinned revision. A direct release of the same draft artifact is accepted.
+The source remains in the checkout and release dependency graph. Only its
+designated occurrence is omitted from the physical BOM and part type.
+
+In the Component browser, choose **Procurement** for the selected revision.
+Shopping counts purchased components and the sources of modified purchases.
+A bought assembly counts once per occurrence. Manufacturing and Modification
+separate the finished components and their operations. Unspecified collects
+items awaiting classification. Package prices use the existing per-item cost.
+For partial use enter the dollar amount consumed per finished part. Finished
+cost combines that amount or the purchase unit price with the entered work
+cost. Missing material cost remains unknown. Cutting plans and stock balances
+are outside this workflow.
+
+Classification and cost inputs are per part in the local catalog. The
+component overview and work lists use saved material data from the particular
+native revision. Older files can have no summary. Volume and mass are for the
+component itself. Use Mass Properties for a complete assembly.
+
 ## Release selection
 
 Search checked-in drafts by part number, name or change set. Combine

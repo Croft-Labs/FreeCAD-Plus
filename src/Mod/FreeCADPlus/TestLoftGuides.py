@@ -57,6 +57,40 @@ class TestLoftGuides(unittest.TestCase):
             source=obj.Shape.getElement(sub) if sub else obj.Shape
             for group in Part.sortEdges(source.Edges):
                 for p in Part.Wire(group).discretize(Number=41):self.assertLess(Part.Vertex(p).distToShape(shape)[0],tol,f'{obj.Name}, {p}, smooth={getattr(obj,"CurveSettings","")}')
+    def test_guides_may_share_terminal_point_only(self):
+        p = [App.Vector(x,y,0) for x,y in [(5,5),(-5,5),(-5,-5),(5,-5)]]
+        tip = Part.Vertex(App.Vector(0,0,10))
+        wire = Part.makePolygon(p+p[:1])
+        guides = [Part.makeLine(a,tip.Point) for a in p]
+        for pair in ([wire,tip], [tip,wire]):
+            s=loft_guides.build([[q] for q in pair],guides,loft.DEFAULTS)
+            self.assertTrue(s.isValid() and s.isClosed())
+            self.assertAlmostEqual(s.Volume,1000/3)
+        guides[0]=Part.makeLine(p[0],App.Vector(1,0,10))
+        with self.assertRaisesRegex(ValueError,'end at'):
+            loft_guides.build([[wire],[tip]],guides,loft.DEFAULTS)
+
+    def test_tapered_wing_uses_corresponding_airfoil_seams(self):
+        from freecad_plus import loft_sections
+        def profile(y,c,x):
+            curve=Part.BSplineCurve()
+            pts=[App.Vector(x+c*u,y,c*z) for u,z in [(0,0),(.055,.035),(.25,.06),(.53,.045),
+                (.94,.006),(1,0),(.94,-.006),(.53,-.039),(.25,-.045),(.055,-.028)]]
+            curve.interpolate(pts,PeriodicFlag=True)
+            return [Part.Wire(curve.toShape())]
+        wing=[profile(*p) for p in [(-914.4,116,94),(-252,310,9),(0,330,0),(252,310,9),(914.4,116,94)]]
+        result=loft_sections.build(wing,loft.DEFAULTS)
+        self.assertTrue(result.isValid() and result.isClosed())
+        span=[]
+        for y in (-748,-579,-411,0,411,579,748):
+            cut=result.section(Part.makePlane(1200,1200,App.Vector(-400,y,500),App.Vector(0,1,0),App.Vector(1,0,0)))
+            x=[p.x for edge in cut.Edges for p in edge.discretize(Number=121)]
+            span.append(round(max(x)-min(x),3))
+        self.assertEqual(span,span[::-1])
+        self.assertTrue(150<span[0]<span[1]<span[2]<span[3])
+        wing[1],wing[2]=wing[2],wing[1]
+        with self.assertRaisesRegex(ValueError,'span order'):loft_sections.build(wing,loft.DEFAULTS)
+
     def test_sketch_and_3d_sheet_guides_exact_and_influential(self):
         for kind in ('sketch','3d','mixed'):
             refs,links,values=self.sheet(kind)

@@ -203,6 +203,12 @@ def save(doc, refs, *, faces=False, combine=False, associative=True, retain=True
                 if names is not None:
                     result_names.assign(obj, names[len(results)])
                 properties(obj)
+                if not associative and source is not None:
+                    from . import physical_material
+                    record=physical_material.shared([physical_material.assignment(v[0]) for v in values])
+                    if record:
+                        physical_material.put(obj,'PlusPhysicalMaterial',record)
+                        obj.ShapeMaterial=physical_material.persistent_card(record)
                 obj.Associative = associative
                 obj.RetainAppearances = retain
                 obj.UniteBodies = combine and not faces

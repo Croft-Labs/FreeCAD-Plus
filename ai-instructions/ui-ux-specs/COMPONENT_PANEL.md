@@ -1,3 +1,12 @@
+## Procurement and History · December 16, 2026
+
+New Part offers a searchable source picker for Modified Purchased. Component
+browser and Release support procurement filters. In the component browser,
+include procurement type, source and finished cost, show source information
+in the BOM and use **Procurement** for the [work lists](../CROFT_PLM.md).
+Deleting a final Union in History checks its dependents and removes its owned
+output Body. Retain the input geometry and restore available tips in one Undo.
+
 ## Component identity and release selection · December 15, 2026
 
 In History, show the active part number next to its icon under **Feature name**

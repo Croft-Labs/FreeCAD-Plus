@@ -1,3 +1,23 @@
+## Procurement, materials and surfaces · December 16, 2026
+
+- Read [Procurement](CROFT_PLM.md#procurement-and-material-use--december-16-2026)
+  for the distinction between checkout dependencies, physical quantities and
+  shopping. The catalog side table is keyed by part ID. Missing rows read as
+  Unspecified. The per-revision physical summary travels in the managed file.
+- `physical_material` resolves current tips, inherited assignments and measured
+  overrides. For a mixed Union, credit overlap to the target once. Transforms
+  already include the seed. A linked copy follows its source. A detached copy
+  can retain a common assignment. An unresolved mixture requires review.
+- A native material UUID must refer to a persistent card. Reuse stock cards
+  for matching grades. Store custom definitions in the profile's User library.
+  Materials in CAM and FEM start as native snapshots with a separate lifecycle.
+- `geometry_picker` uses History numbering and the existing source validators.
+  `surface_finish` solves in a scratch document. `loft_sections` limits the
+  alternate interpolator to smooth, open-sequence, aligned, single-edge thin
+  spline loops. Other profiles continue through the regular or guided solver.
+- See the [modeling issue log](MODELING_ISSUES.md) and [verification](WORK_STATE.md)
+  for repair boundaries. Existing documents and catalog records were left intact.
+
 ## Task diagnostics and sketch pattern spacing · December 15, 2026
 
 Shared panels distinguish [preview input and failed submissions](DIAGNOSTICS.md#what-is-recorded).

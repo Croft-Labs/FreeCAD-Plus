@@ -579,6 +579,10 @@ def save_document(doc, filename=None, *, label=None):
         title = label if label is not None else path.stem
         root.Label = f"{title} (file)" if root.PlusSchema == file_contract.SPLIT_SCHEMA else title
         doc.recompute()
+        if root.PlusSchema == file_contract.SPLIT_SCHEMA:
+            from .physical_material import update_summary
+            update_summary(root.Definitions[0])
+            doc.recompute()
         doc.save()
         inspect_archive(path)
     except Exception:

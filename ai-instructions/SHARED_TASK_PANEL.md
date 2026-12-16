@@ -1,5 +1,15 @@
 # Shared task-panel library and migration plan
 
+## Materials and surface tasks · December 16, 2026
+
+`engineering_task.py` uses NativePanel, the retained picker, PreviewScheduler,
+shared status and completion, and the existing result-name control on surfaces.
+End the overlay and selection observers on cancellation or document close.
+The geometry browser supplies references to the existing Clone and Copy /
+Extract task. Final admission and dependency checks stay with the evaluators.
+Placement copies preserve their palette through the placement-only scene
+style option. Other preview paths keep their own style.
+
 ## Image Trace — December 13, 2026
 
 Image Trace adopts PanelUI, scoped errors, active dimension filtering,

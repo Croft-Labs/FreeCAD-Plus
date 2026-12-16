@@ -14,6 +14,25 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
+## Verified repairs · December 16, 2026
+
+The following five reports are retained for reproduction. The updated
+runtime handles the operations going forward. No saved model was rewritten.
+
+- Extrude Subtract carries the Union palette onto retained faces. New bore
+  walls use the adjacent contributor with the longest shared boundary.
+  Explicit result paint remains an override.
+- Thin parallel airfoil loops use aligned seams and shape-preserving span
+  interpolation. Read-only evaluation of the five original curves gave a
+  271.2 mm chord at 620 mm span, previously 36.8 mm. The fuselage and four
+  later additions each produced one valid solid. Reopen the draft, recompute
+  the wing and check the top view before deciding whether to release it.
+- Apply now resets rotation as an angle. The repeated task accepts degrees.
+- Recoloring a Union input refreshes its inherited colors. For an older stale
+  Union, reaccept its edit and verify any earlier manual paint.
+- History removes the final Union and its own otherwise empty Body together.
+  Remaining dependencies block deletion. The operation supports Undo.
+
 ### A pocket after a multicolor Union can turn the whole socket gray
 
 December 16, 2026. FreeCAD Plus 2.0.0 through `3e22036d95`.

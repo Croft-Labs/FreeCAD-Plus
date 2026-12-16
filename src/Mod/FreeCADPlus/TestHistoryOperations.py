@@ -126,6 +126,44 @@ class TestHistoryOperations(unittest.TestCase):
         self.assertFalse([call for call in error.call_args_list if call.args[0]])
         question.assert_called_once()
 
+    def test_pocket_tracks_multicolor_union_and_explicit_overrides(self):
+        from freecad_plus import appearance, boolean
+        refs = [extrusion.save(self.doc, [(self.circle(4,z), '')], {}, {'length':4.}) for z in (0,3)]
+        paint = lambda obj,c,face=None: appearance.apply(self.owner, [(obj, face)], color=c)
+        red, green, blue, black = (1.,0.,0.), (0.,1.,0.), (0.,0.,1.), (0.,0.,0.)
+        paint(refs[0], red)
+        paint(refs[1], blue)
+        union = boolean.save(self.doc, [(refs[1],'')], {'target':(refs[0],'')}, dict(boolean.DEFAULTS,refine=False))
+        def colors(obj):
+            return {tuple(round(x, 2) for x in m.DiffuseColor[:3]) for m in appearance.materials(obj)}
+        self.assertEqual(colors(union), {red,blue})
+        paint(refs[0], green)
+        self.doc.recompute()
+        self.assertEqual(colors(union), {green,blue})
+        cut = extrusion.save(self.doc, [(self.circle(1), '')], {'target': (union, '')},
+                             {'length': 10., 'operation':'Subtract'})
+        self.assertEqual(len(cut.ViewObject.ShapeAppearance),len(cut.Shape.Faces))
+        self.assertEqual(colors(cut), {green,blue})
+        paint(union, black, 1)
+        paint(refs[0], red)
+        self.doc.recompute()
+        self.assertEqual(colors(union), {red,blue,black})
+        self.assertEqual(colors(cut), {red,blue,black})
+
+    def test_final_union_delete_removes_only_its_body(self):
+        from freecad_plus import boolean
+        refs = [extrusion.save(self.doc, [(self.circle(4,z), '')], {}, {'length':4.}) for z in (0,3)]
+        feature = boolean.save(self.doc, [(refs[1],'')], {'target':(refs[0],'')}, dict(boolean.DEFAULTS))
+        body = feature.getParentGeoFeatureGroup().Name
+        self.delete_result(feature, confirm=False)
+        self.assertIsNotNone(self.doc.getObject(body))
+        self.delete_result(feature)
+        self.assertIsNone(self.doc.getObject(body))
+        self.assertTrue(all(o.Visibility and o.getParentGeoFeatureGroup().Visibility for o in refs))
+        self.doc.undo()
+        self.doc.recompute()
+        self.assertEqual(self.doc.getObject(body).Tip,feature)
+
     def test_pattern_history_removes_only_owned_bodies_through_reopen(self):
         from freecad_plus import transforms
         path = Path(os.environ['PLUS_TEST_DIR']) / 'PatternRemoval.cadprt'

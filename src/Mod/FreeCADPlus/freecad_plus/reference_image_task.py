@@ -311,7 +311,8 @@ class ImageTask(QtCore.QObject):
             self.feature=None;self.feature_id=None;self.revision=None;self.filename='';self.image=None;self.texture=None
             self.anchor=[.5,.5];self.points=[];self.form.points.clear();self.anchor_label();self.form.file.clear();self.form.file.setToolTip('')
             self.populate_planes();self.form.aspect.setChecked(False);self.form.ratio=1
-            for field in self.length_fields().values():field.setSuffix('mm')
+            for key, field in self.length_fields().items():
+                field.setSuffix('deg' if key in ('rx', 'ry', 'rz', 'angle') else 'mm')
             self.form.width.setValue(100);self.form.height.setValue(100);self.form.aspect.setChecked(True)
             for field in [*self.form.positions,self.form.angle,*self.form.rotations]:field.setValue(0)
             self.form.flip.setChecked(False);self.form.preset.setChecked(True);self.form.anchor_buttons.button(4).setChecked(True)

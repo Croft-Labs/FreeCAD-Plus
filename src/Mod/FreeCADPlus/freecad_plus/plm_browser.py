@@ -6,6 +6,7 @@ from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
 
 from .plm_dialogs import add_row, button, heading, hint, horizontal, selected, state, table
 from .plm_purchase_columns import Columns, HEADERS
+from . import procurement, procurement_ui
 
 
 class Browser(W.QDialog):
@@ -28,6 +29,8 @@ class Browser(W.QDialog):
         self.search.setMinimumWidth(225)
         self.kind = W.QComboBox()
         self.kind.addItems(["All types", "Part", "Assembly"])
+        self.procurementBox=W.QComboBox()
+        self.procurementBox.addItems(['All procurement',*procurement.TYPES])
         self.state = W.QComboBox()
         self.state.addItems(["All states", "In work", "Released", "Scheduled", "Obsolete", "Abandoned"])
         for field in (self.kind, self.state):
@@ -46,10 +49,11 @@ class Browser(W.QDialog):
         self.caption = heading("Components")
         self.save_list = self.action("Save Collection…")
         self.save_list.setToolTip("Save the listed revisions as a new native .cadcol snapshot in this vault")
-        mid.addLayout(horizontal(self.caption, None, self.save_list, self.action("Check In"), self.action("Release")))
-        self.parts = table(["Part Number", "Part Name", "Revision", "Type", "Lifecycle", "Modified", *HEADERS])
+        mid.addLayout(horizontal(self.caption, None, self.procurementBox, button("Procurement…", lambda: procurement_ui.show(self)), self.save_list, self.action("Check In"), self.action("Release")))
+        self.parts = table(["Part Number", "Part Name", "Revision", "Type", "Lifecycle", "Modified", *HEADERS,"Procurement","Source","Finished cost"])
         self.pricing = Columns(self.parts, self.c)
         self.pricing.changed.connect(ctrl.purchase_changed, C.Qt.QueuedConnection)
+        self.procurementBox.currentTextChanged.connect(self.filter)
         self.parts.horizontalHeader().setSortIndicator(0, C.Qt.AscendingOrder)
         header = self.parts.horizontalHeader()
         header.setMinimumSectionSize(68)
@@ -88,7 +92,7 @@ class Browser(W.QDialog):
         layout.addWidget(area, 2)
         self.tabs.addTab(info, "Overview")
         self.history = table(["Rev", "Lifecycle", "From / saved"])
-        self.bom = table(["Qty", "Component", "Rev"])
+        self.bom = table(["Qty", "Component", "Rev","Procurement","Source"])
         self.parents = table(["Qty", "Assembly", "Rev"])
         for widget in (self.bom, self.parents):
             widget.horizontalHeaderItem(0).setToolTip("Total including nested occurrences")
@@ -152,6 +156,7 @@ class Browser(W.QDialog):
     def reset_filters(self):
         self.search.clear()
         self.kind.setCurrentIndex(0)
+        self.procurementBox.setCurrentIndex(0)
         self.state.setCurrentIndex(0)
         self.select_scope("all")
 
@@ -164,6 +169,9 @@ class Browser(W.QDialog):
         self.today = C.QDate.currentDate()
         self.projects = self.c.projects()
         self.rows = self.c.components()
+        self.buying=procurement.read(self.c)
+        self.purchased=procurement.plm_purchasing.purchases(self.c)
+        self.sources={r.source:self.c.revision(r.source)['part_number'] for r in self.buying.values() if r.source}
         library = self.ctrl.library
         library.sync_work()
         self.active = {r["revision_id"] for r in self.c.checkouts().values()}
@@ -189,7 +197,7 @@ class Browser(W.QDialog):
                 if key not in self.all_rows:
                     self.all_rows[key] = self.c.revision(key)
         self.states = {k: state(self.c, r) for k, r in self.all_rows.items()}
-        self.types = {k: "Assembly" if self.c.bom(k) else "Part" for k in self.all_rows}
+        self.types = {k: procurement.component_type(self.c,k,self.buying) for k in self.all_rows}
         old = self.scope()
         self.nav.blockSignals(True)
         self.nav.clear()
@@ -270,7 +278,12 @@ class Browser(W.QDialog):
         self.parts.setRowCount(0)
         for row in rows:
             key = row["id"]
-            if query not in (row["part_number"] + " " + row["part_name"]).casefold():
+            rec=self.buying.get(row['part_id'],procurement.Record())
+            if self.procurementBox.currentIndex() and rec.kind!=self.procurementBox.currentText():
+                continue
+            source=self.sources.get(rec.source,'')
+            total=rec.costs(self.c,self.purchased,row['part_id'])[-1]
+            if query not in ' '.join((row['part_number'],row['part_name'],source,rec.kind,rec.manufacturer,rec.dimensions)).casefold():
                 continue
             if self.kind.currentIndex() and self.types[key] != self.kind.currentText():
                 continue
@@ -279,6 +292,8 @@ class Browser(W.QDialog):
             i = add_row(self.parts, (row["part_number"], row["part_name"], row["label"],
                                      self.types[key], self.states[key], row["recorded_at"][:10]), key)
             self.pricing.fill(self.parts.model().index(i, 0), row)
+            for col,text in enumerate((rec.kind,source,procurement.plm_purchasing.money(total) if total is not None else ''),10):
+                self.parts.setItem(i,col,W.QTableWidgetItem(text))
             if self.states[key] in ("Released", "In work"):
                 self.parts.item(i, 4).setForeground(G.QColor("#198665" if self.states[key] == "Released" else "#247fc0"))
         self.parts.setSortingEnabled(scope != "recent")
@@ -331,7 +346,7 @@ class Browser(W.QDialog):
         return text
 
     def related(self, widget, key, *, reverse=False):
-        rows = self.c.relationships(key, reverse=reverse)
+        rows = self.c.relationships(key, reverse=True) if reverse else procurement.physical(self.c,key,self.buying)
         ordered = sorted(rows.items(), key=lambda pair: (
             not pair[1]["direct"], pair[1]["revision"]["part_number"].casefold(),
             -pair[1]["revision"]["ordinal"]))
@@ -340,7 +355,9 @@ class Browser(W.QDialog):
             name = row["part_number"] + "   " + row["part_name"]
             if not item["direct"]:
                 name = "↳  " + name
-            i = add_row(widget, (item["quantity"], name, row["label"]), rid)
+            rec=self.buying.get(row['part_id'],procurement.Record())
+            info=() if reverse else (rec.kind,self.sources.get(rec.source,''))
+            i = add_row(widget, (item["quantity"], name, row["label"], *info), rid)
             notes = [name + "    /    " + row["label"] + "    /    " + state(self.c, row),
                      f"Total {item['quantity']}    /    Direct {item['direct']}"]
             for via, count in item["via"].items():
@@ -377,6 +394,7 @@ class Browser(W.QDialog):
                     "Checked in" if self.c.status(key) == "in_work" else "Read-only")
         lines = [r["filename"], checkout + "    /    " + self.c.change_number(r["change_id"]),
                  "Projects    " + projects if projects else "",
+                 procurement.physical_description(self.c,r),
                  self.effectivity(r), dates, "Recorded    " + r["recorded_at"][:10],
                  f"Saved component revisions    {components}" if components else "",
                  f"Used in    {assemblies} assembly revisions", notes]

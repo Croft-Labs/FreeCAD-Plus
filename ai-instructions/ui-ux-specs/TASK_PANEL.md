@@ -1,5 +1,52 @@
 # Task panel
 
+## Materials and measurement · December 16, 2026
+
+**Assign Material** accepts selected solid or sheet bodies or all current
+component bodies. Choose a family and optionally a grade, temper or construction.
+Density uses kg/m³. Use measured dimensions in mm and mass in g to calculate
+a sample density. Expand Engineering properties to enter known values. Save
+named custom grades through **Material Library**. Generic densities and visual
+textures are estimates. **Apply natural appearance** is optional. Explicit
+paint takes precedence. **Remove paint** restores the enabled natural finish.
+
+**Mass Properties** measures the assembly, component alone or selected bodies.
+Show area, volume, grams, weight in newtons at standard gravity, mass shares
+and CG, with optional marker and coordinate frame. Report missing density
+instead of a partial total. Sheets have area and zero solid volume. A measured
+component mass replaces that component's calculated contribution. Enter CG in
+its local frame or retain the calculated center. When only mass is known,
+the volume centroid is the fallback. Reference and Excluded links contribute
+nothing. Hidden physical components still count.
+
+**New CAM job with material** and **New FEM analysis with material** use one
+assigned solid. Each creates an unsaved native document containing a static
+copy. FEM requires density, Young's modulus and Poisson's ratio. Review and
+save the new job or study separately.
+
+## Surface creation · December 16, 2026
+
+Use **Tangent Cap** on one closed rim. Add an optional tip vertex and
+guide curves. **Surface Blend** joins two open edges with independent
+edge settings. G0 requests contact, G1 tangency and G2 curvature continuity.
+G1 and G2 need a single support face per free edge. Preview, name, apply and
+edit the resulting sheet in History. A failed solve reports its reason.
+Inspect the actual shape and any tangent or tip warning before accepting.
+
+Guided Loft permits a point at the first or last station. Rails must meet
+the point and cross the other sections in sequence. They may share a terminal
+point. For thin parallel airfoils, use a consistent leading or trailing seam
+and span order. The smooth single-spline path checks for pinch between stations.
+
+## History geometry picker · December 16, 2026
+
+Clone lists direct children. Each row shows the History feature, optional
+nickname, numbered body and type. Viewport picks use the same labels.
+Filter by Solid, Sheet, Sketch, Plane, Curve and Point or use All and None.
+Search, **Show selected only** and **Include History stages** preserve checked
+rows when they disappear from view. Local Copy / Extract Bodies limits the
+body list to solids and sheets and keeps a separate Faces mode.
+
 ## Copy / Extract Bodies
 
 Start in **Bodies**. Click solid or sheet results in the current component,

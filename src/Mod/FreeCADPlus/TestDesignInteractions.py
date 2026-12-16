@@ -112,7 +112,7 @@ class TestDesignInteractions(unittest.TestCase):
 
     def test_drawing_history_eyes_do_not_finish_transaction(self):
         solid=modeling.extrude_new_solid(self.doc,self.circle(),5)
-        task=sketch_task.show();task.choose('XY Plane');self.dialog(QtWidgets.QDialogButtonBox.Ok)
+        task=sketch_task.show();task.choose('XY Plane');settle();task.completion.done.click();settle()
         sketch=task.result;self.assertEqual(Gui.activeDocument().getInEdit().Object,sketch)
         transaction=App.getActiveTransaction();undo=self.doc.UndoCount
         self.eye(solid);self.assertFalse(solid.Visibility)
@@ -162,21 +162,25 @@ class TestDesignInteractions(unittest.TestCase):
         self.assertEqual(datum.Document,source);self.assertEqual(datum.getParentGeoFeatureGroup(),owner)
         document.save_document(source,folder/'Source.cadprt')
 
-    def test_extrude_and_plane_arrows_commit_while_typing_waits(self):
+    def test_extrude_and_plane_formula_commit_while_typing_waits(self):
         feature=extrusion.save(self.doc,[(self.circle(),'')],{},dict(extrusion.DEFAULTS))
         before=self.snapshot();task=extrude_task.show(feature);settle()
-        field=task.end1['length'];field.setFocus();field.selectAll();revision=task.revisions
-        QtTest.QTest.keyClicks(field,'12');settle();self.assertEqual(task.revisions,revision)
-        arrow(field,True);self.assertTrue(field.hasFocus());self.assertEqual(task.values[field],13)
+        field=task.end1['length'];editor=task.editors[field];revision=task.revisions
+        editor.formula.setPlainText('13 mm');editor.changed();settle()
+        self.assertEqual(task.revisions,revision)
+        self.assertTrue(editor.commit());task.render();settle()
+        self.assertEqual(task.values[field],13)
         self.assertAlmostEqual(task.tool_shape.BoundBox.ZLength,13)
-        arrow(field,False);self.assertEqual(task.values[field],12)
-        revision=task.revisions;task.profiles.setFocus();settle();self.assertEqual(task.revisions,revision)
-        task.automatic.setChecked(False);field.setFocus();arrow(field,True)
-        self.assertEqual(task.revisions,revision);task.reject();self.assertEqual(self.snapshot(),before)
-        task=plane_task.show();task.choose('XY Plane');settle();field=task.offset
-        field.setFocus();field.selectAll();QtTest.QTest.keyClicks(field,'4');settle()
-        self.assertEqual(task.preview_offset,0);arrow(field,True);self.assertEqual(task.preview_offset,5)
-        task.reject()
+        task.automatic.setChecked(False);settle();revision=task.revisions
+        editor.formula.setPlainText('12 mm');editor.changed();self.assertTrue(editor.commit());settle()
+        self.assertEqual(task.values[field],12);self.assertEqual(task.revisions,revision)
+        task.reject();self.assertEqual(self.snapshot(),before)
+        task=plane_task.show();task.choose('XY Plane');settle()
+        editor=task.shared.editors[task.offset]
+        editor.formula.setPlainText('5 mm');editor.changed();settle()
+        self.assertEqual(task.preview_offset,0);self.assertTrue(editor.commit());task.render();settle()
+        self.assertEqual(task.preview_offset,5);self.assertAlmostEqual(task.preview_placement.Base.z,5)
+        task.reject();self.assertEqual(self.snapshot(),before)
 
     def test_ordinary_and_native_numeric_arrows(self):
         form=QtWidgets.QWidget();layout=QtWidgets.QVBoxLayout(form);other=QtWidgets.QLineEdit()
@@ -210,7 +214,7 @@ class TestDesignInteractions(unittest.TestCase):
         profile.Visibility=True;solid.Visibility=True
         hidden=self.circle();hidden.Visibility=False
         old=list(self.doc.Objects);before=self.render_visibility(old)
-        task=sketch_task.show();task.choose('XY Plane');self.dialog(QtWidgets.QDialogButtonBox.Ok)
+        task=sketch_task.show();task.choose('XY Plane');settle();task.completion.done.click();settle()
         self.assertEqual(self.render_visibility(old),before)
         self.assertTrue(Gui.activeDocument().getInEdit().Object==task.result)
         self.assertTrue(task.result.ViewObject.HideDependent)  # No preference/property rewriting.
@@ -246,7 +250,7 @@ class TestDesignInteractions(unittest.TestCase):
         profile=self.circle();solid=extrusion.save(self.doc,[(profile,'')],{},dict(extrusion.DEFAULTS))
         profile.Visibility=False;solid.Visibility=True
         old=list(source.Objects);before=self.render_visibility(old);host_before=self.render_visibility(self.doc.Objects)
-        task=sketch_task.show();task.choose('XY Plane');self.dialog(QtWidgets.QDialogButtonBox.Ok)
+        task=sketch_task.show();task.choose('XY Plane');settle();task.completion.done.click();settle()
         self.assertEqual(self.render_visibility(old),before)
         self.assertEqual(self.render_visibility(self.doc.Objects),host_before)
         self.eye(solid);self.assertFalse(solid.Visibility);self.eye(solid);self.assertTrue(solid.Visibility)

@@ -225,7 +225,7 @@ class InstanceTask(QtCore.QObject):
                 geometry.whichChild = coin.SO_SWITCH_ALL
                 from .task_panel.scene_style import copied_tree
                 from .task_panel import Operation
-                copied_tree(self,geometry,Operation.TRANSFORM)
+                copied_tree(self,geometry,Operation.TRANSFORM, placement=True)
                 for value in values:
                     node = coin.SoSeparator(); transform = coin.SoTransform(); placement = frame.multiply(value)
                     transform.translation.setValue(*tuple(placement.Base)); transform.rotation.setValue(*placement.Rotation.Q)

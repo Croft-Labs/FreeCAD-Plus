@@ -351,11 +351,14 @@ class TestHistoryVisibility(unittest.TestCase):
         settle()
 
     def test_origin_group_and_left_margin_survive_resize_and_collapse(self):
-        self.click(0, self.model(self.unused), double=True)
+        from freecad_plus import part_identity
+        self.widget.edit_row(self.model(self.unused).data(0, panel._ROLE))
+        settle()
         tree = self.widget.trees[2]
         self.assertEqual(self.widget.tabs.currentIndex(), 2)
         self.assertEqual(tree.topLevelItemCount(), 2)
-        self.assertEqual(tree.topLevelItem(0).text(0), self.unused.Label)
+        self.assertEqual(tree.topLevelItem(0).text(0), part_identity.number(self.unused))
+        self.assertEqual(tree.topLevelItem(0).text(panel.HistoryTree.NICKNAME), part_identity.name(self.unused))
         origin = tree.topLevelItem(1)
         self.assertEqual(origin.text(0), 'Coordinate System')
         self.assertEqual([origin.child(i).text(0) for i in range(origin.childCount())],
@@ -390,6 +393,9 @@ class TestHistoryVisibility(unittest.TestCase):
         origin = self.child.Origin
         planes = [o for o in origin.OriginFeatures if o.TypeId == 'App::Plane']
         others = [o for o in origin.OriginFeatures if o not in planes]
+        self.assertTrue(all(not o.Visibility for o in planes))
+        self.group_eye('Planes')
+        self.assertTrue(all(o.Visibility for o in planes))
         ids = {o.Name:o.ID for o in self.doc.Objects}
         Gui.Selection.clearSelection(); Gui.Selection.addSelection(self.pad); settle()
         selected = Gui.Selection.getSelection()
@@ -423,7 +429,7 @@ class TestHistoryVisibility(unittest.TestCase):
     def test_defaults_creation_only_and_reopen_preserves_hidden_groups(self):
         for owner in (self.parent, self.child, self.unused):
             self.assertTrue(owner.Origin.Visibility)
-            self.assertTrue(all(o.Visibility for o in owner.Origin.OriginFeatures))
+            self.assertTrue(all(o.Visibility == (o.TypeId != "App::Plane") for o in owner.Origin.OriginFeatures))
         self.group_eye('Planes'); self.group_eye('Axes')
         saved = {o.Name:bool(o.Visibility) for o in self.child.Origin.OriginFeatures}
         child_name = self.child.Name
@@ -434,11 +440,11 @@ class TestHistoryVisibility(unittest.TestCase):
         self.assertEqual({o.Name:bool(o.Visibility) for o in owner.Origin.OriginFeatures}, saved)
         self.widget = panel.show_panel()
         created = hierarchy.create_definition(self.doc, 'Visible new frame')
-        self.assertTrue(created.Origin.Visibility and all(o.Visibility for o in created.Origin.OriginFeatures))
+        self.assertTrue(created.Origin.Visibility and all(o.Visibility == (o.TypeId != "App::Plane") for o in created.Origin.OriginFeatures))
         self.assertEqual({o.Name:bool(o.Visibility) for o in owner.Origin.OriginFeatures}, saved)
         empty = App.newDocument('EmptyCoordinateDocument')
         fresh = hierarchy.new_part()
-        self.assertTrue(fresh.Origin.Visibility and all(o.Visibility for o in fresh.Origin.OriginFeatures))
+        self.assertTrue(fresh.Origin.Visibility and all(o.Visibility == (o.TypeId != "App::Plane") for o in fresh.Origin.OriginFeatures))
 
     def test_group_eyes_during_sketch_placement_and_native_drawing(self):
         from freecad_plus import sketch_task
@@ -470,7 +476,7 @@ class TestHistoryVisibility(unittest.TestCase):
         before = self.doc.UndoCount
         self.eye(self.sketch)
         self.assertTrue(self.sketch.Visibility)
-        self.assertEqual(self.item(self.sketch).toolTip(1), 'Hide Sketch')
+        self.assertEqual(self.item(self.sketch).toolTip(1), 'Hide ' + self.sketch.Label)
         self.assertEqual(Gui.Selection.getSelection(), selected)
         self.assertIsNone(Gui.getDocument(self.doc.Name).getInEdit())
         self.assertEqual(self.doc.UndoCount, before + 1)
@@ -495,6 +501,9 @@ class TestHistoryVisibility(unittest.TestCase):
         self.assertFalse(origin.Visibility); self.assertFalse(plane.Visibility)
         self.doc.redo(); settle()
         self.assertTrue(panel.history_visible(self.child, plane))
+        # One plane is shown, so the mixed group first shows every member.
+        self.eye(origin)
+        self.assertTrue(all(o.Visibility for o in origin.OriginFeatures))
         self.eye(origin); self.assertFalse(origin.Visibility)
         self.eye(axis); self.assertTrue(panel.history_visible(self.child, axis))
         body = self.pad.getParentGeoFeatureGroup()
@@ -520,9 +529,14 @@ class TestHistoryVisibility(unittest.TestCase):
         editing.edit_feature(self.doc, self.pad); settle()
         try:
             transaction = App.getActiveTransaction()
+            # The native edit feature stays masked. Only other scene items toggle.
             shown = self.pad.Visibility
             self.widget.toggle_history_visibility(current)
-            self.assertNotEqual(self.pad.Visibility, shown)
+            self.assertEqual(self.pad.Visibility, shown)
+            axis = next(o for o in self.child.Origin.OriginFeatures if o.Role == 'X_Axis')
+            old = axis.Visibility
+            self.widget.toggle_history_visibility(self.item(axis).data(0, panel._ROLE))
+            self.assertNotEqual(axis.Visibility, old)
             self.assertEqual(App.getActiveTransaction(), transaction)
             self.assertTrue(Gui.Control.activeDialog())
         finally:
@@ -554,6 +568,8 @@ class TestHistoryVisibility(unittest.TestCase):
         source.undo(); settle(); self.assertFalse(origin.Visibility)
         source.redo(); settle(); self.assertTrue(panel.history_visible(definition, axis))
         planes = [o for o in origin.OriginFeatures if o.TypeId == 'App::Plane']
+        self.group_eye('Planes')
+        self.assertTrue(all(o.Visibility for o in planes))
         before = source.UndoCount
         self.group_eye('Planes')
         self.assertEqual(source.UndoCount, before + 1)

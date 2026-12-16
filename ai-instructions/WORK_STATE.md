@@ -1,3 +1,40 @@
+## Working installation · December 16, 2026 · Materials and modeling
+
+The owner authorized the approved list except group 5. Development and the
+local working application now include procurement, Materials, mass properties,
+History source selection, surface tools and the [five repairs](MODELING_ISSUES.md).
+Stock allocation, cut optimization, machining allowances, kerf and remnants
+are deferred. The withdrawn draft-copy workflow stays withdrawn.
+
+Validation used disposable profiles on private desktops. The original
+visibility and placement subset reproduced eight failures in nine checks.
+History fixtures now follow the approved hidden plane defaults, names,
+group actions and edit masks. The interaction checks exercise the visible
+shared formula fields, completion controls and cancel behavior. Numeric
+spinbox arrows remain separately covered. Placement now retains color
+and at least half transparency. The wider development run passed 125 tests.
+
+Final targeted runs passed 74 checks in development and the same 74 plus
+a panel capture in the working application. Both confirmed 166 loaded
+module paths under the target runtime. Cases included a 1,024-row picker,
+source release and physical BOM, native card persistence, CAM and FEM
+save/reopen, copy and pattern mass, assembly CG, retained paint, out-of-order
+cap edges, excess tip detection, edge continuity options and all five
+modeling fixes. Expected errors came from intentional conflict, missing
+source and disconnected solid cases. A read-only comparison sampled 95
+stations from the original wing and the installed solver. Corrected chord
+decreased on both sides and corresponding extents agreed within 0.2 mm.
+Existing aircraft geometry still needs explicit review before release.
+
+The working process was closed. Backups and SHA-256 records are under
+`rollback/engineering-20261216-01a27b03` beside the installed app. All 33
+updated runtime files match source and development byte for byte. All 220
+compared runtime paths match after normalizing line endings. Final newline
+cleanup preserved the parsed Python syntax trees. The existing FreeCAD Plus
+2.0.0 shortcut still points to the original launcher and profile. No binary,
+owner CAD file, live catalog or launch setting was replaced. The modeling
+conversation received the handoff with computer control left released.
+
 ## Shared excluded pins · December 16, 2026
 
 The [Mega shield failure](MODELING_ISSUES.md#check-in-rejected-a-shared-excluded-pin-in-two-header-sizes)

@@ -22,25 +22,32 @@ def shape(task, geometry, world, operation):
                   (.15,.15,.15) if result else style.edge,transparency=0 if result else .3,overlay=not result)
 
 
-def copied_tree(task, node, operation):
+def copied_tree(task, node, operation, *, placement=False):
     """Style a private native instance tree, preserving its transforms and geometry."""
     # Search actions own paths. Retain an unattached copied root until every
     # search path is released, before the caller inserts it into the scene.
     node.ref()
-    try:return _style_tree(task,node,operation)
+    try:return _style_tree(task,node,operation,placement)
     finally:node.unrefNoDelete()
 
 
-def _style_tree(task,node,operation):
+def _style_tree(task,node,operation,placement=False):
     style=overlay_style(operation);result=final(task)
     search=coin.SoSearchAction();search.setType(coin.SoMaterial.getClassTypeId())
     search.setInterest(coin.SoSearchAction.ALL);search.setSearchingAll(True);search.apply(node)
     for path in search.getPaths():
         material=path.getTail();name=str(material.getName())
+        if placement:
+            # A copied instance retains its source palette and native draw style.
+            if name == 'ShapeMaterial' and not result:
+                alpha = material.transparency
+                alpha.setValues(0, alpha.getNum(), [max(.5, float(a)) for a in alpha.getValues()])
+            continue
         if name=='ShapeMaterial':
             if not result:material.diffuseColor.setValues(0,material.diffuseColor.getNum(),[style.face]*material.diffuseColor.getNum())
             material.transparency=0 if result else .3
         elif name in ('LineMaterial','PointMaterial') and not result:material.diffuseColor=style.edge
+    if placement: return node
     # A preview always includes true edges even when the saved draw mode is shaded.
     search=coin.SoSearchAction();search.setType(coin.SoSwitch.getClassTypeId())
     search.setInterest(coin.SoSearchAction.ALL);search.setSearchingAll(True);search.apply(node)

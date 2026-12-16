@@ -298,9 +298,11 @@ class Library:
             self.persist()
         return doc
 
-    def new_part(self, name="", number="", *, suggestion=None):
+    def new_part(self, name="", number="", *, suggestion=None, procurement=None):
         """Save a local owner immediately. Publishing a snapshot remains explicit."""
-        number = number.strip()
+        from dataclasses import replace
+        from . import procurement as buying
+        record = procurement or buying.Record()
         pending = self.pending_numbers()
         if number:
             initial = part_identity.InitialNumber(number)
@@ -308,6 +310,12 @@ class Library:
             initial = suggestion or self.suggest_number(pending)
         else:
             raise PartNumberConflict("Enter a part number.")
+        try:
+            composite = record.number(self.catalog,initial.value)
+        except ValueError as error:
+            raise PartNumberConflict(str(error)) from error
+        if composite!=initial.value:
+            initial = part_identity.InitialNumber(composite)
         name = name.strip() or initial.value
         if not name.isprintable():
             raise ValueError("Enter a part name without control characters.")
@@ -333,6 +341,18 @@ class Library:
                 raise PartNumberConflict(str(error)) from error
             folder.mkdir()
             document.save_document(doc, target)
+            if record.source:
+                from . import hierarchy,display
+                source = self.placement_source(record.source,owner)
+                if source.PlusPartId != self.catalog.revision(record.source)['part_id']:
+                    raise ValueError("The source identity changed. Select its revision again.")
+                link = hierarchy.add_child(owner,source)
+                display.set_state(owner,link,part_type='Reference')
+                record = replace(record,occurrence=link.PlusOccurrenceId)
+                owner.Meta = {**owner.Meta, 'PlusPurchasedSource':part_identity.number(source)}
+                doc.recompute()
+                document.save_document(doc)
+            buying.save(self.catalog, owner.PlusPartId, record)
             self.track_new(target)
             return doc
         except Exception:
@@ -619,6 +639,8 @@ class Library:
         if not chosen:
             raise ValueError("Select at least one component")
         self.verify_import(plan)
+        from . import procurement
+        records=procurement.read(self.catalog)
         paths, pins, bases, tokens = [], {}, {}, {}
         for part in chosen:
             snap = plan[part]
@@ -636,6 +658,13 @@ class Library:
                     raise ValueError(f"{snap.name} has a newer check-in. Review its history first.")
                 if work["edit"] or work["revision"] != snap.expected_head:
                     bases[part] = work["revision"]
+            rec=records.get(part)
+            if rec and rec.source:
+                source=self.catalog.revision(rec.source)
+                occurrence=next((p for p in snap.placements if p.placement_id==rec.occurrence),None)
+                if (not occurrence or occurrence.child_part!=source['part_id'] or occurrence.child_part in chosen
+                        or not procurement.source_pin(self.catalog,rec,self._pin(snap,plan[occurrence.child_part],rec.occurrence))):
+                    raise ValueError('Restore the original purchased source and its exact revision before check-in.')
             for item in snap.placements:
                 if item.child_part in chosen:
                     continue

@@ -47,9 +47,8 @@ class GeometryForm(QtWidgets.QGroupBox):
         else:
             note('Click a body, surface or sketch in a direct child component.')
         header=QtWidgets.QHBoxLayout();header.addWidget(QtWidgets.QLabel('Selected geometry' if extract else 'Whole objects'));header.addStretch()
-        self.browse=None
-        if not extract:
-            self.browse=QtWidgets.QPushButton('Browse direct children…');header.addWidget(self.browse)
+        self.browse=QtWidgets.QPushButton('Browse…' if extract else 'Browse direct children…')
+        header.addWidget(self.browse)
         layout.addLayout(header)
         self.objects=SourceList()
         self.objects.setHeaderLabels(['Source' if extract else 'Source object','Result name'])

@@ -183,6 +183,13 @@ class NewPart(Form):
                                     else "color:#ae3021")
         fields.addWidget(self.conflict, 1, 1)
         self.body.addLayout(fields)
+        from .procurement_ui import Details
+        self.procurement=Details(self,self.c)
+        self.composite=hint('')
+        self.body.addWidget(self.procurement)
+        self.body.addWidget(self.composite)
+        self.procurement.changed.connect(self.update_number)
+        self.resize(550,385)
         self.body.addStretch()
         self.finish("OK")
         self.submit.setMinimumWidth(80)
@@ -193,9 +200,15 @@ class NewPart(Form):
 
     def update_number(self):
         number = self.number.text().strip() or self.suggestion
-        self.name.setPlaceholderText(number or "Same as part number")
         self.error.hide()
+        self.composite.hide()
         try:
+            if number:
+                number=self.procurement.record().number(self.c,number)
+            if self.procurement.kind.currentIndex()==3:
+                self.composite.setText('PLM part number   '+number)
+                self.composite.show()
+            self.name.setPlaceholderText(number or "Same as part number")
             self.set_conflict(self.library.number_problem(number, self.pending) if number else "")
         except Exception as error:
             self.set_conflict(f"Could not verify the part number. {error}")
@@ -212,7 +225,8 @@ class NewPart(Form):
         self.submit.setEnabled(False)
         try:
             self.result_data = self.library.new_part(
-                self.name.text(), self.number.text(), suggestion=self.proposal)
+                self.name.text(), self.number.text().strip(), suggestion=self.proposal,
+                procurement=self.procurement.record())
         except PartNumberConflict as error:
             self.set_conflict(str(error))
             self.number.setFocus()
@@ -286,7 +300,11 @@ class CheckIn(Form):
 class Release(Form):
     def __init__(self, controller, drafts, focus=None):
         super().__init__(controller, "Release revisions", "Freeze the exact checked-in snapshots.", 1010, 704)
-        self.table = table(["Include", "Number", "Component", "Draft", "Release as", "Type"], 2)
+        from . import procurement
+        self.buying=procurement.read(self.c)
+        self.procurementBox=W.QComboBox()
+        self.procurementBox.addItems(['All procurement',*procurement.TYPES])
+        self.table = table(["Include", "Number", "Component", "Draft", "Release as", "Type","Procurement"], 2)
         by_id = {r["id"]: r for r in drafts}
         initial = {focus} if focus in by_id else set()
         if focus in by_id:
@@ -297,11 +315,11 @@ class Release(Form):
         self.filters = []
         for r in drafts:
             key = r["id"]
-            kind = "Assembly" if self.c.bom(key) else "Part"
+            kind = procurement.component_type(self.c,key,self.buying)
             search = " ".join((r["part_number"], r["part_name"], self.c.change_number(r["change_id"])))
             self.filters.append((r["part_id"], kind, search.casefold()))
             add_row(self.table, ("", r["part_number"], r["part_name"], r["label"],
-                                 label(r["version"] + 1), kind),
+                                 label(r["version"] + 1), kind, self.buying.get(r["part_id"],procurement.Record()).kind),
                     key, key in initial)
         self.findDraft = W.QLineEdit()
         self.findDraft.setPlaceholderText("Search by part number, name or change set")
@@ -315,9 +333,9 @@ class Release(Form):
         self.typeBox.setMinimumWidth(135)
         self.resetFilters = button("Reset Filters", self.reset_filters)
         self.resetFilters.setMinimumWidth(105)
-        for field in (self.findDraft, self.projectBox, self.typeBox, self.resetFilters):
+        for field in (self.findDraft, self.projectBox, self.typeBox, self.procurementBox, self.resetFilters):
             field.setMinimumHeight(34)
-        filters = horizontal(self.findDraft, self.projectBox, self.typeBox, self.resetFilters)
+        filters = horizontal(self.findDraft, self.projectBox, self.typeBox, self.procurementBox, self.resetFilters)
         filters.setStretch(0,1)
         self.body.addLayout(filters)
         self.selectShown = button("Select All", lambda: self.select_rows(True))
@@ -351,6 +369,7 @@ class Release(Form):
         self.findDraft.textChanged.connect(self.filter_changed)
         self.projectBox.currentIndexChanged.connect(self.filter_changed)
         self.typeBox.currentIndexChanged.connect(self.filter_changed)
+        self.procurementBox.currentIndexChanged.connect(self.filter_changed)
         self.table.itemChanged.connect(self.sync)
         self.sync()
 
@@ -360,10 +379,11 @@ class Release(Form):
 
     def reset_filters(self, review=False):
         with (C.QSignalBlocker(self.findDraft), C.QSignalBlocker(self.projectBox),
-              C.QSignalBlocker(self.typeBox)):
+              C.QSignalBlocker(self.typeBox), C.QSignalBlocker(self.procurementBox)):
             self.findDraft.clear()
             self.projectBox.setCurrentIndex(0)
             self.typeBox.setCurrentIndex(0)
+            self.procurementBox.setCurrentIndex(0)
         self.selected_only = review
         self.sync()
 
@@ -385,12 +405,13 @@ class Release(Form):
         for i, (part, category, search) in enumerate(self.filters):
             visible = (i in selected if self.selected_only else
                        (project is None or part in project) and (not kind or kind == category)
+                       and (not self.procurementBox.currentIndex() or self.table.item(i,6).text()==self.procurementBox.currentText())
                        and all(term in search for term in query))
             self.table.setRowHidden(i, not visible)
             if visible:
                 shown.add(i)
         hidden = len(selected - shown)
-        filtered = bool(self.selected_only or query or project is not None or kind)
+        filtered = bool(self.selected_only or query or project is not None or kind or self.procurementBox.currentIndex())
         total = len(self.filters)
         count = f"{len(shown)} of {total} shown" if filtered else f"{total} in work"
         self.stats.setText(f"{count}    ·    {len(selected)} selected" +

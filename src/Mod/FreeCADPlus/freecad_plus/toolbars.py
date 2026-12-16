@@ -654,6 +654,11 @@ class Ribbon(QtCore.QObject):
         if self.tab == 'Croft PLM':
             from . import plm_ui
             plm_ui.page(row)
+        elif self.mode_workbench == 'PartDesignWorkbench' and self.tab == 'Materials':
+            self._group(row,'Materials', (
+                ('Assign Material','large',('FreeCADPlus_AssignMaterial',)),
+                ('Material Library','large',('FreeCADPlus_MaterialLibrary',)),
+                ('Mass Properties','large',('FreeCADPlus_MassProperties',))))
         elif self.mode_workbench == 'PartDesignWorkbench' and self.tab == 'Modeling':
             for title, entries in layout.MODELING:
                 if title == 'Boolean Tools':entries = self._part_boolean_entries()

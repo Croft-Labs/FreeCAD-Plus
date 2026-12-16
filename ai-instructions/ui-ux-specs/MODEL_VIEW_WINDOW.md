@@ -1,5 +1,13 @@
 # Model view window
 
+## Material and placement display · December 16, 2026
+
+A natural texture follows its body's display switch. Keep painted faces and
+wireframe views clear. Mass Properties can show a temporary CG marker inside
+an opaque body. Placement preview copies the source colors and applies at
+least 50% transparency. Preserve greater existing transparency. Final mode
+uses the saved appearance. Leave the original occurrence untouched.
+
 ## Part tabs and application title · December 15, 2026
 
 Display the part number in each part tab. Keep the modified indicator on

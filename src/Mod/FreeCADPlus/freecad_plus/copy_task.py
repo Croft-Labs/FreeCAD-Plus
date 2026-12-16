@@ -15,6 +15,7 @@ class CopyOptions:
         self.frozen = derived.copied(feature) and not feature.Associative
         if self.frozen:
             task.refs = [(feature, '')]
+        f.browse.setEnabled(not self.frozen)
         f.faces.setChecked(bool(feature and feature.DerivedOperation == 'Extract'))
         f.associative.setChecked(not self.frozen)
         f.retain.setChecked(getattr(feature, 'RetainAppearances', True))
@@ -144,7 +145,7 @@ class CopyOptions:
         return (self.form.join if self.form.faces.isChecked() else self.form.unite).isChecked()
 
     def fields(self):
-        from .history_operations import selection_label
+        from .geometry_picker import caption as geometry_caption
         task, f = self.task, self.form
         refs = task.refs
         f.objects.clear()
@@ -161,7 +162,7 @@ class CopyOptions:
         self.results.clear()
         for n in range(f.copies.value()):
             for i, (obj, sub) in enumerate(refs):
-                title = selection_label(obj, task.definition) if obj else 'Missing source'
+                title = geometry_caption(task.definition,obj) if obj else 'Missing source'
                 if sub:
                     title += ' / ' + sub.split('.')[-1]
                 if not combined or not i:

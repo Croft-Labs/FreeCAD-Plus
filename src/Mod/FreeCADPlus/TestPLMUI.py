@@ -677,6 +677,83 @@ class TestPLMUI(unittest.TestCase):
             raise errors[0]
         return result
 
+    def test_search_source_by_multiple_terms(self):
+        from freecad_plus import procurement_ui, procurement as p
+        src=self.lib.new_part('Aluminum extrusion','EXT-SEARCH-036',
+                              procurement=p.Record(kind='Purchased',manufacturer='Mill',dimensions='36 inches'))
+        pid=src.File.Definitions[0].PlusPartId
+        checked,_=self.lib.check_in(self.lib.plan(Path(src.FileName)),{pid:''},'Test','Source')
+        App.closeDocument(src.Name)
+        row=self.c.revision(checked[pid])
+        rows=[row]+[dict(row,id=str(i),part_id=str(i),part_number=f'BAR-{i}',part_name='Blank')
+                    for i in range(1023)]
+        errors=[]
+        def interact():
+            dialog=W.QApplication.activeModalWidget()
+            try:
+                search=dialog.findChild(W.QLineEdit)
+                grid=dialog.findChild(W.QTableWidget)
+                self.assertEqual(grid.rowCount(),1024)
+                search.setText('unknown item')
+                self.assertIsNone(forms.selected(grid))
+                search.setText('36  ext  Mill')
+                dialog.findChild(W.QComboBox).setCurrentText('Mill')
+                self.assertEqual(forms.selected(grid),checked[pid])
+                dialog.findChild(W.QDialogButtonBox).button(W.QDialogButtonBox.Ok).click()
+            except Exception as e:
+                errors.append(e)
+                if dialog:dialog.reject()
+        C.QTimer.singleShot(100,interact)
+        with patch.object(self.c,'components',return_value=rows):
+            picked=procurement_ui.select_source(None,self.c)
+        if errors:raise errors[0]
+        self.assertEqual(picked,checked[pid])
+
+    def test_modified_source_is_a_single_pinned_reference(self):
+        from freecad_plus import procurement as p, display, part_identity
+        for value in ('A B','A.B','A/B','A*B','A(B)','A,B'):
+            with self.assertRaises(ValueError):
+                self.lib.new_part('Bad',value)
+        src=self.lib.new_part('Aluminum extrusion','EXT-002',procurement=p.Record(kind='Purchased'))
+        pid=src.File.Definitions[0].PlusPartId
+        plan=self.lib.plan(Path(src.FileName))
+        revisions,warning=self.lib.check_in(plan,{pid:''},'Test','Stock')
+        self.assertFalse(warning)
+        App.closeDocument(src.Name)
+        rid=revisions[pid]
+        rec=p.Record(kind=p.MODIFIED,source=rid,material=1200,labor=325)
+        doc=self.lib.new_part('Rail','CNC-001',procurement=rec)
+        owner=doc.File.Definitions[0]
+        self.assertEqual(part_identity.number(owner),'CNC-001(EXT-002)')
+        link,=[o for o in owner.Group if o.TypeId=='App::Link']
+        self.assertEqual(display.state(link)[0],'Reference')
+        self.assertFalse(any(hasattr(o,'DerivedOperation') for o in owner.Group))
+        self.assertEqual(link.LinkedObject.PlusPartId,pid)
+        from freecad_plus import physical_material as pm
+        pm.override(owner,42.,[1.,2.,3.])
+        document.save_document(doc)
+        uid=owner.PlusPartId
+        path=Path(doc.FileName)
+        pending,=self.lib.pending
+        App.closeDocument(doc.Name)
+        doc=self.lib.resume_new(pending)
+        self.assertEqual(len([o for o in doc.File.Definitions[0].Group if o.TypeId=='App::Link']),1)
+        plan=self.lib.plan(path)
+        parent,warning=self.lib.check_in(plan,{uid:''},'Test','Modified')
+        self.assertFalse(warning)
+        info=p.read(self.c)
+        self.assertEqual(self.c.bom(parent[uid]),{rid:1})
+        self.assertIn('42.000 g measured',p.physical_description(self.c,self.c.revision(parent[uid])))
+        self.assertEqual(p.component_type(self.c,parent[uid],info),'Part')
+        self.assertEqual(p.physical(self.c,parent[uid],info),{})
+        lists=p.work_lists(self.c,parent[uid],info)
+        self.assertEqual(lists['Shopping'],{rid:1})
+        self.assertEqual(lists['Modification'],{parent[uid]:1})
+        self.assertEqual(str(info[uid].costs(self.c,{},uid)[-1]),'15.25')
+        released,_=self.lib.release([rid,parent[uid]],note='Released pair')
+        self.assertTrue(p.source_pin(self.c,info[uid],released[rid]))
+        self.assertEqual(p.work_lists(self.c,released[parent[uid]],info)['Shopping'],{released[rid]:1})
+
     def test_new_part_defaults_and_number_only(self):
         shown = []
 

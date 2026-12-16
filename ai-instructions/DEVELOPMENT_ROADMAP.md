@@ -1,3 +1,15 @@
+## December 16, 2026 · Engineering and modeling
+
+- [x] [Procurement](CROFT_PLM.md), source relationships, lists, costs and filters.
+- [x] Materials, natural finishes, physical properties, measured overrides,
+  native CAM and FEM handoff and saved PLM summaries.
+- [x] Searchable History geometry for Clone and Copy / Extract Bodies.
+- [x] Tangent Cap, Surface Blend, guided terminal points and loft checks.
+- [x] [Five modeling repairs](MODELING_ISSUES.md), placement transparency and
+  History visibility regression coverage.
+- [ ] Future stock allocation, cutting plans, kerf, allowances and remnants
+  remain excluded by the owner.
+
 ## Approved development changes · December 15, 2026
 
 - [x] Filter and bulk-select checked-in drafts in [Release revisions](CROFT_PLM.md#release-selection).

@@ -748,6 +748,13 @@ class Extrude:
             result, tool, _ = self.evaluated(obj, definition)
             if engine is sys.modules[__name__] and settings(obj)['operation'] == 'New Solid':
                 result, tool = extrude_outputs.distribute(obj, result, tool)
+            finish = None
+            if App.GuiUp and engine is sys.modules[__name__] and settings(obj)['operation'] == 'Subtract':
+                from .appearance import cut_finish
+                try:
+                    finish = cut_finish(obj, definition, result, references(obj)['target'][0])
+                except Exception as error:
+                    App.Console.PrintWarning(f'Cannot transfer cut appearance for {obj.Label}: {error}\n')
             body = obj.getParentGeoFeatureGroup()
             transform = body.getGlobalPlacement().inverse().multiply(definition.getGlobalPlacement())
             # PartDesign synchronizes Placement with BaseFeature after execute.
@@ -762,6 +769,8 @@ class Extrude:
             if hasattr(engine, 'preserve_refinement_names'):
                 engine.preserve_refinement_names(obj.Shape, result)
             obj.Shape = result
+            if finish is not None:
+                obj.ViewObject.ShapeAppearance = finish
             tool_matrix = local * tool.Placement.toMatrix()
             tool.Placement = App.Placement()
             tool.transformShape(tool_matrix, True)

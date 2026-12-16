@@ -135,8 +135,13 @@ def evaluate(definition, refs, links, values, feature=None, *, stored=False):
         raise ValueError('Closed Loft cannot have vertex endpoints.')
     shapes = [Part.makeCompound(section) if len(section) > 1 else section[0] for section in sections]
     guides=loft_guides.references(links)
+    from . import loft_sections
+    tool = None if guides else loft_sections.build(sections,v)
     if guides:
         tool=loft_guides.build(sections,[planes.shape(definition,ref) for ref in guides],v)
+    elif tool is not None:
+        if not tool.isValid() or not tool.Faces:
+            raise ValueError('The aligned loft produced invalid faces. Check the profile order.')
     elif v['output'] == 'Solid':
         with extrusion.kernel_document() as scratch:
             body = scratch.addObject('PartDesign::Body', 'EvaluationBody');body.AllowCompound = True

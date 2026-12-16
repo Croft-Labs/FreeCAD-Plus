@@ -54,3 +54,5 @@ from freecad_plus import trim_task
 trim_task.install()
 from freecad_plus import plm_ui
 plm_ui.install()
+from freecad_plus import engineering_task
+engineering_task.install()

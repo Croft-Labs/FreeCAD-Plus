@@ -82,7 +82,8 @@ class GeometryTask(QtCore.QObject):
         obj,sub=ref
         source=derived.target(ref)
         siblings=[o for o in self.definition.Group if o.TypeId=='App::Link' and o.LinkedObject==obj.LinkedObject]
-        return obj.LinkedObject.Label+' ('+str(siblings.index(obj)+1)+') / '+source.Label
+        from . import geometry_picker
+        return obj.LinkedObject.Label+' ('+str(siblings.index(obj)+1)+') / '+geometry_picker.caption(obj.LinkedObject,source)
 
     def single_result(self):
         return self.copy_options.combined() if self.extract else self.form.unite.isChecked()
@@ -122,7 +123,7 @@ class GeometryTask(QtCore.QObject):
                     names.add(name)
                 if index==0:first_name=name
             except (ValueError,RuntimeError,ReferenceError):
-                title='Missing source — remove this entry and choose a replacement';name=self.feature.Label if self.feature else ''
+                title='Missing source â€” remove this entry and choose a replacement';name=self.feature.Label if self.feature else ''
             key=(ref[0].Document.Name,ref[0].ID,ref[1]) if ref[0] else ('missing',index)
             if not joined or index==0:entries.append((key,'Result name' if joined else title,name))
             item=QtWidgets.QTreeWidgetItem(self.form.objects,[title,name]);item.setToolTip(0,title)
@@ -141,7 +142,7 @@ class GeometryTask(QtCore.QObject):
         if self.extract:count *= self.form.copies.value()
         new=max(0,count-(1 if self.feature else 0))
         summary=('Update existing result'+(' + '+str(new)+' new result'+('s' if new!=1 else '') if new else '')) if self.feature else str(new)+' new result'+('s' if new!=1 else '')
-        self.form.summary.setText(summary+' · One Undo step')
+        self.form.summary.setText(summary+' Â· One Undo step')
 
     def change_join(self,*args):
         if not self.extract:
@@ -203,53 +204,8 @@ class GeometryTask(QtCore.QObject):
     def browse(self):
         try:self.check()
         except (ValueError,RuntimeError,ReferenceError) as error:self.form.status.setError(str(error));return
-        dialog=QtWidgets.QDialog(self.form);dialog.setWindowTitle('Whole objects from direct children');dialog.resize(530,350)
-        layout=QtWidgets.QVBoxLayout(dialog)
-        note=QtWidgets.QLabel('Choose objects owned by the direct child occurrences of '+self.definition.Label+'.');note.setWordWrap(True);layout.addWidget(note)
-        tree=QtWidgets.QTreeWidget();tree.setHeaderLabels(['Child / object','Geometry']);layout.addWidget(tree)
-        counts={}
-        for link in self.definition.Group:
-            if link.TypeId!='App::Link':continue
-            counts[link.LinkedObject]=counts.get(link.LinkedObject,0)+1
-            group=QtWidgets.QTreeWidgetItem(tree,[link.LinkedObject.Label+' — occurrence '+str(counts[link.LinkedObject]),''])
-            group.setFlags(QtCore.Qt.ItemIsEnabled);group.setExpanded(True)
-            def visit(obj,path):
-                if obj.TypeId=='App::Link':return
-                try:
-                    kind=derived.object_kind(obj)
-                    ref=(link,''.join(o.Name+'.' for o in path))
-                    derived.whole_source(self.definition,ref)
-                except (ValueError,RuntimeError,ReferenceError):pass
-                else:
-                    item=QtWidgets.QTreeWidgetItem(group,[' / '.join(o.Label for o in path),kind.capitalize()])
-                    item.setData(0,QtCore.Qt.UserRole,(panel.identity(link),ref[1]))
-                    item.setFlags(item.flags()|QtCore.Qt.ItemIsUserCheckable)
-                    item.setCheckState(0,QtCore.Qt.Checked if ref in self.refs else QtCore.Qt.Unchecked)
-                for child in document.owned_children(obj):visit(child,[*path,child])
-            for obj in document.owned_children(link.LinkedObject):visit(obj,[obj])
-        tree.header().setSectionResizeMode(0,QtWidgets.QHeaderView.Stretch)
-        note=QtWidgets.QLabel('Reference children are eligible. Excluded children and deeper component levels are unavailable.');note.setWordWrap(True);layout.addWidget(note)
-        from .task_status import TaskStatus
-        status=TaskStatus();status.hide();layout.addWidget(status)
-        buttons=QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok|QtWidgets.QDialogButtonBox.Cancel);layout.addWidget(buttons)
-        selected=[]
-        def accept():
-            try:
-                self.check();refs=[]
-                iterator=QtWidgets.QTreeWidgetItemIterator(tree)
-                while iterator.value():
-                    item=iterator.value();data=item.data(0,QtCore.Qt.UserRole)
-                    if data and item.checkState(0)==QtCore.Qt.Checked:
-                        ref=(panel.lookup(data[0]),data[1]);derived.evaluate(self.definition,ref,self.operation,feature=self.feature);refs.append(ref)
-                    iterator+=1
-                if self.feature and len(refs)!=1 and self.feature.GeometryKind!='body':
-                    raise ValueError('Choose one whole source object when editing '+self.feature.Label+'.')
-                selected.extend(refs);dialog.accept()
-            except (ValueError,RuntimeError,ReferenceError,TypeError) as error:status.setError(str(error));status.show()
-        buttons.accepted.connect(accept);buttons.rejected.connect(dialog.reject)
-        if dialog.exec()==QtWidgets.QDialog.Accepted:
-            self.refs=selected;self.fields();self.refresh()
-        dialog.deleteLater()
+        from . import geometry_picker
+        geometry_picker.choose(self)
 
     def clear_preview(self):
         if self.overlay is not None:
