@@ -1,8 +1,32 @@
+## Working installation · December 15, 2026
+
+The owner authorized all pending development changes through `9a9bcca0be`.
+After the current part and exit, installed 31 Python modules and
+`bin/FreeCADGui.dll` in the existing FreeCAD Plus 2.0.0 working copy.
+This includes the previously deferred purchasing fields and private
+inventory support, sketch layout and naming rules, History header and
+four modeling repairs, along with the three new features below.
+
+The local rollback folder `rollback/all-updates-20261215-9a9bcca0be`
+beside the application contains 27 prior files, all 32 installed files
+and a SHA-256 manifest. Five modules are new. The earlier installation
+does not support documents containing format 4 copies or extracts.
+No owner documents, catalog, profile, inventory records or launcher were
+replaced. The existing purchasing import remains in place.
+
+Verified the installed application on private desktops with isolated
+profiles, disposable models and synthetic catalogs. All 74 native test
+executions passed (72 distinct checks). All 54 headless catalog, workspace
+and purchasing checks passed. Test fixtures came from the development
+checkout. Runtime imports came from the installed application. All 32
+installed hashes and all backups matched after testing. The working and
+development Plus runtime Python sources agree after line-ending normalization.
+The modeling session received the handoff to resume.
+
 ## Approved development changes · December 15, 2026
 
-This batch stays in the development checkout and runtime. The modeling
-installation was left alone. Use development for documents with new copies
-or extracts until the working application has a format 4 reader.
+The owner subsequently requested installation of this tested batch.
+Both copies now include the format 4 reader.
 
 - [Release selection](CROFT_PLM.md#release-selection) searches by number,
   name or change set and filters on project membership and type. Checked
@@ -38,8 +62,7 @@ only. Hosted CI skipped for the coordinated development push.
 
 ## Modeling follow-up · December 15, 2026
 
-These four fixes stay in development. The working application, owner
-profile and modeling files have not been updated. See the reproductions in
+These four fixes have since been installed. See the reproductions in
 [the modeling log](MODELING_ISSUES.md).
 
 - Add existing keeps the backend quantity controls out of the Tab sequence
@@ -89,11 +112,11 @@ tests. New Part cases used the installed application and dialog tests.
 
 Backups and hashes are in the local rollback folder
 `new-part-20261215-01a27b03`. Only the New Part changes were transferred.
-The purchasing, sketch and History updates remain deferred.
+The purchasing, sketch and History updates were deferred at this checkpoint.
 
 ## Variable naming rules · December 15, 2026
 
-Development only. New or renamed variables require at least three characters
+New or renamed variables require at least three characters
 and must begin with a letter or underscore. Sketch formulas, completion and
 variable validation now share the same rule reserving one letter followed
 only by digits of any length. Existing short names keep their saved bindings
@@ -108,7 +131,7 @@ before the same assertions. Pattern behavior is unchanged.
 
 ## Sketch dimension table · December 15, 2026
 
-Development only at the owner's request. The approved layout has a compact
+The approved layout has a compact
 ID column, a 40/60 split for the two editable columns and hover help on all
 three headers. Read-only cells use a darker background with light text.
 Numbering, expressions and variable naming rules are unchanged.
@@ -161,10 +184,10 @@ manifest are under `rollback/collection-save-20261215-01a27b03` beside
 the working application. The owner shortcut still targets the original
 launcher. No purchasing modules or release dialog changes were deployed.
 
-## Croft PLM purchasing · development only · December 15, 2026
+## Croft PLM purchasing · December 15, 2026
 
-Keep this change out of the working copy and automatic updates. The
-owner approved the three interface previews for development only.
+Initial approval covered the development copy. The owner later
+authorized the working installation.
 
 The owner subsequently requested a one-time local catalog import.
 The development parser recognizes explicit piece counts with the
@@ -174,7 +197,7 @@ verified before use. Source checksums matched the selected local records.
 The import was rehearsed on a disposable copy, then applied after a
 verified backup. A separate reopen confirmed new purchasing values
 and profile associations. All original catalog tables matched the
-pre-import backup. The application deployment hold remains in effect.
+pre-import backup. The later installation did not repeat the import.
 
 ### Initial development validation
 

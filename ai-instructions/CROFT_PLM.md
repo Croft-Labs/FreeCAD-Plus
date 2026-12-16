@@ -14,7 +14,7 @@ checkout, effectivity and replacement checks still apply.
 
 ## Purchasing details
 
-This feature is in the **development copy only**. In Components, All
+In Components, All
 files, Related files or CAD file manager, select a purchasing cell and
 press F2 to edit. Double-click a price, count or empty link to edit it.
 Press Enter to save or Escape to cancel. Clear a field and press Enter

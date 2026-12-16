@@ -83,28 +83,12 @@ specific reimplementation work is authorized.
 
 ### Owner modeling instruction · December 15, 2026
 
-Keep the December 15 Release filters, component identity display, title bar
-and Copy / Extract Bodies command in development until the owner requests
-working installation. Exclude these changes from automatic updates. Use the
-development reader for documents containing local copies of format 4.
-
-Keep the December 15 follow-up fixes for Add existing, on-view sketch
-dimensions, selection nicknames and fillet appearance in development only.
-Exclude them from automatic updates until the owner requests installation.
-
-Keep the Sketch Constraints **Dimensions and variables** layout, header
-tooltips and three-character variable name minimum in development only.
-Exclude these changes from automatic updates until the owner requests
-installation.
-
-**Development only by owner instruction.** Exclude the Croft PLM purchasing
-columns and private inventory reference from the working copy and automatic
-updates until the owner releases them. Do not copy this feature into a
-modeling session as part of a later update.
-
-The December 15 History header rename to **Feature name** can wait
-for the next planned update. Skip it when checking for automatic
-updates between parts. It does not require a modeling restart.
+The owner requested installation of all verified December 15 changes.
+The [working installation](ai-instructions/WORK_STATE.md) now includes
+Copy / Extract Bodies, the title and History changes, Release filters,
+PLM purchasing, the sketch table and variable rules, and all four
+modeling follow-ups. The earlier deployment holds for these changes
+are lifted. Keep private inventory references in the local profile.
 
 Before each new component, check for newer verified FreeCAD Plus development
 changes and compare them with the owner's installation. If a verified update

@@ -5,7 +5,8 @@
   tabs and keep the application name and version in the main window title.
 - [x] [Copy / Extract Bodies](ui-ux-specs/TASK_PANEL.md#copy--extract-bodies)
   in the active component, including local associative copies and snapshots.
-- [ ] Working installation remains deferred by the owner.
+- [x] Install the complete verified batch and the previously deferred
+  changes in the [working copy](WORK_STATE.md).
 
 ## Croft PLM collection save · December 15, 2026
 
@@ -16,7 +17,7 @@
 
 - [x] Implement [four purchasing columns](CROFT_PLM.md#purchasing-details),
   a private per-part reference and optional one-time import in development.
-  Keep the working installation unchanged pending separate owner direction.
+  The owner subsequently authorized the working installation.
 
 ## Viewport defaults · December 15, 2026
 

@@ -8,7 +8,7 @@ Clone for child occurrences. Older Clones and extracts keep their readers.
 
 The History heading and part tabs read the existing definition identity.
 Release filters operate on checked-in drafts and preserve the catalog's
-release plan. [Development status](WORK_STATE.md).
+release plan. [Working installation and checks](WORK_STATE.md).
 
 ## Croft PLM collection save · December 15, 2026
 
@@ -16,7 +16,7 @@ release plan. [Development status](WORK_STATE.md).
 Windows. See [verification](WORK_STATE.md#save-collection--december-15-2026)
 and [recovery events](DIAGNOSTICS.md#what-is-recorded).
 
-## Croft PLM purchasing · development only · December 15, 2026
+## Croft PLM purchasing · December 15, 2026
 
 The [purchasing fields](CROFT_PLM.md#purchasing-details) live in a
 FreeCAD-only adapter over the shared workspace and the CAD file manager.
