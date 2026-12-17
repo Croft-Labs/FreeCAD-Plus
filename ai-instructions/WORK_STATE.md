@@ -1,3 +1,14 @@
+## Working installation · December 17, 2026 · Fixed Croft PLM panels
+
+Updated the working FreeCAD Plus installation. In a disposable profile,
+replaying the saved dock layout at a window width of 2560 pixels kept the
+left panel at 311 pixels and the right panel at 524 by 1105 pixels.
+The document tab rectangles and central area stayed fixed across both
+views. Three installed GUI tests passed, covering the dock swap,
+project BOM and saved-part Open and Back, and nested collections.
+The previous installed modules and replacement hashes are in
+`rollback/plm-fixed-docks-20261217-164916` beside the app.
+
 ## Working installation · December 17, 2026 · Legacy grouping cleanup
 
 Installed the FreeCAD reader changes from `877380c4ee`. The catalog

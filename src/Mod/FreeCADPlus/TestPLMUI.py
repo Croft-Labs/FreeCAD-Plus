@@ -268,6 +268,53 @@ class TestPLMUI(unittest.TestCase):
         self.ctrl.set_inventory_reference(child, None)
         self.assertIsNone(self.ctrl.inventory_reference(child))
 
+    def test_workspace_shares_the_modeling_dock_geometry(self):
+        from freecad_plus import panel
+
+        App.newDocument("DockLayoutPart")
+        window = self.ctrl.window
+        area = window.findChild(W.QMdiArea)
+        modeling = area.activeSubWindow()
+        left = panel.show_panel()
+        right = window.findChild(W.QDockWidget, "Tasks")
+        for dock in (left, right):
+            was_visible = not dock.isHidden()
+            self.addCleanup(dock.setVisible, was_visible)
+            dock.show()
+        QtTest.QTest.qWait(350)
+        left_width = left.width()
+        right_bounds = C.QRect(right.mapTo(window, C.QPoint()), right.size())
+        mdi_bounds = area.geometry()
+        tab = self.ctrl.show_workspace()
+        QtTest.QTest.qWait(80)
+        docks = self.ctrl.workspace_docks
+        tabs = area.findChild(W.QTabBar)
+        order = [tabs.tabText(i) for i in range(tabs.count())]
+        positions = [tabs.tabRect(i) for i in range(tabs.count())]
+        self.assertIn("Croft PLM", order)
+        self.assertFalse(area.tabsMovable())
+        self.assertTrue(docks.navigation.isVisible())
+        self.assertEqual(docks.navigation.width(), left_width)
+        self.assertEqual(docks.actions.geometry(), right_bounds)
+        self.assertEqual(area.geometry(), mdi_bounds)
+        self.assertFalse(left.widget().isEnabled())
+        self.assertFalse(right.widget().isEnabled())
+        tab.nav.itemActivated.emit(tab.nav.item(1))
+        self.assertEqual(tab.view, "Collections")
+        area.setActiveSubWindow(modeling)
+        QtTest.QTest.qWait(80)
+        self.assertFalse(docks.navigation.isVisible())
+        self.assertFalse(docks.actions.isVisible())
+        self.assertTrue(left.widget().isEnabled())
+        self.assertTrue(right.widget().isEnabled())
+        self.assertEqual(area.geometry(), mdi_bounds)
+        self.assertEqual([tabs.tabText(i) for i in range(tabs.count())], order)
+        self.assertEqual([tabs.tabRect(i) for i in range(tabs.count())], positions)
+        area.setActiveSubWindow(self.ctrl.workspace)
+        QtTest.QTest.qWait(80)
+        self.assertEqual(tab.view, "Collections")
+        self.assertEqual(docks.actions.geometry(), right_bounds)
+
     def test_workspace_project_and_mesh(self):
         from croft_plm.workspace import Workspace
         parent, child = self.released()

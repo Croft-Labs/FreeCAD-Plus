@@ -19,7 +19,9 @@ class Controller:
         self.window = Gui.getMainWindow()
         self.workspace = None
         self.workspace_area = None
-        self.hidden_docks = {}
+        self.workspace_docks = None
+        self.tabs_movable = None
+        self.tab_style = None
         self.browser = None
         self.previews = {}
         self.indicator = W.QToolButton()
@@ -31,7 +33,7 @@ class Controller:
 
     def show_workspace(self, projects=False, section=None):
         from PySide6 import QtCore as C
-        from .plm_workspace import CatalogTab
+        from .plm_workspace import CatalogTab, WorkspaceDocks
         import os
         if not os.getenv("PLUS_TEST_DIR"):
             settings = C.QSettings("Croft Labs", "Croft PLM")
@@ -48,6 +50,14 @@ class Controller:
             sub.setWindowTitle("Croft PLM")
             self.workspace = sub
             self.workspace_area = area
+            self.workspace_docks = WorkspaceDocks(self.window, tab)
+            self.tabs_movable = area.tabsMovable()
+            area.setTabsMovable(False)
+            tabs = area.findChild(W.QTabBar)
+            if tabs is not None:
+                self.tab_style = tabs.styleSheet()
+                # The theme bolds the selected label, which changes the tab width.
+                tabs.setStyleSheet(self.tab_style + "\nQTabBar::tab:top:selected { font-weight: normal; }")
             area.subWindowActivated.connect(self.workspace_activated)
             sub.destroyed.connect(self.workspace_destroyed)
         tab = self.workspace.widget()
@@ -63,20 +73,8 @@ class Controller:
         return tab
 
     def workspace_activated(self, sub):
-        from shiboken6 import isValid
-
-        if self.workspace is not None and sub is self.workspace:
-            if not self.hidden_docks:
-                for name in ("FreeCADPlusComponentPanel", "Tasks", "Model", "Property view", "Tree view"):
-                    dock = self.window.findChild(W.QDockWidget, name)
-                    if dock:
-                        self.hidden_docks[dock] = not dock.isHidden()
-                        dock.hide()
-        else:
-            for dock, visible in self.hidden_docks.items():
-                if isValid(dock):
-                    dock.setVisible(visible)
-            self.hidden_docks.clear()
+        if self.workspace_docks:
+            self.workspace_docks.set_active(sub is self.workspace)
         self.sync_workspace_tools()
 
     def workspace_destroyed(self, *_):
@@ -85,7 +83,15 @@ class Controller:
         self.workspace = None
         if self.workspace_area and isValid(self.workspace_area):
             self.workspace_area.subWindowActivated.disconnect(self.workspace_activated)
+            self.workspace_area.setTabsMovable(self.tabs_movable)
+            tabs = self.workspace_area.findChild(W.QTabBar)
+            if tabs is not None and self.tab_style is not None:
+                tabs.setStyleSheet(self.tab_style)
         self.workspace_area = None
+        self.tab_style = None
+        if self.workspace_docks and isValid(self.workspace_docks):
+            self.workspace_docks.dispose()
+        self.workspace_docks = None
         self.workspace_activated(None)
 
     def sync_workspace_tools(self):

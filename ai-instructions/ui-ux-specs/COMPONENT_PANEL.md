@@ -1,6 +1,9 @@
 ## Croft PLM document navigation · December 17, 2026
 
-Use one **Croft PLM** document tab. The left PLM navigation contains
+Use one **Croft PLM** document tab. Keep the document tabs in place
+when switching between CAD and PLM or navigating within PLM.
+PLM Navigation uses the Components column width and the original
+browser's list-style navigation. Its destinations are
 **Projects**, **Collections** and **All Components**, in that order.
 Projects opens a list of top-level assemblies and an individual project
 has a Part Tree and a rolled-up Bill of Materials. Collections opens
@@ -12,8 +15,9 @@ PLM document. Back returns to the previous view. Keep the right-hand
 PLM Actions panel for the selected component's lifecycle, revisions,
 where-used, change history and comparison. Compare shows both revisions
 at the same camera angle and scale and reports the recorded change sets
-between them. The modeling Components and Tasks panels belong to CAD
-documents. Restore their prior visibility when returning to CAD.
+between them. PLM Actions uses the Tasks panel's exact bounds. Each
+PLM panel has its own content. Returning to CAD restores the modeling
+panels in the same layout.
 
 See [catalog organization and lifecycle](../CROFT_PLM.md#croft-plm-document-workspace--december-17-2026).
 

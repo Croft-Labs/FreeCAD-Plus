@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
+from shiboken6 import isValid
 
 from croft_plm.widget import form
 from croft_plm.workspace import Workspace
@@ -11,6 +12,126 @@ from . import diagnostics, plm_viewer, procurement, procurement_ui
 from .plm_catalog import Collections, retired_project_ids
 from .plm_dialogs import Compare, button, heading, hint, horizontal, state, title
 from .plm_purchase_columns import Columns, HEADERS
+
+
+class DockHeading(W.QWidget):
+    def __init__(self, title, parent):
+        super().__init__(parent)
+        self.title = title
+        self.setFixedHeight(self.fontMetrics().height() + 8)
+
+    def paintEvent(self, event):
+        option = W.QStyleOptionDockWidget()
+        option.initFrom(self)
+        option.title = self.title
+        painter = G.QPainter(self)
+        self.style().drawControl(W.QStyle.CE_DockWidgetTitle, option, painter, self)
+
+
+class DockPane(W.QFrame):
+    def paintEvent(self, event):
+        # The native theme can leave a dock title's background transparent.
+        painter = G.QPainter(self)
+        painter.fillRect(event.rect(), self.palette().window())
+        painter.end()
+        super().paintEvent(event)
+
+
+class WorkspaceDocks(C.QObject):
+    """Present PLM content over the saved dock slots without changing the Qt layout."""
+
+    NAMES = ("FreeCADPlusComponentPanel", "Model", "Property view", "Tree view", "Tasks")
+
+    def __init__(self, window, tab):
+        super().__init__(window)
+        self.window = window
+        self.active = False
+        self.original = {}
+        self.navigation = self.pane("PLM Navigation", tab.nav)
+        self.actions = self.pane("PLM Actions", tab.details)
+        self.timer = C.QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.timeout.connect(self.sync)
+        window.installEventFilter(self)
+
+    def pane(self, title, content):
+        frame = DockPane(self.window)
+        frame.setObjectName(title.replace(" ", ""))
+        frame.setFrameShape(W.QFrame.StyledPanel)
+        frame.setAttribute(C.Qt.WA_OpaquePaintEvent)
+        layout = W.QVBoxLayout(frame)
+        layout.setSizeConstraint(W.QLayout.SetNoConstraint)
+        layout.setContentsMargins(1, 1, 1, 1)
+        layout.setSpacing(0)
+        layout.addWidget(DockHeading(title, frame))
+        layout.addWidget(content, 1)
+        frame.hide()
+        return frame
+
+    def eventFilter(self, watched, event):
+        if self.active and event.type() in (C.QEvent.Move, C.QEvent.Resize, C.QEvent.Show,
+                                            C.QEvent.Hide, C.QEvent.LayoutRequest):
+            self.timer.start(0)
+        return False
+
+    def set_active(self, active):
+        self.active = active
+        self.timer.stop()
+        self.sync()
+
+    def sync(self):
+        docks = {}
+        if self.active:
+            for name in self.NAMES:
+                dock = self.window.findChild(W.QDockWidget, name)
+                if dock is not None:
+                    dock.installEventFilter(self)
+                    if dock.isVisible() and not dock.isFloating():
+                        docks[name] = dock
+
+        left = docks.get(self.NAMES[0]) or docks.get("Model") or docks.get("Tree view")
+        right = docks.get("Tasks")
+        covered = []
+        for pane, dock in ((self.navigation, left), (self.actions, right)):
+            if dock is None:
+                pane.hide()
+                continue
+            rect = self.bounds(dock)
+            covered.append(dock)
+            if pane is self.navigation and dock is not right:
+                for name in ("Model", "Property view", "Tree view"):
+                    other = docks.get(name)
+                    if other is None or other is dock:
+                        continue
+                    slot = self.bounds(other)
+                    if slot.left() == rect.left() and slot.width() == rect.width():
+                        gap = slot.top() - rect.bottom() - 1
+                        splitter = self.window.style().pixelMetric(W.QStyle.PM_DockWidgetSeparatorExtent)
+                        if 0 <= gap <= splitter:
+                            rect = rect.united(slot)
+                            covered.append(other)
+            pane.setGeometry(rect)
+            pane.show()
+            pane.raise_()
+
+        contents = {dock.widget() for dock in covered if dock.widget() is not None}
+        for widget in tuple(self.original):
+            if widget not in contents or not isValid(widget):
+                enabled = self.original.pop(widget)
+                if isValid(widget):
+                    widget.setEnabled(enabled)
+        for widget in contents - self.original.keys():
+            self.original[widget] = widget.isEnabled()
+            widget.setEnabled(False)
+
+    def bounds(self, dock):
+        return C.QRect(dock.mapTo(self.window, C.QPoint()), dock.size())
+
+    def dispose(self):
+        self.set_active(False)
+        self.navigation.deleteLater()
+        self.actions.deleteLater()
+        self.deleteLater()
 
 
 class CatalogTab(W.QWidget):
@@ -38,28 +159,17 @@ class CatalogTab(W.QWidget):
         self.visible_branches = set()
         self._building_tree = False
 
-        layout = W.QHBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        split = W.QSplitter()
-        split.setChildrenCollapsible(False)
-        layout.addWidget(split)
+        self.nav = W.QListWidget(self)
+        self.nav.setAccessibleName("PLM Navigation")
+        self.nav.setSpacing(3)
+        self.nav.setStyleSheet("QListWidget::item { padding: 6px 8px; }")
+        for section, icon in zip(self.SECTIONS, (W.QStyle.SP_DirOpenIcon,
+                                                W.QStyle.SP_DirIcon, W.QStyle.SP_FileIcon)):
+            self.nav.addItem(W.QListWidgetItem(self.style().standardIcon(icon), section))
+        self.nav.itemClicked.connect(self.navigate)
+        self.nav.itemActivated.connect(self.navigate)
 
-        nav = W.QFrame()
-        nav.setFrameShape(W.QFrame.StyledPanel)
-        nav.setMinimumWidth(142)
-        navigation = W.QVBoxLayout(nav)
-        navigation.addWidget(heading("PLM Navigation", 14))
-        self.nav = {}
-        for name in self.SECTIONS:
-            action = button(name, lambda section=name: self.safe(lambda: self.go(section)))
-            action.setCheckable(True)
-            navigation.addWidget(action)
-            self.nav[name] = action
-        navigation.addStretch()
-        split.addWidget(nav)
-
-        center = W.QWidget()
-        body = W.QVBoxLayout(center)
+        body = W.QVBoxLayout(self)
         self.back_button = button("‹ Back", lambda: self.safe(self.back))
         self.back_button.setToolTip("Return to the previous PLM page")
         self.title = heading("Projects", 21)
@@ -68,7 +178,6 @@ class CatalogTab(W.QWidget):
         body.addWidget(self.note)
         self.middle = W.QStackedWidget()
         body.addWidget(self.middle, 1)
-        split.addWidget(center)
 
         page = W.QWidget()
         fields = W.QVBoxLayout(page)
@@ -106,14 +215,8 @@ class CatalogTab(W.QWidget):
                                  button("Fit", self.preview.fit), None))
         box.addWidget(self.preview, 1)
         self.middle.addWidget(part)
-        self.details = W.QScrollArea()
+        self.details = W.QScrollArea(self)
         self.details.setWidgetResizable(True)
-        self.details.setMinimumWidth(252)
-        split.addWidget(self.details)
-        split.setStretchFactor(0, 0)
-        split.setStretchFactor(1, 1)
-        split.setStretchFactor(2, 0)
-        split.setSizes([176, 770, 302])
 
         self.pricing = Columns(self.tree, self.c)
         self.pricing.changed.connect(self.purchase_changed)
@@ -136,6 +239,9 @@ class CatalogTab(W.QWidget):
     @property
     def view(self):
         return self.route[0]
+
+    def navigate(self, item):
+        self.safe(lambda: self.go(item.text()))
 
     def safe(self, action):
         try:
@@ -237,8 +343,8 @@ class CatalogTab(W.QWidget):
                       "All Components") if view == "Open" else view
         section = {"Project": "Projects", "Collection": "Collections", "Assembly": "All Components",
                    "Related files": "Projects"}.get(origin, origin)
-        for name, button_ in self.nav.items():
-            button_.setChecked(name == section)
+        with C.QSignalBlocker(self.nav):
+            self.nav.setCurrentRow(self.SECTIONS.index(section) if section in self.SECTIONS else -1)
         self.back_button.setEnabled(bool(self.history))
         self.middle.setCurrentIndex(int(view == "Open"))
         if view in ("Project", "Related files"):
@@ -551,7 +657,6 @@ class CatalogTab(W.QWidget):
             previous.deleteLater()
         panel = W.QWidget()
         controls = W.QVBoxLayout(panel)
-        controls.addWidget(heading("PLM Actions", 14))
 
         def action(label, fn, primary=False, writable=False):
             if not writable or not self.c.read_only:
