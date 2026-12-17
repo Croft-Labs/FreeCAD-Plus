@@ -232,7 +232,7 @@ def context(menu, actions):
 
 
 _GROUPS = (
-    ("Manage", (("Browser", "DirOpen"), ("Projects", "Dir"), ("Search", "FileDialogContentsView"),
+    ("Manage", (("Projects", "Dir"), ("Search", "FileDialogContentsView"),
                 ("Import", "ArrowDown"))),
     ("Component", (("New Part", "File"), ("Open", "DialogOpenButton"), ("Properties", "FileDialogInfoView"),
                    ("Duplicate", "FileDialogNewFolder"))),
@@ -267,7 +267,12 @@ def common(row):
                 widget.setText("Croft PLM")
             else:
                 widget.setProperty("CroftModelAction", name)
+                size = widget.sizePolicy()
+                size.setRetainSizeWhenHidden(True)
+                widget.setSizePolicy(size)
             row.addWidget(widget)
+        if _controller:
+            C.QTimer.singleShot(0, _controller.sync_workspace_tools)
 
 
 def page(row):

@@ -857,7 +857,11 @@ def inspect_shape(library, rid, *, with_count=False):
     """Return detached geometry without opening any vault file in CAD."""
     def detached(root):
         part = document.validate(root).Definitions[0]
-        shape = part.Shape.copy() if not part.Shape.isNull() else None
+        shape = getattr(part, "Shape", None)
+        if shape is None:
+            import Part
+            shape = Part.getShape(part)
+        shape = shape.copy() if shape is not None and not shape.isNull() else None
         if with_count:
             from . import assembly
             return shape, assembly.counts([part])[part]

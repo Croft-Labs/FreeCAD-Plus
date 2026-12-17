@@ -241,7 +241,7 @@ class Controller:
         if action == "Import":
             return self.import_files()
         # A maximized Projects tab remains visible behind a resumed model.
-        if (not browser and component is None and self.workspace and self.workspace.isVisible()
+        if (rid is None and not browser and component is None and self.workspace and self.workspace.isVisible()
                 and self.workspace.mdiArea().activeSubWindow() == self.workspace
                 and not (self.browser and self.browser.isVisible())):
             rid = self.workspace.widget().focus
@@ -272,12 +272,11 @@ class Controller:
         if not row:
             if component:
                 raise ValueError("Save and check in this component first.")
-            self.show()
+            tab = self.show_workspace()
+            if action == "BOM":
+                tab.show_bom()
             return
-        if action == "Effectivity":
-            browser = self.show(rid, 1)
-            browser.footer.setText(browser.effectivity(row))
-        elif action in ("Properties", "BOM", "Where Used"):
+        if action in ("Properties", "BOM", "Where Used", "Effectivity"):
             tab = self.show_workspace()
             if action == "BOM":
                 tab.show_bom(rid)
@@ -327,7 +326,7 @@ class Controller:
     def changes(self, row=None):
         form = Changes(self, row)
         if form.exec():
-            self.show(form.result_data)
+            self.show_workspace().open_revision(form.result_data)
 
     def collections(self, browser):
         from . import collection_store

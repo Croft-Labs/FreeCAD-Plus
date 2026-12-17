@@ -1,3 +1,19 @@
+## Working installation · December 17, 2026 · In-browser Croft PLM BOM
+
+The ribbon BOM command opens the Croft PLM document. Manual testing in
+a disposable catalog verified the Projects fallback, Wing's rolled-up
+quantity of two pinned V01 Pins, the Landing gear subassembly BOM and
+saved preview, Back, and saving a one-component snapshot from a filtered
+list. The ribbon and document positions held across a CAD tab switch.
+
+The released Pin offered Revise. The Washer draft offered checkout and
+release. Checkout exposed Check In, Open Working Copy, and End Checkout.
+Check In recorded V00-B and cleared the checkout actions in the saved
+viewer. The geometry-free Washer now shows a readable preview status.
+The live catalog was restored and showed 404 components. Four original
+modules and replacement hashes are in
+`rollback/plm-bom-browser-20261217-175648` beside the application.
+
 ## Working installation · December 17, 2026 · Croft PLM exchange and recovery
 
 Verified native CAD and STL import, 3MF attachment, legacy conversion

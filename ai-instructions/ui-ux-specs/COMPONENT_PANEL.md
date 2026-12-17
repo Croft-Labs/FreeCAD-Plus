@@ -10,6 +10,18 @@ has a Part Tree and a rolled-up Bill of Materials. Collections opens
 the top-level folders and their nested contents. All Components is the
 flat catalog with status, purchasing details and filters.
 
+The ribbon BOM command opens the relevant view in the Croft PLM
+document. With no assembly selected, it opens Projects. For a project
+or assembly, switch between Part Tree and Bill of Materials in place.
+Use **View Assembly BOM** on a selected subassembly to browse its own
+pinned children. Save the listed CAD revisions as a collection snapshot
+from All Components or an open collection.
+
+Keep the ribbon layout fixed. Display the selected revision's lifecycle
+actions in PLM Actions. A released revision offers Revise. An eligible
+draft offers Release and Check Out Draft. The current user's checkout
+offers Check In, Open Working Copy, and End Checkout.
+
 Open a saved assembly, subassembly or part in the middle of the current
 PLM document. Back returns to the previous view. Keep the right-hand
 PLM Actions panel for the selected component's lifecycle, revisions,

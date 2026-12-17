@@ -282,7 +282,7 @@ class CatalogTab(W.QWidget):
             self.inspector()
 
     def poll(self):
-        if (self.isVisible() and not self.busy and self.view != "Open"
+        if (self.isVisible() and not self.busy
                 and self.tree.state() != W.QAbstractItemView.EditingState
                 and not W.QApplication.activeModalWidget() and self.version() != self.last_change):
             self.refresh()
@@ -384,13 +384,14 @@ class CatalogTab(W.QWidget):
             view, target = self.route
             self.update_route()
             if view == "Open":
+                self.focus = target if reset else self.focus or target
+                self.selection = self.w.item(self.focus)
+                self.inspector()
+                self.last_change = self.version()
                 if reset or self.mesh is None:
                     self.preview.scene().clear()
                     self.mesh = None
                     self.loaded_preview = None
-                    self.selection = self.w.item(target)
-                    self.focus = target
-                    self.inspector()
                     self.mesh, count = plm_viewer.load_mesh(self.ctrl.library, target, with_count=True)
                     self.render_geometry()
                     self.loaded_preview = (target, count)
@@ -457,6 +458,8 @@ class CatalogTab(W.QWidget):
         elif view in ("Collections", "Collection"):
             add("New Subcollection" if view == "Collection" else "New Collection", self.new_collection)
             add("Import Collection", self.import_collection)
+            if view == "Collection":
+                add("Save Collection…", self.save_snapshot)
             if view == "Collections" and not self.collections.available():
                 add("Add Starter Folders", self.add_starters)
         elif view == "All Components":
@@ -464,6 +467,7 @@ class CatalogTab(W.QWidget):
             add("Import", lambda: self.ctrl.dispatch("Import"))
             add("Import STL / 3MF", self.import_managed)
             add("Resume New", lambda: self.ctrl.dispatch("Resume New"))
+            add("Save Collection…", self.save_snapshot)
             add("Change Sets", self.change_sets, False)
         self.tools.addStretch()
         self.kind.clear()
@@ -649,7 +653,29 @@ class CatalogTab(W.QWidget):
         if self.mesh is not None:
             self.ctrl.library.remember(key)
 
-    def show_bom(self, key):
+    def show_bom(self, key=None):
+        view, target = self.route
+        selected_leaf = (key is not None and key == self.focus
+                         and self.selection["kind"] != "Assembly")
+        if view == "Assembly" and (key is None or selected_leaf):
+            self.set_mode("Bill of Materials")
+            return
+        if view in ("Project", "Related files"):
+            root = self.project(target)["root_id"]
+            if key in (None, root) or selected_leaf:
+                self.go("Project", target)
+                self.set_mode("Bill of Materials")
+                return
+        if key is None and self.selection and self.selection.get("entry") == "project":
+            project = self.selection
+            if project["root_id"] and self.w.item(project["root_id"])["kind"] == "Assembly":
+                self.go("Project", project["id"])
+                self.set_mode("Bill of Materials")
+                return
+        if key is None or self.w.item(key)["kind"] != "Assembly":
+            self.go("Projects")
+            self.message("Select a project or assembly to view its bill of materials.")
+            return
         self.go("Assembly", key)
         self.set_mode("Bill of Materials")
 
@@ -699,6 +725,8 @@ class CatalogTab(W.QWidget):
             project = self.project(key)
             controls.addWidget(heading("Project", 14))
             action("Open Top-level Assembly", lambda: self.open_revision(project["root_id"]))
+            if view != "Project" or self.mode != "Bill of Materials":
+                action("View Project BOM", lambda: self.show_bom(project["root_id"]))
             if view == "Project":
                 action("Related Files", lambda: self.go("Related files", key))
             if not project["archived"]:
@@ -725,8 +753,11 @@ class CatalogTab(W.QWidget):
         status = self.c.status(key)
         controls.addWidget(hint(f"{row['part_number']} · {row['label']} · {state(self.c, row)}"))
         if self.view != "Open":
-            action("Open Assembly" if row["children"] else "Open Part",
+            action("Open Assembly" if row["kind"] == "Assembly" else "Open Part",
                    lambda: self.open_revision(key), True)
+        project_root = self.project(self.route[1])["root_id"] if self.view == "Project" else None
+        if row["kind"] == "Assembly" and key != project_root and self.route != ("Assembly", key):
+            action("View Assembly BOM", lambda: self.show_bom(key))
         if checkout:
             if checkout["actor_id"] != self.c.actor:
                 controls.addWidget(hint("A different catalog member has this component checked out."))
@@ -734,7 +765,7 @@ class CatalogTab(W.QWidget):
                 controls.addWidget(hint("Another revision is checked out. Select it to resume or check in."))
             else:
                 action("Check In", lambda: self.execute("Check In", key), True, writable=True)
-                action("Resume Checkout", lambda: self.execute("Check Out", key), writable=True)
+                action("Open Working Copy", lambda: self.execute("Check Out", key), writable=True)
                 action("End Checkout", lambda: self.execute("Abandon", key), writable=True)
         elif status == "in_work" and key == self.c.head(row["part_id"])["id"]:
             action("Release", lambda: self.execute("Release", key), True, writable=True)
@@ -780,6 +811,14 @@ class CatalogTab(W.QWidget):
             controls.addWidget(hint(row["filename"]))
             controls.addWidget(hint(procurement.physical_description(self.c, row)))
             controls.addWidget(hint(f"Recorded {row['recorded_at'][:10]} · {self.c.change_number(row['change_id'])}"))
+            today = C.QDate.currentDate().toString("yyyy-MM-dd")
+            effective = self.c.effective(row["part_id"], today)
+            controls.addWidget(hint("Effective today " + (effective["label"] if effective else "—")))
+            upcoming = next((record for record in revisions if not record["draft"]
+                             and record["effective_from"] > today
+                             and record["effective_from"] != record["ended_on"]), None)
+            if upcoming:
+                controls.addWidget(hint(f"Next {upcoming['label']} from {upcoming['effective_from']}"))
             if row["effective_from"]:
                 controls.addWidget(hint("Effective from " + row["effective_from"] +
                                         (" until " + row["ended_on"] if row["ended_on"] else "")))
@@ -1011,3 +1050,19 @@ class CatalogTab(W.QWidget):
                 parent = self.route[1] if self.view == "Collection" else None
                 self.go("Collection", self.collections.create(
                     name, parent, ((rid, True) for rid in snapshots[key])))
+
+    def save_snapshot(self):
+        revisions = []
+        for i in range(self.tree.topLevelItemCount()):
+            row = self.tree.topLevelItem(i).data(0, C.Qt.UserRole)
+            if row.get("part_id") and row["disposition"] != "abandoned":
+                revisions.append(row["id"])
+        revisions = list(dict.fromkeys(revisions))
+        if not revisions:
+            raise ValueError("Show at least one saved CAD component before saving a collection.")
+        name, ok = W.QInputDialog.getText(
+            self, "Save Collection", f"Save the listed CAD revisions as a .cadcol snapshot ({len(revisions)}).\n"
+            "Enter a collection name.")
+        if ok:
+            path = self.ctrl.library.save_collection(name, revisions)
+            self.message(f"Saved collection   /   {path}")
