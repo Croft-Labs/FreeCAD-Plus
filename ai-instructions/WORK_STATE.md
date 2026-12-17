@@ -1,3 +1,34 @@
+## Working installation · December 17, 2026 · Approved sections 1–3
+
+Installed `ad73d02452` from `codex/parts-collections` in the owner's local
+FreeCAD Plus 2.0.0 application. See [verified repairs](MODELING_ISSUES.md),
+[engineering controls](ui-ux-specs/TASK_PANEL.md) and [PLM links](CROFT_PLM.md).
+Stock allocation and the withdrawn draft copy remain outside this update.
+
+- The final private-desktop runs in development passed 25, 40 and 50 checks,
+  with 107 distinct cases including a task panel capture. All 32 installed
+  checks passed with 162 loaded module paths verified against the app.
+  Tests used scratch documents, isolated profiles and disposable catalogs.
+- Reproduced an inserted sketch draft that lost a confirmation, a missing
+  source after exclusion and the cross-file hasher warning on nested patterns.
+  Rechecked mapped names, rotated occurrence placement, selection outlines,
+  preview, save and reopen. Mixed materials retained 5.5 g across both
+  exclusions. Exercised tree destruction and editing inherited URLs. The
+  final logs showed no recurrence of the reported warnings, stale tree
+  exceptions or unhandled Python errors. Partial directions logged as info.
+  Deliberate invalid geometry and solver failures exercised diagnostics.
+- Checked tip angle and position, curved and planar setbacks, a joined
+  three-face shell, an intentional fold and zero curvature gap on matching
+  planar G2 supports. Tested native material persistence, CAM stock, FEM
+  references, ambiguity, existing assignments and restoration.
+- The modeling conversation finished the part, saved through Croft and
+  exited. Backups and SHA-256 records are in
+  `rollback/sections-20261217-01a27b03` beside the app. All 13 updated
+  Python files matched development and source byte for byte. The comparison
+  of 220 production files agreed after normalizing line endings. No owner
+  documents, profile, binary or live catalog were replaced. Sent restart
+  confirmation to the modeling conversation.
+
 ## Working installation · December 16, 2026 · Materials and modeling
 
 The owner authorized the approved list except group 5. Development and the
