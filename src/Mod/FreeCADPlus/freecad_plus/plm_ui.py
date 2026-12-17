@@ -8,6 +8,13 @@ import FreeCADGui as Gui
 from PySide6 import QtCore as C, QtWidgets as W
 
 
+WRITE_ACTIONS = frozenset({
+    "Abandon", "Available Updates", "Check In", "Check Out", "Duplicate",
+    "Import", "New Part", "Obsolete", "Release", "Replace Revision",
+    "Resume New", "Revise", "Save Collection…",
+})
+
+
 def preferences():
     return App.ParamGet("User parameter:BaseApp/Preferences/Mod/FreeCADPlus/CroftPLM")
 
@@ -182,6 +189,7 @@ def start(vault, database, *, setup=False):
         raise
     stop()
     _controller = new
+    new.sync_workspace_tools()
     return new
 
 
@@ -228,6 +236,8 @@ def context(menu, actions):
     submenu = menu.addMenu("Croft PLM")
     for action in ("Properties", "Open", "Check Out", "Check In", "Revise", "Release", "Compare",
                    "Change History", "BOM", "Where Used", "Available Updates", "Export Package"):
+        if _controller and _controller.c.read_only and action in WRITE_ACTIONS:
+            continue
         actions[submenu.addAction(action)] = lambda r, name=action: launch(name, r)
 
 
@@ -251,6 +261,9 @@ def tool(name, icon, large=False):
     widget.setAutoRaise(True)
     widget.setText(name)
     widget.setToolTip("Croft PLM  /  " + name)
+    if name in WRITE_ACTIONS:
+        widget.setProperty("CroftWriteAction", True)
+        widget.setEnabled(not (_controller and _controller.c.read_only))
     widget.setIcon(widget.style().standardIcon(getattr(W.QStyle, "SP_" + icon + "Icon", None)
                                                or getattr(W.QStyle, "SP_" + icon)))
     widget.setIconSize(C.QSize(31, 31) if large else C.QSize(16, 16))

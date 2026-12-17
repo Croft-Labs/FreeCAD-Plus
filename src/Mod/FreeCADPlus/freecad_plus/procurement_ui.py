@@ -162,5 +162,9 @@ def show_component(owner, catalog, key, changed):
             return
         dialog.accept()
         changed()
-    layout.addLayout(horizontal(None,button('Cancel',dialog.reject),button('Save details',save,True)))
+    if catalog.read_only:
+        fields.setEnabled(False)
+        layout.addLayout(horizontal(None, button('Close', dialog.reject)))
+    else:
+        layout.addLayout(horizontal(None,button('Cancel',dialog.reject),button('Save details',save,True)))
     dialog.exec()

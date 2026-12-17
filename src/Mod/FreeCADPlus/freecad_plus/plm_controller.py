@@ -6,7 +6,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtWidgets as W
 
-from . import document, editing, isolation, panel, plm_work
+from . import document, editing, isolation, panel, plm_ui, plm_work
 from .plm_browser import Browser
 from .plm_dialogs import Changes, CheckIn, Compare, NewPart, Release, Revise, title
 
@@ -102,9 +102,10 @@ class Controller:
         in_plm = bool(self.workspace_area and isValid(self.workspace_area)
                       and self.workspace_area.activeSubWindow() is self.workspace)
         for item in self.window.findChildren(W.QToolButton):
-            action = item.property("CroftModelAction")
-            if action:
-                item.setVisible(not in_plm)
+            if item.property("CroftWriteAction"):
+                item.setEnabled(not self.c.read_only)
+            if item.property("CroftModelAction"):
+                item.setVisible(not in_plm and not self.c.read_only)
 
     def publish_mesh(self, rid):
         from tempfile import TemporaryDirectory
@@ -211,6 +212,8 @@ class Controller:
             W.QMessageBox.warning(self.window, "Croft PLM", str(exc))
 
     def execute(self, action, rid, component, browser):
+        if action in plm_ui.WRITE_ACTIONS:
+            self.c.require_writer()
         if action == "Save Collection…":
             b = self.browser
             ids = b.listed_revisions()

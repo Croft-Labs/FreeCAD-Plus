@@ -1,3 +1,15 @@
+## Working installation · December 17, 2026 · Read-only Croft PLM BOM
+
+Verified with a second GUI process holding the writer lease on a
+disposable vault. The read-only copies opened the project and subassembly
+BOMs, preserved Wing's two pinned V01 Pins, and opened the saved assembly.
+Released, draft, and checked-out revisions offered inspection without
+lifecycle write actions. The fixed ribbon disables write commands in
+place, and procurement reports remain available with read-only details.
+After reconnecting, the live catalog displayed 404 components and
+restored the writable controls. The previous modules and replacement
+hashes are in `rollback/plm-read-only-20261217-181252` beside the app.
+
 ## Working installation · December 17, 2026 · In-browser Croft PLM BOM
 
 The ribbon BOM command opens the Croft PLM document. Manual testing in
