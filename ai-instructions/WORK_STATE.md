@@ -1,3 +1,18 @@
+## Working installation · December 17, 2026 · Croft PLM workspace
+
+Installed all eight Croft PLM modules from `9a18c4b1a2` in the
+FreeCAD Plus 2.0.0 application used by the existing desktop shortcut.
+The first installation reproduced a native tree teardown crash during
+Back and was rolled back. The follow-up explicitly detaches the old rows
+while rebuilding the list and verifies repeated Open and Back.
+
+All nine targeted GUI checks passed using the installed executable and
+the eight installed module paths and hashes. The tests used a disposable
+profile and catalog. The desktop shortcut, launcher, executable and
+owner catalog retained their existing configuration. The deployment
+manifest, earlier files and verification receipt are in
+`rollback/croft-plm-20261217-110305-9a18c4b1a2` beside the app.
+
 ## Croft PLM document workspace · Development verification · December 17, 2026
 
 The [single-document workflow](CROFT_PLM.md#croft-plm-document-workspace--december-17-2026)
