@@ -1,3 +1,19 @@
+## Working installation · December 17, 2026 · Croft PLM dialog verification
+
+Accepted PLM forms retain their field widgets until the caller reads
+them. Mouse and keyboard testing in the working application reproduced
+the Add to Collection failure before the repair. After installation,
+New Project saved Wing V01 as its root, Add to Collection saved a
+component in a nested folder, and Move Collection preserved membership.
+The previous module and replacement hash are in
+`rollback/plm-form-fields-20261217-171812` beside the app.
+
+The disposable catalog also covered the project Part Tree and rolled-up
+BOM, Revise and Check Out, Check In and Release, and New Component with a
+first check-in that did not require a project. The original live vault
+and local catalog connection were restored. The working app showed the
+404 live components and no test records.
+
 ## Working installation · December 17, 2026 · Croft PLM light theme
 
 The PLM dock backgrounds now follow FreeCAD's selected theme. The

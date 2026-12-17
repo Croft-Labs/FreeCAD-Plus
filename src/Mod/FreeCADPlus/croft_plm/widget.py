@@ -44,7 +44,13 @@ def form(owner, title, fields, confirm):
     actions.accepted.connect(box.accept)
     actions.rejected.connect(box.reject)
     layout.addRow(actions)
-    return box.exec()
+    accepted = box.exec()
+    if accepted:
+        # Callers read the supplied fields after the temporary dialog returns.
+        for _, widget in fields:
+            layout.removeWidget(widget)
+            widget.setParent(None)
+    return accepted
 
 
 def mesh_preview(path):
