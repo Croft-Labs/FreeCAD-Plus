@@ -188,6 +188,79 @@ class TestEngineering(unittest.TestCase):
         self.assertAlmostEqual(m.getPhysicalValue('YoungsModulus').Value,3000000.,delta=.1)
         self.assertAlmostEqual(m.getPhysicalValue('ThermalConductivity').Value,2000.)
 
+    def test_material_recognition(self):
+        from freecad_plus import material_library as library, engineering_task as ui
+        import ObjectsFem
+        from Path.Main.Gui import Job
+        self.task=ui.show(ui.LIBRARY)
+        self.task.grade.setEditText('Machining sample')
+        self.task.advanced.setChecked(True)
+        for k,v in dict(YoungsModulus='3000',PoissonRatio='0.32',ThermalExpansionCoefficient='0.000023',
+                        SurfaceSpeedCarbide='280',SurfaceSpeedHSS='90',ChipThicknessExponent='0.23',
+                        UnitCuttingForce='650').items():
+            self.task.properties[k][0].setText(v)
+        self.task.extra.setPlainText('Grain = longitudinal\nFinish = clear')
+        data=self.task.data()
+        library.save(data)
+        self.task.reject()
+        self.task=ui.show(ui.ASSIGN)
+        self.task.family.setCurrentText('Custom')
+        self.task.grade.setCurrentText(data['grade'])
+        self.assertEqual(self.task.data(),data)
+        self.task.reject()
+        for bad in ('density = 2','A =','A = 1\na = 2','abc'):
+            with self.assertRaises(ValueError):pm.custom_properties(bad)
+        card=pm.persistent_card(data)
+        for k,v in data['properties'].items():
+            q=card.getPhysicalValue(k)
+            self.assertAlmostEqual(float(getattr(q,'Value',q)),App.Units.Quantity(v).Value,places=5,msg=k)
+        native=App.newDocument('Workshop')
+        model=native.addObject('Part::Feature','StockSource')
+        model.Shape=Part.makeBox(5,6,7)
+        model.ShapeMaterial=card
+        pm.put(model,'PlusPhysicalMaterial',data)
+        native.recompute()
+        analysis=ObjectsFem.makeAnalysis(native)
+        QtTest.QTest.qWait(120)
+        self.assertEqual(len(analysis.Group),1)
+        solid=analysis.Group[0]
+        self.assertIn('ThermalExpansionCoefficient',solid.Material)
+        self.assertNotIn('Finish',solid.Material)
+        self.assertEqual(pm.assignment(solid)['custom'],data['custom'])
+        job=Job.Create([model],openTaskPanel=False)
+        QtTest.QTest.qWait(120)
+        self.assertEqual(job.Stock.ShapeMaterial.UUID,card.UUID)
+        self.assertEqual(pm.assignment(job.Stock)['custom'],data['custom'])
+        extra=ObjectsFem.makeAnalysis(native)
+        original=ObjectsFem.makeMaterialSolid(native)
+        extra.addObject(original)
+        QtTest.QTest.qWait(120)
+        self.assertEqual(extra.Group,[original])
+        # Plain native cards work without Plus metadata. Do not guess between
+        # two visible solids or create a duplicate on reopen.
+        plain=App.newDocument('NativeStudy')
+        first=plain.addObject('Part::Feature','First')
+        second=plain.addObject('Part::Feature','Second')
+        for item in (first,second):
+            item.Shape=Part.makeBox(3,4,5)
+            item.ShapeMaterial=card
+        plain.recompute()
+        both=ObjectsFem.makeAnalysis(plain)
+        QtTest.QTest.qWait(100)
+        self.assertFalse(both.Group)
+        second.Visibility=False
+        single=ObjectsFem.makeAnalysis(plain)
+        QtTest.QTest.qWait(100)
+        self.assertEqual(len(single.Group),1)
+        self.assertEqual(single.Group[0].References[0][0],first)
+        path=self.file.with_name('Recognition.FCStd')
+        plain.saveAs(str(path))
+        App.closeDocument(plain.Name)
+        loaded=App.openDocument(str(path))
+        QtTest.QTest.qWait(100)
+        self.assertFalse(loaded.Analysis.Group)
+        self.assertEqual(len(loaded.Analysis001.Group),1)
+
     def test_transfers(self):
         from freecad_plus import material_library
         from freecad_plus import engineering_task as ui
@@ -259,6 +332,48 @@ class TestEngineering(unittest.TestCase):
         if errors:raise errors[0]
         self.assertEqual(self.task.refs,[(a,'')])
 
+    def test_tip_and_transition(self):
+        from freecad_plus import engineering_task as ui
+        refs=self.skin()
+        self.task=ui.show(sf.CAP)
+        self.task.fullness.setValue(120)
+        self.task.tilt[0].setValue(6)
+        self.task.tilt[1].setValue(-4)
+        cfg=self.task.settings()
+        self.task.reject()
+        cap=sf.save(self.owner,refs,cfg,'Crown')
+        n=sf.normal(cap.Shape.Faces[0],V())
+        self.assertGreater(abs(n.x),.09)
+        self.assertLess(n.z*n.x,0)
+        self.assertLess(Part.Vertex(V()).distToShape(cap.Shape)[0],.01)
+        a=self.owner.newObject('Part::Feature','SheetA')
+        a.Shape=Part.makePlane(12,14)
+        b=self.owner.newObject('Part::Feature','SheetB')
+        b.Shape=Part.makePlane(12,14,V(19,0,1))
+        self.doc.recompute()
+        self.task=ui.show(sf.BLEND)
+        self.task.extents[0].setValue(2)
+        self.task.extents[1].setValue(3)
+        opts=self.task.settings()
+        self.task.reject()
+        refs=[(a,'Edge3'),(b,'Edge1')]
+        report={}
+        blend=sf.evaluate(self.owner,refs,opts,report=report)
+        self.assertLess(report['tangency'],1)
+        self.assertGreater(report['curvature'],0)
+        self.assertEqual(len(blend.Faces),3)
+        self.assertAlmostEqual(min(f.BoundBox.XMax for f in blend.Faces),10,places=4)
+        self.assertAlmostEqual(max(f.BoundBox.XMin for f in blend.Faces),22,places=4)
+        with self.assertRaisesRegex(ValueError,'consumes'):
+            sf.evaluate(self.owner,refs,dict(opts,extents=[12,0]))
+        patch=sf.save(self.owner,refs,opts,'Fairing')
+        self.assertTrue(patch.Shape.isValid())
+        self.assertNotIn(a,pm.results(self.owner))
+        self.assertFalse(b.Visibility)
+        self.reopen()
+        self.assertEqual(len(self.doc.SurfacePatch001.Shape.Faces),3)
+        self.assertTrue(self.doc.SurfacePatch.Shape.isValid())
+
     def test_cap_edit_reopen(self):
         refs=self.skin()
         settings=dict(mode=sf.CAP,orders=['G1'])
@@ -275,12 +390,27 @@ class TestEngineering(unittest.TestCase):
         self.assertTrue(self.doc.SurfacePatch.Shape.isValid())
         self.assertIn('G1',self.doc.SurfacePatch.PatchSettings)
 
+    def test_trim_on_curved_support_and_fold_detection(self):
+        import math
+        sheet=Part.makeCylinder(8,12,V(),V(0,0,1),90).Faces[0]
+        i=next(i for i,e in enumerate(sheet.Edges,1) if abs(e.CenterOfMass.z-12)<1e-6)
+        trimmed,n=sf.setback(sheet,i,3)
+        self.assertAlmostEqual(trimmed.Area,9*4*math.pi,places=5)
+        self.assertAlmostEqual(trimmed.Edges[n-1].CenterOfMass.z,9,places=5)
+        surface=Part.BezierSurface()
+        surface.increase(2,1)
+        for i,x in enumerate([0,11,1],1):
+            for j in (1,2):surface.setPole(i,j,V(x,j*10,0))
+        with self.assertRaisesRegex(ValueError,'fold'):sf.quality(surface.toShape(),[])
+
     def test_blend_and_dimple(self):
         a=Part.makePlane(12,14)
         b=Part.makePlane(12,14,V(19,0,1))
         def edge(s,x):return next(i for i,e in enumerate(s.Edges,1) if abs(e.CenterOfMass.x-x)<1e-5)
         for level in ('G0','G1','G2'):
-            blend=sf.solve([(a,edge(a,12)),(b,edge(b,19))],sf.BLEND,[level,level])
+            report={}
+            blend=sf.solve([(a,edge(a,12)),(b,edge(b,19))],sf.BLEND,[level,level],report=report)
+            if level=='G2':self.assertLess(report['gap'],1e-6)
             self.assertTrue(blend.isValid())
         skin=Part.makeLoft([ring(*p) for p in [(30,33,41),(72,46,54)]],False,False)
         with self.assertRaisesRegex(ValueError,'dimple'):

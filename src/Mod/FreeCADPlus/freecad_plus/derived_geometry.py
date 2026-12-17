@@ -122,7 +122,7 @@ def canonical(doc, definition, edit_path, obj, sub, extract=False):
             if link is None or link.TypeId != 'App::Link':
                 raise ValueError('Clone accepts objects from direct child occurrences only')
             # Validate the actual picked topology before dropping its suffix.
-            picked = Part.getShape(link, tail, needSubElement=True)
+            picked = linked_shape(link, tail)
             if picked.isNull():raise ValueError('The picked source geometry is no longer available')
             source = whole_source(definition, (link, object_path))
             body = source.getParentGeoFeatureGroup()
@@ -136,6 +136,20 @@ def canonical(doc, definition, edit_path, obj, sub, extract=False):
     ref = (resolved, Part.joinSubname('', mapped, element))
     face_source(definition, ref)
     return ref
+
+
+def linked_shape(link, sub):
+    # getSubObject already applies the occurrence placement and generates its
+    # mapped names. A second cross-file mapping via getShape can mix source
+    # and parent StringHasher IDs on deeply patterned solids. Transfer the
+    # mapped names and indices without transferring source string handles.
+    if link.LinkedObject.Document!=link.Document:
+        shape=link.getSubObject(sub,0)
+        if isinstance(shape,Part.Shape):
+            if shape.ElementMapSize:
+                shape.ElementMap=shape.ElementMap
+            return shape
+    return Part.getShape(link,sub,needSubElement=True)
 
 
 def evaluate(definition, ref, operation='Clone', *, feature=None, admission=True):
@@ -161,7 +175,7 @@ def evaluate(definition, ref, operation='Clone', *, feature=None, admission=True
             shape = Part.getShape(link, sub, needSubElement=True)
             if shape.isNull():
                 shape = Part.makePlane(60,45,App.Vector(-10,-10,0)); shape.Placement = frame
-    else: shape = Part.getShape(link, sub, needSubElement=True)
+    else: shape = linked_shape(link, sub)
     if shape.isNull() or not shape.isValid(): raise ValueError('The source has no valid complete geometry')
     return source, kind, shape.copy()
 

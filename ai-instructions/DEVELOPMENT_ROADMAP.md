@@ -1,3 +1,12 @@
+## December 17, 2026 · Modeling follow-up
+
+- [x] Clone browsing with excluded children, material snapshots, linked
+  topology names, PLM tree teardown and sketch confirmation.
+- [x] Pattern input diagnostics, surface error details and degree formatting.
+- [x] Cap shape and orientation, blend setbacks and joining, fold and
+  curvature checks, extended materials, CAM and FEM startup recognition,
+  and purchased product link inheritance.
+
 ## December 16, 2026 · Engineering and modeling
 
 - [x] [Procurement](CROFT_PLM.md), source relationships, lists, costs and filters.

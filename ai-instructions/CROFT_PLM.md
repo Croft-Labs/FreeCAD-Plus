@@ -1,5 +1,14 @@
 # Croft PLM in FreeCAD Plus
 
+## Modified purchase links · December 17, 2026
+
+An empty Product link on a modified purchase displays the source part's
+current product URL. Open and Copy use that address. F2 edits the local
+override. Clearing it restores inheritance on refresh. A source URL edit
+flows through without copying inventory identifiers, pack cost or item
+count onto the modified part. Existing cost calculations still use the
+source pack price when no override is specified.
+
 ## Procurement and material use · December 16, 2026
 
 New Part accepts **Unspecified**, **Purchased**, **Manufactured** or

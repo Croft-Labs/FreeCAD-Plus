@@ -33,7 +33,26 @@ def sample_density(grams,mm):
 
 
 UNITS={'YoungsModulus':'MPa','PoissonRatio':'','YieldStrength':'MPa',
-       'ThermalConductivity':'W/m/K','SpecificHeat':'J/kg/K'}
+       'ThermalConductivity':'W/m/K','SpecificHeat':'J/kg/K','ThermalExpansionCoefficient':'m/m/K',
+       'SurfaceSpeedHSS':'m/min','SurfaceSpeedCarbide':'m/min',
+       'UnitCuttingForce':'N/mm^2','ChipThicknessExponent':''}
+MACHINING='9d81fcb2-bf81-48e3-bb57-d45ecf380096'
+CUTTING={'SurfaceSpeedHSS','SurfaceSpeedCarbide','UnitCuttingForce','ChipThicknessExponent'}
+
+
+def custom_properties(text):
+    reserved={k.lower() for k in [*UNITS,'Density','Name','Grade','Family','Natural']}
+    props={}
+    for line in text.splitlines():
+        if not line.strip():continue
+        name,_,value=line.partition('=')
+        name,value=name.strip(),value.strip()
+        key=name.casefold()
+        if not name or not value:raise ValueError('Enter one custom property per line as Name = value.')
+        if key in reserved:raise ValueError(f'Choose a unique custom property name for {name}.')
+        reserved.add(key)
+        props[name]=value
+    return props
 
 
 def check_property(key,text):
@@ -41,10 +60,14 @@ def check_property(key,text):
     try:
         q=App.Units.Quantity(text)
         if (q.Unit!=App.Units.Quantity('1 '+unit).Unit or not math.isfinite(q.Value)
-                or not (-1<q.Value<.5 if key=='PoissonRatio' else q.Value>0)):
+                or (key=='PoissonRatio' and not -1<q.Value<.5)
+                or (key=='ChipThicknessExponent' and q.Value<0)
+                or (key not in ('ThermalExpansionCoefficient','PoissonRatio','ChipThicknessExponent') and q.Value<=0)):
             raise ValueError()
     except Exception as e:
         message='a ratio between -1 and 0.5' if not unit else 'a positive value in '+unit
+        if key=='ThermalExpansionCoefficient':message='a finite value in '+unit
+        if key=='ChipThicknessExponent':message='a nonnegative number'
         raise ValueError(f'{key} requires {message}.') from e
 
 
@@ -61,6 +84,8 @@ def native(data):
     for prop,value in data.get('properties',{}).items():
         if prop in ('ThermalConductivity','SpecificHeat','ThermalExpansionCoefficient') and THERMAL not in mat.PhysicalModels:
             mat.addPhysicalModel(THERMAL)
+        if prop in CUTTING and MACHINING not in mat.PhysicalModels:
+            mat.addPhysicalModel(MACHINING)
         check_property(prop,value)
         mat.setPhysicalValue(prop,value)
     return mat
@@ -95,12 +120,48 @@ def obj_tip(obj):
     return obj.Tip if obj is not None and obj.TypeId=='PartDesign::Body' else obj
 
 
+def frozen(obj):
+    from . import excluded
+    return (getattr(obj,'DerivedOperation',None)=='Clone' and
+            any(link is not None and link.TypeId=='App::Link' and excluded.placeholder(link.LinkedObject)
+                for link,sub in derived_geometry.saved_refs(obj)))
+
+
+def freeze_material(owner,obj):
+    # Capture before the first source is detached, while occurrence paths
+    # still resolve. Live references take precedence after reconnection.
+    if obj.GeometryKind not in ('body','surface') or frozen(obj):return
+    data=assignment(obj)
+    parts=[]
+    cards=[]
+    if not data and derived_geometry.united(obj):
+        import Part
+        for portion,card in regions(owner,obj,planes.shape(owner,(obj,''))):
+            for s in portion.Solids:
+                parts.append(s)
+                cards.append(card)
+        if any(cards):
+            if 'PlusMaterialRegions' not in obj.PropertiesList:
+                obj.addProperty('Part::PropertyPartShape','PlusMaterialRegions','Materials')
+                obj.setEditorMode('PlusMaterialRegions',2)
+            obj.PlusMaterialRegions=Part.makeCompound(parts)
+        else:cards=[]
+    if data or cards or hasattr(obj,'PlusFrozenMaterial'):
+        put(obj,'PlusFrozenMaterial',dict(material=data,regions=cards))
+        obj.setEditorMode('PlusFrozenMaterial',2)
+
+
+def snapshot(obj):
+    return json.loads(getattr(obj,'PlusFrozenMaterial','') or '{}')
+
+
 def sources(obj):
     if boolean.is_boolean(obj):
         main=boolean.primary(obj)
         rows=[boolean.references(main)['target']]
         if boolean.settings(main)['kind']=='Union':rows+=planes.flatten(main.ProfileReferences)
         return [obj_tip(o) for o,s in rows]
+    if frozen(obj):return []
     if derived_geometry.is_derived(obj):
         if derived_geometry.copied(obj) and not obj.Associative:return []
         return [obj_tip(derived_geometry.target(r)) for r in derived_geometry.saved_refs(obj) if r[0]]
@@ -125,13 +186,14 @@ def assignment(obj):
     if obj is None:return None
     raw=getattr(obj,'PlusPhysicalMaterial','')
     if raw:return json.loads(raw)
+    if frozen(obj):return snapshot(obj).get("material")
     parents=sources(obj)
     if parents:
         return shared([assignment(o) for o in parents])
     card=getattr(obj,'ShapeMaterial',None)
     if card and card.UUID!='7f9fd73b-50c9-41d8-b7b2-575a030c1eeb' and card.hasPhysicalProperty('Density'):
         q=card.getPhysicalValue('Density')
-        if q and q.Value>0:return dict(family='Custom',grade=card.Name,density=q.Value*1e9,natural=False)
+        if q and math.isfinite(q.Value) and q.Value>0:return dict(family='Custom',grade=card.Name,density=q.Value*1e9,natural=False)
     return None
 
 
@@ -203,6 +265,9 @@ def results(owner):
     all_items=appearance.results(owner)
     consumed=set()
     for item in document.history(owner.Document,owner):
+        if getattr(item,'PatchSettings',''):
+            from .surface_finish import joined_sources
+            consumed.update(obj_tip(o) for o in joined_sources(item))
         if getattr(item,'TransformSources',None):
             # Transform outputs already include their seeds.
             consumed.update(obj_tip(o) for o,s in planes.flatten(item.TransformSources))
@@ -236,6 +301,9 @@ def update_summary(owner):
             data=assignment(obj)
             if data:names.add(data['family']+' '+data['grade'])
             else:
+                if frozen(obj):
+                    for card in snapshot(obj).get('regions',()):
+                        if card:names.add(card['family']+' '+card['grade'])
                 for parent in sources(obj):collect(parent)
         for obj in items:collect(obj)
         record=None
@@ -297,6 +365,16 @@ def regions(owner,obj,shape):
             if portion.Solids:yield portion,assignment(src)
             remaining=remaining.cut(placed)
         if remaining.Solids and remaining.Volume>1.e-7:yield remaining,None
+    elif frozen(obj):
+        cards=snapshot(obj).get('regions',())
+        if not cards:
+            yield shape,None
+            return
+        portions=obj.PlusMaterialRegions.Solids
+        if len(cards)!=len(portions):raise ValueError('Reconnect the source to restore its material regions.')
+        for solid,card in zip(portions,cards):
+            piece=shape.common(solid)
+            if piece.Solids:yield piece,card
     elif derived_geometry.united(obj):
         remaining=shape
         for ref in derived_geometry.saved_refs(obj):

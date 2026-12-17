@@ -1,5 +1,37 @@
 # Task panel
 
+## Engineering controls · December 17, 2026
+
+**Clone** lists loaded direct children and skips exclusions. If a promoted
+body remains in the parent, its existing face colors and captured material
+are still available with its source unloaded. **Sketch Pattern** can show
+one valid direction while the other is incomplete. Keep Apply disabled
+until both are ready. An invalid formula clears the stale preview.
+
+- **Tangent Cap** keeps the rim continuity and selected tip. With a tip
+  vertex, adjust **Nose fullness** from 50% to 150% and **Tip yaw** and
+  **Tip pitch** within 30° of the centerline. Local Z supplies the up
+  direction, or local Y near a vertical centerline. Start at 100% with
+  no tilt to reproduce an existing cap.
+- **Surface Blend** uses the two selected edges in order. A positive
+  setback moves the edge into its sheet by the distance along the middle
+  cross-section. Use a single support face and a boundary at constant U
+  or V on each side being trimmed. Set zero to keep that edge. New blends
+  join both trimmed supports and the blend as one sheet by default.
+  Uncheck **Join trimmed sheets and blend** for a standalone bridge.
+  Previous standalone blends keep that behavior on edit.
+- Check the preview for peak curvature, tangency error and the G2 curvature
+  gap where applicable. These are sampled estimates. A folded patch,
+  disconnected result or missed tip needs different inputs.
+- In **Engineering properties**, thermal expansion accepts signed values.
+  The machining fields use HSS and carbide cutting speeds, unit cutting
+  force and chip thickness exponent. Enter extra properties as one
+  `Name = value` per line. Custom text is retained as material metadata.
+- Native CAM setup recognizes a common assigned material across the job's
+  models when stock is unassigned. For a new native FEM analysis select
+  one solid or leave one visible solid with complete elastic properties.
+  Existing assignments and ambiguous choices are left for the user.
+
 ## Materials and measurement · December 16, 2026
 
 **Assign Material** accepts selected solid or sheet bodies or all current

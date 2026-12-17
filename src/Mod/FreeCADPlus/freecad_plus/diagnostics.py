@@ -23,7 +23,7 @@ MAX_BYTES = 5 * 1024 * 1024
 MAX_FILES = 20
 ERROR_PROPERTIES = {'GeometryError', 'ExtrudeError', 'RevolveError', 'LoftError',
                     'SweepError', 'HelixError', 'BooleanError', 'PlaneError',
-                    'DressUpError', 'ThickenError', 'MeasurementError'}
+                    'DressUpError', 'ThickenError', 'MeasurementError', 'PatchError'}
 
 
 def safe(function):

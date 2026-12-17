@@ -1,3 +1,19 @@
+## Cross-file geometry and material setup · December 17, 2026
+
+Use `derived_geometry.linked_shape` for a direct external Clone and its
+selection outline. Keep the occurrence transform and mapped names, with no
+foreign document string handles on the copy. The picker skips unloaded
+identities. Before detach, freeze the common material or the disjoint
+material regions of a mixed united clone. Reconnection uses live sources.
+Existing exclusions without a snapshot may require reconnecting the child
+and excluding it again to capture its material.
+
+`material_library.Setup` checks new native jobs and analyses after their
+factories populate references. Ignore restoration, undo, managed parts and
+existing assignments. The Plus transfer actions continue to create separate
+native snapshots. See [engineering controls](ui-ux-specs/TASK_PANEL.md)
+and [source URL inheritance](CROFT_PLM.md).
+
 ## Procurement, materials and surfaces · December 16, 2026
 
 - Read [Procurement](CROFT_PLM.md#procurement-and-material-use--december-16-2026)

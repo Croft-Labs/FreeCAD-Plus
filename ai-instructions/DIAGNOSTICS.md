@@ -32,6 +32,13 @@ Do not reload edited modules into an owner session with an open feature task.
 
 ## What is recorded
 
+Surface patches report `PatchError` with the owning document and feature.
+An incomplete direction in a rectangular sketch pattern is pending input.
+A solved direction can still be drawn. Failed submissions and invalid
+dimensions remain reportable. For cross-file topology warnings, test a
+saved, reopened child with at least four nested patterns. Exercise both
+the task selection outline and the Clone preview, then save and reopen.
+
 The shared panel reports a validation issue once while it stays active.
 Its section and the overall task status can both display the message.
 Correcting the field and triggering the same issue again creates a new

@@ -1,3 +1,9 @@
+## Purchased source link · December 17, 2026
+
+A modified purchase displays its [inherited product link](../CROFT_PLM.md)
+in both purchasing views. Open, Enter and Copy use the displayed URL.
+F2 edits the local value. Clear an override to follow the source again.
+
 ## Procurement and History · December 16, 2026
 
 New Part offers a searchable source picker for Modified Purchased. Component

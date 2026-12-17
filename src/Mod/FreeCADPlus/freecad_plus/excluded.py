@@ -91,6 +91,8 @@ def detach(root, link, targets):
         if (obj.GeometryError or 'Invalid' in obj.State or obj.Shape.isNull()
                 or derived.needs_body_repair(obj)):
             raise ValueError('Repair the promoted geometry before excluding this part.')
+        from . import physical_material
+        physical_material.freeze_material(root.Definitions[0],obj)
         if derived.saved_ref(obj)[0] != link:
             # Further united inputs use only local occurrence paths.
             continue

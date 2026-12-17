@@ -107,11 +107,37 @@ class Task(C.QObject):
             field.setCurrentText(cfg.get('orders',['G1','G1'])[i])
             self.options.addRow(['First edge','Second edge'][i] if self.mode==sf.BLEND else 'Continuity',field)
             self.orders.append(field)
+        if self.mode==sf.CAP:
+            self.fullness=number(cfg.get('fullness',100),50)
+            self.fullness.setMaximum(150)
+            self.fullness.setDecimals(1)
+            self.fullness.setSuffix(' %')
+            self.options.addRow('Nose fullness',self.fullness)
+            self.tilt=[]
+            for name in ('yaw','pitch'):
+                field=number(cfg.get(name,0),-30)
+                field.setMaximum(30)
+                field.setDecimals(2)
+                field.setSuffix('°')
+                field.setToolTip('Aim the normal at the tip relative to the rim centerline and local up direction.')
+                self.options.addRow('Tip '+name,field)
+                self.tilt.append(field)
+        else:
+            self.extents=[]
+            for i,distance in enumerate(cfg.get('extents',[0,0])):
+                field=number(distance)
+                field.setSuffix(' mm')
+                field.setToolTip('Trim back from this edge along the middle of its support surface.')
+                self.options.addRow(('First setback','Second setback')[i],field)
+                self.extents.append(field)
+            self.join=W.QCheckBox('Join trimmed sheets and blend')
+            self.join.setChecked(cfg.get('join',self.feature is None))
+            self.options.addRow(self.join)
         hint=W.QLabel('Pick two free edges, then optional guide curves.' if self.mode==sf.BLEND else
                       'Pick the rim edges, then an optional tip vertex and guide curves.')
         hint.setWordWrap(True)
         self.options.addRow(hint)
-        self.preview=W.QCheckBox('Preview')
+        self.preview=W.QCheckBox('Show surface in view')
         self.preview.setChecked(True)
         self.options.addRow(self.preview)
 
@@ -170,13 +196,22 @@ class Task(C.QObject):
         self.advanced=W.QGroupBox('Engineering properties')
         self.advanced.setCheckable(True)
         form=W.QFormLayout(self.advanced)
-        labels=("Young's modulus","Poisson's ratio","Yield strength","Thermal conductivity","Specific heat")
+        labels=("Young's modulus","Poisson's ratio","Yield strength","Thermal conductivity","Specific heat",
+                "Thermal expansion","HSS cutting speed","Carbide cutting speed","Unit cutting force","Chip thickness exponent")
+        form.setRowWrapPolicy(W.QFormLayout.WrapLongRows)
         for label,(field,suffix) in zip(labels,pm.UNITS.items()):
             widget=W.QLineEdit()
-            widget.setPlaceholderText(suffix or 'Ratio')
+            widget.setPlaceholderText(suffix or ('Ratio' if field=='PoissonRatio' else 'Exponent'))
             self.properties[field]=(widget,suffix)
             form.addRow(label,widget)
+        self.extra=W.QPlainTextEdit()
+        self.extra.setPlaceholderText('Finish = anodized\nThickness = 3 mm')
+        self.extra.setMaximumHeight(78)
+        self.extra.setTabChangesFocus(True)
+        self.extra.textChanged.connect(self.schedule)
+        form.addRow('Custom properties',self.extra)
         def expand(show):
+            form.setRowVisible(self.extra,show)
             for widget,_ in self.properties.values():form.setRowVisible(widget,show)
         self.advanced.toggled.connect(expand)
         self.advanced.setChecked(False)
@@ -203,8 +238,13 @@ class Task(C.QObject):
         if grade in self.families[family]:
             self.density.setValue(self.families[family][grade])
             data=self.custom.get(grade,{}) if family=='Custom' else {}
-            self.advanced.setChecked(bool(data.get('properties')))
+            self.load_extra(data)
             for key,(widget,_) in self.properties.items():widget.setText(data.get('properties',{}).get(key,''))
+
+    def load_extra(self,data):
+        custom=data.get('custom',{})
+        self.extra.setPlainText('\n'.join(f'{name} = {value}' for name,value in custom.items()))
+        self.advanced.setChecked(bool(custom or data.get('properties')))
 
     def data(self):
         props={}
@@ -220,14 +260,21 @@ class Task(C.QObject):
         name=self.grade.currentText().strip()
         if not name:raise ValueError('Enter a material grade or name.')
         return dict(family=self.family.currentText(),grade=name,density=self.density.value(),
-                    natural=self.natural.isChecked(),properties=props)
+                    natural=self.natural.isChecked(),properties=props,
+                    custom=pm.custom_properties(self.extra.toPlainText()) if self.advanced.isChecked() else {})
 
     def pending(self):
         if self.mode==MASS:return self.override.currentIndex()!=0
         if self.mode==LIBRARY:return True
         return bool(self.refs) or (not self.patch and self.action.currentIndex()==1)
 
-    def settings(self):return dict(mode=self.mode,orders=[box.currentText() for box in self.orders])
+    def settings(self):
+        cfg=dict(mode=self.mode,orders=[box.currentText() for box in self.orders])
+        if self.mode==sf.CAP:
+            cfg.update(fullness=self.fullness.value(),yaw=self.tilt[0].value(),pitch=self.tilt[1].value())
+        else:
+            cfg.update(extents=[w.value() for w in self.extents],join=self.join.isChecked())
+        return cfg
 
     def targets(self):
         return pm.results(self.owner) if self.action.currentIndex()==1 else [o for o,_ in self.refs]
@@ -262,7 +309,7 @@ class Task(C.QObject):
                     self.grade.setCurrentText(data['grade'])
                     self.density.setValue(data['density'])
                     self.natural.setChecked(data.get('natural',False))
-                    self.advanced.setChecked(bool(data.get('properties')))
+                    self.load_extra(data)
                     for k,(field,_) in self.properties.items():field.setText(data.get('properties',{}).get(k,''))
             Gui.Selection.removeSelection(doc,name,sub)
             self.fields()
@@ -349,9 +396,16 @@ class Task(C.QObject):
             elif self.patch:
                 if not self.refs:self.status.setText('Select the boundary geometry.')
                 else:
-                    s=sf.evaluate(self.owner,self.refs,self.settings(),self.feature)
+                    metrics={}
+                    s=sf.evaluate(self.owner,self.refs,self.settings(),self.feature,metrics)
                     if self.preview.isChecked():self.overlay=scene_style.shape(self,s,self.world,Operation.NEW)
-                    self.status.setText(f'Surface area  {s.Area:.2f} mm²')
+                    text=(f'Surface area  {s.Area:.2f} mm²\n'
+                          f'Peak curvature  {metrics["curvature"]:.4g} /mm')
+                    if any(box.currentText()!='G0' for box in self.orders):
+                        text+=f'\nTangency error  {metrics["tangency"]:.3f}°'
+                    if any(box.currentText()=='G2' for box in self.orders):
+                        text+=f'\nG2 curvature gap  {metrics["gap"]:.4g} /mm'
+                    self.status.setText(text)
             else:
                 data=self.data()
                 if self.mode==LIBRARY:self.status.setText('Save a reusable custom material in this profile.')
@@ -455,8 +509,9 @@ class Command:
 
 
 def install():
-    from . import material_texture
+    from . import material_texture, material_library
     material_texture.install()
+    material_library.install()
     for name,icon in [(ASSIGN,'Std_SetAppearance'),(MASS,'Std_Measure'),(LIBRARY,'Material_Edit'),
                       (sf.CAP,'Surface_Filling'),(sf.BLEND,'Surface_GeomFillSurface')]:
         Gui.addCommand('FreeCADPlus_'+name.replace(' ',''),Command(name,icon))

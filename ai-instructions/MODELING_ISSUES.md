@@ -14,6 +14,26 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
+## Verified repairs · December 17, 2026
+
+The original reports below are retained as reproduction steps.
+
+- The Clone browser skips excluded links and unloaded identities. Saving
+  an external pattern, reopening it, promoting and moving its occurrence
+  now preserves the mapped names through preview, save and recompute.
+  Four nested patterns reproduced the native string hasher warning.
+  Transferring the occurrence names for both selection and preview removed
+  the warning on the same geometry.
+- Exclusion snapshots assigned materials before detaching the source. Two
+  different densities in a united clone survived both exclusions and reload.
+  Old files with no material snapshot may need the child reconnected once.
+- Closing a purchasing tree releases its event targets. Reopening binds the
+  current tree. Tested with deletion, both browsers and link edits.
+- The [sketch retry](#on-view-dimension-entry-sometimes-needs-another-confirmation)
+  reproduced with single-insertion drafts. Edited Tab now locks the value.
+  Both rapid insertion and typing passed for a circle and centered rectangle
+  with pointer motion. Untouched Tab still advances without a constraint.
+
 ### Clone cannot browse new children after earlier sources were excluded
 
 December 17, 2026, Plus 2.0.0 with the December 16 engineering update.
@@ -236,6 +256,9 @@ placed exactly once at the three entered coordinates on one press and
 release. The test also completed Clone, Excluded, check-in and reopen.
 
 ### On-view dimension entry sometimes needs another confirmation
+
+**December 17 follow-up.** See the [verified repairs](#verified-repairs--december-17-2026)
+for the reproduction, changed input handling and regression coverage.
 
 December 15, 2026, same installed version. On the optical pulse board,
 start a center circle or centered rectangle with Position and dimensions

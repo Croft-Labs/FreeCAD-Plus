@@ -52,7 +52,11 @@ class PatternPanel(PatternTask):
             picker.field.textChanged.connect(lambda text,f=picker.field:self.reference_text_changed(f,text))
         for name in ('d1','d2','angular','radial'):
             extent=getattr(self,name)
-            for suffix in ('','2'):self.shared.dimension(name+'.value'+suffix,getattr(extent,'value'+suffix),name)
+            for suffix in ('','2'):
+                editor=self.shared.dimension(name+'.value'+suffix,getattr(extent,'value'+suffix),name)
+                # The formula stack owns its backing spin box's visibility.
+                editor.field.setVisible(editor.stack.currentWidget()==editor.field)
+                editor.validityChanged.connect(self.formula_validity)
         self.activate_pick(self.items);self.shared_ready=True
         App.addDocumentObserver(self);self.shared.resources.add(lambda:App.removeDocumentObserver(self))
         self.sync();self.render()
@@ -135,7 +139,7 @@ class PatternPanel(PatternTask):
     def input_references(self):return self.geometry_ids()+[ref for field,ref in self.references.items() if ref is not None and field.isVisible()]
     def evaluate_preview(self):
         if self.edit_error:raise ValueError(self.edit_error)
-        if not self.items.count():raise ValueError('Select the geometry to pattern.')
+        if not self.items.count():raise InputRequired('Select the geometry to pattern.')
         options=self.preview_options()
         if options is None:raise InputRequired('Choose the direction and center references.')
         self._helper_preview=[]
@@ -143,11 +147,34 @@ class PatternPanel(PatternTask):
         result=Part.makeCompound([g.toShape() for g in self._preview])
         # Preserve the existing partial-direction preview, but never validate it as final.
         complete=all(extent.valid() for extent in self.active_extents())
-        return GeometryPreview(result=result if complete else None,overlay=result,error=None if complete else ValueError('Complete the remaining direction to preview and apply the full pattern.'))
+        return GeometryPreview(result=result if complete else None,overlay=result,error=None if complete else InputRequired('Complete the remaining direction to preview and apply the full pattern.'))
+    def formula_validity(self,*args):
+        # A focus change can re-announce a valid formula while the user
+        # picks a reference. Do not clear the pick error with a stale redraw.
+        if not self.shared_ready or self.closed:return
+        invalid=bool(self.shared.issues())
+        if invalid!=getattr(self,'_invalid_input',False):
+            self._invalid_input=invalid
+            self.shared.schedule()
+
+    def discard_preview(self):
+        self.valid=False
+        self._preview=[]
+        self._helper_preview=[]
+        self.clear_helpers()
+        self.shared.preview.invalidate()
+        self.shared.backend.clear_geometry()
+
     def render(self,*,automatic=None,force=False):
         if not self.shared_ready or self.closed or self.shared.controller.busy:return
         try:
             self.check();self.world=self.frame()
+            invalid=self.shared.issues()
+            if invalid:
+                self.discard_preview()
+                self.shared.errors.present(invalid)
+                self.action_state()
+                return
             self.shared.preview.update(key=(tuple(self.geometry_ids()),repr(self.options()),self.linked,self.lock.isChecked(),self.epoch,str(self.world)),
                 evaluate=self.evaluate_preview,inputs=self.input_references(),mode=self.shared.mode(),operation=Operation.TRANSFORM,
                 automatic=self.automatic.isChecked() if automatic is None else automatic,refresh=force)
@@ -193,7 +220,7 @@ class PatternPanel(PatternTask):
             App.Console.PrintError('Sketch Pattern Apply failed:\n'+traceback.format_exc())
             self.updating=False;self.notify('preview');raise ValidationFailure(Issue(str(error),'Geometry')) from error
     def reset_after_apply(self):
-        self.reset_inputs();self.shared.preview.invalidate();self.shared.backend.clear_geometry();self.shared.backend.show_inputs([]);self.shared.clear_handles();task_selection.completed(self)
+        self.reset_inputs();self.discard_preview();self.shared.backend.show_inputs([]);self.shared.clear_handles();task_selection.completed(self)
     def reset_inputs(self):
         super().reset_inputs()
         if self.shared_ready:
@@ -244,4 +271,3 @@ class PatternPanel(PatternTask):
                 point=self.world.multVec(anchor+direction*field.value()*scale);axis=self.world.Rotation.multVec(direction)
                 handles.append(LinearHandle(self,read=field.value,write=lambda v,f=field:self.shared.drag(f,v),editable=lambda f=field:self.shared.editable(f),position=lambda p=point,d=axis:(p,d),scale=scale))
         return handles
-

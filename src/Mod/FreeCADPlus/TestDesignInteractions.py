@@ -746,7 +746,13 @@ class TestSketchCreationAndTaskTabs(unittest.TestCase):
         self.assertEqual(len(dimensions),1);self.assertAlmostEqual(dimensions[0].Value,25.)
         Gui.activeDocument().resetEdit();App.closeActiveTransaction();settle()
 
+    def test_inserted_draft_locks_with_one_confirmation(self):
+        self.check_on_view_drafts(insert=True)
+
     def test_center_and_size_drafts_survive_pointer_motion_before_confirmation(self):
+        self.check_on_view_drafts(insert=False)
+
+    def check_on_view_drafts(self,insert):
         tools = App.ParamGet('User parameter:BaseApp/Preferences/Mod/Sketcher/Tools')
         self.addCleanup(tools.SetInt, 'OnViewParameterVisibility', tools.GetInt('OnViewParameterVisibility', 1))
         tools.SetInt('OnViewParameterVisibility', 2)
@@ -767,7 +773,7 @@ class TestSketchCreationAndTaskTabs(unittest.TestCase):
             event = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(pos),
                 QtCore.QPointF(viewport.mapToGlobal(pos)), qt.NoButton, qt.NoButton, qt.NoModifier)
             QtWidgets.QApplication.sendEvent(viewport, event)
-            QtTest.QTest.qWait(25)
+            QtTest.QTest.qWait(0 if insert else 25)
 
         for command, values, count in (
             ('Circle', ('-7.62', '-5.6', '1'), 1),
@@ -780,11 +786,12 @@ class TestSketchCreationAndTaskTabs(unittest.TestCase):
                 field = QtWidgets.QApplication.focusWidget()
                 self.assertTrue(field and field.inherits('Gui::QuantitySpinBox'), (command, value))
                 field.selectAll()
-                QtTest.QTest.keyClicks(field, value)
+                if insert:field.findChild(QtWidgets.QLineEdit).insert(value)
+                else:QtTest.QTest.keyClicks(field, value)
                 draft = field.text()
                 move(3 * (index + 1))
                 self.assertEqual(field.text(), draft)
-                key = qt.Key_Return if index in (1, len(values)-1) else qt.Key_Tab
+                key = (qt.Key_Enter if insert else qt.Key_Return) if index in (1, len(values)-1) else qt.Key_Tab
                 QtTest.QTest.keyClick(field, key)
                 QtTest.QTest.qWait(25)
             settle()

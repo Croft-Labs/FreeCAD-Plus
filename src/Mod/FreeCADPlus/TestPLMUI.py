@@ -743,6 +743,25 @@ class TestPLMUI(unittest.TestCase):
         self.assertFalse(warning)
         info=p.read(self.c)
         self.assertEqual(self.c.bom(parent[uid]),{rid:1})
+        from PySide6 import QtWidgets,QtCore
+        from freecad_plus import plm_purchasing as data,plm_purchase_columns as ui
+        import shiboken6
+        purchase=data.Purchase('https://example.com/rail',2500,3)
+        data.save(self.c,(pid,None),data.Purchase(),purchase)
+        view=QtWidgets.QTreeWidget()
+        view.setColumnCount(5)
+        cols=ui.Columns(view,self.c)
+        cols.load(1)
+        self.assertEqual(cols.displayed((uid,None)).url,purchase.url)
+        self.assertIsNone(cols.displayed((uid,None)).cost)
+        custom=data.Purchase('https://example.com/override')
+        for before,after,expected in [(data.Purchase(),custom,custom),(custom,data.Purchase(),purchase)]:
+            data.save(self.c,(uid,None),before,after)
+            cols.load(1)
+            self.assertEqual(cols.displayed((uid,None)).url,expected.url)
+        shiboken6.delete(view)
+        self.assertIsNone(cols.view)
+        self.assertFalse(cols.eventFilter(None,QtCore.QEvent(QtCore.QEvent.Hide)))
         self.assertIn('42.000 g measured',p.physical_description(self.c,self.c.revision(parent[uid])))
         self.assertEqual(p.component_type(self.c,parent[uid],info),'Part')
         self.assertEqual(p.physical(self.c,parent[uid],info),{})

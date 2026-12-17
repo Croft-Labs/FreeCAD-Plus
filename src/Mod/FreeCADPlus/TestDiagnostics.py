@@ -19,7 +19,8 @@ class BrokenFeature:
         try:
             raise ValueError('Diagnostic fixture: missing source face')
         except ValueError as error:
-            obj.GeometryError = str(error)
+            if hasattr(obj,'PatchError'):obj.PatchError = str(error)
+            else:obj.GeometryError = str(error)
             raise
 
 
@@ -160,6 +161,16 @@ class TestDiagnostics(unittest.TestCase):
         self.assertIn('Invalid profile fixture', entry['traceback'])
         self.assertEqual(status.text(), 'Invalid profile fixture')
         status.deleteLater()
+
+    def test_surface_patch_error_keeps_feature_identity(self):
+        doc=self.document('SurfaceFailure')
+        obj=doc.addObject('Part::FeaturePython','SurfacePatch')
+        obj.addProperty('App::PropertyString','PatchError')
+        obj.Proxy=BrokenFeature()
+        App.addDocumentObserver(self.writer)
+        doc.recompute()
+        self.assertTrue(any(e['event']=='plus_feature_error' and e['feature']['name']==obj.Name
+                            and 'missing source face' in e['message'] for e in self.entries()))
 
     def test_real_recompute_reports_plus_error_and_native_invalid_object(self):
         doc = self.document()

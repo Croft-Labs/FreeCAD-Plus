@@ -5,7 +5,8 @@ import sqlite3
 from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
 
 from croft_plm.widget import WorkspaceTab
-from . import plm_purchasing as data
+from . import plm_purchasing as data, procurement
+from dataclasses import replace
 
 
 HEADERS = ('Product link', 'Pack cost', 'Items/pack', 'Cost/item')
@@ -21,11 +22,17 @@ class Columns(W.QStyledItemDelegate):
     def __init__(self, view, catalog):
         super().__init__(view)
         self.view, self.catalog = view, catalog
+        self.viewport = view.viewport()
+        view.destroyed.connect(self._closed)
         self.start = None
         self.records = {}
+        self.inherited = {}
         view.installEventFilter(self)
         view.viewport().installEventFilter(self)
         view.clicked.connect(self.click)
+
+    def _closed(self, *args):
+        self.view = self.viewport = self.start = None
 
     def load(self, start):
         self.start = start
@@ -34,11 +41,23 @@ class Columns(W.QStyledItemDelegate):
         for col in range(start, start + len(HEADERS)):
             self.view.setItemDelegateForColumn(col, self)
         self.records = data.purchases(self.catalog)
+        self.inherited = {}
+        for pid,record in procurement.read(self.catalog).items():
+            if not record.source:continue
+            source=self.catalog.revision(record.source)['part_id']
+            url=self.records.get((source,None),data.Purchase()).url
+            if url:self.inherited[pid,None]=url
+
+    def displayed(self, identity):
+        value=self.records.get(identity,data.Purchase())
+        if not value.url and identity in self.inherited:
+            return replace(value,url=self.inherited[identity])
+        return value
 
     def fill(self, first, row):
         model = self.view.model()
         identity = data.key(row)
-        value = self.records.get(identity, data.Purchase())
+        value = self.displayed(identity)
         labels = value.cells()
         hints = [value.url or 'Product URL', 'Price for one pack in USD', 'Number of items in one pack',
                  'Pack cost divided by items per pack']
@@ -62,6 +81,8 @@ class Columns(W.QStyledItemDelegate):
                 model.setData(index, font, C.Qt.FontRole)
             hint = hints[offset]
             if offset < 3 and not self.catalog.read_only:
+                if offset==0 and identity in self.inherited and not self.records.get(identity,data.Purchase()).url:
+                    hint += '\nInherited from the purchased source. Clear an override to restore it.'
                 hint += '\nF2 to edit or Ctrl+V to paste. Clear to remove.'
             model.setData(index, hint, C.Qt.ToolTipRole)
 
@@ -74,7 +95,7 @@ class Columns(W.QStyledItemDelegate):
     def click(self, index):
         if (index.column() == self.start and index.data(KEY)
                 and not W.QApplication.keyboardModifiers() & C.Qt.ControlModifier):
-            url = self.records.get(index.data(KEY), data.Purchase()).url
+            url = self.displayed(index.data(KEY)).url
             if url and not G.QDesktopServices.openUrl(C.QUrl(url)):
                 self.error('The product link could not be opened.')
 
@@ -107,7 +128,10 @@ class Columns(W.QStyledItemDelegate):
         self.commit_text(index, editor.text())
 
     def eventFilter(self, obj, event):
-        if obj is not self.view and obj is not self.view.viewport():
+        # Viewport and editor teardown can outlive the wrapped C++ tree.
+        if self.view is None:
+            return False
+        if obj is not self.view and obj is not self.viewport:
             return super().eventFilter(obj, event)
         if self.start is None:
             return False
@@ -123,11 +147,11 @@ class Columns(W.QStyledItemDelegate):
             return False
         offset = index.column() - self.start
         if not double and event.matches(G.QKeySequence.Copy):
-            value = self.records.get(index.data(KEY), data.Purchase())
+            value = self.displayed(index.data(KEY))
             W.QApplication.clipboard().setText(value.url if not offset else index.data(LABEL))
             return True
         if not double and event.key() in (C.Qt.Key_Return, C.Qt.Key_Enter):
-            if offset == 0 and self.records.get(index.data(KEY), data.Purchase()).url:
+            if offset == 0 and self.displayed(index.data(KEY)).url:
                 self.click(index)
             elif offset < 3 and not self.catalog.read_only:
                 self.view.edit(index)
@@ -138,7 +162,7 @@ class Columns(W.QStyledItemDelegate):
                 return True
             if double or event.key() == C.Qt.Key_F2:
                 # Clicking an existing link opens it. F2 edits the underlying URL.
-                if not double or offset or not self.records.get(index.data(KEY), data.Purchase()).url:
+                if not double or offset or not self.displayed(index.data(KEY)).url:
                     self.view.edit(index)
                 return True
         return double
@@ -149,7 +173,7 @@ class PurchasingTab(WorkspaceTab):
 
     def refresh(self, reset=False):
         super().refresh(reset)
-        if not hasattr(self, 'pricing'):
+        if not hasattr(self, 'pricing') or self.pricing.view is not self.tree:
             self.pricing = Columns(self.tree, self.w.c)
         if self.view not in ('Components', 'All files', 'Related files'):
             self.pricing.load(None)

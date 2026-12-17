@@ -210,6 +210,94 @@ class TestSplitStorage(unittest.TestCase):
         if App.GuiUp:
             self.assertEqual(set(App.listDocuments()) - self.before, {doc.Name})
 
+    @unittest.skipUnless(App.GuiUp,'Requires the native Clone task')
+    def test_deep_pattern_occurrence_keeps_mapped_names(self):
+        from PySide6 import QtTest
+        from freecad_plus import clone_task,transforms,editing,derived_geometry as derived
+        stock=self.part('Terminal')
+        seed=stock.newObject('Part::Box','Seed')
+        seed.Length=3
+        stock.Document.recompute()
+        editing.edit((stock.Document.File.Group[0],))
+        feature=seed
+        for step in (3,6,12,24):
+            feature,=transforms.save(stock.Document,[(feature,'')],
+                [dict(kind='Linear pattern',axis=0,count=2,value=float(step))],merge=True)
+        sub=feature.getParentGeoFeatureGroup().Name+'.'
+        file=document.save_document(stock.Document)
+        self.close_files()
+        stock=document.open_document(file).File.Definitions[0]
+        frame=self.part('Circuit')
+        doc=frame.Document
+        link=hierarchy.add_child(frame,stock)
+        link.LinkPlacement=App.Placement(App.Vector(5,8,1),App.Rotation(App.Vector(0,0,1),90))
+        doc.recompute()
+        editing.edit((doc.File.Group[0],))
+        reference=link.getSubObject(sub,0)
+        names=reference.ElementMap
+        self.assertTrue(names)
+        task=clone_task.show()
+        try:
+            task.refs.append((link,sub))
+            task.fields()
+            task.refresh()
+            QtTest.QTest.qWait(200)
+            self.assertIsNotNone(task.overlay)
+        finally:task.reject()
+        mapped=derived.linked_shape(link,sub)
+        self.assertEqual(mapped.ElementMap,names)
+        self.assertEqual(mapped.copy().ElementMapSize,reference.ElementMapSize)
+        clone,=derived.save(doc,[(link,sub)])
+        self.assertAlmostEqual(clone.Shape.Volume,4800.)
+        self.assertAlmostEqual((clone.Shape.Solids[0].CenterOfMass-App.Vector(0,32,6)).Length,0,places=5)
+        path=document.save_document(doc)
+        self.close_files()
+        doc=document.open_document(path)
+        doc.Clone.touch()
+        doc.recompute()
+        self.assertFalse(doc.Clone.GeometryError)
+        self.assertAlmostEqual((doc.Clone.Shape.Solids[0].CenterOfMass-App.Vector(0,32,6)).Length,0,places=5)
+
+    @unittest.skipUnless(App.GuiUp,'Requires the native Clone browser')
+    def test_material_regions_and_picker_after_exclusion(self):
+        from PySide6 import QtCore,QtWidgets,QtTest
+        from freecad_plus import clone_task,geometry_picker,physical_material as pm,display,derived_geometry,editing
+        parts=[]
+        for i in range(2):
+            part=self.part('Stock'+str(i))
+            body=part.newObject('Part::Box','Source')
+            part.Document.recompute()
+            pm.assign(part,[body],dict(family='Aluminum',grade='Test',density=2700.+100*i,natural=True))
+            document.save_document(part.Document)
+            parts.append(part)
+        frame=self.part('Holder')
+        doc=frame.Document
+        a,b=[hierarchy.add_child(frame,p) for p in parts]
+        b.LinkPlacement=App.Placement(App.Vector(10,0,0),App.Rotation())
+        doc.recompute()
+        editing.edit((doc.File.Group[0],))
+        clone,=derived_geometry.save(doc,[(a,'Source.'),(b,'Source.')],unite=True)
+        display.set_state(frame,a,part_type='Excluded')
+        QtTest.QTest.qWait(150)
+        task=clone_task.show()
+        rows=[]
+        def inspect():
+            d=QtWidgets.QApplication.activeModalWidget()
+            if d:
+                try:rows.append(d.findChild(QtWidgets.QTreeWidget).topLevelItemCount())
+                finally:d.reject()
+        try:
+            QtCore.QTimer.singleShot(80,inspect)
+            geometry_picker.choose(task)
+            self.assertEqual(rows,[1])
+        finally:task.reject()
+        self.assertAlmostEqual(sum(r.grams for r in pm.contributions(frame,assembly=False)),5.5)
+        display.set_state(frame,b,part_type='Excluded')
+        path=document.save_document(doc)
+        self.close_files()
+        doc=document.open_document(path)
+        self.assertAlmostEqual(sum(r.grams for r in pm.contributions(doc.File.Definitions[0])),5.5)
+
     def test_united_clone_across_files_partial_exclusion_and_repair(self):
         from freecad_plus import derived_geometry as derived, editing, display, excluded
         left=self.part('Left')

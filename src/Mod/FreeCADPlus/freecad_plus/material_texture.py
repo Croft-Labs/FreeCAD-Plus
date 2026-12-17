@@ -119,7 +119,7 @@ class Observer:
                 if obj:update(obj)
             except Exception as exc:App.Console.PrintWarning(f'Natural appearance on {name}: {exc}\n')
     def slotChangedObject(self,obj,prop):
-        if prop in ('Shape','PlusPhysicalMaterial','PlusFinishOverrides') and candidate(obj):
+        if prop in ('Shape','PlusPhysicalMaterial','PlusFinishOverrides','PlusFrozenMaterial') and candidate(obj):
             self.pending.add((obj.Document.Name,obj.Name))
             self.timer.start(100)
     def slotFinishRestoreDocument(self,doc):

@@ -72,6 +72,7 @@ class TestPatternCompletion(unittest.TestCase):
     tearDown=fixtures.TestPatternTask.tearDown
     enter=fixtures.TestPatternTask.enter
     pick=fixtures.TestPatternTask.pick
+    flush_preview=fixtures.TestPatternTask.flush_preview
 
     def test_partial_directions_helpers_hide_and_narrow_fields(self):
         from TestComponentFading import capture
@@ -79,39 +80,42 @@ class TestPatternCompletion(unittest.TestCase):
         before=(self.s.GeometryCount,self.s.ConstraintCount,self.doc.UndoCount)
         self.p.layout_mode.setCurrentText('Two directions');self.pick(self.p.d1.reference,'H_Axis')
         self.assertFalse(self.p.apply.isEnabled());self.assertEqual(len(self.p._preview),4)
+        from freecad_plus.task_panel.lifecycle import InputRequired
+        self.assertIsInstance(self.p.evaluate_preview().error,InputRequired)
         self.assertEqual(len(self.p._helper_preview),4)
-        self.p.hide_spacing.setChecked(True);self.assertEqual(self.p._helper_preview,[])
-        self.p.hide_spacing.setChecked(False);self.assertEqual(len(self.p._helper_preview),4)
+        self.p.hide_spacing.setChecked(True);self.flush_preview();self.assertEqual(self.p._helper_preview,[])
+        self.p.hide_spacing.setChecked(False);self.flush_preview();self.assertEqual(len(self.p._helper_preview),4)
         self.pick(self.p.d2.reference,'V_Axis');self.assertEqual(len(self.p._preview),24)
         self.assertTrue(self.p.apply.isEnabled())
-        self.p.d1.reference.clear();self.assertEqual(len(self.p._preview),4);self.assertFalse(self.p.apply.isEnabled())
+        self.p.d1.reference.clear();self.flush_preview();self.assertEqual(len(self.p._preview),4);self.assertFalse(self.p.apply.isEnabled())
         self.assertEqual(before,(self.s.GeometryCount,self.s.ConstraintCount,self.doc.UndoCount))
         self.p.done.click();self.assertTrue(self.p.isVisible());self.assertEqual(self.s.GeometryCount,before[0])
         self.p.mode.setCurrentText('Circular');self.p.layout_mode.setCurrentText('Angular + radial')
-        self.pick(self.p.center,'RootPoint');self.p.angular.value.setValue(30);self.p.angular.count.setValue(3)
+        self.pick(self.p.center,'RootPoint');self.p.angular.value.setValue(30);self.p.angular.count.setValue(3);self.flush_preview()
         self.assertEqual(len(self.p._preview),2);self.assertEqual(len(self.p._helper_preview),2)
-        self.pick(self.p.radial.reference,'Edge2');self.p.radial.count.setValue(3);self.p.radial.value.setValue(5)
+        self.pick(self.p.radial.reference,'Edge2');self.p.radial.count.setValue(3);self.p.radial.value.setValue(5);self.flush_preview()
         self.assertEqual(len(self.p._preview),8);self.assertEqual(len(self.p._helper_preview),9)
         self.assertEqual(before,(self.s.GeometryCount,self.s.ConstraintCount,self.doc.UndoCount))
         view=self.Gui.activeDocument().activeView();view.getCameraNode().height=90
         QtTest.QTest.qWait(150);capture(view,Path(os.environ['PLUS_TEST_DIR'])/'preview-chains.png')
-        self.p.hide_spacing.setChecked(True);QtTest.QTest.qWait(100)
+        self.p.hide_spacing.setChecked(True);self.flush_preview();QtTest.QTest.qWait(100)
         capture(view,Path(os.environ['PLUS_TEST_DIR'])/'preview-hidden.png')
         dock=self.win.findChild(QtWidgets.QDockWidget,'Tasks')
         dock.setMinimumWidth(0);self.win.resizeDocks([dock],[380],QtCore.Qt.Horizontal);QtTest.QTest.qWait(100)
         for w in self.p.findChildren(QtWidgets.QWidget):
             if w.isVisible() and isinstance(w,(QtWidgets.QComboBox,QtWidgets.QAbstractSpinBox,QtWidgets.QLineEdit,QtWidgets.QPushButton)):
                 x=w.mapTo(self.p,QtCore.QPoint()).x()
-                self.assertLessEqual(x+w.width(),self.p.width())
+                self.assertLessEqual(x+w.width(),self.p.width(),(w.metaObject().className(),w.objectName(),w.window().objectName(),x,w.width()))
         self.assertLess(self.p.done.x(),self.p.apply.x())
         dock.grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'native-narrow-pattern.png'))
 
     def test_apply_reset_done_commit_empty_close_and_cancel(self):
         self.enter();self.pick(self.p.items,'Edge2');self.pick(self.p.d1.reference,'H_Axis')
-        self.p.d1.count.setValue(3);self.p.d1.value.setValue(12)
+        initial=self.p.d1.value.value(),self.p.d1.count.value()
+        self.p.d1.count.setValue(3);self.p.d1.value.setValue(12);self.flush_preview()
         self.p.apply.click()
         self.assertEqual(self.p.items.count(),0);self.assertFalse(self.p.d1.reference.text())
-        self.assertEqual(self.p.d1.value.value(),12);self.assertEqual(self.p.d1.count.value(),3)
+        self.assertEqual((self.p.d1.value.value(),self.p.d1.count.value()),initial)
         self.assertEqual(self.p._preview,[]);self.assertIsNone(self.p._helper_node)
         count=self.s.GeometryCount;self.p.done.click();QtTest.QTest.qWait(100)
         self.assertEqual(self.s.GeometryCount,count);self.assertIsNotNone(self.Gui.activeDocument().getInEdit())
@@ -126,10 +130,10 @@ class TestPatternCompletion(unittest.TestCase):
 
     def test_invalid_entry_and_failed_done_preserve_pending_input(self):
         self.enter();self.pick(self.p.items,'Edge1');self.pick(self.p.d1.reference,'H_Axis')
-        field=self.p.d1.value;field.setFocus();field.selectAll();QtTest.QTest.keyClicks(field,'invalid')
+        field=self.p.shared.editors[self.p.d1.value].formula;field.setFocus();field.selectAll();QtTest.QTest.keyClicks(field,'invalid');self.flush_preview()
         self.assertFalse(self.p.apply.isEnabled());self.assertEqual(self.p._preview,[])
         self.assertIsNone(self.p._helper_node)
-        field.selectAll();QtTest.QTest.keyClicks(field,'12 mm');self.p.items.setFocus();QtTest.QTest.qWait(30)
+        field.selectAll();QtTest.QTest.keyClicks(field,'12 mm');self.p.items.setFocus();QtTest.QTest.qWait(30);self.flush_preview()
         self.assertTrue(self.p.apply.isEnabled())
         self.s.addConstraint(Sketcher.Constraint('Distance',0,4.))
         conflict=self.s.addConstraint(Sketcher.Constraint('Distance',0,5.))
@@ -137,6 +141,6 @@ class TestPatternCompletion(unittest.TestCase):
         self.p.done.click();QtTest.QTest.qWait(50)
         self.assertTrue(self.p.isVisible());self.assertEqual(self.p.items.count(),1)
         self.assertTrue(self.p.d1.reference.text());self.assertEqual(self.s.GeometryCount,count)
-        self.assertTrue(self.p.status.error)
-        self.s.delConstraint(conflict);self.p.sync();self.p.done.click();QtTest.QTest.qWait(100)
+        self.assertTrue(self.p.sections['Geometry'].status.error)
+        self.s.delConstraint(conflict);self.p.sync();self.flush_preview();self.p.done.click();QtTest.QTest.qWait(100)
         self.assertFalse(self.p.isVisible());self.assertGreater(self.s.GeometryCount,count)

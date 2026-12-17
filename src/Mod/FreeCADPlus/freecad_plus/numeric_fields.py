@@ -4,7 +4,7 @@
 Native unit-aware InputField/QuantitySpinBox implement the same rule in C++.
 Keep text editing and validation native; defer only the public value notification.
 """
-from PySide6 import QtCore, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 _filter = None
 
@@ -55,15 +55,22 @@ class NumericCommitFilter(QtCore.QObject):
                 and _on_view_quantity(widget)):
             # QuantitySpinBox defers typed values until focus leaves. Publish the
             # pending edit before EditableDatumLabel decides whether to lock it.
-            # Let Sketcher handle the key itself, including Ctrl+Enter and Tab
-            # on an untouched field. These overlays are outside the tab chain.
+            # An inserted/pasted draft can be edited before Sketcher has seen
+            # a digit key. Its native Tab path would cycle without locking.
+            if event.isAutoRepeat():
+                return True
             if widget.property('presentationEdited') and widget.hasFocus():
                 if not widget.hasAcceptableInput():
                     return True
                 widget.clearFocus()
                 if not widget.isVisible():
                     return True
+                widget.setProperty('presentationEdited', False)
                 widget.setFocus()
+                if event.key() == QtCore.Qt.Key_Tab and not event.modifiers():
+                    QtCore.QCoreApplication.sendEvent(widget, QtGui.QKeyEvent(
+                        QtCore.QEvent.KeyPress, QtCore.Qt.Key_Return, QtCore.Qt.NoModifier))
+                    return True
             return False
         if isinstance(widget, QtWidgets.QDoubleSpinBox) and event.type() in (QtCore.QEvent.Polish, QtCore.QEvent.FocusIn):
             if widget.decimals() < 6:

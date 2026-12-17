@@ -230,7 +230,11 @@ class Session(QtCore.QObject):
                 if occurrence is not None:
                     shape = Part.getShape(occurrence, path, needSubElement=True)
                 elif route:
-                    shape = planes.shape(owner, (obj, sub))
+                    if len(route)==1 and obj.TypeId=='App::Link' and sub and obj.LinkedObject:
+                        from .derived_geometry import linked_shape
+                        shape=linked_shape(obj,sub)
+                    else:
+                        shape = planes.shape(owner, (obj, sub))
                     shape.Placement = frame.multiply(shape.Placement)
                 else:
                     shape = Part.getShape(obj, sub, needSubElement=True)

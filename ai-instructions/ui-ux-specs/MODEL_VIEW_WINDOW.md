@@ -1,5 +1,12 @@
 # Model view window
 
+## On-view sketch dimensions · December 17, 2026
+
+After entering or pasting a valid dimension, Tab confirms that value once.
+Tab on an untouched field cycles to the next available parameter. Enter
+and keypad Enter finish the current input. Pointer motion preserves the draft.
+Leave invalid input editable and do not create a constraint for it.
+
 ## Material and placement display · December 16, 2026
 
 A natural texture follows its body's display switch. Keep painted faces and
