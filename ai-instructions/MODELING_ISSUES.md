@@ -14,6 +14,26 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
+### Clone cannot browse new children after earlier sources were excluded
+
+December 17, 2026, Plus 2.0.0 with the December 16 engineering update.
+On a Colorduino display driver, add four read-only connector revisions,
+promote the bodies, exclude their sources and save. Pattern the sockets,
+mirror the terminals, save and close the four read-only views. Keep the
+parent open. Add a programming header and tactile switch from two other
+read-only revisions, place them and save. Choose Clone → Browse direct
+children.
+
+The picker should offer the two loaded children. On two attempts it did
+not open. The notification reported `ValueError: Definition does not
+belong to this file` in `document.history` via `geometry_picker.names`
+and `geometry_picker.choose`. The cause has not been isolated.
+
+The Clone task stayed active. Clicking a visible face of each new child
+in the viewport selected its complete final body. Verify both source
+names in the list, accept the clones, exclude the two children and save.
+The saved driver retained both multicolor bodies and all six exclusions.
+
 ### Croft purchase columns reference a deleted tree after closing a view
 
 December 16, 2026, Plus 2.0.0 with the materials update at `e5d2f42fc2`.
