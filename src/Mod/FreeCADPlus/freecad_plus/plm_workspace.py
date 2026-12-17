@@ -30,9 +30,15 @@ class DockHeading(W.QWidget):
 
 class DockPane(W.QFrame):
     def paintEvent(self, event):
-        # The native theme can leave a dock title's background transparent.
+        # Paint the FreeCAD window's styled background over the native dock.
+        # The system palette can differ from FreeCAD's selected light/dark theme.
+        window = self.window()
+        option = W.QStyleOption()
+        option.initFrom(window)
+        option.rect = self.rect()
         painter = G.QPainter(self)
         painter.fillRect(event.rect(), self.palette().window())
+        window.style().drawPrimitive(W.QStyle.PE_Widget, option, painter, window)
         painter.end()
         super().paintEvent(event)
 
@@ -217,6 +223,8 @@ class CatalogTab(W.QWidget):
         self.middle.addWidget(part)
         self.details = W.QScrollArea(self)
         self.details.setWidgetResizable(True)
+        self.details.viewport().setAutoFillBackground(False)
+        self.details.setStyleSheet("QScrollArea { background: transparent; }")
 
         self.pricing = Columns(self.tree, self.c)
         self.pricing.changed.connect(self.purchase_changed)
@@ -707,6 +715,7 @@ class CatalogTab(W.QWidget):
                 action("Remove from Collection", lambda: self.remove_member(key, self.focus), writable=True)
         controls.addStretch()
         self.details.setWidget(panel)
+        panel.setAutoFillBackground(False)
 
     def component_actions(self, controls, action, row):
         key = row["id"]

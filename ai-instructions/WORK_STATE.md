@@ -1,3 +1,11 @@
+## Working installation · December 17, 2026 · Croft PLM light theme
+
+The PLM dock backgrounds now follow FreeCAD's selected theme. The
+Actions scroll area and its contents let that background show through.
+Verified in the owner's FreeCAD Light profile with the released AAA
+holder selected. The earlier module and replacement hash are in
+`rollback/plm-light-theme-20261217-171106` beside the app.
+
 ## Working installation · December 17, 2026 · Fixed Croft PLM panels
 
 Updated the working FreeCAD Plus installation. In a disposable profile,
