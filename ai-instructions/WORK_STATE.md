@@ -1,3 +1,12 @@
+## Working installation · December 17, 2026 · Legacy grouping cleanup
+
+Installed the FreeCAD reader changes from `877380c4ee`. The catalog
+reorganization was rehearsed on a standalone backup before the
+approved live transaction. Verified exact agreement of the protected
+catalog tables and artifact hashes, and checked the installed Projects
+and Collections views against a read-only copy of the resulting backup.
+The original project assignments remain available as history.
+
 ## Working installation · December 17, 2026 · Croft PLM workspace
 
 Installed all eight Croft PLM modules from `9a18c4b1a2` in the
