@@ -14,6 +14,28 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
+### Croft purchase columns reference a deleted tree after closing a view
+
+December 16, 2026, Plus 2.0.0 with the materials update at `e5d2f42fc2`.
+While building a Feather controller, open several checked-in header and
+connector revisions from All files in Croft PLM. Add the loaded parts to
+the parent, place the references, promote the final bodies and exclude the
+children. Save and check in the parent alone. Close the parent, the Croft
+workspace and the read-only views in succession with Ctrl+F4. Check the
+notification list as the workspace closes.
+
+Expected the purchase columns to stop tracking the closed tree. The
+notifier reported a repeated RuntimeError for an already deleted PySide6
+QTreeWidget in `plm_purchase_columns.py`, line 110, in `eventFilter`
+at the call to `self.view.viewport()`. The notifier obscured part of
+the task area. This also appeared earlier in the session. The exact
+destruction order that triggers it still needs isolation.
+
+Save and verify the parent first. Check for a real save prompt before
+closing each remaining read-only view. The component browser could
+reopen and duplicate the checked-in assembly in this session. Both
+saved files retained their six promoted solids and five excluded sources.
+
 ### Natural appearance warns about missing topology on promoted headers
 
 December 16, 2026, Plus 2.0.0 with the materials update at `e5d2f42fc2`.
@@ -35,6 +57,12 @@ and excluded references before check-in. In this case the pending flags
 cleared, both source links remained unloaded, and the saved bus connector
 and two-row pattern retained both face colors. No header edits were needed.
 The warning source still needs an isolated reproduction.
+
+The same warning appeared with the Feather board while adding two
+straight headers with twelve and sixteen contacts from checked-in
+drafts. Recompute and save preserved both colors on the two promoted
+patterns and all five exclusions. The independent controller variant
+also retained both colors after editing its component positions.
 
 ## Verified repairs · December 16, 2026
 
