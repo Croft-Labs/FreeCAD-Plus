@@ -327,6 +327,8 @@ class TestPLMUI(unittest.TestCase):
         self.assertEqual(tab.focus, parent)
 
     def test_workspace_collection_nesting_and_legacy_project_filter(self):
+        from freecad_plus.plm_catalog import retired_project_ids
+
         parent, child = self.released()
         self.fixture.close()
         tab = self.ctrl.show_workspace(True)
@@ -351,6 +353,20 @@ class TestPLMUI(unittest.TestCase):
         self.assertEqual(tab.tree.topLevelItemCount(), 2)
         tab.nested.setChecked(False)
         self.assertEqual(tab.tree.topLevelItemCount(), 1)
+        legacy = tab.w.projects()[0]
+        with self.assertRaisesRegex(ValueError, "Copy all components"):
+            with folders.workspace.write():
+                folders.retire_legacy_groups([legacy["id"]])
+        folders.add(root, parent)
+        with folders.workspace.write():
+            folders.retire_legacy_groups([legacy["id"]])
+        tab.go("Projects")
+        tab.kind.setCurrentText("Legacy groups")
+        self.assertEqual(tab.tree.topLevelItemCount(), 0)
+        self.assertEqual(retired_project_ids(self.c), {legacy["id"]})
+        self.assertEqual(tab.w.projects(), [legacy])
+        self.assertEqual(self.c.bom(parent), {child: 2})
+
 
     def test_new_vault_only_on_explicit_setup(self):
         self.disable()

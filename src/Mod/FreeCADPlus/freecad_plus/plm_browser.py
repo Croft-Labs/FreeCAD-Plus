@@ -5,6 +5,7 @@ from zipfile import ZipFile
 from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
 
 from .plm_dialogs import add_row, button, heading, hint, horizontal, selected, state, table
+from .plm_catalog import retired_project_ids
 from .plm_purchase_columns import Columns, HEADERS
 from . import procurement, procurement_ui
 
@@ -186,7 +187,9 @@ class Browser(W.QDialog):
 
     def refresh(self):
         self.today = C.QDate.currentDate()
-        self.projects = self.c.projects()
+        retired = retired_project_ids(self.c)
+        retired_names = {row[1] for row in self.c._db.execute("SELECT id,name FROM project") if row[0] in retired}
+        self.projects = {name: members for name, members in self.c.projects().items() if name not in retired_names}
         self.rows = self.c.components()
         self.buying=procurement.read(self.c)
         self.purchased=procurement.plm_purchasing.purchases(self.c)

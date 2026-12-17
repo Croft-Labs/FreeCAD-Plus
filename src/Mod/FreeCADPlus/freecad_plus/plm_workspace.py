@@ -8,7 +8,7 @@ from croft_plm.widget import form
 from croft_plm.workspace import Workspace
 
 from . import diagnostics, plm_viewer, procurement, procurement_ui
-from .plm_catalog import Collections
+from .plm_catalog import Collections, retired_project_ids
 from .plm_dialogs import Compare, button, heading, hint, horizontal, state, title
 from .plm_purchase_columns import Columns, HEADERS
 
@@ -420,7 +420,10 @@ class CatalogTab(W.QWidget):
         if view == "Projects":
             self.columns(("Project", "Top-level assembly", "Saved revision"))
             scope = self.kind.currentText()
+            retired = retired_project_ids(self.c)
             for project in self.w.projects():
+                if project["id"] in retired:
+                    continue
                 root = self.w.item(project["root_id"]) if project["root_id"] else {}
                 is_assembly = root.get("kind") == "Assembly"
                 include = ((scope == "Legacy groups" and not is_assembly) or

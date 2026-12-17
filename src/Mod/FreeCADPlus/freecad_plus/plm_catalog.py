@@ -2,7 +2,16 @@
 """FreeCAD catalog folder organization, independent of assembly occurrences."""
 from uuid import uuid4
 
+from croft_plm.engine import _now
 from croft_plm.workspace import Workspace
+
+
+def retired_project_ids(catalog):
+    """Keep converted legacy groups out of FreeCAD navigation."""
+    db = catalog._db
+    if not db.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='plus_retired_project'").fetchone():
+        return set()
+    return {row[0] for row in db.execute("SELECT project_id FROM plus_retired_project")}
 
 
 class Collections:
@@ -52,6 +61,38 @@ class Collections:
         self.db.execute("""
             CREATE UNIQUE INDEX IF NOT EXISTS plus_collection_members
             ON plus_collection_member(folder,part,coalesce(revision,''))""")
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS plus_retired_project (
+              project_id TEXT PRIMARY KEY REFERENCES project(id),
+              actor_id TEXT NOT NULL REFERENCES actor(id),
+              retired_at TEXT NOT NULL
+            ) STRICT""")
+
+    def retire_legacy_groups(self, project_ids):
+        """Retire converted groups in the caller's collection transaction."""
+        if not self.db.in_transaction:
+            raise RuntimeError("Retire legacy groups in the same transaction as their collection memberships.")
+        current = {row["part_id"] for row in self.catalog.components()}
+        filed = {row[0] for row in self.db.execute(
+            "SELECT part FROM plus_collection_member WHERE revision IS NULL")}
+        archived = {row[0] for row in self.db.execute("""
+            SELECT m.part FROM plus_collection_member m JOIN history h
+              ON m.revision=h.id AND m.part=h.part_id WHERE h.disposition IS NOT 'abandoned'
+            """)}
+        filed.update(archived - current)
+        for key in project_ids:
+            project = self.db.execute("""
+                SELECT name FROM project p WHERE p.id=? AND NOT EXISTS (
+                    SELECT 1 FROM project_state s WHERE s.project_id=p.id)
+                """, (key,)).fetchone()
+            if not project:
+                raise ValueError("Only a legacy project grouping with no saved project state can be retired here.")
+            members = {row[0] for row in self.db.execute(
+                "SELECT part_id FROM project_part WHERE project_id=?", (key,))}
+            if members - filed:
+                raise ValueError(f"Copy all components from {project['name']} to collections before retiring it.")
+            self.db.execute("INSERT OR IGNORE INTO plus_retired_project VALUES (?,?,?)",
+                            (key, self.catalog.actor, _now()))
 
     def path(self, key, folders=None):
         folders = self.folders() if folders is None else folders

@@ -26,6 +26,12 @@ sensor breakout board and microcontroller hierarchies in a catalog
 without managed folders. Optional FreeCAD collection tables are included
 in catalog backups and use the existing write and lock checks.
 
+The catalog can retire a legacy grouping after all its components are
+represented in Collections. FreeCAD hides retired groupings in its
+project lists. The original assignments stay in the catalog history.
+A component with no current display revision can be preserved in an
+archive collection with an exact pin to a usable historical revision.
+
 ## Modified purchase links · December 17, 2026
 
 An empty Product link on a modified purchase displays the source part's
