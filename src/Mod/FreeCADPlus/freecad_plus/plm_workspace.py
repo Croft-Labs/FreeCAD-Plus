@@ -289,7 +289,7 @@ class CatalogTab(W.QWidget):
             previous = self.tree.currentItem()
             if previous and not reset and not key:
                 key = previous.data(0, C.Qt.UserRole)["id"]
-            self.tree.clear()
+            self.detach_rows()
             self.graph.clear()
             self.visible_branches.clear()
             self.configure_tools(kind if kind is not None else ("" if reset else self.kind.currentText()))
@@ -364,6 +364,15 @@ class CatalogTab(W.QWidget):
         self.search.setPlaceholderText("Search projects or top-level assemblies" if view == "Projects" else
                                        "Search collections" if view == "Collections" else "Search number, name or file")
 
+    def detach_rows(self):
+        # Back restores the listing while PySide may still hold wrappers
+        # for its old items. Transfer ownership to Python before releasing
+        # the rows, with no selection notifications during the reset.
+        with C.QSignalBlocker(self.tree), C.QSignalBlocker(self.tree.selectionModel()):
+            self.tree.setCurrentItem(None)
+            while self.tree.topLevelItemCount():
+                self.tree.takeTopLevelItem(self.tree.topLevelItemCount() - 1)
+
     def columns(self, labels, *, tree=False, purchases=False):
         self.tree.setRootIsDecorated(tree)
         self.tree.setColumnCount(len(labels) + (len(HEADERS) if purchases else 0))
@@ -374,8 +383,12 @@ class CatalogTab(W.QWidget):
         self.pricing.load(len(labels) if purchases else None)
 
     def node(self, entry, values, parent=None):
-        item = W.QTreeWidgetItem(self.tree if parent is None else parent, [str(v) for v in values])
+        item = W.QTreeWidgetItem([str(v) for v in values])
         item.setData(0, C.Qt.UserRole, entry)
+        if parent is None:
+            self.tree.addTopLevelItem(item)
+        else:
+            parent.addChild(item)
         return item
 
     def matches(self, row):

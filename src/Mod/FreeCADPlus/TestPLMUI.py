@@ -308,6 +308,15 @@ class TestPLMUI(unittest.TestCase):
         self.assertEqual(tab.view, "Project")
         self.assertEqual(tab.focus, child)
         self.assertNotIn(child, self.ctrl.loaded_previews())
+        for _ in range(3):
+            # Retain the prior item's wrapper across Back. The listing
+            # must detach the old row before the new tree is populated.
+            prior = tab.tree.currentItem()
+            tab.open_revision(child)
+            tab.back()
+            self.assertIsNone(prior.treeWidget())
+            self.assertEqual(tab.focus, child)
+            self.assertEqual(set(area.subWindowList()), windows)
         tab.search.setText("missing")
         self.assertIsNone(tab.selection)
         tab.search.clear()
