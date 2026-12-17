@@ -17,8 +17,9 @@ class Controller:
         self.c = library.catalog
         self.prefs = library.prefs
         self.window = Gui.getMainWindow()
-        self.project = self.prefs.GetString("Project", "General")
         self.workspace = None
+        self.workspace_area = None
+        self.hidden_docks = {}
         self.browser = None
         self.previews = {}
         self.indicator = W.QToolButton()
@@ -28,9 +29,9 @@ class Controller:
         self.indicator.clicked.connect(lambda: self.dispatch("Browser"))
         self.window.statusBar().addPermanentWidget(self.indicator)
 
-    def show_workspace(self, projects=False):
+    def show_workspace(self, projects=False, section=None):
         from PySide6 import QtCore as C
-        from .plm_purchase_columns import PurchasingTab
+        from .plm_workspace import CatalogTab
         import os
         if not os.getenv("PLUS_TEST_DIR"):
             settings = C.QSettings("Croft Labs", "Croft PLM")
@@ -40,19 +41,64 @@ class Controller:
         if not area:
             raise ValueError("FreeCAD document area is unavailable.")
         if self.workspace is None:
-            tab = PurchasingTab(self.c, cad=self.inspect, publish=self.publish_mesh, advanced=self.show)
-            tab.pricing.changed.connect(self.purchase_changed, C.Qt.QueuedConnection)
+            tab = CatalogTab(self)
+            tab.purchase_changed.connect(self.purchase_changed, C.Qt.QueuedConnection)
             sub = area.addSubWindow(tab)
             sub.setAttribute(C.Qt.WA_DeleteOnClose)
             sub.setWindowTitle("Croft PLM")
             self.workspace = sub
-            sub.destroyed.connect(lambda *_: setattr(self, "workspace", None))
-        elif projects:
-            self.workspace.widget().go("Projects")
+            self.workspace_area = area
+            area.subWindowActivated.connect(self.workspace_activated)
+            sub.destroyed.connect(self.workspace_destroyed)
+        tab = self.workspace.widget()
+        if self.browser:
+            self.browser.hide()
+        if section or projects:
+            tab.safe(lambda: tab.go(section or "Projects"))
         else:
-            self.workspace.widget().refresh()
+            tab.safe(tab.refresh)
         self.workspace.showMaximized()
         area.setActiveSubWindow(self.workspace)
+        self.workspace_activated(self.workspace)
+        return tab
+
+    def workspace_activated(self, sub):
+        from shiboken6 import isValid
+
+        if self.workspace is not None and sub is self.workspace:
+            if not self.hidden_docks:
+                for name in ("FreeCADPlusComponentPanel", "Tasks", "Model", "Property view", "Tree view"):
+                    dock = self.window.findChild(W.QDockWidget, name)
+                    if dock:
+                        self.hidden_docks[dock] = not dock.isHidden()
+                        dock.hide()
+        else:
+            for dock, visible in self.hidden_docks.items():
+                if isValid(dock):
+                    dock.setVisible(visible)
+            self.hidden_docks.clear()
+        self.sync_workspace_tools()
+
+    def workspace_destroyed(self, *_):
+        from shiboken6 import isValid
+
+        self.workspace = None
+        if self.workspace_area and isValid(self.workspace_area):
+            self.workspace_area.subWindowActivated.disconnect(self.workspace_activated)
+        self.workspace_area = None
+        self.workspace_activated(None)
+
+    def sync_workspace_tools(self):
+        from shiboken6 import isValid
+
+        if not isValid(self.window):
+            return
+        in_plm = bool(self.workspace_area and isValid(self.workspace_area)
+                      and self.workspace_area.activeSubWindow() is self.workspace)
+        for item in self.window.findChildren(W.QToolButton):
+            action = item.property("CroftModelAction")
+            if action:
+                item.setVisible(not in_plm)
 
     def publish_mesh(self, rid):
         from tempfile import TemporaryDirectory
@@ -76,7 +122,6 @@ class Controller:
         if self.workspace:
             self.workspace.widget().timer.stop()
             self.workspace.close()
-            self.workspace = None
         if self.browser:
             self.browser.hide()
             self.browser.deleteLater()
@@ -116,18 +161,22 @@ class Controller:
         return result
 
     def purchase_changed(self):
-        # Qt must finish closing the inline editor before rebuilding its row.
+        # Keep the model indexes alive while Qt closes the inline price editor.
         if self.workspace:
             tab = self.workspace.widget()
-            tab.safe(tab.refresh)
+            tab.safe(tab.refresh_purchases)
         if self.browser:
-            self.browser.refresh()
+            self.browser.refresh_purchases()
 
     def changed(self, message, warning="", rid=None):
         if self.browser:
             self.browser.refresh()
-        if rid:
-            self.show(rid)
+            if rid and self.browser.isVisible():
+                self.browser.show_revision(rid)
+        if self.workspace:
+            tab = self.workspace.widget()
+            tab.safe(lambda: tab.refresh(key=rid))
+            tab.message(message)
         self.window.statusBar().showMessage(message, 7000)
         if self.browser:
             self.browser.footer.setText(message)
@@ -172,13 +221,10 @@ class Controller:
         if action in ("Projects", "Browser"):
             return self.show_workspace(action == "Projects")
         if action in ("Search", "Collections"):
-            b = self.show()
+            b = self.show_workspace(section="All Components" if action == "Search" else "Collections")
             if action == "Search":
-                b.reset_filters()
                 b.search.setFocus()
                 b.search.selectAll()
-            if action == "Collections":
-                self.collections(b)
             return
         if action == "New Part":
             return self.new_part()
@@ -226,15 +272,28 @@ class Controller:
             browser = self.show(rid, 1)
             browser.footer.setText(browser.effectivity(row))
         elif action in ("Properties", "BOM", "Where Used"):
-            self.show(rid, {"BOM": 2, "Where Used": 3}.get(action, 0))
+            tab = self.show_workspace()
+            if action == "BOM":
+                tab.show_bom(rid)
+            else:
+                tab.go("All Components")
+                tab.refresh(key=rid)
+                tab.choose_revision(rid)
+                tab.show_detail("Where Used" if action == "Where Used" else "Overview")
         elif action == "Change History":
             self.changes(row)
         elif action == "Compare":
-            form = Compare(self, row)
-            if form.exec():
-                self.inspect(form.result_data)
+            if self.browser and self.browser.isVisible():
+                form = Compare(self, row)
+                if form.exec():
+                    self.inspect(form.result_data)
+            else:
+                self.show_workspace().compare(rid)
         elif action == "Open":
-            self.inspect(rid)
+            if self.browser and self.browser.isVisible():
+                return self.inspect(rid)
+            tab = self.show_workspace()
+            return tab.open_revision(rid)
         elif action == "Revise":
             parent = None
             doc = App.ActiveDocument
@@ -340,6 +399,7 @@ class Controller:
                 paths = [path]
             if paths:
                 return self.submit(paths, related=True)
+            raise ValueError("There is no working file for this revision. Check it out before checking it in.")
         if not browser and App.ActiveDocument:
             doc = panel.lookup(component.ref).Document if component else App.ActiveDocument
             if not doc.FileName:
@@ -558,4 +618,9 @@ class Controller:
 
     def loaded_previews(self):
         windows = self.window.findChild(W.QMdiArea).subWindowList()
-        return dict(self.previews[w] for w in windows if w in self.previews)
+        loaded = dict(self.previews[w] for w in windows if w in self.previews)
+        if self.workspace in windows:
+            preview = self.workspace.widget().loaded_preview
+            if preview:
+                loaded.update([preview])
+        return loaded

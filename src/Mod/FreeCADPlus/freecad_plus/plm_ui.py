@@ -219,10 +219,7 @@ _GROUPS = (
                 ("Import", "ArrowDown"))),
     ("Component", (("New Part", "File"), ("Open", "DialogOpenButton"), ("Properties", "FileDialogInfoView"),
                    ("Duplicate", "FileDialogNewFolder"))),
-    ("Revision", (("Revise", "BrowserReload"), ("Check Out", "ArrowDown"),
-                  ("Check In", "ArrowUp"), ("Abandon", "DialogCancelButton"))),
-    ("Lifecycle", (("Release", "DialogApplyButton"), ("Obsolete", "DialogDiscardButton"),
-                   ("Effectivity", "FileDialogDetailedView"))),
+    ("Lifecycle", (("Effectivity", "FileDialogDetailedView"),)),
     ("Assembly", (("BOM", "FileDialogListView"), ("Where Used", "ArrowUp"),
                   ("Available Updates", "BrowserReload"), ("Replace Revision", "ArrowRight"))),
     ("Review", (("Compare", "FileDialogDetailedView"), ("Change History", "FileDialogInfoView"),
@@ -247,10 +244,12 @@ def tool(name, icon, large=False):
 
 def common(row):
     if enabled():
-        for name, icon in (("Browser", "DirOpen"), ("Check In", "ArrowUp"), ("Release", "DialogApplyButton")):
+        for name, icon in (("Browser", "DirOpen"), ("Check In", "ArrowUp")):
             widget = tool(name, icon)
             if name == "Browser":
                 widget.setText("Croft PLM")
+            else:
+                widget.setProperty("CroftModelAction", name)
             row.addWidget(widget)
 
 

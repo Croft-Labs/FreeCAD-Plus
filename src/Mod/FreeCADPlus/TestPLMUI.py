@@ -172,7 +172,7 @@ class TestPLMUI(unittest.TestCase):
         self.ctrl.show_workspace(True)
         QtTest.QTest.qWait(100)
         tab = self.ctrl.workspace.widget()
-        tab.activate()
+        tab.go("All Components")
         return tab, self.ctrl.show(child), parent, child
 
     def test_purchase_edits_in_both_browsers_preserve_bom(self):
@@ -180,7 +180,8 @@ class TestPLMUI(unittest.TestCase):
         tab, browser, parent, child = self.purchase_views()
         tree, table = tab.tree, browser.parts
         def node():
-            return tree.topLevelItem(0).child(0)
+            return next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount())
+                        if tree.topLevelItem(i).data(0, C.Qt.UserRole)["id"] == child)
         def edit(view, index, text, mouse=False):
             view.setCurrentIndex(index)
             view.scrollTo(index)
@@ -197,25 +198,24 @@ class TestPLMUI(unittest.TestCase):
             QtTest.QTest.keyClicks(editor, text)
             QtTest.QTest.keyClick(editor, C.Qt.Key_Return)
             QtTest.QTest.qWait(100)
-        self.assertEqual(tuple(tree.headerItem().text(i) for i in range(6, 10)), HEADERS)
+        self.assertEqual(tuple(tree.headerItem().text(i) for i in range(5, 9)), HEADERS)
         self.assertEqual(tuple(table.horizontalHeaderItem(i).text() for i in range(6, 10)), HEADERS)
-        edit(tree, tree.indexFromItem(node(), 7), '8.49', mouse=True)
-        edit(tree, tree.indexFromItem(node(), 8), '100')
-        self.assertEqual(node().data(9, LABEL), '$0.0849')
-        self.assertEqual(node().text(4), '2')
+        edit(tree, tree.indexFromItem(node(), 6), '8.49', mouse=True)
+        edit(tree, tree.indexFromItem(node(), 7), '100')
+        self.assertEqual(node().data(8, LABEL), '$0.0849')
         browser.show_revision(child)
         self.assertEqual(table.item(table.currentRow(), 9).data(LABEL), '$0.0849')
         edit(table, table.model().index(table.currentRow(), 7), '4.50')
-        self.assertEqual(node().data(9, LABEL), '$0.045')
+        self.assertEqual(node().data(8, LABEL), '$0.045')
         self.assertEqual(self.c.bom(parent), {child: 2})
         self.assertFalse(self.ctrl.previews)
-        tab.go('All files')
+        tab.go('All Components')
         self.assertEqual(tree.columnCount(), 9)
         row = next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount())
                    if tree.topLevelItem(i).data(0, C.Qt.UserRole)['id'] == child)
         self.assertEqual(row.data(8, LABEL), '$0.045')
         tab.go('Projects')
-        self.assertEqual(tree.columnCount(), 4)
+        self.assertEqual(tree.columnCount(), 3)
 
     def test_purchase_link_paste_copy_and_invalid_values(self):
         from PySide6 import QtGui as G
@@ -279,27 +279,69 @@ class TestPLMUI(unittest.TestCase):
         QtTest.QTest.qWait(100)
         tab = self.ctrl.workspace.widget()
         self.assertEqual(tab.tree.topLevelItemCount(), 1)
-        tab.activate()
-        self.assertEqual(tab.view, "Components")
+        tab.activate(tab.tree.topLevelItem(0))
+        self.assertEqual(tab.view, "Project")
         node = tab.tree.topLevelItem(0).child(0)
-        self.assertEqual(node.text(4), "2")
+        self.assertEqual(node.text(3), "2")
         tab.tree.setCurrentItem(node)
         self.assertEqual(tab.focus, child)
-        tab.remember(node, 0)
-        for i in [1, 2, 3, 0]:
-            tabs = tab.details.widget().findChild(W.QTabBar)
-            tabs.setCurrentIndex(i)
+        for name in ("Revisions", "Where Used", "Change History", "Overview"):
+            tab.show_detail(name)
             QtTest.QTest.qWait(10)
-        tab.publish_mesh(w.item(child))
+        self.ctrl.publish_mesh(child)
         self.assertGreater(w.plate(child).stat().st_size, 80)
+        tab.set_mode("Bill of Materials")
+        self.assertEqual(tab.tree.topLevelItem(0).text(3), "2")
+        tab.set_mode("Part Tree")
+        tab.tree.setCurrentItem(tab.tree.topLevelItem(0).child(0))
+        area = self.ctrl.workspace.mdiArea()
+        windows = set(area.subWindowList())
+        tab.open_revision(child)
+        self.assertEqual(tab.view, "Open")
+        image = tab.preview.scene().items()[0].pixmap().toImage().scaled(32, 32)
+        self.assertGreater(len({image.pixel(x, y) for x in range(32) for y in range(32)}), 1)
+        pair = tab.compare_images(child, child)
+        self.assertEqual([p.size() for p in pair], [C.QSize(560, 360)] * 2)
+        self.assertEqual(set(area.subWindowList()), windows)
+        self.assertIn(child, self.ctrl.loaded_previews())
+        tab.back()
+        self.assertEqual(tab.view, "Project")
+        self.assertEqual(tab.focus, child)
+        self.assertNotIn(child, self.ctrl.loaded_previews())
         tab.search.setText("missing")
         self.assertIsNone(tab.selection)
         tab.search.clear()
         self.assertIsNotNone(tab.selection)
         self.ctrl.show_workspace(True)
         self.assertEqual(tab.view, "Projects")
-        tab.activate()
-        self.assertEqual(tab.focus, child)
+        tab.activate(tab.tree.topLevelItem(0))
+        self.assertEqual(tab.focus, parent)
+
+    def test_workspace_collection_nesting_and_legacy_project_filter(self):
+        parent, child = self.released()
+        self.fixture.close()
+        tab = self.ctrl.show_workspace(True)
+        self.assertEqual(tab.tree.topLevelItemCount(), 0)
+        tab.kind.setCurrentText("Legacy groups")
+        self.assertEqual(tab.tree.topLevelItem(0).text(0), "Wing")
+        folders = tab.collections
+        folders.add_starters()
+        starter_count = len(folders.folders())
+        folders.add_starters()
+        self.assertEqual(len(folders.folders()), starter_count)
+        root = next(key for key, row in folders.folders().items() if row["name"] == "Batteries and holders")
+        nested = next(key for key, row in folders.folders().items() if row["name"] == "AAA holders")
+        folders.add(nested, child)
+        folders.add(nested, child, pinned=True)
+        self.assertEqual(folders.members(root, True), [child])
+        stale = folders.folders()[root]
+        with self.assertRaisesRegex(ValueError, "cannot contain"):
+            folders.update(stale, name="Batteries and holders", parent=nested)
+        self.assertEqual(self.c.bom(parent), {child: 2})
+        tab.go("Collection", root)
+        self.assertEqual(tab.tree.topLevelItemCount(), 2)
+        tab.nested.setChecked(False)
+        self.assertEqual(tab.tree.topLevelItemCount(), 1)
 
     def test_new_vault_only_on_explicit_setup(self):
         self.disable()
@@ -354,14 +396,13 @@ class TestPLMUI(unittest.TestCase):
         form.table.cellWidget(i, 4).setText("Pin length")
         form.change.setText("Fit")
         form.reason.setText("Clearance")
-        form.project.setCurrentText("A")
         form.show()
         QtTest.QTest.mouseClick(form.submit, C.Qt.LeftButton)
         result, warning = form.result_data
         row = self.c.revision(result[pin.PlusPartId])
         self.assertEqual(row["note"], "Pin length")
         self.assertEqual(row["change_note"], "Fit\nClearance")
-        self.assertEqual(self.c.projects(), {"A": set(rows)})
+        self.assertEqual(self.c.projects(), {})
         self.assertFalse(warning)
         self.assertEqual(forms.Changes(self.ctrl).parts.rowCount(), 2)
 
@@ -1055,13 +1096,13 @@ class TestPLMUI(unittest.TestCase):
         reviews = []
 
         def review(form):
-            reviews.append((set(forms.checked(form.table)), form.project.currentText()))
+            reviews.append(set(forms.checked(form.table)))
             return False
 
         check_in = plm_ui.tool("Check In", "ArrowUp")
         with patch.object(forms.CheckIn, "exec", review), patch.object(self.ctrl, "import_files") as files:
             check_in.click()
-            self.assertEqual(reviews, [({pid}, self.ctrl.project)])
+            self.assertEqual(reviews, [{pid}])
             files.assert_not_called()
             self.ctrl.show_workspace(True)
             check_in.click()
@@ -1395,7 +1436,11 @@ class TestPLMUI(unittest.TestCase):
         self.assertEqual(set(self.c.checkouts()), {keys[2]})
 
     def test_release_filter_and_review_checked_drafts(self):
+        from croft_plm.workspace import Workspace
+
         parent, child = self.assembly()
+        workspace = Workspace(self.c)
+        workspace.pin("Wing", parent, workspace.projects()[0])
         rows = [self.c.revision(key) for key in (parent, child)]
         form = forms.Release(self.ctrl, rows)
         self.addCleanup(form.close)
@@ -1746,7 +1791,6 @@ class TestPLMUI(unittest.TestCase):
 
         def accept(dialog):
             dialog.change.setText("Migrate")
-            dialog.project.setCurrentText("Aircraft")
             dialog.submit.click()
             self.assertTrue(dialog.result_data, dialog.error.text())
             return dialog.result()
@@ -1759,7 +1803,7 @@ class TestPLMUI(unittest.TestCase):
                 self.ctrl.import_files()
         rows = self.c.components()
         self.assertEqual(len(rows), 7)
-        self.assertEqual(len(self.c.projects()["Aircraft"]), 7)
+        self.assertEqual(self.c.projects(), {})
         plan = self.lib.import_plan([manifest])
         self.assertFalse(any(self.lib.selected(snap) for snap in plan.values()))
         primary = next(r["id"] for r in rows if r["filename"] == filename)

@@ -1,3 +1,22 @@
+## Croft PLM document navigation · December 17, 2026
+
+Use one **Croft PLM** document tab. The left PLM navigation contains
+**Projects**, **Collections** and **All Components**, in that order.
+Projects opens a list of top-level assemblies and an individual project
+has a Part Tree and a rolled-up Bill of Materials. Collections opens
+the top-level folders and their nested contents. All Components is the
+flat catalog with status, purchasing details and filters.
+
+Open a saved assembly, subassembly or part in the middle of the current
+PLM document. Back returns to the previous view. Keep the right-hand
+PLM Actions panel for the selected component's lifecycle, revisions,
+where-used, change history and comparison. Compare shows both revisions
+at the same camera angle and scale and reports the recorded change sets
+between them. The modeling Components and Tasks panels belong to CAD
+documents. Restore their prior visibility when returning to CAD.
+
+See [catalog organization and lifecycle](../CROFT_PLM.md#croft-plm-document-workspace--december-17-2026).
+
 ## Purchased source link · December 17, 2026
 
 A modified purchase displays its [inherited product link](../CROFT_PLM.md)

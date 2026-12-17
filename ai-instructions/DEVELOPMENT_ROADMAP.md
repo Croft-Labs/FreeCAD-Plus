@@ -1,3 +1,8 @@
+## December 17, 2026 · Croft PLM navigation
+
+- [x] Implement the approved [single-document workflow](CROFT_PLM.md#croft-plm-document-workspace--december-17-2026)
+  for projects, nested collections, component browsing and saved-revision comparisons.
+
 ## December 17, 2026 · Modeling follow-up
 
 - [x] Clone browsing with excluded children, material snapshots, linked

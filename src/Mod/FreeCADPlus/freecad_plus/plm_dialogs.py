@@ -243,16 +243,12 @@ class CheckIn(Form):
     def __init__(self, controller, plan):
         super().__init__(controller, "Check in changes", "Choose the components to record together.", 910, 610)
         self.plan = plan
-        self.project = W.QComboBox()
-        self.project.setEditable(True)
-        self.project.addItems(sorted(set(self.c.projects()) | {controller.project}))
-        self.project.setCurrentText(controller.project)
         self.change = W.QLineEdit()
         self.reason = W.QLineEdit()
         self.change.setPlaceholderText("Change set title")
         self.reason.setPlaceholderText("Why are you making this change?")
         form = W.QFormLayout()
-        for name, widget in (("Project", self.project), ("Change set title", self.change),
+        for name, widget in (("Change set title", self.change),
                              ("Reason", self.reason)):
             widget.setMinimumHeight(32)
             form.addRow(name, widget)
@@ -289,17 +285,15 @@ class CheckIn(Form):
         selection = {part: self.table.cellWidget(i, 4).text().strip()
                      for part, i in checked(self.table).items()}
         note = "\n".join(s.strip() for s in (self.change.text(), self.reason.text()) if s.strip())
-        project = self.project.currentText().strip()
-        result = self.library.check_in(self.plan, selection, project, note,
-                                       title=self.change.text().strip(), reason=self.reason.text().strip())
-        self.ctrl.project = project
-        self.ctrl.prefs.SetString("Project", project)
-        return result
+        return self.library.check_in(self.plan, selection, None, note,
+                                     title=self.change.text().strip(), reason=self.reason.text().strip())
 
 
 class Release(Form):
     def __init__(self, controller, drafts, focus=None):
         super().__init__(controller, "Release revisions", "Freeze the exact checked-in snapshots.", 1010, 704)
+        from croft_plm.workspace import Workspace
+
         from . import procurement
         self.buying=procurement.read(self.c)
         self.procurementBox=W.QComboBox()
@@ -311,7 +305,10 @@ class Release(Form):
             initial.update(set(self.c.bom(focus, recursive=True)) & by_id.keys())
         elif focus is None and len(drafts) == 1:
             initial = set(by_id)
-        self.projects = self.c.projects()
+        workspace = Workspace(self.c)
+        self.projects = {p["name"]: {row["part_id"] for row in workspace.structure(p["root_id"]).values()}
+                         for p in workspace.projects() if p["root_id"] and not p["archived"]
+                         and workspace.item(p["root_id"])["kind"] == "Assembly"}
         self.filters = []
         for r in drafts:
             key = r["id"]
@@ -326,7 +323,7 @@ class Release(Form):
         self.findDraft.setClearButtonEnabled(True)
         self.findDraft.setTextMargins(6,0,6,0)
         self.projectBox = W.QComboBox()
-        self.projectBox.addItems(["All projects", *sorted(self.projects)])
+        self.projectBox.addItems(["All drafts", *sorted(self.projects)])
         self.projectBox.setMinimumWidth(222)
         self.typeBox = W.QComboBox()
         self.typeBox.addItems(["All types", "Part", "Assembly"])
@@ -529,8 +526,10 @@ class Revise(Form):
 
 
 class Compare(Form):
-    def __init__(self, ctrl, row):
+    def __init__(self, ctrl, row, *, snapshots=None):
         super().__init__(ctrl, "Compare revisions", title(row), 945, 625)
+        self.snapshots = snapshots
+        self.last_pair = None
         self.left, self.right = W.QComboBox(), W.QComboBox()
         self.only = W.QCheckBox("Show changes only")
         history = self.c.history(row["part_id"])
@@ -554,6 +553,20 @@ class Compare(Form):
         self.left.setCurrentIndex(a)
         self.right.setCurrentIndex(b)
         self.body.addLayout(horizontal(self.left, W.QLabel("  to  "), self.right, None, self.only))
+        if snapshots:
+            self.resize(1000, 780)
+            self.previews = []
+            images = W.QHBoxLayout()
+            for label in ("From revision", "To revision"):
+                panel = W.QVBoxLayout()
+                panel.addWidget(heading(label, 13))
+                preview = hint("")
+                preview.setMinimumHeight(150)
+                preview.setAlignment(C.Qt.AlignCenter)
+                panel.addWidget(preview)
+                self.previews.append(preview)
+                images.addLayout(panel, 1)
+            self.body.addLayout(images)
         self.assembly = any(self.c.bom(r["id"]) for r in history)
         if self.assembly:
             self.table = table(["Number", "Component", "Qty", "Before", "After", "Difference"])
@@ -563,7 +576,11 @@ class Compare(Form):
             self.table.horizontalHeader().setSectionResizeMode(2, W.QHeaderView.Stretch)
         self.body.addWidget(self.table)
         self.change = hint("")
-        self.body.addWidget(self.change)
+        notes = W.QScrollArea()
+        notes.setWidgetResizable(True)
+        notes.setMaximumHeight(110)
+        notes.setWidget(self.change)
+        self.body.addWidget(notes)
         self.first = button("Open left", lambda: self.open_side(self.left))
         self.second = button("Open right", lambda: self.open_side(self.right), True)
         self.body.addLayout(horizontal(hint("Each revision opens with its saved components."),
@@ -581,6 +598,16 @@ class Compare(Form):
         a, b = self.left.currentData(), self.right.currentData()
         left, right = self.c.revision(a), self.c.revision(b)
         delta = self.c.compare(a, b)
+        if self.snapshots and (a, b) != self.last_pair:
+            self.last_pair = (a, b)
+            for preview, image in zip(self.previews, self.snapshots(a, b)):
+                preview.clear()
+                if isinstance(image, G.QPixmap):
+                    preview.setToolTip("")
+                    preview.setPixmap(image.scaled(374, 215, C.Qt.KeepAspectRatio, C.Qt.SmoothTransformation))
+                else:
+                    preview.setText("Snapshot unavailable")
+                    preview.setToolTip(image or "")
         self.first.setText("Open " + left["label"])
         self.second.setText("Open " + right["label"])
         self.table.setRowCount(0)
@@ -595,8 +622,20 @@ class Compare(Form):
             details.append(f"{name}    {values[0]} → {values[1]}")
             if not self.assembly:
                 add_row(self.table, [name] + values)
-        notes = [self.c.change_number(right["change_id"]), right["change_note"], right["note"]]
-        self.change.setText("    /    ".join(s for s in notes if s))
+        events = self.c.changes(left["part_id"])
+        groups = list(dict.fromkeys(e["id"] for e in events))
+        bounds = [groups.index(r["change_id"]) for r in (left, right) if r["change_id"] in groups]
+        interval = set(groups[min(bounds) + 1:max(bounds) + 1]) if len(bounds) == 2 else set()
+        notes = {}
+        for event in events:
+            if event["id"] in interval:
+                label = event["number"] + " · " + (event["title"] or event["action"].replace("_", " "))
+                group = notes.setdefault(event["id"], [label])
+                for note in (event["reason"], event["part_note"]):
+                    if note and note not in group:
+                        group.append(note)
+        self.change.setText("\n\n".join("\n".join(group) for group in notes.values()) or
+                            "No recorded changes between the selected revisions.")
         summary = ["Root file changed" if "sha256" in delta["fields"] else "Same root file"]
         if self.assembly:
             self.table.horizontalHeaderItem(3).setText(left["label"])

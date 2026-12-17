@@ -1,3 +1,16 @@
+## Croft PLM document workspace · Development verification · December 17, 2026
+
+The [single-document workflow](CROFT_PLM.md#croft-plm-document-workspace--december-17-2026)
+uses the existing FreeCAD Plus executable with the development Python
+modules. Nine targeted GUI checks and 67 catalog, purchasing and
+collection tests passed with disposable catalogs and profiles.
+The GUI cases covered an embedded saved revision, Back and tab counts,
+matched-size comparison images, purchasing edits, legacy conversion,
+collection nesting and project-free check-in.
+
+Delivery to the working installation and organization of the owner's
+live catalog are separate from this development verification.
+
 ## Working installation · December 17, 2026 · Approved sections 1–3
 
 Installed `ad73d02452` from `codex/parts-collections` in the owner's local

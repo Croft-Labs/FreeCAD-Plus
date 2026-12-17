@@ -269,6 +269,9 @@ set(FreeCADPlus_SRCS
     freecad_plus/plm_recovery.py
     freecad_plus/plm_ui.py
     freecad_plus/plm_work.py
+    freecad_plus/plm_catalog.py
+    freecad_plus/plm_viewer.py
+    freecad_plus/plm_workspace.py
     freecad_plus/independent_files.py
     freecad_plus/legacy_split.py
     freecad_plus/file_workflows.py
@@ -479,6 +482,9 @@ install(FILES
     freecad_plus/plm_recovery.py
     freecad_plus/plm_ui.py
     freecad_plus/plm_work.py
+    freecad_plus/plm_catalog.py
+    freecad_plus/plm_viewer.py
+    freecad_plus/plm_workspace.py
     freecad_plus/independent_files.py
     freecad_plus/legacy_split.py
     freecad_plus/conversion.py

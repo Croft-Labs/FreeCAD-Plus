@@ -1,5 +1,31 @@
 # Croft PLM in FreeCAD Plus
 
+## Croft PLM document workspace · December 17, 2026
+
+The FreeCAD workspace uses one document with an in-workspace Back
+button, independent of the modeling Components and Tasks docks.
+Search and filter the lists before opening a saved revision. Open
+renders the verified revision and its pinned dependencies in the
+workspace. Check Out and Revise still open an editable CAD working
+document through the existing checkout service.
+
+Create a project explicitly around a saved CAD assembly. The Part Tree
+shows per-parent counts and the Bill of Materials totals the exact
+revision throughout the project. Under **Legacy groups**, copy earlier
+check-in memberships into a collection or assign a verified root.
+Archiving a project preserves the catalog and its historical references.
+
+Check In records the selected files and change notes without a project
+field. Collections organize references independently of projects and
+assembly placements. An ordinary membership follows the catalog
+component. Pin an exact revision for a historical collection. An imported
+saved PLM collection retains its revision pins. Adding an existing
+collection as a subcollection moves that folder, with its contents, into
+the selected folder. **Add Starter Folders** creates the batteries,
+sensor breakout board and microcontroller hierarchies in a catalog
+without managed folders. Optional FreeCAD collection tables are included
+in catalog backups and use the existing write and lock checks.
+
 ## Modified purchase links · December 17, 2026
 
 An empty Product link on a modified purchase displays the source part's

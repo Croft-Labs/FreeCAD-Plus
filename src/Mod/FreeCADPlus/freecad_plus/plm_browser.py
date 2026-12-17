@@ -160,6 +160,25 @@ class Browser(W.QDialog):
         self.state.setCurrentIndex(0)
         self.select_scope("all")
 
+    def refresh_purchases(self):
+        self.pricing.load(self.pricing.start)
+        self.purchased = procurement.plm_purchasing.purchases(self.c)
+        if self.pricing.start is None:
+            return
+        # Changing a price does not replace the revision or invalidate the editor.
+        sorting = self.parts.isSortingEnabled()
+        self.parts.setSortingEnabled(False)
+        try:
+            for i in range(self.parts.rowCount()):
+                key = self.parts.item(i, 0).data(C.Qt.UserRole)
+                row = self.all_rows[key]
+                self.pricing.fill(self.parts.model().index(i, 0), row)
+                record = self.buying.get(row["part_id"], procurement.Record())
+                amount = record.costs(self.c, self.purchased, row["part_id"])[-1]
+                self.parts.item(i, 12).setText(procurement.plm_purchasing.money(amount) if amount is not None else "")
+        finally:
+            self.parts.setSortingEnabled(sorting)
+
     def sort_recent(self, column):
         if self.scope() == "recent" and not self.parts.isSortingEnabled():
             self.parts.setSortingEnabled(True)

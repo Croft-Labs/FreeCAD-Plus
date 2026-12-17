@@ -1,3 +1,11 @@
+## Croft PLM document workspace · December 17, 2026
+
+FreeCAD hosts one internal [PLM workspace](CROFT_PLM.md#croft-plm-document-workspace--december-17-2026),
+with its own navigation, actions and saved-revision viewer. The shared
+workspace and slicer schema retain their contracts. FreeCAD folder
+organization is stored in optional catalog tables. Check In records
+revision history independently of project grouping.
+
 ## Cross-file geometry and material setup · December 17, 2026
 
 Use `derived_geometry.linked_shape` for a direct external Clone and its

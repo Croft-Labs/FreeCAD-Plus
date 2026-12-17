@@ -112,14 +112,17 @@ class Details(W.QWidget):
 
 
 def show(browser):
-    catalog=browser.c
     key=selected(browser.history) or selected(browser.parts)
-    if not key:return
+    if key:
+        return show_component(browser, browser.c, key, lambda: (browser.refresh(), browser.show_revision(key)))
+
+
+def show_component(owner, catalog, key, changed):
     row=catalog.revision(key)
     pid=row['part_id']
     data=p.read(catalog)
     prices=p.plm_purchasing.purchases(catalog)
-    dialog=W.QDialog(browser)
+    dialog=W.QDialog(owner)
     dialog.resize(830,540)
     dialog.setWindowTitle('Procurement · '+row['part_number']+' · '+row['label'])
     layout=W.QVBoxLayout(dialog)
@@ -158,7 +161,6 @@ def show(browser):
             feedback.setText(str(e))
             return
         dialog.accept()
-        browser.refresh()
-        browser.show_revision(key)
+        changed()
     layout.addLayout(horizontal(None,button('Cancel',dialog.reject),button('Save details',save,True)))
     dialog.exec()
