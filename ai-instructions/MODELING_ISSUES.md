@@ -14,6 +14,28 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
+### Natural appearance warns about missing topology on promoted headers
+
+December 16, 2026, Plus 2.0.0 with the materials update at `e5d2f42fc2`.
+Open released ten-pin straight and five-pin right-angle headers read-only.
+Each has a two-color patterned body and an excluded seed. In a new I/O
+expander, use Add existing for both, place them, and clone the complete
+“Mating positions” patterns. Set both occurrences to Excluded and pattern
+the straight clone as two rows. Fit the assembly and save through Croft.
+
+Expected the cached header colors to remain available without repair
+warnings. The notifier reported missing source objects or topology for
+several natural appearance updates during insertion, promotion and
+patterning. The pattern warning appeared even though both rows showed
+dark housings and gold pins. The first save after patterning had pending updates on
+the parent part and its instance. No invalid geometry was reported.
+
+Save, recompute and save again. Check the actual clone geometry, colors
+and excluded references before check-in. In this case the pending flags
+cleared, both source links remained unloaded, and the saved bus connector
+and two-row pattern retained both face colors. No header edits were needed.
+The warning source still needs an isolated reproduction.
+
 ## Verified repairs · December 16, 2026
 
 The following five reports are retained for reproduction. The updated
@@ -186,6 +208,15 @@ the typed draft while the label moves. Center, size, Tab and Enter with
 interleaved pointer movement produced one fully constrained circle and
 one centered rectangle. The exact input timing in the original session
 is unknown.
+
+**December 16 observation, materials update at `e5d2f42fc2`.**
+While entering enclosure features with Position and dimensions enabled,
+several circles and rounded rectangles still showed Empty sketch after
+the final confirmation. On a centered clasp slot 18 mm wide and 4 mm high,
+the size editor stayed active. A second Enter committed the correct
+dimensions. When the preview values were wrong, ending only the drawing
+tool and reentering the dimensions worked. All affected sketches were
+fully constrained before exit. The cause remains unconfirmed.
 
 ### A filleted pushbutton head can look gray while Appearance shows red
 
