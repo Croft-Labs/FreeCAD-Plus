@@ -1,3 +1,21 @@
+## Working installation · December 17, 2026 · Croft PLM exchange and recovery
+
+Verified native CAD and STL import, 3MF attachment, legacy conversion
+import, assembly package export and reopen, and native collection
+snapshot export and import through the working GUI with a disposable
+catalog. The reopened Wing V01 package resolved both Pin placements.
+The legacy import rejected changed conversion output and accepted
+all seven components from an intact conversion.
+
+Manual backup and restore preserved the checked-in components, managed
+files, projects and collections. Restore refused an existing database
+path. Switching to a recovered copy now releases the previous
+controller's writer lease after validating the destination catalog.
+The GUI activated the recovered copy without restarting and wrote a
+test collection. The original live connection was restored and showed
+404 components. The previous module and replacement hash are in
+`rollback/plm-restore-handoff-20261217-173217` beside the app.
+
 ## Working installation · December 17, 2026 · Croft PLM dialog verification
 
 Accepted PLM forms retain their field widgets until the caller reads

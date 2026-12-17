@@ -149,19 +149,36 @@ def start(vault, database, *, setup=False):
             raise ValueError("Enter a new vault folder under an existing directory.")
     elif not root.is_dir() or (not setup and not local.is_file()):
         raise ValueError("Vault or catalog unavailable. Check Edit → Preferences → Croft PLM.")
-    if _controller:
-        old = _controller.library.catalog
+    old = _controller.library.catalog if _controller else None
+    if old is not None:
         if old.vault.database == Path(database).resolve() and old.vault.root == Path(vault).resolve():
             old.vault.bind(old.workspace)
             return _controller
     from . import plm, plm_work
     catalog = plm.open_catalog(vault, database=database)
+    previous = None
+    if (old is not None and not old.read_only and catalog.read_only
+            and catalog.workspace == old.workspace):
+        # The candidate has passed validation. Release our writer lease before
+        # reopening it so switching to a recovered copy can enable editing.
+        previous = (str(old.vault.root), str(old.vault.database))
+        catalog.close()
+        catalog = None
+        stop()
     try:
+        if catalog is None:
+            catalog = plm.open_catalog(vault, database=database)
         library = plm_work.Library(catalog, preferences())
         from .plm_controller import Controller
         new = Controller(library)
-    except Exception:
-        catalog.close()
+    except Exception as error:
+        if catalog is not None:
+            catalog.close()
+        if previous is not None:
+            try:
+                start(*previous)
+            except Exception as recovery_error:
+                raise ValueError(f"{error}\nCould not reconnect the previous catalog: {recovery_error}") from error
         raise
     stop()
     _controller = new
