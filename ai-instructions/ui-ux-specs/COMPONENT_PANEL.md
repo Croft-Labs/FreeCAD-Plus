@@ -2,13 +2,19 @@
 
 Use one **Croft PLM** document tab. Keep the document tabs in place
 when switching between CAD and PLM or navigating within PLM.
-PLM Navigation uses the Components column width and the original
-browser's list-style navigation. Its destinations are
+Close the browser with its tab's close button. Reopening restores the
+browser location, selection, presentation and custom column widths for
+the current application session.
+PLM Navigation uses the Components column width and shows icon rows
+with a highlighted active destination. Its destinations are
 **Projects**, **Collections** and **All Components**, in that order.
 Projects opens a list of top-level assemblies and an individual project
 has a Part Tree and a rolled-up Bill of Materials. Collections opens
 the top-level folders and their nested contents. All Components is the
 flat catalog with status, purchasing details and filters.
+Component lists offer **List**, **Thumbnail List** and **Grid**.
+Drag list header boundaries to resize columns. The grid shows the
+component thumbnail, name, revision, status and a short description.
 
 The ribbon BOM command opens the relevant view in the Croft PLM
 document. With no assembly selected, it opens Projects. For a project
@@ -17,15 +23,17 @@ Use **View Assembly BOM** on a selected subassembly to browse its own
 pinned children. Save the listed CAD revisions as a collection snapshot
 from All Components or an open collection.
 
-Keep the ribbon layout fixed. Display the selected revision's lifecycle
-actions in PLM Actions. A released revision offers Revise. An eligible
-draft offers Release and Check Out Draft. The current user's checkout
-offers Check In, Open Working Copy, and End Checkout.
+Keep the ribbon layout fixed. PLM Actions shows the selected revision's
+image above the lifecycle buttons. Revise, Check Out, Check In and
+Release remain visible, with availability determined by revision
+state, checkout ownership and catalog permissions. The current user's
+checkout also offers Open Working Copy and End Checkout.
 
 Open a saved assembly, subassembly or part in the middle of the current
 PLM document. Back returns to the previous view. Keep the right-hand
-PLM Actions panel for the selected component's lifecycle, revisions,
-where-used, change history and comparison. Compare shows both revisions
+PLM Actions panel for the selected component's lifecycle, comparison
+and the Overview, Revisions, Where Used and Change History tabs.
+Compare shows both revisions
 at the same camera angle and scale and reports the recorded change sets
 between them. PLM Actions uses the Tasks panel's exact bounds. Each
 PLM panel has its own content. Returning to CAD restores the modeling

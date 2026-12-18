@@ -1,3 +1,15 @@
+## Working installation · December 17, 2026 · Croft PLM browser views
+
+Installed the closable browser tab, draggable list columns, thumbnail
+list, grid, selected revision images, and tabbed PLM Actions. Mouse and
+keyboard verification in a disposable catalog covered tab close and
+reopen with the selected grid card preserved, list resizing, catalog
+search, saved Pin and Wing thumbnails, inspector tabs, and the switch
+between PLM and modeling docks. The PLM Actions workflow checked out
+Pin V02 for revision, checked in V02-A, and released V03. The live
+catalog was left untouched. Originals and hashes are in
+`rollback/plm-browser-views-20261217-192037` beside the app.
+
 ## Working installation · December 17, 2026 · Read-only Croft PLM BOM
 
 Verified with a second GUI process holding the writer lease on a

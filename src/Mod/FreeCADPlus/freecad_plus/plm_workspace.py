@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Single-document FreeCAD PLM workspace. No modeling task panel dependencies."""
+from collections import OrderedDict
 from pathlib import Path
 
 from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
@@ -140,10 +141,20 @@ class WorkspaceDocks(C.QObject):
         self.deleteLater()
 
 
+class WorkspaceWindow(W.QMdiSubWindow):
+    closing = C.Signal()
+
+    def closeEvent(self, event):
+        self.closing.emit()
+        super().closeEvent(event)
+
+
 class CatalogTab(W.QWidget):
     purchase_changed = C.Signal()
     SECTIONS = ("Projects", "Collections", "All Components")
     STATES = ("All states", "Checked out", "Draft", "Released", "Scheduled", "Obsolete", "Abandoned")
+    VIEWS = ("List", "Thumbnail List", "Grid")
+    DETAILS = ("Overview", "Revisions", "Where Used", "Change History")
 
     def __init__(self, controller):
         super().__init__()
@@ -164,11 +175,23 @@ class CatalogTab(W.QWidget):
         self.graph = {}
         self.visible_branches = set()
         self._building_tree = False
+        self.presentation = "List"
+        self.column_widths = {}
+        self.column_set = ()
+        self.thumbnails = OrderedDict()
+        self.thumbnail_label = None
+        self.thumbnail_row = None
 
         self.nav = W.QListWidget(self)
         self.nav.setAccessibleName("PLM Navigation")
-        self.nav.setSpacing(3)
-        self.nav.setStyleSheet("QListWidget::item { padding: 6px 8px; }")
+        self.nav.setSpacing(4)
+        self.nav.setIconSize(C.QSize(22, 22))
+        self.nav.setStyleSheet(
+            "QListWidget { border: none; padding: 5px; background: transparent; }"
+            "QListWidget::item { padding: 9px 8px; border: 1px solid transparent; border-radius: 5px; }"
+            "QListWidget::item:hover { background: rgba(48, 126, 185, 34); }"
+            "QListWidget::item:selected { background: rgba(48, 126, 185, 64);"
+            " border-color: #4c96ca; border-left: 3px solid #307eb9; font-weight: bold; }")
         for section, icon in zip(self.SECTIONS, (W.QStyle.SP_DirOpenIcon,
                                                 W.QStyle.SP_DirIcon, W.QStyle.SP_FileIcon)):
             self.nav.addItem(W.QListWidgetItem(self.style().standardIcon(icon), section))
@@ -179,7 +202,18 @@ class CatalogTab(W.QWidget):
         self.back_button = button("‹ Back", lambda: self.safe(self.back))
         self.back_button.setToolTip("Return to the previous PLM page")
         self.title = heading("Projects", 21)
-        body.addLayout(horizontal(self.back_button, self.title, None))
+        self.view_controls = W.QWidget()
+        choices = W.QHBoxLayout(self.view_controls)
+        choices.setContentsMargins(0, 0, 0, 0)
+        group = W.QButtonGroup(self.view_controls)
+        self.view_buttons = {}
+        for name in self.VIEWS:
+            toggle = button(name, lambda view=name: self.safe(lambda: self.change_view(view)))
+            toggle.setCheckable(True)
+            group.addButton(toggle)
+            choices.addWidget(toggle)
+            self.view_buttons[name] = toggle
+        body.addLayout(horizontal(self.back_button, self.title, None, self.view_controls))
         self.note = hint("")
         body.addWidget(self.note)
         self.middle = W.QStackedWidget()
@@ -206,7 +240,26 @@ class CatalogTab(W.QWidget):
         self.tree.setSelectionBehavior(W.QAbstractItemView.SelectRows)
         self.tree.setEditTriggers(W.QAbstractItemView.NoEditTriggers)
         self.tree.setUniformRowHeights(True)
-        fields.addWidget(self.tree)
+        self.grid = W.QListWidget()
+        self.grid.setObjectName("CroftThumbnailGrid")
+        self.grid.setAccessibleName("Component thumbnail grid")
+        self.grid.setViewMode(W.QListView.IconMode)
+        self.grid.setMovement(W.QListView.Static)
+        self.grid.setResizeMode(W.QListView.Adjust)
+        self.grid.setWrapping(True)
+        self.grid.setWordWrap(True)
+        self.grid.setTextElideMode(C.Qt.ElideRight)
+        self.grid.setGridSize(C.QSize(180, 185))
+        self.grid.setIconSize(C.QSize(146, 96))
+        self.grid.setSpacing(6)
+        self.grid.setStyleSheet(
+            "QListWidget::item { border: 1px solid rgba(110, 134, 157, 105); border-radius: 6px;"
+            " padding: 5px; margin: 3px; }"
+            "QListWidget::item:selected { border: 2px solid #307eb9; }")
+        self.listings = W.QStackedWidget()
+        self.listings.addWidget(self.tree)
+        self.listings.addWidget(self.grid)
+        fields.addWidget(self.listings)
         self.status = hint("")
         fields.addWidget(self.status)
         self.middle.addWidget(page)
@@ -231,6 +284,17 @@ class CatalogTab(W.QWidget):
         self.tree.currentItemChanged.connect(lambda *_: self.safe(self.select))
         self.tree.itemActivated.connect(lambda *args: self.safe(lambda: self.activate(*args)))
         self.tree.itemExpanded.connect(lambda node: self.safe(lambda: self.load_branch(node)))
+        self.tree.header().sectionResized.connect(self.remember_width)
+        self.grid.currentItemChanged.connect(lambda current, _: self.safe(lambda: self.select_tile(current)))
+        self.grid.itemActivated.connect(lambda tile: self.safe(lambda: self.activate(
+            self.tree.topLevelItem(tile.data(C.Qt.UserRole)))))
+        self.thumbnail_timer = C.QTimer(self)
+        self.thumbnail_timer.setSingleShot(True)
+        self.thumbnail_timer.setInterval(85)
+        self.thumbnail_timer.timeout.connect(self.fill_thumbnail)
+        for view in (self.tree, self.grid):
+            view.viewport().installEventFilter(self)
+            view.verticalScrollBar().valueChanged.connect(self.queue_thumbnails)
         for signal in (self.search.textChanged, self.kind.currentIndexChanged,
                        self.lifecycle.currentIndexChanged, self.procurement.currentIndexChanged, self.nested.toggled):
             signal.connect(lambda *_: self.safe(self.refresh))
@@ -243,6 +307,101 @@ class CatalogTab(W.QWidget):
         self.timer.timeout.connect(lambda: self.safe(self.poll))
         self.timer.start()
         self.refresh()
+
+    def eventFilter(self, watched, event):
+        if event.type() in (C.QEvent.Resize, C.QEvent.Show):
+            self.queue_thumbnails()
+        return super().eventFilter(watched, event)
+
+    def queue_thumbnails(self, *_):
+        if not self.thumbnail_timer.isActive():
+            self.thumbnail_timer.start()
+
+    def fill_thumbnail(self):
+        if not self.isVisible():
+            return
+        if W.QApplication.activeModalWidget():
+            self.queue_thumbnails()
+            return
+        candidates = []
+        photo = self.thumbnail_label
+        if photo is not None and isValid(photo):
+            candidates.append((self.thumbnail_row, photo))
+        if self.view in ("Collection", "All Components", "Related files"):
+            view = self.listings.currentWidget()
+            if view is self.grid:
+                candidates.extend((self.tree.topLevelItem(item.data(C.Qt.UserRole)).data(0, C.Qt.UserRole), item)
+                                  for i in range(view.count()) if (item := view.item(i))
+                                  and view.visualItemRect(item).intersects(view.viewport().rect()))
+            elif self.presentation == "Thumbnail List":
+                candidates.extend((item.data(0, C.Qt.UserRole), item)
+                                  for i in range(view.topLevelItemCount()) if (item := view.topLevelItem(i))
+                                  and view.visualItemRect(item).intersects(view.viewport().rect()))
+        for row, widget in candidates:
+            if not row.get("part_id") or not row.get("sha256") or row["id"] in self.thumbnails:
+                continue
+            try:
+                pixmap = plm_viewer.thumbnail(self.ctrl.library, row)
+            except (OSError, ValueError, RuntimeError, AttributeError):
+                pixmap = G.QPixmap()
+            self.thumbnails[row["id"]] = pixmap
+            if len(self.thumbnails) > 256:
+                self.thumbnails.popitem(last=False)
+            self.apply_thumbnail(widget, pixmap)
+            # The selected card and the right-hand image can reference the same revision.
+            for other_row, other in candidates:
+                if other is not widget and other_row["id"] == row["id"]:
+                    self.apply_thumbnail(other, pixmap)
+            self.queue_thumbnails()
+            break
+
+    def apply_thumbnail(self, widget, pixmap):
+        if isinstance(widget, W.QLabel):
+            if pixmap.isNull():
+                widget.setText("No saved preview")
+            else:
+                widget.setPixmap(pixmap.scaled(224, 132, C.Qt.KeepAspectRatio, C.Qt.SmoothTransformation))
+        elif not pixmap.isNull():
+            icon = G.QIcon(pixmap)
+            if isinstance(widget, W.QTreeWidgetItem):
+                widget.setIcon(1 if self.tree.columnCount() > 4 else 0, icon)
+            else:
+                widget.setIcon(icon)
+
+    def change_view(self, view):
+        if view != self.presentation:
+            self.presentation = view
+            self.refresh()
+
+    def remember_width(self, column, old, width):
+        if not self.busy and self.column_set:
+            self.column_widths[self.column_set, column] = width
+
+    def build_grid(self):
+        with C.QSignalBlocker(self.grid):
+            self.grid.clear()
+            for i in range(self.tree.topLevelItemCount()):
+                node = self.tree.topLevelItem(i)
+                row = node.data(0, C.Qt.UserRole)
+                caption = row.get("part_name") or row["name"]
+                if row.get("part_id"):
+                    meta = " · ".join((row["part_number"], row["label"], self.lifecycle_text(row)))
+                    description = (row.get("note") or row.get("change_note") or row["filename"]).splitlines()[0]
+                    caption += "\n" + meta + "\n" + self.fontMetrics().elidedText(description, C.Qt.ElideRight, 155)
+                tile = W.QListWidgetItem(caption, self.grid)
+                tile.setData(C.Qt.UserRole, i)
+                tile.setToolTip(caption)
+                icon = W.QStyle.SP_DirIcon if row.get("entry") == "folder" else W.QStyle.SP_FileIcon
+                tile.setIcon(self.style().standardIcon(icon))
+                pixmap = self.thumbnails.get(row["id"])
+                if pixmap is not None:
+                    self.apply_thumbnail(tile, pixmap)
+                if node is self.tree.currentItem():
+                    self.grid.setCurrentItem(tile)
+
+    def select_tile(self, tile):
+        if not self.busy and tile is not None:
+            self.tree.setCurrentItem(self.tree.topLevelItem(tile.data(C.Qt.UserRole)))
 
     @property
     def view(self):
@@ -332,8 +491,12 @@ class CatalogTab(W.QWidget):
     def back(self):
         if not self.history:
             return
+        self.restore_state(self.history.pop())
+
+    def restore_state(self, saved):
         (self.route, search, kind, lifecycle, buying, nested,
-         self.mode, key, self.detail_page, nodes) = self.history.pop()
+         self.mode, key, self.detail_page, nodes) = saved
+        self.focus = key
         self.message("")
         self.busy = True
         try:
@@ -355,6 +518,10 @@ class CatalogTab(W.QWidget):
             self.nav.setCurrentRow(self.SECTIONS.index(section) if section in self.SECTIONS else -1)
         self.back_button.setEnabled(bool(self.history))
         self.middle.setCurrentIndex(int(view == "Open"))
+        visual = view in ("Collection", "All Components", "Related files")
+        self.view_controls.setVisible(visual)
+        self.view_buttons[self.presentation].setChecked(True)
+        self.listings.setCurrentWidget(self.grid if visual and self.presentation == "Grid" else self.tree)
         if view in ("Project", "Related files"):
             project = self.project(key)
             caption = project["name"] + (" / Related files" if view == "Related files" else "")
@@ -428,12 +595,15 @@ class CatalogTab(W.QWidget):
                     iterator += 1
             if not self.tree.currentItem() and view == "Project":
                 self.tree.setCurrentItem(self.tree.topLevelItem(0))
+            if self.listings.currentWidget() is self.grid:
+                self.build_grid()
             self.last_change = self.version()
             self.status.setText(f"{self.tree.topLevelItemCount()} "
                                 + ("root rows" if self.tree.rootIsDecorated() else "rows"))
         finally:
             self.busy = False
         self.select()
+        self.queue_thumbnails()
 
     def configure_tools(self, previous):
         view = self.view
@@ -493,16 +663,32 @@ class CatalogTab(W.QWidget):
 
     def columns(self, labels, *, tree=False, purchases=False):
         self.tree.setRootIsDecorated(tree)
-        self.tree.setColumnCount(len(labels) + (len(HEADERS) if purchases else 0))
-        self.tree.setHeaderLabels(list(labels) + (list(HEADERS) if purchases else []))
+        headings = tuple(labels) + (HEADERS if purchases else ())
+        self.tree.setColumnCount(len(headings))
+        self.tree.setHeaderLabels(headings)
         self.tree.header().setStretchLastSection(False)
-        self.tree.header().setSectionResizeMode(W.QHeaderView.ResizeToContents)
-        self.tree.header().setSectionResizeMode(1 if len(labels) > 1 else 0, W.QHeaderView.Stretch)
+        self.tree.header().setSectionResizeMode(W.QHeaderView.Interactive)
+        self.column_set = headings
+        visual = self.view in ("Collection", "All Components", "Related files")
+        show_icons = visual and self.presentation == "Thumbnail List"
+        self.tree.setIconSize(C.QSize(62, 44) if show_icons else C.QSize(16, 16))
+        defaults = {"Component": 320, "Name": 305, "Project": 250, "Top-level assembly": 290,
+                    "Number": 122, "Status": 110, "Product link": 112, "Qty per parent": 105}
+        for i, name in enumerate(headings):
+            self.tree.setColumnWidth(i, self.column_widths.get((headings, i), defaults.get(name, 90)))
         self.pricing.load(len(labels) if purchases else None)
 
     def node(self, entry, values, parent=None):
         item = W.QTreeWidgetItem([str(v) for v in values])
         item.setData(0, C.Qt.UserRole, entry)
+        if self.view in ("Collection", "All Components", "Related files") and self.presentation == "Thumbnail List":
+            column = 0 if self.view == "Collection" else 1
+            item.setSizeHint(column, C.QSize(0, 48))
+            icon = W.QStyle.SP_DirIcon if entry.get("entry") == "folder" else W.QStyle.SP_FileIcon
+            item.setIcon(column, self.style().standardIcon(icon))
+            pixmap = self.thumbnails.get(entry["id"])
+            if pixmap is not None:
+                self.apply_thumbnail(item, pixmap)
         if parent is None:
             self.tree.addTopLevelItem(item)
         else:
@@ -685,6 +871,8 @@ class CatalogTab(W.QWidget):
             self.preview.picture(image)
 
     def inspector(self):
+        self.thumbnail_label = None
+        self.thumbnail_row = None
         previous = self.details.takeWidget()
         if previous:
             previous.hide()
@@ -744,6 +932,7 @@ class CatalogTab(W.QWidget):
         controls.addStretch()
         self.details.setWidget(panel)
         panel.setAutoFillBackground(False)
+        self.queue_thumbnails()
 
     def component_actions(self, controls, action, row):
         key = row["id"]
@@ -752,36 +941,79 @@ class CatalogTab(W.QWidget):
         checkout = self.c.checkouts().get(row["part_id"])
         status = self.c.status(key)
         controls.addWidget(hint(f"{row['part_number']} · {row['label']} · {state(self.c, row)}"))
+        photo = W.QLabel("Loading saved preview…")
+        photo.setAccessibleName("Saved revision image")
+        photo.setAlignment(C.Qt.AlignCenter)
+        photo.setFixedHeight(140)
+        photo.setStyleSheet("QLabel { border: 1px solid rgba(110, 134, 157, 105); border-radius: 5px;"
+                            " background: rgba(110, 134, 157, 20); }")
+        controls.addWidget(photo)
+        self.thumbnail_label, self.thumbnail_row = photo, row
+        pixmap = self.thumbnails.get(key)
+        if pixmap is not None:
+            self.apply_thumbnail(photo, pixmap)
         if self.view != "Open":
             action("Open Assembly" if row["kind"] == "Assembly" else "Open Part",
                    lambda: self.open_revision(key), True)
         project_root = self.project(self.route[1])["root_id"] if self.view == "Project" else None
         if row["kind"] == "Assembly" and key != project_root and self.route != ("Assembly", key):
             action("View Assembly BOM", lambda: self.show_bom(key))
+        owns = bool(checkout and checkout["actor_id"] == self.c.actor and checkout["revision_id"] == key)
+        head = self.c.head(row["part_id"])
+        draft = bool(not checkout and status == "in_work" and head and key == head["id"])
         if checkout:
             if checkout["actor_id"] != self.c.actor:
                 controls.addWidget(hint("A different catalog member has this component checked out."))
             elif checkout["revision_id"] != key:
                 controls.addWidget(hint("Another revision is checked out. Select it to resume or check in."))
-            else:
-                action("Check In", lambda: self.execute("Check In", key), True, writable=True)
-                action("Open Working Copy", lambda: self.execute("Check Out", key), writable=True)
-                action("End Checkout", lambda: self.execute("Abandon", key), writable=True)
-        elif status == "in_work" and key == self.c.head(row["part_id"])["id"]:
-            action("Release", lambda: self.execute("Release", key), True, writable=True)
-            action("Check Out Draft", lambda: self.execute("Check Out", key), writable=True)
+        lifecycle = W.QGridLayout()
+        for i, (label, command, available) in enumerate((
+            ("Revise", "Revise", not checkout and status == "released"),
+            ("Check Out", "Check Out", draft),
+            ("Check In", "Check In", owns),
+            ("Release", "Release", draft),
+        )):
+            control = button(label, lambda name=command: self.safe(lambda: self.execute(name, key)))
+            control.setEnabled(not self.c.read_only and available)
+            lifecycle.addWidget(control, i // 2, i % 2)
+        controls.addLayout(lifecycle)
+        if owns:
+            action("Open Working Copy", lambda: self.execute("Check Out", key), writable=True)
+            action("End Checkout", lambda: self.execute("Abandon", key), writable=True)
+        elif draft:
             action("Abandon Draft", lambda: self.execute("Abandon", key), writable=True)
-        elif status == "released":
-            action("Revise", lambda: self.execute("Revise", key), True, writable=True)
         if len(revisions) > 1:
             action("Compare Revisions", lambda: self.compare(key))
 
-        labels = ("Overview", "Revisions", "Where Used", "Change History")
-        chooser = W.QComboBox()
-        chooser.addItems(labels)
-        chooser.setCurrentText(self.detail_page)
-        chooser.currentTextChanged.connect(lambda page: self.safe(lambda: self.show_detail(page)))
-        controls.addWidget(chooser)
+        tabs = W.QTabWidget()
+        tabs.setDocumentMode(True)
+        tabs.setUsesScrollButtons(True)
+        tabs.setElideMode(C.Qt.ElideNone)
+        for label in self.DETAILS:
+            tabs.addTab(W.QWidget(), label)
+
+        def show_page(index):
+            self.detail_page = self.DETAILS[index]
+            page = tabs.widget(index)
+            if page.layout() is None:
+                body = W.QVBoxLayout(page)
+                body.setContentsMargins(3, 7, 3, 2)
+                self.component_details(body, row, revisions)
+                body.addStretch()
+
+        index = self.DETAILS.index(self.detail_page)
+        tabs.setCurrentIndex(index)
+        show_page(index)
+        tabs.currentChanged.connect(lambda index: self.safe(lambda: show_page(index)))
+        controls.addWidget(tabs)
+        self.component_menu(controls, row, checkout, status)
+
+    def component_details(self, controls, row, revisions):
+        key = row["id"]
+
+        def action(label, fn):
+            controls.addWidget(button(label, lambda: self.safe(fn)))
+
         if self.detail_page == "Revisions":
             for record in reversed(revisions):
                 date = record["effective_from"] or record["recorded_at"][:10]
@@ -829,6 +1061,8 @@ class CatalogTab(W.QWidget):
                 action("Purchase from " + supplier, lambda: G.QDesktopServices.openUrl(C.QUrl(price.url)))
             if row["change_note"] or row["note"]:
                 controls.addWidget(hint("\n".join(v for v in (row["change_note"], row["note"]) if v)))
+    def component_menu(self, controls, row, checkout, status):
+        key = row["id"]
         more = W.QToolButton()
         more.setText("More Actions")
         more.setPopupMode(W.QToolButton.InstantPopup)

@@ -20,6 +20,7 @@ class Controller:
         self.workspace = None
         self.workspace_area = None
         self.workspace_docks = None
+        self.workspace_state = None
         self.tabs_movable = None
         self.tab_style = None
         self.browser = None
@@ -33,7 +34,7 @@ class Controller:
 
     def show_workspace(self, projects=False, section=None):
         from PySide6 import QtCore as C
-        from .plm_workspace import CatalogTab, WorkspaceDocks
+        from .plm_workspace import CatalogTab, WorkspaceDocks, WorkspaceWindow
         import os
         if not os.getenv("PLUS_TEST_DIR"):
             settings = C.QSettings("Croft Labs", "Croft PLM")
@@ -42,10 +43,13 @@ class Controller:
         area = self.window.findChild(W.QMdiArea)
         if not area:
             raise ValueError("FreeCAD document area is unavailable.")
-        if self.workspace is None:
+        created = self.workspace is None
+        if created:
             tab = CatalogTab(self)
             tab.purchase_changed.connect(self.purchase_changed, C.Qt.QueuedConnection)
-            sub = area.addSubWindow(tab)
+            sub = WorkspaceWindow()
+            sub.setWidget(tab)
+            area.addSubWindow(sub)
             sub.setAttribute(C.Qt.WA_DeleteOnClose)
             sub.setWindowTitle("Croft PLM")
             self.workspace = sub
@@ -60,6 +64,10 @@ class Controller:
                 tabs.setStyleSheet(self.tab_style + "\nQTabBar::tab:top:selected { font-weight: normal; }")
             area.subWindowActivated.connect(self.workspace_activated)
             sub.destroyed.connect(self.workspace_destroyed)
+            sub.closing.connect(self.remember_workspace)
+            if self.workspace_state:
+                saved, tab.history, tab.presentation, tab.column_widths = self.workspace_state
+                tab.safe(lambda: tab.restore_state(saved))
         tab = self.workspace.widget()
         if self.browser:
             self.browser.hide()
@@ -69,12 +77,30 @@ class Controller:
             tab.safe(tab.refresh)
         self.workspace.showMaximized()
         area.setActiveSubWindow(self.workspace)
+        if created and tabs is not None:
+            index = tabs.currentIndex()
+            if index >= 0 and area.activeSubWindow() is self.workspace:
+                close = W.QToolButton(tabs)
+                close.setText("×")
+                close.setAccessibleName("Close Croft PLM")
+                close.setToolTip("Close Croft PLM")
+                close.setAutoRaise(True)
+                close.setFixedSize(18, 18)
+                close.clicked.connect(lambda: sub.close())
+                tabs.setTabButton(index, W.QTabBar.RightSide, close)
         self.workspace_activated(self.workspace)
         return tab
+
+    def remember_workspace(self):
+        tab = self.workspace.widget()
+        self.workspace_state = (tab.saved_state(), tab.history.copy(),
+                                tab.presentation, tab.column_widths.copy())
 
     def workspace_activated(self, sub):
         if self.workspace_docks:
             self.workspace_docks.set_active(sub is self.workspace)
+        if self.workspace is not None and sub is self.workspace:
+            self.workspace.widget().queue_thumbnails()
         self.sync_workspace_tools()
 
     def workspace_destroyed(self, *_):

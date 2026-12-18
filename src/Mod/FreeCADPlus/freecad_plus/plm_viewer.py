@@ -1,10 +1,30 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Render saved PLM geometry without creating a CAD document or viewer tab."""
+from zipfile import BadZipFile, ZipFile
+
 import FreeCAD as App
 import numpy as np
 from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
 
 from . import plm_work
+
+
+def thumbnail(library, row):
+    """Prefer the saved thumbnail, then render the pinned revision on demand."""
+    pixmap = G.QPixmap()
+    try:
+        with ZipFile(library.catalog.vault.blob(row["sha256"])) as archive:
+            name = "thumbnails/Thumbnail.png"
+            if archive.getinfo(name).file_size < 2_000_000:
+                pixmap.loadFromData(archive.read(name), "PNG")
+    except (BadZipFile, KeyError, OSError):
+        pass
+    if not pixmap.isNull():
+        image = pixmap.toImage().scaled(16, 16)
+        corner = image.pixel(0, 0)
+        if any(image.pixel(x, y) != corner for x in range(16) for y in range(16)):
+            return pixmap.scaled(240, 160, C.Qt.KeepAspectRatio, C.Qt.SmoothTransformation)
+    return images([load_mesh(library, row["id"])], size=(240, 160))[0]
 
 
 def orientation(name="Isometric"):
