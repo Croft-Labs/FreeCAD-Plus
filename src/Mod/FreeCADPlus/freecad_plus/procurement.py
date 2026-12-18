@@ -142,6 +142,27 @@ def physical(catalog,root,records):
     return {rid:dict(revision=catalog.revision(rid),quantity=q,direct=direct[rid],via=via.get(rid,{})) for rid,q in qty.items()}
 
 
+def project_bom(catalog, root, records):
+    """Roll up pinned revisions by sourcing boundary and immediate parent."""
+    quantities = Counter({root: 1})
+    parents = {}
+    for key in reversed(catalog.dependency_graph(root)):
+        count = quantities[key]
+        if not count:
+            continue
+        record = records.get(catalog.revision(key)["part_id"], Record())
+        if record.kind == "Purchased":
+            continue
+        for occurrence, (_, child) in catalog.placements(key).items():
+            if record.source and occurrence == record.occurrence:
+                continue
+            quantities[child] += count
+            parents.setdefault(child, Counter())[key] += count
+    if records.get(catalog.revision(root)["part_id"], Record()).kind != "Purchased":
+        del quantities[root]
+    return {key: (count, parents.get(key, {})) for key, count in quantities.items() if count}
+
+
 def source_pin(catalog,rec,revision):
     # Releasing a draft creates a new ID for the same immutable artifact.
     if revision==rec.source:return True

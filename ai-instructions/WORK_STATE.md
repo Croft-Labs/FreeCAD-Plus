@@ -1,3 +1,23 @@
+## Working installation · December 18, 2026 · Croft PLM project BOM
+
+The top Croft PLM button opens the workspace. The PLM ribbon page
+and its quick Check In button were removed. Projects use Component
+Structure, printable Component List, and Bill of Materials. A saved
+root revision selects the configuration. The date reads the existing
+catalog effectivity windows and keeps the exact pins visible. Serial
+range rules from the sample preview are outside the installed catalog
+model.
+
+Mouse verification in the disposable catalog opened all three views
+and native print preview. Two occurrences of Pin V01 rolled up to
+one line of quantity two while V03 was shown as effective. Setting
+Wing to Purchased kept its pins visible as included in the structure.
+After the final module refresh, Windows input lost its foreground
+target. The focused rollup check verified purchased root and nested
+kits, separately sourced headers, and separate pinned revision lines.
+The live catalog was untouched. Rollback modules and hashes are in
+`rollback/plm-component-bom-20261218-182323`.
+
 ## Working installation · December 18, 2026 · Croft PLM native part tabs
 
 Installed expandable Projects and nested Collections navigation,

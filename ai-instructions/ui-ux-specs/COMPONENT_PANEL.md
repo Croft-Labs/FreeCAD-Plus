@@ -8,23 +8,28 @@ the current application session.
 PLM Navigation uses the Components column width and shows icon rows
 with a highlighted active destination. Its destinations are
 **Projects**, **Collections** and **All Components**, in that order.
-Projects opens a list of top-level assemblies and an individual project
-has a Part Tree and a rolled-up Bill of Materials. Collections opens
+Projects opens a list of top-level components and an individual project
+has a Component Structure, a printable Component List, and a rolled-up
+Bill of Materials. Collections opens
 the top-level folders and their nested contents. All Components is the
 flat catalog with status, purchasing details and filters.
 Projects and Collections expand in PLM Navigation. Project branches
-offer Part Tree and Bill of Materials. Collection branches can contain
+offer all three project views. Collection branches can contain
 more collection branches. Collection lists use the same product link,
 pack cost, items per pack, and unit cost fields as All Components.
 Component lists offer **List**, **Thumbnail List** and **Grid**.
 Drag list header boundaries to resize columns. The grid shows the
 component thumbnail, name, revision, status and a short description.
 
-The ribbon BOM command opens the relevant view in the Croft PLM
-document. With no assembly selected, it opens Projects. For a project
-or assembly, switch between Part Tree and Bill of Materials in place.
-Use **View Assembly BOM** on a selected subassembly to browse its own
-pinned children. Save the listed CAD revisions as a collection snapshot
+Open the PLM workspace with the top **Croft PLM** button. Use the
+workspace for Check In and other lifecycle actions. Open the project
+BOM from Projects or use **View Component BOM** to browse a nested
+component's pinned children. Select a saved root revision as the
+configuration and use the effectivity date to see what is applicable
+without replacing its pins. The BOM aggregates the exact revisions
+and shows usage, unit cost, and extended cost. Purchased units include
+their modeled children. Separately installed children still count.
+Save the listed CAD revisions as a collection snapshot
 from All Components or an open collection.
 
 Keep the ribbon layout fixed. PLM Actions shows the selected revision's

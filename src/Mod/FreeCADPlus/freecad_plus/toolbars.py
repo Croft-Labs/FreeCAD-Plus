@@ -304,10 +304,7 @@ class Ribbon(QtCore.QObject):
                     action.setProperty('FreeCADPlusObserved', True)
             self.tabs = list(layout.DESIGN_TABS) if self.mode_workbench == 'PartDesignWorkbench' else [
                 ('Home', name), ('Tools', name), ('View', None), ('All Tools', None)]
-            from . import plm_ui
-            if self.mode_workbench == 'PartDesignWorkbench' and plm_ui.enabled():
-                self.tabs.append(('Croft PLM', None))
-            elif self.tab == 'Croft PLM':
+            if self.tab == 'Croft PLM':
                 self.tab = 'Modeling'
             while self.tabbar.count():
                 self.tabbar.removeTab(0)
@@ -651,10 +648,7 @@ class Ribbon(QtCore.QObject):
         row = QtWidgets.QHBoxLayout(page)
         row.setContentsMargins(0, 2, 0, 0)
         row.setSpacing(0)
-        if self.tab == 'Croft PLM':
-            from . import plm_ui
-            plm_ui.page(row)
-        elif self.mode_workbench == 'PartDesignWorkbench' and self.tab == 'Materials':
+        if self.mode_workbench == 'PartDesignWorkbench' and self.tab == 'Materials':
             self._group(row,'Materials', (
                 ('Assign Material','large',('FreeCADPlus_AssignMaterial',)),
                 ('Material Library','large',('FreeCADPlus_MaterialLibrary',)),

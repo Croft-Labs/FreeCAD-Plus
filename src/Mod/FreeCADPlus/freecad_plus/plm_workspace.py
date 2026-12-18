@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Single-document FreeCAD PLM workspace. No modeling task panel dependencies."""
 from collections import OrderedDict
+from html import escape
 from pathlib import Path
 
+import FreeCAD as App
 from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
 from shiboken6 import isValid
 
@@ -154,6 +156,7 @@ class CatalogTab(W.QWidget):
     SECTIONS = ("Projects", "Collections", "All Components")
     STATES = ("All states", "Checked out", "Draft", "Released", "Scheduled", "Obsolete", "Abandoned")
     VIEWS = ("List", "Thumbnail List", "Grid")
+    PROJECT_VIEWS = ("Component Structure", "Component List", "Bill of Materials")
     DETAILS = ("Overview", "Revisions", "Where Used", "Change History")
 
     def __init__(self, controller):
@@ -167,7 +170,9 @@ class CatalogTab(W.QWidget):
         self.history = []
         self.focus = self.selection = None
         self.detail_page = "Overview"
-        self.mode = "Part Tree"
+        self.mode = self.PROJECT_VIEWS[0]
+        self.configuration_choices = {}
+        self.bom_summary = ""
         self.busy = False
         self.last_change = None
         self.mesh = None
@@ -225,6 +230,22 @@ class CatalogTab(W.QWidget):
         fields.setContentsMargins(0, 0, 0, 0)
         self.tools = W.QHBoxLayout()
         fields.addLayout(self.tools)
+        self.configuration = W.QComboBox()
+        self.configuration.setAccessibleName("Saved configuration")
+        self.configuration.setSizeAdjustPolicy(W.QComboBox.AdjustToContents)
+        self.configuration.setMinimumContentsLength(13)
+        self.effectivity = W.QDateEdit(C.QDate.currentDate())
+        self.effectivity.setCalendarPopup(True)
+        self.effectivity.setDisplayFormat("yyyy-MM-dd")
+        self.effectivity.setAccessibleName("Effectivity date")
+        self.project_context = W.QWidget()
+        context = horizontal(W.QLabel("Saved configuration"), self.configuration,
+                             W.QLabel("Effectivity date"), self.effectivity, None)
+        context.setContentsMargins(0, 0, 0, 0)
+        self.project_context.setLayout(context)
+        fields.addWidget(self.project_context)
+        self.configuration.currentIndexChanged.connect(self.change_configuration)
+        self.effectivity.dateChanged.connect(lambda *_: self.safe(self.refresh))
         self.search = W.QLineEdit()
         self.search.setClearButtonEnabled(True)
         self.search.setPlaceholderText("Filter by part number, name or file")
@@ -461,7 +482,7 @@ class CatalogTab(W.QWidget):
         projects_root = add(self.nav, "Projects", ("Projects", None, None), W.QStyle.SP_DirOpenIcon)
         for key, name in projects:
             project = add(projects_root, name, ("Project", key, None), W.QStyle.SP_DirIcon)
-            for mode in ("Part Tree", "Bill of Materials"):
+            for mode in self.PROJECT_VIEWS:
                 add(project, mode, ("Project", key, mode), W.QStyle.SP_FileIcon)
         collections_root = add(self.nav, "Collections", ("Collections", None, None), W.QStyle.SP_DirIcon)
         by_parent = {}
@@ -546,7 +567,7 @@ class CatalogTab(W.QWidget):
             return
         self.history.append(self.saved_state())
         self.route = route
-        self.mode = "Part Tree"
+        self.mode = self.PROJECT_VIEWS[0]
         self.detail_page = "Overview"
         self.message("")
         self.busy = True
@@ -652,6 +673,7 @@ class CatalogTab(W.QWidget):
             self.detach_rows()
             self.graph.clear()
             self.visible_branches.clear()
+            self.bom_summary = ""
             self.configure_tools(kind if kind is not None else ("" if reset else self.kind.currentText()))
             self.populate()
             if expanded:
@@ -676,7 +698,7 @@ class CatalogTab(W.QWidget):
             if self.listings.currentWidget() is self.grid:
                 self.build_grid()
             self.last_change = self.version()
-            self.status.setText(f"{self.tree.topLevelItemCount()} "
+            self.status.setText(self.bom_summary or f"{self.tree.topLevelItemCount()} "
                                 + ("root rows" if self.tree.rootIsDecorated() else "rows"))
         finally:
             self.busy = False
@@ -685,6 +707,7 @@ class CatalogTab(W.QWidget):
 
     def configure_tools(self, previous):
         view = self.view
+        self.project_context.setVisible(view in ("Project", "Assembly"))
         while self.tools.count():
             widget = self.tools.takeAt(0).widget()
             if widget:
@@ -698,11 +721,13 @@ class CatalogTab(W.QWidget):
         if view == "Projects":
             add("New Project", self.edit_project)
         elif view in ("Project", "Assembly"):
-            for label in ("Part Tree", "Bill of Materials"):
+            for label in self.PROJECT_VIEWS:
                 add(label, lambda mode=label: self.set_mode(mode), False)
                 action = self.tools.itemAt(self.tools.count() - 1).widget()
                 action.setCheckable(True)
                 action.setChecked(self.mode == label)
+            if self.mode != self.PROJECT_VIEWS[0]:
+                add("Print", self.print_project, False)
         elif view in ("Collections", "Collection"):
             add("New Subcollection" if view == "Collection" else "New Collection", self.new_collection)
             add("Import Collection", self.import_collection)
@@ -719,15 +744,15 @@ class CatalogTab(W.QWidget):
             add("Change Sets", self.change_sets, False)
         self.tools.addStretch()
         self.kind.clear()
-        self.kind.addItems(("Active assemblies", "Archived assemblies", "Legacy groups")
-                           if view == "Projects" else ("All types", "Assembly", "Part", "STL", "3MF"))
+        self.kind.addItems(("Active projects", "Archived projects", "Legacy groups")
+                           if view == "Projects" else ("All types", "Component", "STL", "3MF"))
         if previous:
             self.kind.setCurrentText(previous)
         self.kind.setVisible(view != "Collections")
         self.lifecycle.setVisible(view in ("All Components", "Project", "Assembly", "Collection", "Related files"))
         self.procurement.setVisible(view in ("All Components", "Project", "Assembly", "Collection", "Related files"))
         self.nested.setVisible(view == "Collection")
-        self.search.setPlaceholderText("Search projects or top-level assemblies" if view == "Projects" else
+        self.search.setPlaceholderText("Search projects or top-level components" if view == "Projects" else
                                        "Search collections" if view == "Collections" else "Search number, name or file")
 
     def detach_rows(self):
@@ -750,8 +775,9 @@ class CatalogTab(W.QWidget):
         visual = self.view in ("Collection", "All Components", "Related files")
         show_icons = visual and self.presentation == "Thumbnail List"
         self.tree.setIconSize(C.QSize(62, 44) if show_icons else C.QSize(16, 16))
-        defaults = {"Component": 320, "Name": 305, "Project": 250, "Top-level assembly": 290,
-                    "Number": 122, "Status": 110, "Product link": 112, "Qty per parent": 105}
+        defaults = {"Component": 320, "Name": 305, "Project": 250, "Top-level component": 290,
+                    "Number": 122, "Status": 110, "Product link": 112, "Qty per parent": 105,
+                    "Effectivity": 320, "Pinned revision": 110, "Sourcing": 145, "Extended cost": 108}
         for i, name in enumerate(headings):
             self.tree.setColumnWidth(i, self.column_widths.get((headings, i), defaults.get(name, 90)))
         self.pricing.load(len(labels) if purchases else None)
@@ -782,7 +808,8 @@ class CatalogTab(W.QWidget):
         kind, lifecycle = self.kind.currentText(), self.lifecycle.currentText()
         buying = self.procurement.currentText()
         record = self.buying.get(row.get("part_id"), procurement.Record())
-        return (self.matches(row) and (kind == "All types" or kind == row["kind"])
+        display_kind = "Component" if row.get("part_id") else row["kind"]
+        return (self.matches(row) and (kind == "All types" or kind == display_kind)
                 and (lifecycle == "All states" or lifecycle == self.lifecycle_text(row))
                 and (buying == "All procurement" or buying == record.kind))
 
@@ -800,7 +827,7 @@ class CatalogTab(W.QWidget):
         self.checkouts = self.c.checkouts()
         self.buying = procurement.read(self.c)
         if view == "Projects":
-            self.columns(("Project", "Top-level assembly", "Saved revision"))
+            self.columns(("Project", "Top-level component", "Saved revision"))
             scope = self.kind.currentText()
             retired = retired_project_ids(self.c)
             for project in self.w.projects():
@@ -809,7 +836,7 @@ class CatalogTab(W.QWidget):
                 root = self.w.item(project["root_id"]) if project["root_id"] else {}
                 is_assembly = root.get("kind") == "Assembly"
                 include = ((scope == "Legacy groups" and not is_assembly) or
-                           (is_assembly and project["archived"] == (scope == "Archived assemblies")
+                           (is_assembly and project["archived"] == (scope == "Archived projects")
                             and scope != "Legacy groups"))
                 if include and self.matches(dict(root, name=project["name"])):
                     self.node(dict(project, entry="project"),
@@ -829,13 +856,15 @@ class CatalogTab(W.QWidget):
                         self.component_node(row)
             return
         if view in ("Project", "Assembly"):
-            root = self.project(target)["root_id"] if view == "Project" else target
-            nested = self.mode == "Part Tree"
-            self.columns(("Number", "Component", "Used rev.", "Qty per parent" if nested else "Total qty",
-                          "Status"), tree=nested)
+            root = self.configured_root(self.project(target)["root_id"] if view == "Project" else target)
+            structure = self.mode != "Bill of Materials"
+            common = ("Number", "Component", "Pinned revision", "Qty per parent" if structure else "Total qty",
+                      "Sourcing")
+            self.columns(common + (("Effectivity",) if structure else
+                                   ("Unit cost", "Extended cost", "Effectivity")), tree=True)
             if not root:
                 return
-            if nested:
+            if structure:
                 self.graph = self.w.structure(root)
                 for key, row in self.graph.items():
                     if self.matches_component(row) or self.visible_branches.intersection(row["children"]):
@@ -844,12 +873,10 @@ class CatalogTab(W.QWidget):
                     top = self.assembly_node(self.graph[root], 1)
                     self.load_branch(top)
                     top.setExpanded(True)
+                    if self.mode == self.PROJECT_VIEWS[1]:
+                        self.expand_component_list(top)
             else:
-                totals = procurement.physical(self.c, root, self.buying)
-                rows = [(self.w.item(rid), entry["quantity"]) for rid, entry in totals.items()]
-                for row, qty in sorted(rows, key=lambda pair: (pair[0]["part_number"].casefold(), pair[0]["ordinal"])):
-                    if self.matches_component(row):
-                        self.assembly_node(row, qty, tree=False)
+                self.populate_bom(root)
             return
         self.columns(("Number", "Component", "Revision", "Type", "Status"), purchases=True)
         if view == "Related files":
@@ -867,16 +894,118 @@ class CatalogTab(W.QWidget):
 
     def component_node(self, row):
         node = self.node(row, (row["part_number"], row["part_name"], row["label"],
-                               row["kind"], self.lifecycle_text(row)))
+                               "Component" if row.get("part_id") else row["kind"], self.lifecycle_text(row)))
         node.setFlags(node.flags() | C.Qt.ItemIsEditable)
         self.pricing.fill(self.tree.indexFromItem(node), row)
 
-    def assembly_node(self, row, qty, parent=None, *, tree=True):
-        node = self.node(row, (row["part_number"], row["part_name"], row["label"], qty,
-                               self.lifecycle_text(row)), parent)
-        if tree and self.visible_branches.intersection(row["children"]):
+    def change_configuration(self):
+        if not self.busy and self.configuration.currentData():
+            self.configuration_choices[self.route] = self.configuration.currentData()
+            self.safe(self.refresh)
+
+    def configured_root(self, root):
+        with C.QSignalBlocker(self.configuration):
+            self.configuration.clear()
+            if not root:
+                return None
+            pinned = self.c.revision(root)
+            self.configuration.addItem(pinned["label"] + " · Project pin", root)
+            for rev in reversed(self.c.history(pinned["part_id"])):
+                if rev["id"] != root and not rev["disposition"]:
+                    self.configuration.addItem(rev["label"], rev["id"])
+            self.configuration.setCurrentIndex(max(0, self.configuration.findData(
+                self.configuration_choices.get(self.route, root))))
+            return self.configuration.currentData()
+
+    def effectivity_text(self, row):
+        start, end = row["effective_from"], row["ended_on"]
+        if not start:
+            return self.lifecycle_text(row)
+        day = self.effectivity.date().toString("yyyy-MM-dd")
+        active = self.c.effective(row["part_id"], day)
+        window = f"{start} to before {end}" if end else f"{start} onward"
+        if start == end:
+            window = f"{start} · Superseded before taking effect"
+        if active and active["id"] != row["id"]:
+            return f"{window} · {active['label']} effective"
+        if not active and (day < start or (end and day >= end)):
+            return f"{window} · No effective revision on this date"
+        return window
+
+    def assembly_node(self, row, qty, parent=None):
+        record = self.buying.get(row["part_id"], procurement.Record())
+        included = parent.data(0, C.Qt.UserRole).get("included_by") if parent else None
+        if parent and not included:
+            parent_row = parent.data(0, C.Qt.UserRole)
+            if self.buying.get(parent_row["part_id"], procurement.Record()).kind == "Purchased":
+                included = parent_row["part_number"]
+        node = self.node(dict(row, included_by=included),
+                         (row["part_number"], row["part_name"], row["label"], qty,
+                          f"Included with {included}" if included else record.kind, self.effectivity_text(row)),
+                         parent)
+        if self.visible_branches.intersection(row["children"]):
             node.setChildIndicatorPolicy(W.QTreeWidgetItem.ShowIndicator)
         return node
+
+    def expand_component_list(self, node):
+        self.load_branch(node)
+        node.setExpanded(True)
+        for i in range(node.childCount()):
+            self.expand_component_list(node.child(i))
+
+    def populate_bom(self, root):
+        records = self.buying
+        purchases = procurement.plm_purchasing.purchases(self.c)
+        entries = [(self.w.item(key), qty, parents)
+                   for key, (qty, parents) in procurement.project_bom(self.c, root, records).items()]
+        total, unpriced, lines = 0, 0, 0
+
+        def money(value):
+            return "—" if value is None else f"${value:,.2f}"
+
+        for row, qty, parents in sorted(entries, key=lambda v: (v[0]["part_number"].casefold(), v[0]["ordinal"])):
+            if not self.matches_component(row):
+                continue
+            rec = records.get(row["part_id"], procurement.Record())
+            purchase, _, _, finished = rec.costs(self.c, purchases, row["part_id"])
+            unit = purchase.each if rec.kind in ("Unspecified", "Purchased") else finished
+            extended = None if unit is None else unit * qty
+            lines += 1
+            if extended is None:
+                unpriced += 1
+            else:
+                total += extended
+            node = self.node(row, (row["part_number"], row["part_name"], row["label"], qty, rec.kind,
+                                   money(unit), money(extended), self.effectivity_text(row)))
+            for parent, count in parents.items():
+                origin = self.c.revision(parent)
+                line = self.node(row, (origin["part_number"], "Used in " + origin["part_name"],
+                                       origin["label"], count, "", "", "", ""), node)
+                line.setFlags(line.flags() & ~C.Qt.ItemIsSelectable)
+        label = "line" if lines == 1 else "lines"
+        self.bom_summary = f"{lines} BOM {label} · Estimated cost {money(total) if lines > unpriced else '—'}"
+        if unpriced:
+            self.bom_summary += f" · {unpriced} unpriced"
+
+    def print_project(self):
+        from PySide6 import QtPrintSupport as P
+        def rows(parent, depth):
+            for i in range(parent.childCount()):
+                item = parent.child(i)
+                values = [escape(item.text(col)) for col in range(item.columnCount())]
+                values[1] = ("&nbsp;" * (4 * depth)) + values[1]
+                yield "<tr><td>" + "</td><td>".join(values) + "</td></tr>"
+                if self.mode == self.PROJECT_VIEWS[1]:
+                    yield from rows(item, depth + 1)
+        header = "".join(f"<th>{escape(col)}</th>" for col in self.column_set)
+        doc = G.QTextDocument(self)
+        doc.setHtml(f"<h1>{escape(self.title.text())} · {escape(self.mode)}</h1>"
+                    f"<p>{escape(self.configuration.currentText())} · {self.effectivity.date().toString('yyyy-MM-dd')}</p>"
+                    f"<table cellpadding='5'><thead><tr>{header}</tr></thead>"
+                    + "".join(rows(self.tree.invisibleRootItem(), 0)) + "</table>")
+        dlg = P.QPrintPreviewDialog(self)
+        dlg.paintRequested.connect(doc.print_)
+        dlg.exec()
 
     def load_branch(self, node):
         if self._building_tree or node.childCount() or not self.graph:
@@ -890,7 +1019,7 @@ class CatalogTab(W.QWidget):
             self._building_tree = False
 
     def set_mode(self, mode):
-        self.mode = mode
+        self.mode = self.PROJECT_VIEWS[0] if mode == "Part Tree" else mode
         self.refresh()
 
     def select(self):
@@ -941,7 +1070,7 @@ class CatalogTab(W.QWidget):
                 return
         if key is None or self.w.item(key)["kind"] != "Assembly":
             self.go("Projects")
-            self.message("Select a project or assembly to view its bill of materials.")
+            self.message("Select a project or top-level component to view its bill of materials.")
             return
         self.go("Assembly", key)
         self.set_mode("Bill of Materials")
@@ -962,6 +1091,10 @@ class CatalogTab(W.QWidget):
 
         row = self.selection
         view, key = self.route
+        working = App.listDocuments().get(self.ctrl.working_document)
+        if working and working.FileName:
+            action("Check In Working Component",
+                   lambda: self.ctrl.submit([working.FileName], related=True), writable=True)
         if row and row.get("entry") == "project":
             controls.addWidget(heading(row["name"]))
             if row["root_id"] and self.w.item(row["root_id"])["kind"] == "Assembly":
@@ -969,9 +1102,9 @@ class CatalogTab(W.QWidget):
                 action("Restore Project" if row["archived"] else "Archive Project",
                        lambda: self.archive_project(row), writable=True)
             else:
-                controls.addWidget(hint("This grouping has no top-level CAD assembly. Its files remain in the catalog."))
+                controls.addWidget(hint("This grouping has no top-level CAD component. Its files remain in the catalog."))
                 action("Copy Membership to Collection", lambda: self.copy_group(row), True, writable=True)
-                action("Set Top-level Assembly", lambda: self.edit_project(row), writable=True)
+                action("Set Top-level Component", lambda: self.edit_project(row), writable=True)
         elif row and row.get("entry") == "folder":
             controls.addWidget(heading(row["name"]))
             action("View Collection", lambda: self.go("Collection", row["id"]), True)
@@ -988,13 +1121,15 @@ class CatalogTab(W.QWidget):
         if view in ("Project", "Related files"):
             project = self.project(key)
             controls.addWidget(heading("Project", 14))
-            action("Open Top-level Assembly", lambda: self.open_revision(project["root_id"]))
+            root = self.configuration.currentData() if view == "Project" else project["root_id"]
+            if root:
+                action("Open Top-level Component", lambda: self.ctrl.open_saved_document(root))
             if view != "Project" or self.mode != "Bill of Materials":
                 action("View Project BOM", lambda: self.show_bom(project["root_id"]))
             if view == "Project":
                 action("Related Files", lambda: self.go("Related files", key))
             if not project["archived"]:
-                action("Set Top-level Assembly", lambda: self.edit_project(project), writable=True)
+                action("Set Top-level Component", lambda: self.edit_project(project), writable=True)
                 action("Archive Project", lambda: self.archive_project(project), writable=True)
         if view == "Collection":
             folder = self.collections.folders()[key]
@@ -1033,7 +1168,7 @@ class CatalogTab(W.QWidget):
             action("Quick Preview", lambda: self.open_revision(key))
         project_root = self.project(self.route[1])["root_id"] if self.view == "Project" else None
         if row["kind"] == "Assembly" and key != project_root and self.route != ("Assembly", key):
-            action("View Assembly BOM", lambda: self.show_bom(key))
+            action("View Component BOM", lambda: self.show_bom(key))
         owns = bool(checkout and checkout["actor_id"] == self.c.actor and checkout["revision_id"] == key)
         head = self.c.head(row["part_id"])
         draft = bool(not checkout and status == "in_work" and head and key == head["id"])
@@ -1230,7 +1365,7 @@ class CatalogTab(W.QWidget):
 
         populate()
         search.textChanged.connect(populate)
-        if not form(self, "Set Top-level Assembly" if project else "New Project",
+        if not form(self, "Set Top-level Component" if project else "New Project",
                     [("Project name", name), ("Find assembly", search), ("Saved revision", choice)],
                     "Save Project"):
             return

@@ -233,12 +233,7 @@ def install():
 def context(menu, actions):
     if not enabled():
         return
-    submenu = menu.addMenu("Croft PLM")
-    for action in ("Properties", "Open", "Check Out", "Check In", "Revise", "Release", "Compare",
-                   "Change History", "BOM", "Where Used", "Available Updates", "Export Package"):
-        if _controller and _controller.c.read_only and action in WRITE_ACTIONS:
-            continue
-        actions[submenu.addAction(action)] = lambda r, name=action: launch(name, r)
+    actions[menu.addAction("Show in Croft PLM")] = lambda row: launch("Browser", row)
 
 
 _GROUPS = (
@@ -274,16 +269,9 @@ def tool(name, icon, large=False):
 
 def common(row):
     if enabled():
-        for name, icon in (("Browser", "DirOpen"), ("Check In", "ArrowUp")):
-            widget = tool(name, icon)
-            if name == "Browser":
-                widget.setText("Croft PLM")
-            else:
-                widget.setProperty("CroftModelAction", name)
-                size = widget.sizePolicy()
-                size.setRetainSizeWhenHidden(True)
-                widget.setSizePolicy(size)
-            row.addWidget(widget)
+        widget = tool("Browser", "DirOpen")
+        widget.setText("Croft PLM")
+        row.addWidget(widget)
         if _controller:
             C.QTimer.singleShot(0, _controller.sync_workspace_tools)
 

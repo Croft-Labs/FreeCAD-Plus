@@ -28,11 +28,10 @@ class Controller:
         self.browser = None
         self.previews = {}
         self.saved_documents = {}
-        self.indicator = W.QToolButton()
+        self.working_document = None
+        self.indicator = W.QLabel()
         self.indicator.setText("Croft PLM   •   Connected")
         self.indicator.setToolTip(str(self.c.vault.root))
-        self.indicator.setAutoRaise(True)
-        self.indicator.clicked.connect(lambda: self.dispatch("Browser"))
         self.window.statusBar().addPermanentWidget(self.indicator)
 
     def show_workspace(self, projects=False, section=None):
@@ -128,13 +127,9 @@ class Controller:
 
         if not isValid(self.window):
             return
-        in_plm = bool(self.workspace_area and isValid(self.workspace_area)
-                      and self.workspace_area.activeSubWindow() is self.workspace)
         for item in self.window.findChildren(W.QToolButton):
             if item.property("CroftWriteAction"):
                 item.setEnabled(not self.c.read_only)
-            if item.property("CroftModelAction"):
-                item.setVisible(not in_plm and not self.c.read_only)
 
     def publish_mesh(self, rid):
         from tempfile import TemporaryDirectory
@@ -257,6 +252,21 @@ class Controller:
                 b.footer.setText("Saved collection   /   " + str(path))
             return
         if action in ("Projects", "Browser"):
+            if action == "Browser":
+                doc = App.ActiveDocument
+                area = self.window.findChild(W.QMdiArea)
+                sub = area.activeSubWindow() if area else None
+                if doc and doc.FileName and sub is not self.workspace and hasattr(doc, "File"):
+                    readonly = sub in self.saved_documents.values()
+                    self.working_document = None if readonly else doc.Name
+                    binding = self.library.binding(doc.FileName) or {}
+                    row = (self.c.revision(binding["revision"]) if binding.get("revision")
+                           else self.current(component))
+                    tab = self.show_workspace(section="All Components")
+                    if row:
+                        tab.refresh(key=row["id"])
+                        tab.choose_revision(row["id"])
+                    return tab
             return self.show_workspace(action == "Projects")
         if action in ("Search", "Collections"):
             b = self.show_workspace(section="All Components" if action == "Search" else "Collections")
