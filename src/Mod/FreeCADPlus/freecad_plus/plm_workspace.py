@@ -156,6 +156,7 @@ class CatalogTab(W.QWidget):
     SECTIONS = ("Projects", "Collections", "All Components")
     STATES = ("All states", "Checked out", "Draft", "Released", "Scheduled", "Obsolete", "Abandoned")
     VIEWS = ("List", "Thumbnail List", "Grid")
+    COMPONENT_COLUMNS = ("Type", "Component", "Part number", "Revision", "Status")
     PROJECT_VIEWS = ("Component Structure", "Component List", "Bill of Materials")
     DETAILS = ("Overview", "Revisions", "Where Used", "Change History")
 
@@ -183,6 +184,7 @@ class CatalogTab(W.QWidget):
         self._building_tree = False
         self.presentation = "List"
         self.column_widths = {}
+        self.column_orders = {}
         self.column_set = ()
         self.thumbnails = OrderedDict()
         self.thumbnail_label = None
@@ -322,6 +324,7 @@ class CatalogTab(W.QWidget):
         self.tree.itemActivated.connect(lambda *args: self.safe(lambda: self.activate(*args)))
         self.tree.itemExpanded.connect(lambda node: self.safe(lambda: self.load_branch(node)))
         self.tree.header().sectionResized.connect(self.remember_width)
+        self.tree.header().sectionMoved.connect(self.remember_order)
         self.grid.currentItemChanged.connect(lambda current, _: self.safe(lambda: self.select_tile(current)))
         self.grid.itemActivated.connect(lambda tile: self.safe(lambda: self.activate(
             self.tree.topLevelItem(tile.data(C.Qt.UserRole)))))
@@ -432,6 +435,11 @@ class CatalogTab(W.QWidget):
     def remember_width(self, column, old, width):
         if not self.busy and self.column_set:
             self.column_widths[self.column_set, column] = width
+
+    def remember_order(self, *_):
+        header = self.tree.header()
+        if not self.busy and header.sectionsMovable():
+            self.column_orders[self.column_set] = tuple(header.logicalIndex(i) for i in range(header.count()))
 
     def build_grid(self):
         with C.QSignalBlocker(self.grid):
@@ -791,14 +799,21 @@ class CatalogTab(W.QWidget):
         headings = tuple(labels) + (HEADERS if purchases else ())
         self.tree.setColumnCount(len(headings))
         self.tree.setHeaderLabels(headings)
-        self.tree.header().setStretchLastSection(False)
-        self.tree.header().setSectionResizeMode(W.QHeaderView.Interactive)
+        header = self.tree.header()
+        header.setStretchLastSection(False)
+        header.setSectionResizeMode(W.QHeaderView.Interactive)
+        header.setSectionsMovable(purchases)
+        header.setFirstSectionMovable(purchases)
+        for visual_index, logical_index in enumerate(self.column_orders.get(headings, range(len(headings)))):
+            old_index = header.visualIndex(logical_index)
+            if old_index != visual_index:
+                header.moveSection(old_index, visual_index)
         self.column_set = headings
         visual = self.view in ("Collection", "All Components", "Related files")
         show_icons = visual and self.presentation == "Thumbnail List"
         self.tree.setIconSize(C.QSize(62, 44) if show_icons else C.QSize(16, 16))
         defaults = {"Component": 320, "Name": 305, "Project": 250, "Top-level component": 290,
-                    "Number": 122, "Status": 110, "Product link": 112, "Qty per parent": 105,
+                    "Number": 122, "Part number": 122, "Status": 110, "Product link": 112, "Qty per parent": 105,
                     "Effectivity": 320, "Pinned revision": 110, "Sourcing": 145, "Extended cost": 108}
         for i, name in enumerate(headings):
             self.tree.setColumnWidth(i, self.column_widths.get((headings, i), defaults.get(name, 90)))
@@ -866,11 +881,11 @@ class CatalogTab(W.QWidget):
             return
         folders = self.collections.folders()
         if view in ("Collections", "Collection"):
-            self.columns(("Number", "Component", "Revision", "Type", "Status"), purchases=True)
+            self.columns(self.COMPONENT_COLUMNS, purchases=True)
             parent = target if view == "Collection" else None
             for row in folders.values():
                 if row["parent"] == parent and self.matches(row):
-                    self.node(dict(row, entry="folder"), ("", row["name"], "—", "Collection", "—"))
+                    self.node(dict(row, entry="folder"), ("Collection", row["name"], "", "—", "—"))
             if view == "Collection":
                 for key in self.collections.members(target, recursive=self.nested.isChecked()):
                     row = self.w.item(key)
@@ -900,7 +915,7 @@ class CatalogTab(W.QWidget):
             else:
                 self.populate_bom(root)
             return
-        self.columns(("Number", "Component", "Revision", "Type", "Status"), purchases=True)
+        self.columns(self.COMPONENT_COLUMNS, purchases=True)
         if view == "Related files":
             rows = self.w.related(self.project(target))
         elif self.lifecycle.currentText() == "Checked out":
@@ -915,8 +930,8 @@ class CatalogTab(W.QWidget):
                 self.component_node(row)
 
     def component_node(self, row):
-        node = self.node(row, (row["part_number"], row["part_name"], row["label"],
-                               "Component" if row.get("part_id") else row["kind"], self.lifecycle_text(row)))
+        kind = "Component" if row.get("part_id") else row["kind"]
+        node = self.node(row, (kind, row["part_name"], row["part_number"], row["label"], self.lifecycle_text(row)))
         node.setFlags(node.flags() | C.Qt.ItemIsEditable)
         self.pricing.fill(self.tree.indexFromItem(node), row)
 

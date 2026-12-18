@@ -1,3 +1,11 @@
+## Working installation · December 18, 2026 · Croft PLM column order
+
+Catalog lists start with Type, Component, and Part number. Mouse testing
+in the disposable catalog moved Part number and the first column, and
+confirmed the custom order survived switching to Thumbnail List.
+All 44 Croft PLM tests passed. Rollback modules are in
+`rollback/plm-column-order-20261218-185830`.
+
 ## Working installation · December 18, 2026 · Croft PLM thumbnail cache
 
 PLM Actions, Thumbnail List, and Grid display cached PNGs before

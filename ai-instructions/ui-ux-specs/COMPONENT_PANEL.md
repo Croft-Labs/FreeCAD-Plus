@@ -18,7 +18,9 @@ offer all three project views. Collection branches can contain
 more collection branches. Collection lists use the same product link,
 pack cost, items per pack, and unit cost fields as All Components.
 Component lists offer **List**, **Thumbnail List** and **Grid**.
-Drag list header boundaries to resize columns. The grid shows the
+List and Thumbnail List start with Type, Component and Part number.
+Drag headers to reorder columns or drag their boundaries to resize them.
+The grid shows the
 component thumbnail, name, revision, status and a short description.
 
 Open the PLM workspace with the top **Croft PLM** button. Use the
