@@ -319,7 +319,7 @@ class View(GW.QOpenGLWidget):
             self.pan += delta
         else:
             turn = App.Rotation(App.Vector(0, 1, 0), delta.x() * -0.45)
-            tilt = App.Rotation(App.Vector(1, 0, 0), delta.y() * 0.45)
+            tilt = App.Rotation(App.Vector(1, 0, 0), -delta.y() * 0.45)
             self.camera = self.camera.multiply(turn).multiply(tilt)
         self.update()
         event.accept()
