@@ -838,10 +838,10 @@ def open_owner(library, rid):
 
 
 @contextmanager
-def private_document(path, graph):
+def private_document(path, graph, *, hidden=True):
     before = set(App.listDocuments())
     try:
-        yield document.open_document(path, hidden=True)
+        yield document.open_document(path, hidden=hidden)
     finally:
         # Timestamp changes can dirty a temporary document during native restore.
         # Only close this checkout, and never a pre-existing editor.

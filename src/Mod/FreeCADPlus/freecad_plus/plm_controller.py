@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Single FreeCAD session for an explicitly selected Croft PLM workspace."""
 from pathlib import Path
+from stat import S_IREAD
+from tempfile import TemporaryDirectory
 
 import FreeCAD as App
 import FreeCADGui as Gui
-from PySide6 import QtWidgets as W
+from PySide6 import QtCore as C, QtWidgets as W
 
 from . import document, editing, isolation, panel, plm_ui, plm_work
 from .plm_browser import Browser
@@ -25,6 +27,7 @@ class Controller:
         self.tab_style = None
         self.browser = None
         self.previews = {}
+        self.saved_documents = {}
         self.indicator = W.QToolButton()
         self.indicator.setText("Croft PLM   •   Connected")
         self.indicator.setToolTip(str(self.c.vault.root))
@@ -326,8 +329,7 @@ class Controller:
         elif action == "Open":
             if self.browser and self.browser.isVisible():
                 return self.inspect(rid)
-            tab = self.show_workspace()
-            return tab.open_revision(rid)
+            return self.open_saved_document(rid)
         elif action == "Revise":
             parent = None
             doc = App.ActiveDocument
@@ -608,6 +610,67 @@ class Controller:
         else:
             self.changed(f"Working copy    /    {path}")
         return doc
+
+    def open_saved_document(self, key):
+        """Open a protected local copy of the pinned .cadprt and its dependency files."""
+        area = self.window.findChild(W.QMdiArea)
+        if area is None:
+            raise ValueError("FreeCAD document area is unavailable.")
+        if key in self.saved_documents:
+            sub = self.saved_documents[key]
+            area.setActiveSubWindow(sub)
+            return
+        revision = self.c.revision(key)
+        temp = TemporaryDirectory(prefix="CroftReadOnly-")
+        try:
+            path = self.c.checkout(key, Path(temp.name) / "Snapshot")
+            self.library.validate_snapshot(key, path)
+            graph = self.library.graph(key, path)
+            plm_work.check_snapshot_paths(graph)
+            for filename in graph:
+                filename.chmod(S_IREAD)
+        except BaseException:
+            temp.cleanup()
+            raise
+
+        private = plm_work.private_document(path, graph, hidden=False)
+        previous = set(area.subWindowList())
+        try:
+            doc = private.__enter__()
+        except BaseException:
+            temp.cleanup()
+            raise
+
+        def cleanup(*_):
+            self.saved_documents.pop(key, None)
+            try:
+                private.__exit__(None, None, None)
+            finally:
+                temp.cleanup()
+
+        try:
+            sub = area.activeSubWindow()
+            if sub is None or sub in previous:
+                raise ValueError("FreeCAD did not create a native document tab for this revision.")
+            sub.setWindowTitle(f"{revision['part_number']} · {revision['label']} · Read-only")
+            sub.setToolTip("Saved .cadprt revision · Read-only")
+            tabs = area.findChild(W.QTabBar, "mdiAreaTabBar") or area.findChild(W.QTabBar)
+            if tabs is not None and tabs.currentIndex() >= 0:
+                close = W.QToolButton(tabs)
+                close.setText("×")
+                close.setAccessibleName("Close read-only part tab")
+                close.setToolTip("Close read-only part tab")
+                close.setAutoRaise(True)
+                close.setFixedSize(18, 18)
+                close.clicked.connect(sub.close)
+                tabs.setTabButton(tabs.currentIndex(), W.QTabBar.RightSide, close)
+            self.saved_documents[key] = sub
+            sub.destroyed.connect(lambda *_: C.QTimer.singleShot(0, cleanup))
+        except BaseException:
+            cleanup()
+            raise
+        self.library.remember(key)
+        Gui.getDocument(doc.Name).activeView().fitAll()
 
     def inspect(self, key):
         from pivy import coin

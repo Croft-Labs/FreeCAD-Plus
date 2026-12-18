@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Shade pinned PLM geometry for thumbnails and the read-only camera."""
 from dataclasses import dataclass
+from hashlib import sha256
+from pathlib import Path
 
 import FreeCAD as App
 import numpy as np
@@ -18,8 +20,28 @@ class Mesh:
 
 
 def thumbnail(library, row):
+    # A revision ID fixes assembly dependencies even if its own file hash was reused.
+    identity = sha256(f"{library.catalog.workspace}:{row['id']}:{row['sha256']}".encode()).hexdigest()
+    folder = Path(App.getUserAppDataDir()) / "FreeCADPlus" / "thumbnails" / "v1"
+    path = folder / (identity + ".png")
+    if path.is_file():
+        saved = G.QPixmap(str(path), "PNG")
+        if not saved.isNull():
+            return saved
     mesh = load_mesh(library, row["id"])
-    return images([mesh], size=(320, 210))[0]
+    image = images([mesh], size=(320, 210))[0]
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        cache = C.QSaveFile(str(path))
+        if cache.open(C.QIODevice.WriteOnly) and image.save(cache, "PNG"):
+            if not cache.commit():
+                raise OSError(cache.errorString())
+        else:
+            raise OSError(cache.errorString())
+    except OSError:
+        diagnostics.report("Could not store Croft PLM thumbnail",
+                           event="plm_thumbnail_cache_error", level="warning")
+    return image
 
 
 def orientation(name="Isometric"):

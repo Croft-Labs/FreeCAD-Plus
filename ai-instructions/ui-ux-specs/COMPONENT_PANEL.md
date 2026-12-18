@@ -12,6 +12,10 @@ Projects opens a list of top-level assemblies and an individual project
 has a Part Tree and a rolled-up Bill of Materials. Collections opens
 the top-level folders and their nested contents. All Components is the
 flat catalog with status, purchasing details and filters.
+Projects and Collections expand in PLM Navigation. Project branches
+offer Part Tree and Bill of Materials. Collection branches can contain
+more collection branches. Collection lists use the same product link,
+pack cost, items per pack, and unit cost fields as All Components.
 Component lists offer **List**, **Thumbnail List** and **Grid**.
 Drag list header boundaries to resize columns. The grid shows the
 component thumbnail, name, revision, status and a short description.
@@ -29,12 +33,16 @@ Release remain visible, with availability determined by revision
 state, checkout ownership and catalog permissions. The current user's
 checkout also offers Open Working Copy and End Checkout.
 
-Open a saved assembly, subassembly or part in the middle of the current
-PLM document. The saved revision is read-only. Drag to rotate;
+**Open in FreeCAD** opens the selected revision and its pinned
+dependencies from a protected local copy in a native `.cadprt` tab.
+Close that tab with its **×** to return to the PLM workspace.
+**Quick Preview** opens the saved revision inside the PLM document.
+Drag to rotate;
 use Pan, Shift-drag or middle-drag to pan; scroll or use the zoom
 buttons to magnify. Fit recenters the model at the current orientation.
-Thumbnails use antialiased geometry rendered with the revision's
-saved colors. Back returns to the previous view. Keep the right-hand
+Thumbnails use antialiased isometric geometry rendered with the revision's
+saved colors and are reused from a local PNG cache across restarts.
+Back returns to the previous view. Keep the right-hand
 PLM Actions panel for the selected component's lifecycle, comparison
 and the Overview, Revisions, Where Used and Change History tabs.
 Compare shows both revisions

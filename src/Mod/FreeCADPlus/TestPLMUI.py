@@ -299,7 +299,7 @@ class TestPLMUI(unittest.TestCase):
         self.assertEqual(area.geometry(), mdi_bounds)
         self.assertFalse(left.widget().isEnabled())
         self.assertFalse(right.widget().isEnabled())
-        tab.nav.itemActivated.emit(tab.nav.item(1))
+        tab.nav.itemActivated.emit(tab.nav.topLevelItem(1), 0)
         self.assertEqual(tab.view, "Collections")
         area.setActiveSubWindow(modeling)
         QtTest.QTest.qWait(80)

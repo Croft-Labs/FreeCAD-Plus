@@ -182,19 +182,20 @@ class CatalogTab(W.QWidget):
         self.thumbnail_label = None
         self.thumbnail_row = None
 
-        self.nav = W.QListWidget(self)
+        self.nav = W.QTreeWidget(self)
         self.nav.setAccessibleName("PLM Navigation")
-        self.nav.setSpacing(4)
+        self.nav.setHeaderHidden(True)
+        self.nav.setIndentation(16)
+        self.nav.setExpandsOnDoubleClick(False)
         self.nav.setIconSize(C.QSize(22, 22))
         self.nav.setStyleSheet(
-            "QListWidget { border: none; padding: 5px; background: transparent; }"
-            "QListWidget::item { padding: 9px 8px; border: 1px solid transparent; border-radius: 5px; }"
-            "QListWidget::item:hover { background: rgba(48, 126, 185, 34); }"
-            "QListWidget::item:selected { background: rgba(48, 126, 185, 64);"
+            "QTreeWidget { border: none; padding: 5px; background: transparent; }"
+            "QTreeWidget::item { min-height: 30px; border: 1px solid transparent; border-radius: 5px; }"
+            "QTreeWidget::item:hover { background: rgba(48, 126, 185, 34); }"
+            "QTreeWidget::item:selected { background: rgba(48, 126, 185, 64);"
             " border-color: #4c96ca; border-left: 3px solid #307eb9; font-weight: bold; }")
-        for section, icon in zip(self.SECTIONS, (W.QStyle.SP_DirOpenIcon,
-                                                W.QStyle.SP_DirIcon, W.QStyle.SP_FileIcon)):
-            self.nav.addItem(W.QListWidgetItem(self.style().standardIcon(icon), section))
+        self.nav_signature = None
+        self.nav_rows = {}
         self.nav.itemClicked.connect(self.navigate)
         self.nav.itemActivated.connect(self.navigate)
 
@@ -378,7 +379,7 @@ class CatalogTab(W.QWidget):
         elif not pixmap.isNull():
             icon = G.QIcon(pixmap)
             if isinstance(widget, W.QTreeWidgetItem):
-                widget.setIcon(1 if self.tree.columnCount() > 4 else 0, icon)
+                widget.setIcon(1, icon)
             else:
                 widget.setIcon(icon)
 
@@ -421,8 +422,62 @@ class CatalogTab(W.QWidget):
     def view(self):
         return self.route[0]
 
-    def navigate(self, item):
-        self.safe(lambda: self.go(item.text()))
+    def navigate(self, item, _column=0):
+        route = item.data(0, C.Qt.UserRole)
+        if item.childCount():
+            item.setExpanded(not item.isExpanded())
+        view, target, mode = route
+        self.safe(lambda: self.navigate_to(view, target, mode))
+
+    def navigate_to(self, view, target, mode):
+        self.go(view, target)
+        if mode is not None:
+            self.set_mode(mode)
+
+    def update_navigation(self):
+        retired = retired_project_ids(self.c)
+        projects = tuple((p["id"], p["name"]) for p in self.w.projects()
+                         if p["id"] not in retired and not p["archived"] and p["root_id"]
+                         and self.w.item(p["root_id"])["kind"] == "Assembly")
+        folders = tuple((f["id"], f["name"], f["parent"])
+                        for f in self.collections.folders().values())
+        signature = projects, folders
+        if signature == self.nav_signature:
+            return
+        expanded = {route for route, item in self.nav_rows.items() if item.isExpanded()}
+        if self.nav_signature is None:
+            expanded.add(("Collections", None, None))
+        self.nav.clear()
+        self.nav_rows.clear()
+        self.nav_signature = signature
+
+        def add(parent, label, route, icon):
+            node = W.QTreeWidgetItem(parent, [label])
+            node.setData(0, C.Qt.UserRole, route)
+            node.setIcon(0, self.style().standardIcon(icon))
+            self.nav_rows[route] = node
+            return node
+
+        projects_root = add(self.nav, "Projects", ("Projects", None, None), W.QStyle.SP_DirOpenIcon)
+        for key, name in projects:
+            project = add(projects_root, name, ("Project", key, None), W.QStyle.SP_DirIcon)
+            for mode in ("Part Tree", "Bill of Materials"):
+                add(project, mode, ("Project", key, mode), W.QStyle.SP_FileIcon)
+        collections_root = add(self.nav, "Collections", ("Collections", None, None), W.QStyle.SP_DirIcon)
+        by_parent = {}
+        for key, name, parent in folders:
+            by_parent.setdefault(parent, []).append((key, name))
+
+        def add_folders(parent, key):
+            for child, name in by_parent.get(key, ()):
+                node = add(parent, name, ("Collection", child, None), W.QStyle.SP_DirIcon)
+                add_folders(node, child)
+
+        add_folders(collections_root, None)
+        add(self.nav, "All Components", ("All Components", None, None), W.QStyle.SP_FileIcon)
+        for route in expanded:
+            if route in self.nav_rows:
+                self.nav_rows[route].setExpanded(True)
 
     def safe(self, action):
         try:
@@ -448,7 +503,9 @@ class CatalogTab(W.QWidget):
             iterator = W.QTreeWidgetItemIterator(self.tree)
             while iterator.value():
                 node = iterator.value()
-                self.pricing.fill(self.tree.indexFromItem(node), node.data(0, C.Qt.UserRole))
+                row = node.data(0, C.Qt.UserRole)
+                if row.get("entry") != "folder":
+                    self.pricing.fill(self.tree.indexFromItem(node), row)
                 iterator += 1
         self.last_change = self.version()
         if self.focus:
@@ -524,12 +581,16 @@ class CatalogTab(W.QWidget):
 
     def update_route(self):
         view, key = self.route
-        origin = next((route[0] for route, *_ in reversed(self.history) if route[0] != "Open"),
-                      "All Components") if view == "Open" else view
-        section = {"Project": "Projects", "Collection": "Collections", "Assembly": "All Components",
-                   "Related files": "Projects"}.get(origin, origin)
+        origin, origin_key = (next((route for route, *_ in reversed(self.history) if route[0] != "Open"),
+                                   ("All Components", None)) if view == "Open" else self.route)
+        nav_route = (origin, origin_key, self.mode if origin == "Project" else None)
+        root = {"Project": "Projects", "Collection": "Collections", "Assembly": "All Components",
+                "Related files": "Projects"}.get(origin, origin)
         with C.QSignalBlocker(self.nav):
-            self.nav.setCurrentRow(self.SECTIONS.index(section) if section in self.SECTIONS else -1)
+            self.update_navigation()
+            node = (self.nav_rows.get(nav_route) or self.nav_rows.get((origin, origin_key, None))
+                    or self.nav_rows.get((root, None, None)))
+            self.nav.setCurrentItem(node)
         self.back_button.setEnabled(bool(self.history))
         self.middle.setCurrentIndex(int(view == "Open"))
         visual = view in ("Collection", "All Components", "Related files")
@@ -699,7 +760,7 @@ class CatalogTab(W.QWidget):
         item = W.QTreeWidgetItem([str(v) for v in values])
         item.setData(0, C.Qt.UserRole, entry)
         if self.view in ("Collection", "All Components", "Related files") and self.presentation == "Thumbnail List":
-            column = 0 if self.view == "Collection" else 1
+            column = 1
             item.setSizeHint(column, C.QSize(0, 48))
             icon = W.QStyle.SP_DirIcon if entry.get("entry") == "folder" else W.QStyle.SP_FileIcon
             item.setIcon(column, self.style().standardIcon(icon))
@@ -756,16 +817,16 @@ class CatalogTab(W.QWidget):
             return
         folders = self.collections.folders()
         if view in ("Collections", "Collection"):
-            self.columns(("Name", "Type", "Revision", "Status"))
+            self.columns(("Number", "Component", "Revision", "Type", "Status"), purchases=True)
             parent = target if view == "Collection" else None
             for row in folders.values():
                 if row["parent"] == parent and self.matches(row):
-                    self.node(dict(row, entry="folder"), (row["name"], "Collection", "—", "—"))
+                    self.node(dict(row, entry="folder"), ("", row["name"], "—", "Collection", "—"))
             if view == "Collection":
                 for key in self.collections.members(target, recursive=self.nested.isChecked()):
                     row = self.w.item(key)
                     if self.matches_component(row):
-                        self.node(row, (row["part_name"], row["kind"], row["label"], self.lifecycle_text(row)))
+                        self.component_node(row)
             return
         if view in ("Project", "Assembly"):
             root = self.project(target)["root_id"] if view == "Project" else target
@@ -802,10 +863,13 @@ class CatalogTab(W.QWidget):
             rows = self.w.library(history=self.lifecycle.currentText() != "All states")
         for row in rows:
             if self.matches_component(row):
-                node = self.node(row, (row["part_number"], row["part_name"], row["label"],
-                                       row["kind"], self.lifecycle_text(row)))
-                node.setFlags(node.flags() | C.Qt.ItemIsEditable)
-                self.pricing.fill(self.tree.indexFromItem(node), row)
+                self.component_node(row)
+
+    def component_node(self, row):
+        node = self.node(row, (row["part_number"], row["part_name"], row["label"],
+                               row["kind"], self.lifecycle_text(row)))
+        node.setFlags(node.flags() | C.Qt.ItemIsEditable)
+        self.pricing.fill(self.tree.indexFromItem(node), row)
 
     def assembly_node(self, row, qty, parent=None, *, tree=True):
         node = self.node(row, (row["part_number"], row["part_name"], row["label"], qty,
@@ -964,9 +1028,9 @@ class CatalogTab(W.QWidget):
         pixmap = self.thumbnails.get(key)
         if pixmap is not None:
             self.apply_thumbnail(photo, pixmap)
+        action("Open in FreeCAD", lambda: self.ctrl.open_saved_document(key), True)
         if self.view != "Open":
-            action("Open Assembly" if row["kind"] == "Assembly" else "Open Part",
-                   lambda: self.open_revision(key), True)
+            action("Quick Preview", lambda: self.open_revision(key))
         project_root = self.project(self.route[1])["root_id"] if self.view == "Project" else None
         if row["kind"] == "Assembly" and key != project_root and self.route != ("Assembly", key):
             action("View Assembly BOM", lambda: self.show_bom(key))

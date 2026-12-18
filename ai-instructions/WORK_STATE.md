@@ -1,3 +1,21 @@
+## Working installation · December 18, 2026 · Croft PLM native part tabs
+
+Installed expandable Projects and nested Collections navigation,
+purchasing columns in collection lists, native read-only `.cadprt`
+tabs, and a persistent local isometric thumbnail cache. Mouse
+verification in the disposable catalog opened the project-pinned
+Pin V01 and the current Pin V03 from Collections and All Components.
+The native tab closed with its close control. The staged file was marked
+read-only. The test also expanded a three-level folder and displayed all
+four purchasing columns in List and Thumbnail List.
+
+The GUI created the cached Pin image. Windows input lost its foreground
+target after relaunch, so cache reuse was verified in a separate Qt
+process using the installed loader and the mouse-generated PNG. That
+loader returned the saved render without opening a CAD model. The live
+catalog was untouched. Original modules and installed hashes are in
+`rollback/plm-native-tabs-20261218-153814`.
+
 ## Working installation · December 18, 2026 · Croft PLM read-only 3D
 
 The saved-revision page renders pinned geometry in an antialiased
