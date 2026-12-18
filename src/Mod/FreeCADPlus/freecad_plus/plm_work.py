@@ -853,19 +853,15 @@ def private_document(path, graph):
                 App.closeDocument(name)
 
 
-def inspect_shape(library, rid, *, with_count=False):
-    """Return detached geometry without opening any vault file in CAD."""
+def inspect_revision(library, rid, read, *, with_count=False):
+    """Read the pinned geometry and appearance before closing the private files."""
     def detached(root):
         part = document.validate(root).Definitions[0]
-        shape = getattr(part, "Shape", None)
-        if shape is None:
-            import Part
-            shape = Part.getShape(part)
-        shape = shape.copy() if shape is not None and not shape.isNull() else None
+        result = read(part)
         if with_count:
             from . import assembly
-            return shape, assembly.counts([part])[part]
-        return shape
+            return result, assembly.counts([part])[part]
+        return result
 
     with tempfile.TemporaryDirectory() as tmp:
         path = library.catalog.checkout(rid, Path(tmp) / "inspection")
@@ -877,3 +873,15 @@ def inspect_shape(library, rid, *, with_count=False):
         check_snapshot_paths(graph)
         with private_document(path, graph) as doc:
             return detached(doc)
+
+
+def inspect_shape(library, rid, *, with_count=False):
+    """Return detached geometry without opening any vault file in CAD."""
+    def shape_of(part):
+        shape = getattr(part, "Shape", None)
+        if shape is None:
+            import Part
+            shape = Part.getShape(part)
+        return shape.copy() if shape is not None and not shape.isNull() else None
+
+    return inspect_revision(library, rid, shape_of, with_count=with_count)

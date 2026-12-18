@@ -30,7 +30,11 @@ state, checkout ownership and catalog permissions. The current user's
 checkout also offers Open Working Copy and End Checkout.
 
 Open a saved assembly, subassembly or part in the middle of the current
-PLM document. Back returns to the previous view. Keep the right-hand
+PLM document. The saved revision is read-only. Drag to rotate;
+use Pan, Shift-drag or middle-drag to pan; scroll or use the zoom
+buttons to magnify. Fit recenters the model at the current orientation.
+Thumbnails use antialiased geometry rendered with the revision's
+saved colors. Back returns to the previous view. Keep the right-hand
 PLM Actions panel for the selected component's lifecycle, comparison
 and the Overview, Revisions, Where Used and Change History tabs.
 Compare shows both revisions

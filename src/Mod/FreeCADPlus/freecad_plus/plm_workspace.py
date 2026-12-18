@@ -270,8 +270,22 @@ class CatalogTab(W.QWidget):
         self.orientation = W.QComboBox()
         self.orientation.addItems(("Isometric", "Front", "Top"))
         self.preview = plm_viewer.View()
-        box.addLayout(horizontal(heading("Saved revision", 14), self.orientation,
-                                 button("Fit", self.preview.fit), None))
+        camera_modes = W.QButtonGroup(self.preview)
+        rotate = button("Rotate", lambda: self.preview.set_pan_mode(False))
+        pan = button("Pan", lambda: self.preview.set_pan_mode(True))
+        for tool in (rotate, pan):
+            tool.setCheckable(True)
+            tool.setStyleSheet(
+                "QPushButton:checked { background-color: palette(highlight); "
+                "color: palette(highlighted-text); }")
+            camera_modes.addButton(tool)
+        rotate.setChecked(True)
+        read_only = heading("Saved revision · Read-only", 14)
+        read_only.setWordWrap(False)
+        zoom_out = button("Zoom Out", lambda: self.preview.zoom_by(-1))
+        zoom_in = button("Zoom In", lambda: self.preview.zoom_by(1))
+        box.addLayout(horizontal(read_only, self.orientation, rotate, pan, zoom_out,
+                                 zoom_in, button("Fit", self.preview.fit), None))
         box.addWidget(self.preview, 1)
         self.middle.addWidget(part)
         self.details = W.QScrollArea(self)
@@ -298,7 +312,7 @@ class CatalogTab(W.QWidget):
         for signal in (self.search.textChanged, self.kind.currentIndexChanged,
                        self.lifecycle.currentIndexChanged, self.procurement.currentIndexChanged, self.nested.toggled):
             signal.connect(lambda *_: self.safe(self.refresh))
-        self.orientation.currentTextChanged.connect(lambda *_: self.safe(self.render_geometry))
+        self.orientation.currentTextChanged.connect(self.preview.set_orientation)
         shortcut = G.QShortcut(G.QKeySequence("Alt+Left"), self)
         shortcut.setContext(C.Qt.WidgetWithChildrenShortcut)
         shortcut.activated.connect(lambda: self.safe(self.back))
@@ -556,13 +570,16 @@ class CatalogTab(W.QWidget):
                 self.inspector()
                 self.last_change = self.version()
                 if reset or self.mesh is None:
-                    self.preview.scene().clear()
+                    self.preview.set_mesh(None)
                     self.mesh = None
                     self.loaded_preview = None
                     self.mesh, count = plm_viewer.load_mesh(self.ctrl.library, target, with_count=True)
-                    self.render_geometry()
+                    self.preview.set_mesh(self.mesh)
+                    self.preview.set_orientation(self.orientation.currentText())
                     self.loaded_preview = (target, count)
                 return
+            if self.mesh is not None:
+                self.preview.set_mesh(None)
             self.mesh = None
             self.loaded_preview = None
             key = key or (None if reset else self.focus)
@@ -864,11 +881,6 @@ class CatalogTab(W.QWidget):
             return
         self.go("Assembly", key)
         self.set_mode("Bill of Materials")
-
-    def render_geometry(self):
-        if self.mesh is not None and self.view == "Open":
-            image, = plm_viewer.images([self.mesh], plm_viewer.orientation(self.orientation.currentText()))
-            self.preview.picture(image)
 
     def inspector(self):
         self.thumbnail_label = None

@@ -1,3 +1,14 @@
+## Working installation · December 18, 2026 · Croft PLM read-only 3D
+
+The saved-revision page renders pinned geometry in an antialiased
+OpenGL viewport inside the PLM tab. It uses saved face colors and
+assembly placements. Thumbnail List, Grid and the inspector use
+supersampled renders. Mouse verification in the disposable catalog
+covered the Wing assembly thumbnail and viewer, rotate, pan, wheel
+zoom and Fit, and opening the released Pin from Thumbnail List.
+The live catalog was untouched. Original installed modules and
+replacement hashes are in `rollback/plm-3d-render-20261218-092346`.
+
 ## Working installation · December 17, 2026 · Croft PLM browser views
 
 Installed the closable browser tab, draggable list columns, thumbnail
