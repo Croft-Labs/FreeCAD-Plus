@@ -1,3 +1,14 @@
+## Working installation · December 18, 2026 · Croft PLM thumbnail cache
+
+PLM Actions, Thumbnail List, and Grid display cached PNGs before
+queuing uncached revisions for rendering. After restarting FreeCAD Plus
+with the disposable catalog, the Header V02 image was present at the
+first UI observation, about half a second including mouse automation.
+The Header PNG retained its original timestamp, and opening Grid
+created a PNG for the previously uncached Controller carrier V02.
+All 44 Croft PLM tests passed. The live catalog was untouched.
+Rollback modules are in `rollback/plm-thumbnail-cache-20261218-184940`.
+
 ## Working installation · December 18, 2026 · Croft PLM serial effectivity
 
 Projects can save named serial ranges pinned to released top-level

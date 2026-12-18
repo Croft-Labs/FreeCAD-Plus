@@ -351,15 +351,10 @@ class CatalogTab(W.QWidget):
         return super().eventFilter(watched, event)
 
     def queue_thumbnails(self, *_):
-        if not self.thumbnail_timer.isActive():
+        if not self.busy and self.show_cached_thumbnails() and not self.thumbnail_timer.isActive():
             self.thumbnail_timer.start()
 
-    def fill_thumbnail(self):
-        if not self.isVisible():
-            return
-        if W.QApplication.activeModalWidget():
-            self.queue_thumbnails()
-            return
+    def thumbnail_candidates(self):
         candidates = []
         photo = self.thumbnail_label
         if photo is not None and isValid(photo):
@@ -374,23 +369,47 @@ class CatalogTab(W.QWidget):
                 candidates.extend((item.data(0, C.Qt.UserRole), item)
                                   for i in range(view.topLevelItemCount()) if (item := view.topLevelItem(i))
                                   and view.visualItemRect(item).intersects(view.viewport().rect()))
-        for row, widget in candidates:
-            if not row.get("part_id") or not row.get("sha256") or row["id"] in self.thumbnails:
+        return candidates
+
+    def remember_thumbnail(self, key, pixmap):
+        self.thumbnails[key] = pixmap
+        self.thumbnails.move_to_end(key)
+        if len(self.thumbnails) > 256:
+            self.thumbnails.popitem(last=False)
+
+    def show_cached_thumbnails(self):
+        missing = {}
+        for row, widget in self.thumbnail_candidates():
+            if not row.get("part_id") or not row.get("sha256"):
                 continue
-            try:
-                pixmap = plm_viewer.thumbnail(self.ctrl.library, row)
-            except (OSError, ValueError, RuntimeError, AttributeError):
-                pixmap = G.QPixmap()
-            self.thumbnails[row["id"]] = pixmap
-            if len(self.thumbnails) > 256:
-                self.thumbnails.popitem(last=False)
-            self.apply_thumbnail(widget, pixmap)
-            # The selected card and the right-hand image can reference the same revision.
-            for other_row, other in candidates:
-                if other is not widget and other_row["id"] == row["id"]:
-                    self.apply_thumbnail(other, pixmap)
-            self.queue_thumbnails()
-            break
+            key = row["id"]
+            if key in missing:
+                continue
+            pixmap = self.thumbnails.get(key)
+            if pixmap is None:
+                pixmap = plm_viewer.cached_thumbnail(self.ctrl.library, row)
+            if pixmap is None:
+                missing[key] = row
+            else:
+                self.remember_thumbnail(key, pixmap)
+                self.apply_thumbnail(widget, pixmap)
+        return missing
+
+    def fill_thumbnail(self):
+        if not self.isVisible():
+            return
+        if self.busy or W.QApplication.activeModalWidget():
+            self.thumbnail_timer.start()
+            return
+        row = next(iter(self.show_cached_thumbnails().values()), None)
+        if row is None:
+            return
+        try:
+            pixmap = plm_viewer.render_thumbnail(self.ctrl.library, row)
+        except (OSError, ValueError, RuntimeError, AttributeError):
+            pixmap = G.QPixmap()
+        self.remember_thumbnail(row["id"], pixmap)
+        self.queue_thumbnails()
 
     def apply_thumbnail(self, widget, pixmap):
         if isinstance(widget, W.QLabel):
@@ -703,6 +722,8 @@ class CatalogTab(W.QWidget):
                                 + ("root rows" if self.tree.rootIsDecorated() else "rows"))
         finally:
             self.busy = False
+            if self.view == "Open":
+                self.queue_thumbnails()
         self.select()
         self.queue_thumbnails()
 
@@ -1226,7 +1247,7 @@ class CatalogTab(W.QWidget):
         checkout = self.c.checkouts().get(row["part_id"])
         status = self.c.status(key)
         controls.addWidget(hint(f"{row['part_number']} · {row['label']} · {state(self.c, row)}"))
-        photo = W.QLabel("Loading saved preview…")
+        photo = W.QLabel("Loading saved preview…" if row.get("sha256") else "No saved preview")
         photo.setAccessibleName("Saved revision image")
         photo.setAlignment(C.Qt.AlignCenter)
         photo.setFixedHeight(140)

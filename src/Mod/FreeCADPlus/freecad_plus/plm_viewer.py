@@ -19,19 +19,31 @@ class Mesh:
     colors: np.ndarray
 
 
-def thumbnail(library, row):
+def thumbnail_path(library, row):
     # A revision ID fixes assembly dependencies even if its own file hash was reused.
     identity = sha256(f"{library.catalog.workspace}:{row['id']}:{row['sha256']}".encode()).hexdigest()
-    folder = Path(App.getUserAppDataDir()) / "FreeCADPlus" / "thumbnails" / "v1"
-    path = folder / (identity + ".png")
-    if path.is_file():
+    return Path(App.getUserAppDataDir()) / "FreeCADPlus" / "thumbnails" / "v1" / (identity + ".png")
+
+
+def cached_thumbnail(library, row):
+    path = thumbnail_path(library, row)
+    try:
+        exists = path.is_file()
+    except OSError:
+        return None
+    if exists:
         saved = G.QPixmap(str(path), "PNG")
         if not saved.isNull():
             return saved
+    return None
+
+
+def render_thumbnail(library, row):
+    path = thumbnail_path(library, row)
     mesh = load_mesh(library, row["id"])
     image = images([mesh], size=(320, 210))[0]
     try:
-        folder.mkdir(parents=True, exist_ok=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
         cache = C.QSaveFile(str(path))
         if cache.open(C.QIODevice.WriteOnly) and image.save(cache, "PNG"):
             if not cache.commit():
