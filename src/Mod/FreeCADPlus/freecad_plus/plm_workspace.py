@@ -12,7 +12,7 @@ from croft_plm.widget import form
 from croft_plm.workspace import Workspace
 
 from . import diagnostics, plm_viewer, procurement, procurement_ui
-from .plm_catalog import Collections, retired_project_ids
+from .plm_catalog import Collections, SerialEffectivity, retired_project_ids
 from .plm_dialogs import Compare, button, heading, hint, horizontal, state, title
 from .plm_purchase_columns import Columns, HEADERS
 
@@ -165,6 +165,7 @@ class CatalogTab(W.QWidget):
         self.c = controller.c
         self.w = Workspace(self.c)
         self.collections = Collections(self.c)
+        self.serial_effectivity = SerialEffectivity(self.c)
         self.setObjectName("CroftWorkspace")
         self.route = ("Projects", None)
         self.history = []
@@ -908,14 +909,85 @@ class CatalogTab(W.QWidget):
             self.configuration.clear()
             if not root:
                 return None
+
+            def choice(label, key, revision):
+                self.configuration.addItem(label, key)
+                self.configuration.setItemData(self.configuration.count() - 1, revision, C.Qt.UserRole + 1)
+
             pinned = self.c.revision(root)
-            self.configuration.addItem(pinned["label"] + " · Project pin", root)
+            choice(pinned["label"] + " · Project pin", root, root)
+            if self.view == "Project":
+                eligible = self.serial_effectivity.revisions(root)
+                for first, last, name, revision in self.serial_effectivity.ranges(self.route[1]):
+                    if revision in eligible:
+                        span = f"{first:03d}+" if last is None else f"{first:03d}–{last:03d}"
+                        choice(f"{name} · Serials {span} · {eligible[revision]['label']}",
+                               f"serial:{first}", revision)
             for rev in reversed(self.c.history(pinned["part_id"])):
-                if rev["id"] != root and not rev["disposition"]:
-                    self.configuration.addItem(rev["label"], rev["id"])
+                if rev["id"] != root and rev["disposition"] != "abandoned":
+                    choice(rev["label"], rev["id"], rev["id"])
             self.configuration.setCurrentIndex(max(0, self.configuration.findData(
                 self.configuration_choices.get(self.route, root))))
-            return self.configuration.currentData()
+            return self.configuration.currentData(C.Qt.UserRole + 1)
+
+    def edit_serial_ranges(self, project):
+        previous = self.serial_effectivity.ranges(project["id"])
+        eligible = self.serial_effectivity.revisions(project["root_id"])
+        if not eligible:
+            raise ValueError("Release a revision of the top-level component first.")
+        dialog = W.QDialog(self)
+        dialog.setWindowTitle("Serial Effectivity · " + project["name"])
+        dialog.resize(720, 330)
+        layout = W.QVBoxLayout(dialog)
+        layout.addWidget(hint("Ranges include both bounds. Leave Last serial empty for an open-ended range."))
+        fields = W.QTableWidget(0, 4)
+        fields.setHorizontalHeaderLabels(("Configuration name", "First serial", "Last serial", "Pinned revision"))
+        fields.horizontalHeader().setSectionResizeMode(0, W.QHeaderView.Stretch)
+        fields.horizontalHeader().setSectionResizeMode(3, W.QHeaderView.Stretch)
+        fields.setSelectionBehavior(W.QAbstractItemView.SelectRows)
+        layout.addWidget(fields)
+
+        def add_row(first="", last=None, name="", revision=None):
+            row = fields.rowCount()
+            fields.insertRow(row)
+            for col, (caption, value) in enumerate((
+                    ("Configuration name", name), ("First serial", first), ("Last serial", last))):
+                field = W.QLineEdit("" if value is None else str(value))
+                field.setAccessibleName(caption)
+                if col:
+                    field.setMaxLength(19)
+                fields.setCellWidget(row, col, field)
+            revisions = W.QComboBox()
+            revisions.setAccessibleName("Pinned revision")
+            for key, info in eligible.items():
+                revisions.addItem(info["label"], key)
+            if revision is not None:
+                revisions.setCurrentIndex(revisions.findData(revision))
+            fields.setCellWidget(row, 3, revisions)
+            return fields.cellWidget(row, 0)
+
+        for entry in previous:
+            add_row(*entry)
+        layout.addLayout(horizontal(button("Add Range", lambda: add_row().setFocus()),
+                                    button("Remove Range", lambda: fields.removeRow(fields.currentRow())), None))
+        issue = hint("")
+        layout.addWidget(issue)
+
+        def save():
+            ranges = []
+            for row in range(fields.rowCount()):
+                name, first, last = (fields.cellWidget(row, i).text() for i in range(3))
+                ranges.append((name, first, last, fields.cellWidget(row, 3).currentData()))
+            try:
+                self.serial_effectivity.save(project, previous, ranges)
+            except (ValueError, OSError) as error:
+                issue.setText(str(error))
+                return
+            dialog.accept()
+
+        layout.addLayout(horizontal(None, button("Cancel", dialog.reject), button("Save Ranges", save, True)))
+        if dialog.exec():
+            self.refresh()
 
     def effectivity_text(self, row):
         start, end = row["effective_from"], row["ended_on"]
@@ -1121,7 +1193,7 @@ class CatalogTab(W.QWidget):
         if view in ("Project", "Related files"):
             project = self.project(key)
             controls.addWidget(heading("Project", 14))
-            root = self.configuration.currentData() if view == "Project" else project["root_id"]
+            root = self.configuration.currentData(C.Qt.UserRole + 1) if view == "Project" else project["root_id"]
             if root:
                 action("Open Top-level Component", lambda: self.ctrl.open_saved_document(root))
             if view != "Project" or self.mode != "Bill of Materials":
@@ -1129,6 +1201,8 @@ class CatalogTab(W.QWidget):
             if view == "Project":
                 action("Related Files", lambda: self.go("Related files", key))
             if not project["archived"]:
+                if view == "Project":
+                    action("Edit Serial Ranges", lambda: self.edit_serial_ranges(project), writable=True)
                 action("Set Top-level Component", lambda: self.edit_project(project), writable=True)
                 action("Archive Project", lambda: self.archive_project(project), writable=True)
         if view == "Collection":

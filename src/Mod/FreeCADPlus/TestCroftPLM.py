@@ -47,6 +47,39 @@ class TestCroftPLM(unittest.TestCase):
         links = tuple(Placement(uid(), "../Library/PIN-01.cadprt", pin.part_id) for _ in range(2))
         return replace(host, placements=links), pin
 
+    def test_project_serial_ranges_keep_exact_released_configuration(self):
+        from croft_plm.workspace import Workspace
+        from freecad_plus.plm_catalog import SerialEffectivity
+
+        parent, leaf = self.assembly()
+        catalog = self.service
+        first = catalog.check_in([parent, leaf])
+        released = catalog.release(list(first.values()), on="2026-01-01")
+        old, left = released[first[parent.part_id]], released[first[leaf.part_id]]
+        right = self.release(self.save(self.edit(leaf, b"second leaf")), "2026-02-01")
+        change = self.edit(parent, b"second assembly")
+        links = tuple(replace(item, revision_id=right) for item in parent.placements)
+        extra = replace(links[0], placement_id=uid())
+        new = self.release(self.save(replace(change, placements=(*links, extra))), "2026-02-02")
+        workspace = Workspace(catalog)
+        project_id = workspace.pin("Carrier", old)
+        project, = workspace.projects()
+        ranges = SerialEffectivity(catalog)
+        entries = [("Prototype", "001", "009", old), ("Production", "010", "", new)]
+        ranges.save(project, [], entries)
+        saved = [(1, 9, "Prototype", old), (10, None, "Production", new)]
+        self.assertEqual(SerialEffectivity(catalog).ranges(project_id), saved)
+        self.assertEqual(catalog.bom(old), {left: 2})
+        self.assertEqual(catalog.bom(new), {right: 3})
+        self.assertEqual(set(ranges.revisions(old)), {old, new})
+        with self.assertRaisesRegex(ValueError, "overlap"):
+            ranges.save(project, saved, [*entries, ("Overlap", "009", "012", new)])
+        with self.assertRaisesRegex(ValueError, "another window"):
+            ranges.save(project, [], entries)
+        with self.assertRaisesRegex(ValueError, "released revision"):
+            ranges.save(project, saved, [("Unrelated", "001", "", left)])
+        self.assertEqual(ranges.ranges(project_id), saved)
+
     def test_parallel_child_folders_keep_both_locators_for_one_pinned_leaf(self):
         c = self.service
         pin = self.part()

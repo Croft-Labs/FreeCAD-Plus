@@ -14,6 +14,72 @@ def retired_project_ids(catalog):
     return {row[0] for row in db.execute("SELECT project_id FROM plus_retired_project")}
 
 
+class SerialEffectivity:
+    """Optional project serial ranges tied to immutable released root revisions."""
+
+    def __init__(self, catalog):
+        self.catalog = catalog
+        self.workspace = Workspace(catalog)
+        self.db = catalog._db
+
+    def ranges(self, project_id):
+        if not self.db.execute("SELECT 1 FROM sqlite_schema WHERE name='plus_project_serial_range' "
+                               "AND type='table'").fetchone():
+            return []
+        return [tuple(row) for row in self.db.execute(
+            "SELECT first_serial,last_serial,name,revision_id FROM plus_project_serial_range "
+            "WHERE project_id=? ORDER BY first_serial", (project_id,))]
+
+    def revisions(self, root):
+        if not root:
+            return {}
+        revision = self.catalog.revision(root)
+        return {r["id"]: r for r in reversed(self.catalog.history(revision["part_id"]))
+                if not r["draft"]}
+
+    def save(self, project, previous, ranges):
+        def serial(value):
+            if not value.isascii() or not value.isdecimal() or not 1 <= int(value) < 2**63:
+                raise ValueError("Enter a positive whole number for each serial bound.")
+            return int(value)
+
+        parsed = []
+        eligible = self.revisions(project["root_id"])
+        for name, first, last, revision in ranges:
+            name = name.strip()
+            if not name or not name.isprintable():
+                raise ValueError("Enter a name for each serial range.")
+            start = serial(first.strip())
+            end = serial(last.strip()) if last.strip() else None
+            if end is not None and end < start:
+                raise ValueError(f"The last serial for {name} precedes the first serial.")
+            if revision not in eligible:
+                raise ValueError(f"Choose a released revision of the project component for {name}.")
+            parsed.append((start, end, name, revision))
+        parsed.sort(key=lambda row: row[0])
+        for current, following in zip(parsed, parsed[1:]):
+            if current[1] is None or current[1] >= following[0]:
+                raise ValueError(f"Serial ranges {current[2]} and {following[2]} overlap.")
+        with self.workspace.write():
+            self.workspace.require(project)
+            if self.ranges(project["id"]) != previous:
+                raise ValueError("Serial ranges changed in another window. Reopen the editor.")
+            if parsed == previous:
+                return
+            self.db.execute("""
+                CREATE TABLE IF NOT EXISTS plus_project_serial_range (
+                    project_id TEXT NOT NULL REFERENCES project(id),
+                    first_serial INTEGER NOT NULL CHECK(first_serial > 0),
+                    last_serial INTEGER CHECK(last_serial >= first_serial),
+                    name TEXT NOT NULL,
+                    revision_id TEXT NOT NULL REFERENCES revision(id),
+                    PRIMARY KEY(project_id, first_serial)
+                ) STRICT""")
+            self.db.execute("DELETE FROM plus_project_serial_range WHERE project_id=?", (project["id"],))
+            self.db.executemany("INSERT INTO plus_project_serial_range VALUES (?,?,?,?,?)",
+                                [(project["id"], *row) for row in parsed])
+
+
 class Collections:
     STARTERS = (
         ("Batteries and holders", (

@@ -24,9 +24,12 @@ component thumbnail, name, revision, status and a short description.
 Open the PLM workspace with the top **Croft PLM** button. Use the
 workspace for Check In and other lifecycle actions. Open the project
 BOM from Projects or use **View Component BOM** to browse a nested
-component's pinned children. Select a saved root revision as the
-configuration and use the effectivity date to see what is applicable
-without replacing its pins. The BOM aggregates the exact revisions
+component's pinned children. Use **Edit Serial Ranges** in PLM Actions
+to name ranges and pin each one to a released top-level revision.
+Bounds are inclusive and ranges cannot overlap. Leave the last serial
+blank to keep a range open-ended. Select a range or a root revision
+under **Saved configuration**. The effectivity date shows what is
+applicable without replacing the configuration's pins. The BOM aggregates the exact revisions
 and shows usage, unit cost, and extended cost. Purchased units include
 their modeled children. Separately installed children still count.
 Save the listed CAD revisions as a collection snapshot

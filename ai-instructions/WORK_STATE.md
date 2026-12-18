@@ -1,3 +1,13 @@
+## Working installation · December 18, 2026 · Croft PLM serial effectivity
+
+Projects can save named serial ranges pinned to released top-level
+revisions. The saved configuration controls the pinned revisions and
+counts across the project views. Date effectivity remains independent.
+Mouse testing in a disposable catalog verified that switching the BOM
+from serials 001–009 to 010+ changed Header V01 × 2 to Header V02 × 3.
+All 44 Croft PLM tests passed. The live catalog was untouched.
+Rollback modules and hashes are in `rollback/plm-serial-20261218-183701`.
+
 ## Working installation · December 18, 2026 · Croft PLM project BOM
 
 The top Croft PLM button opens the workspace. The PLM ribbon page
