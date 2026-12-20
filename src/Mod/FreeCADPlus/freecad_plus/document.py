@@ -417,13 +417,14 @@ def inspect_archive(filename):
     return Path(filename).resolve()
 
 
-def check_open_paths(paths):
+def check_open_paths(paths, *, closing=()):
     """Different revisions may share UUIDs; open filenames must remain unique."""
     by_name = {}
     for doc in App.listDocuments().values():
         if doc.FileName:
             saved = Path(doc.FileName).resolve()
-            by_name[saved.name.casefold()] = saved
+            if saved not in closing:
+                by_name[saved.name.casefold()] = saved
     for filename in paths:
         path = Path(filename).resolve()
         previous = by_name.get(path.name.casefold())

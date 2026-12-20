@@ -227,6 +227,17 @@ class TestComponentPanel(unittest.TestCase):
         self.assertEqual(editing.context_path(self.doc), (self.unused, ()))
         self.assertEqual(len(self.doc.Objects), before)
 
+    def test_refresh_reconnects_to_the_document_area_after_qt_deletes_it(self):
+        from shiboken6 import delete
+
+        stale = QtWidgets.QMdiArea()
+        self.widget._mdi.subWindowActivated.disconnect(self.widget.schedule)
+        self.widget._mdi = stale
+        delete(stale)
+        self.widget.refresh()
+        self.assertIs(self.widget._mdi, Gui.getMainWindow().centralWidget())
+        self.assertFalse(self.widget._recovery)
+
     def test_tab_guard_stale_rows_and_per_view_context(self):
         old_row = self.occurrence((self.second, self.nested)).data(0, panel._ROLE)
         old_view = Gui.activeDocument().activeView()

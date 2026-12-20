@@ -58,6 +58,10 @@ records `collection_publish_recovered`. Both include the revision count,
 attempt count and Windows error code when available. A code alone does
 not identify the process holding a file.
 
+Croft PLM workspace errors record the displayed error text, current page
+and action name where available. The traceback distinguishes a snapshot
+filename collision from a check-in validation failure.
+
 - UTC timestamp, process/session identity, application version at startup.
 - Affected document's full filename, internal name and label; unsaved documents
   explicitly have no filename. The active document is recorded separately.

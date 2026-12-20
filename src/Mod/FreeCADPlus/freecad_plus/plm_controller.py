@@ -29,6 +29,7 @@ class Controller:
         self.browser = None
         self.previews = {}
         self.saved_documents = {}
+        self.saved_graphs = {}
         self.working_document = None
         self.thumbnail_queue = ThumbnailQueue(library, self.window)
         self.thumbnail_queue.updated.connect(self.thumbnails_updated)
@@ -571,6 +572,40 @@ class Controller:
             number = self.c.change_number(result["change_id"])
             self.changed(f"{number}    /    {title(result)}    /    Existing files unchanged.", warning, draft)
 
+    def prepare_snapshot_open(self, graph, action):
+        """Offer to close protected tabs whose files block this exact open."""
+        requested = {path.name.casefold() for path in graph}
+        open_documents = {Path(doc.FileName).resolve(): doc for doc in App.listDocuments().values()
+                          if doc.FileName}
+        blocking = []
+        closing = set()
+        for key, (paths, cleanup) in self.saved_graphs.items():
+            conflicts = any(path in open_documents and path not in graph and
+                            path.name.casefold() in requested for path in paths)
+            if not conflicts:
+                continue
+            for path in paths.keys() & open_documents.keys():
+                doc = open_documents[path]
+                gui_doc = Gui.getDocument(doc.Name)
+                if doc.HasPendingTransaction or (gui_doc is not None and gui_doc.Modified):
+                    raise ValueError("Finish editing or close the changed read-only tab before continuing.")
+            blocking.append((self.saved_documents[key], cleanup))
+            closing.update(paths)
+        plm_work.check_snapshot_paths(graph, closing=closing)
+        if blocking:
+            titles = "\n".join(sub.windowTitle() for sub, _ in blocking)
+            result = W.QMessageBox.question(self.window, action,
+                f"Close these read-only tabs to continue?\n\n{titles}",
+                W.QMessageBox.Yes | W.QMessageBox.No, W.QMessageBox.No)
+            if result != W.QMessageBox.Yes:
+                return False
+            for sub, cleanup in blocking:
+                if not sub.close():
+                    return False
+                cleanup()
+            plm_work.check_snapshot_paths(graph)
+        return True
+
     def working_copy(self, key, child=None, duplicate=False):
         row = self.c.revision(key)
         if duplicate:
@@ -598,10 +633,10 @@ class Controller:
                 return
             if self.library.plan([path]).get(row["part_id"]) is None:
                 raise ValueError("The working file has been replaced.")
-        elif existing:
+            if not self.prepare_snapshot_open(self.library.graph(key, path), "Check Out"):
+                return
+        elif existing and self.library.binding(existing.FileName):
             path = Path(existing.FileName).resolve()
-            if not self.library.binding(path):
-                raise ValueError("Close the other file with this name before checking out a copy.")
             self.library.verify_working(key, path)
             if W.QMessageBox.question(self.window, "Check Out", "Continue in the verified working file?\n"
                                       + str(path)) != W.QMessageBox.Yes:
@@ -609,7 +644,8 @@ class Controller:
             self.library.bind(key, path, child)
         else:
             folder = self.library.folder()
-            plm_work.check_snapshot_paths(self.library.graph(key, folder / row["filename"]))
+            if not self.prepare_snapshot_open(self.library.graph(key, folder / row["filename"]), "Check Out"):
+                return
             path = self.library.checkout(key, folder, edit_part=child)
         return self.open_working(path, key, child)
 
@@ -650,7 +686,9 @@ class Controller:
             path = self.c.checkout(key, Path(temp.name) / "Snapshot")
             self.library.validate_snapshot(key, path)
             graph = self.library.graph(key, path)
-            plm_work.check_snapshot_paths(graph)
+            if not self.prepare_snapshot_open(graph, "Open in FreeCAD"):
+                temp.cleanup()
+                return
             for filename in graph:
                 filename.chmod(S_IREAD)
         except BaseException:
@@ -666,7 +704,10 @@ class Controller:
             raise
 
         def cleanup(*_):
+            if self.saved_documents.get(key) is not sub:
+                return
             self.saved_documents.pop(key, None)
+            self.saved_graphs.pop(key, None)
             try:
                 private.__exit__(None, None, None)
             finally:
@@ -676,6 +717,8 @@ class Controller:
             sub = area.activeSubWindow()
             if sub is None or sub in previous:
                 raise ValueError("FreeCAD did not create a native document tab for this revision.")
+            self.saved_documents[key] = sub
+            self.saved_graphs[key] = (graph, cleanup)
             sub.setWindowTitle(f"{revision['part_number']} · {revision['label']} · Read-only")
             sub.setToolTip("Saved .cadprt revision · Read-only")
             tabs = area.findChild(W.QTabBar, "mdiAreaTabBar") or area.findChild(W.QTabBar)
@@ -688,10 +731,15 @@ class Controller:
                 close.setFixedSize(18, 18)
                 close.clicked.connect(sub.close)
                 tabs.setTabButton(tabs.currentIndex(), W.QTabBar.RightSide, close)
-            self.saved_documents[key] = sub
             sub.destroyed.connect(lambda *_: C.QTimer.singleShot(0, cleanup))
         except BaseException:
-            cleanup()
+            if key in self.saved_documents:
+                cleanup()
+            else:
+                try:
+                    private.__exit__(None, None, None)
+                finally:
+                    temp.cleanup()
             raise
         self.library.remember(key)
         Gui.getDocument(doc.Name).activeView().fitAll()

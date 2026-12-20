@@ -205,6 +205,66 @@ class TestPLMUI(unittest.TestCase):
         tab.go("All Components")
         return tab, self.ctrl.show(child), parent, child
 
+    def test_checkout_from_protected_snapshot_preserves_other_documents(self):
+        import FreeCADGui as Gui
+
+        parent, _ = self.assembly()
+        self.fixture.close()
+        keep = App.newDocument("KeepCheckoutTest")
+        self.ctrl.show_workspace(True)
+        self.ctrl.open_saved_document(parent)
+        paths, _ = self.ctrl.saved_graphs[parent]
+        opened = {Path(d.FileName).resolve(): d.Name for d in App.listDocuments().values()
+                  if d.FileName and Path(d.FileName).resolve() in paths}
+        self.assertEqual(set(opened), set(paths))
+        root = next(name for path, name in opened.items() if paths[path] == parent)
+        view = Gui.getDocument(root)
+        view.Modified = True
+        with patch.object(W.QMessageBox, "question") as confirm:
+            with self.assertRaisesRegex(ValueError, "changed read-only tab"):
+                self.ctrl.working_copy(parent)
+            confirm.assert_not_called()
+        view.Modified = False
+        with patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.No):
+            self.assertIsNone(self.ctrl.working_copy(parent))
+        self.assertIn(parent, self.ctrl.saved_documents)
+        self.assertFalse(self.c.checkouts())
+        with patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.Yes):
+            checked_out = self.ctrl.working_copy(parent)
+        self.assertIn(keep.Name, App.listDocuments())
+        self.assertNotIn(parent, self.ctrl.saved_documents)
+        self.assertFalse(any(path.exists() for path in paths))
+        self.assertEqual(self.c.checkouts()[self.pid]["revision_id"], parent)
+        self.assertTrue(self.lib.binding(checked_out.FileName)["edit"])
+        QtTest.QTest.qWait(40)
+        self.assertIn(checked_out.Name, App.listDocuments())
+
+    def test_open_saved_child_replaces_only_conflicting_snapshot(self):
+        parent, child = self.released()
+        self.fixture.close()
+        self.ctrl.show_workspace(True)
+        self.ctrl.open_saved_document(parent)
+        with patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.Yes):
+            self.ctrl.open_saved_document(child)
+        QtTest.QTest.qWait(40)
+        self.assertEqual(set(self.ctrl.saved_documents), {child})
+        self.assertFalse(self.c.checkouts())
+
+    def test_workspace_error_records_the_action_and_displayed_cause(self):
+        from freecad_plus import plm_workspace
+
+        self.ctrl.show_workspace(True)
+        tab = self.ctrl.workspace.widget()
+
+        def fail():
+            raise ValueError("Save the working component before checking in")
+
+        with patch.object(plm_workspace.diagnostics, "report") as report:
+            tab.safe(fail, operation="Check In")
+        self.assertEqual(tab.note.text(), "Save the working component before checking in")
+        report.assert_called_once_with(tab.note.text(), event="plm_workspace_error",
+                                       operation="Check In", context={"page": tab.view})
+
     def test_purchase_edits_in_both_browsers_preserve_bom(self):
         from freecad_plus.plm_purchase_columns import HEADERS, LABEL
         tab, browser, parent, child = self.purchase_views()

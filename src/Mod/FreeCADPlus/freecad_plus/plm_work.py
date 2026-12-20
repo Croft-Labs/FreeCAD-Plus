@@ -55,13 +55,14 @@ def _publish_collection(package, target, count):
                            level="info", context=dict(revisions=count, attempts=attempt, winerror=code))
 
 
-def check_snapshot_paths(graph):
+def check_snapshot_paths(graph, *, closing=()):
     """Check one filename per pinned revision before materializing a snapshot.
 
     Parallel folders may each contain the same excluded leaf. Native open
     separately checks every live path, including any reactivated component.
     """
-    document.check_open_paths({(rid, path.name): path for path, rid in graph.items()}.values())
+    document.check_open_paths({(rid, path.name): path for path, rid in graph.items()}.values(),
+                              closing=closing)
 
 
 def normalized(path):

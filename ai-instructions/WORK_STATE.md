@@ -1,3 +1,16 @@
+## Development verification · December 20, 2026 · Error log follow-up
+
+Check Out and Open in FreeCAD offer to close only the protected snapshot
+tabs whose files would block the action. Changed views and ordinary
+documents remain protected. Workspace diagnostics record the action and
+displayed cause. The Components dock reconnects to the live document
+area after Qt replaces it.
+
+Eight targeted native tests passed in a disposable profile, including
+the previously failing combined BOM save-and-reopen workflow. The
+per-view Edit-context regression still reproduces on the installed
+baseline. These fixes were verified with a source overlay.
+
 ## Working installation · December 20, 2026 · Background PLM thumbnails
 
 Check In and Release queue revision JPEGs outside the browsing process.

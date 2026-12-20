@@ -537,21 +537,20 @@ class CatalogTab(W.QWidget):
             if route in self.nav_rows:
                 self.nav_rows[route].setExpanded(True)
 
-    def safe(self, action):
+    def safe(self, action, *, operation="Croft PLM"):
         try:
             return action()
         except Exception as exc:
-            self.message(str(exc), error=True)
+            self.message(str(exc), error=True, operation=operation)
 
-    def message(self, text, *, error=False):
+    def message(self, text, *, error=False, operation="Croft PLM"):
         self.note.setText(text)
         self.note.setVisible(bool(text))
         dark = self.palette().window().color().lightness() < 128
         color = "#ff9696" if dark else "#af3838"
         self.note.setStyleSheet(f"color:{color};" if error else "")
         if error:
-            diagnostics.report("Croft PLM workspace operation failed",
-                               event="plm_workspace_error", operation="Croft PLM",
+            diagnostics.report(text, event="plm_workspace_error", operation=operation,
                                context={"page": self.view})
 
     def version(self):
@@ -1194,7 +1193,7 @@ class CatalogTab(W.QWidget):
 
         def action(label, fn, primary=False, writable=False):
             if not writable or not self.c.read_only:
-                controls.addWidget(button(label, lambda: self.safe(fn), primary))
+                controls.addWidget(button(label, lambda: self.safe(fn, operation=label), primary))
 
         row = self.selection
         view, key = self.route
@@ -1296,7 +1295,8 @@ class CatalogTab(W.QWidget):
             ("Check In", "Check In", owns),
             ("Release", "Release", draft),
         )):
-            control = button(label, lambda name=command: self.safe(lambda: self.execute(name, key)))
+            control = button(label, lambda name=command: self.safe(
+                lambda: self.execute(name, key), operation=name))
             control.setEnabled(not self.c.read_only and available)
             lifecycle.addWidget(control, i // 2, i % 2)
         controls.addLayout(lifecycle)
@@ -1335,7 +1335,7 @@ class CatalogTab(W.QWidget):
         key = row["id"]
 
         def action(label, fn):
-            controls.addWidget(button(label, lambda: self.safe(fn)))
+            controls.addWidget(button(label, lambda: self.safe(fn, operation=label)))
 
         if self.detail_page == "Revisions":
             for record in reversed(revisions):

@@ -10,6 +10,7 @@ from pathlib import Path
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui
+from shiboken6 import isValid
 try:
     from PySide import QtWidgets
 except ImportError:
@@ -559,9 +560,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
         self._timer = QtCore.QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.timeout.connect(self.refresh)
-        self._mdi = parent.findChild(QtWidgets.QMdiArea)
-        if self._mdi:
-            self._mdi.subWindowActivated.connect(self.schedule)
+        self._mdi = None
+        self._document_area()
         App.addDocumentObserver(self)
         Gui.addDocumentObserver(self)
         Gui.Selection.addObserver(self)
@@ -989,15 +989,28 @@ class ComponentPanel(QtWidgets.QDockWidget):
         self._press = None
         self.schedule()
 
+    def _document_area(self):
+        area = Gui.getMainWindow().centralWidget()
+        if not isinstance(area, QtWidgets.QMdiArea):
+            area = None
+        if area is not self._mdi:
+            if self._mdi is not None and isValid(self._mdi):
+                self._mdi.subWindowActivated.disconnect(self.schedule)
+            self._mdi = area
+            if area is not None:
+                area.subWindowActivated.connect(self.schedule)
+        return area
+
     def _state(self, binding):
         state = next((state for bound, state in self._states if bound == binding), None)
         if state is None:
             state = {'last': {}}
             self._states.append((binding, state))
-        if self._mdi and 'window' not in state and binding == self._current():
+        area = self._document_area()
+        if area is not None and 'window' not in state and binding == self._current():
             # Dock removal/layout changes can temporarily clear activeSubWindow
             # while the native document still owns a valid active view.
-            window = self._mdi.activeSubWindow()
+            window = area.activeSubWindow()
             if window is not None:
                 state['window'] = window
                 # Obtain the viewport through Qt's live child tree. The native
@@ -1696,7 +1709,10 @@ class ComponentPanel(QtWidgets.QDockWidget):
         route = () if row.anchor else (row.path if row.kind in ('occurrence', 'assembly') else self._model_route(row))
         view = editing.open_component_view(doc, obj, tuple(lookup(ref) for ref in route), detached=bool(row.anchor))
         binding = (doc, view)
-        self._mdi.activeSubWindow().setProperty('FreeCADPlusComponentWindow', True)
+        area = self._document_area()
+        window = area.activeSubWindow() if area is not None else None
+        if window is not None:
+            window.setProperty('FreeCADPlusComponentWindow', True)
         state = self._state(binding)
         state['component_window'] = True
         self.refresh()
@@ -2253,7 +2269,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
             except RuntimeError:
                 pass
         self._task_views.clear()
-        if self._mdi:
+        if self._mdi is not None and isValid(self._mdi):
             self._mdi.subWindowActivated.disconnect(self.schedule)
         for (doc, view), state in self._states:
             try:

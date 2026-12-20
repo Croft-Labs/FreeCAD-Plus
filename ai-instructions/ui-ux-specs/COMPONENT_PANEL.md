@@ -46,6 +46,9 @@ checkout also offers Open Working Copy and End Checkout.
 **Open in FreeCAD** opens the selected revision and its pinned
 dependencies from a protected local copy in a native `.cadprt` tab.
 Close that tab with its **×** to return to the PLM workspace.
+If a protected read-only tab blocks Check Out or Open in FreeCAD, Croft
+PLM offers to close the conflicting tabs before continuing. If a tab has
+pending edits or unsaved changes, finish or close it manually first.
 **Quick Preview** opens the saved revision inside the PLM document.
 It reuses render-ready geometry cached for the exact pinned revision.
 The first preview of an uncached revision prepares and saves that geometry.
