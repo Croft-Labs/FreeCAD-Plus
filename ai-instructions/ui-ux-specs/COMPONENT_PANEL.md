@@ -47,13 +47,16 @@ checkout also offers Open Working Copy and End Checkout.
 dependencies from a protected local copy in a native `.cadprt` tab.
 Close that tab with its **×** to return to the PLM workspace.
 **Quick Preview** opens the saved revision inside the PLM document.
+It reuses render-ready geometry cached for the exact pinned revision.
+The first preview of an uncached revision prepares and saves that geometry.
 Drag to rotate;
 use Pan, Shift-drag or middle-drag to pan; scroll or use the zoom
 buttons to magnify. Fit recenters the model at the current orientation.
 Thumbnails use saved JPEG renders in the active FreeCAD Plus profile.
 Existing PNGs also load. Browse and scroll without opening CAD geometry.
 Check In and Release queue JPEGs in a separate FreeCAD process. Release
-can reuse a draft image when the saved CAD and pinned occurrences match.
+also prepares the geometry cache there. Release can reuse a draft image
+and geometry when the saved CAD and pinned occurrences match.
 Use **Generate Thumbnail** in PLM Actions to queue an older revision or
 retry a failed image. Pending jobs resume the next time the catalog connects.
 Back returns to the previous view. Keep the right-hand

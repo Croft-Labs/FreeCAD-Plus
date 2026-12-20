@@ -546,7 +546,9 @@ class CatalogTab(W.QWidget):
     def message(self, text, *, error=False):
         self.note.setText(text)
         self.note.setVisible(bool(text))
-        self.note.setStyleSheet("color:#af3838;" if error else "")
+        dark = self.palette().window().color().lightness() < 128
+        color = "#ff9696" if dark else "#af3838"
+        self.note.setStyleSheet(f"color:{color};" if error else "")
         if error:
             diagnostics.report("Croft PLM workspace operation failed",
                                event="plm_workspace_error", operation="Croft PLM",
@@ -1198,8 +1200,10 @@ class CatalogTab(W.QWidget):
         view, key = self.route
         working = App.listDocuments().get(self.ctrl.working_document)
         if working and working.FileName:
-            action("Check In Working Component",
-                   lambda: self.ctrl.submit([working.FileName], related=True), writable=True)
+            binding = self.ctrl.library.binding(working.FileName)
+            if binding is None or binding.get("edit"):
+                action("Check In Working Component",
+                       lambda: self.ctrl.submit([working.FileName], related=True), writable=True)
         if row and row.get("entry") == "project":
             controls.addWidget(heading(row["name"]))
             if row["root_id"] and self.w.item(row["root_id"])["kind"] == "Assembly":

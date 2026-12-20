@@ -316,7 +316,7 @@ class Release(Form):
             search = " ".join((r["part_number"], r["part_name"], self.c.change_number(r["change_id"])))
             self.filters.append((r["part_id"], kind, search.casefold()))
             add_row(self.table, ("", r["part_number"], r["part_name"], r["label"],
-                                 label(r["version"] + 1), kind, self.buying.get(r["part_id"],procurement.Record()).kind),
+                                 label(r["version"] + 1), "Component", self.buying.get(r["part_id"],procurement.Record()).kind),
                     key, key in initial)
         self.findDraft = W.QLineEdit()
         self.findDraft.setPlaceholderText("Search by part number, name or change set")
@@ -326,7 +326,9 @@ class Release(Form):
         self.projectBox.addItems(["All drafts", *sorted(self.projects)])
         self.projectBox.setMinimumWidth(222)
         self.typeBox = W.QComboBox()
-        self.typeBox.addItems(["All types", "Part", "Assembly"])
+        self.typeBox.addItem("Any structure")
+        self.typeBox.addItem("Without subcomponents", "Part")
+        self.typeBox.addItem("With subcomponents", "Assembly")
         self.typeBox.setMinimumWidth(135)
         self.resetFilters = button("Reset Filters", self.reset_filters)
         self.resetFilters.setMinimumWidth(105)
@@ -396,7 +398,7 @@ class Release(Form):
             self.selected_only = False
         query = self.findDraft.text().casefold().split()
         project = self.projects[self.projectBox.currentText()] if self.projectBox.currentIndex() else None
-        kind = self.typeBox.currentText() if self.typeBox.currentIndex() else None
+        kind = self.typeBox.currentData()
         selected = set(picks.values())
         shown = set()
         for i, (part, category, search) in enumerate(self.filters):

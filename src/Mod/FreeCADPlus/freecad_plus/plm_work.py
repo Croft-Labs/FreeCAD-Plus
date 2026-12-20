@@ -853,7 +853,7 @@ def private_document(path, graph, *, hidden=True):
                 App.closeDocument(name)
 
 
-def inspect_revision(library, rid, read, *, with_count=False):
+def inspect_revision(library, rid, read, *, with_count=False, on_snapshot=None):
     """Read the pinned geometry and appearance before closing the private files."""
     def detached(root):
         part = document.validate(root).Definitions[0]
@@ -863,16 +863,19 @@ def inspect_revision(library, rid, read, *, with_count=False):
             return result, assembly.counts([part])[part]
         return result
 
+    existing = open_owner(library, rid)
+    if existing:
+        return detached(existing)
     with tempfile.TemporaryDirectory() as tmp:
         path = library.catalog.checkout(rid, Path(tmp) / "inspection")
         library.validate_snapshot(rid, path)
-        existing = open_owner(library, rid)
-        if existing:
-            return detached(existing)
         graph = library.graph(rid, path)
         check_snapshot_paths(graph)
         with private_document(path, graph) as doc:
-            return detached(doc)
+            result = detached(doc)
+        if on_snapshot is not None:
+            on_snapshot(result)
+        return result
 
 
 def inspect_shape(library, rid, *, with_count=False):

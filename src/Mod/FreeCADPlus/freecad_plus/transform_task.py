@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Whole-shape transformation collector; no active native Body is required."""
+from math import prod
 from . import result_names
 from .feature_visibility import committing
 from . import task_selection
@@ -214,6 +215,11 @@ def show(kind='Linear pattern',feature=None):
         Gui.Control.showDialog(task);panel.begin_feature_task(task)
         if feature is None:
             for doc,name,sub in initial:task.addSelection(doc,name,sub)
+        copies = (len(task.refs) * prod(step.get('count', 2) for step in task.settings())
+                  if feature is not None else 0)
+        if copies >= 128:
+            task.automatic.setChecked(False)
+            task.scheduler.timer.stop()
         task.refresh()
     except Exception:task.reject();raise
     return task

@@ -74,3 +74,15 @@ class TestShapeTransforms(unittest.TestCase):
         with self.assertRaises(ValueError):transforms.evaluate(self.owner,[*self.refs,(self.sheet,'')],[step],True)
         with self.assertRaises(ValueError):transforms.evaluate(self.owner,self.refs,[],True)
         with self.assertRaises(ValueError):transforms.source(self.owner,(self.owner,''))
+
+    def test_dense_saved_pattern_opens_before_rendering(self):
+        step = dict(kind='Linear pattern', axis=0, count=300, value=15, measure=0)
+        feature = transforms.save(self.doc, self.refs, [step])[0]
+        task = transform_task.show(feature=feature)
+        QtTest.QTest.qWait(150)
+        self.assertEqual(task.settings()[0]['count'], 300)
+        self.assertTrue(task.preview_controller.pending)
+        self.assertIsNone(task.result_shape)
+        task.render()
+        self.assertFalse(task.preview_controller.pending)
+        self.assertEqual(len(task.result_shape.Solids), 300)

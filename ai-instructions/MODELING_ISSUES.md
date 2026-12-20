@@ -23,6 +23,8 @@ reports one solid. Turning on **Ruled surface** removed the visible twist
 and retained the five sections. The corrected draft remains unreleased
 pending contour and continuity checks. A smooth loft still needs reliable
 section correspondence or validated leading- and trailing-edge guides.
+The additive volume check below protects the downstream union. The smooth
+loft itself still needs a reproducible section-correspondence case.
 
 ### Boolean union can remove solid volume when an upstream loft self-intersects
 
@@ -42,6 +44,9 @@ Both main wingtips were rounded and checked against the reference plan.
 The finished model is released for nominal envelope reference. Detailed
 checks still report C0 continuity and curve-on-surface errors. The
 application should detect material loss on an additive Boolean operation.
+The candidate now rejects additive Boolean and loft results that lose
+material compared with their inputs. Native Boolean and loft regression
+tests pass. The candidate does not repair an upstream self-intersection.
 
 ### A copied sketch can lose custom properties used by its constraints
 
@@ -55,6 +60,9 @@ lacked its custom tooth-count property. The completed models use
 ordinary diameter constraints and store reference metadata on the
 component definition. Preserve sketch properties and their expression
 bindings when the defining profile is copied.
+An isolated native copy preserved the custom property and named constraint
+through parameter changes and save/reopen. The original failure remains
+open pending a reproducible source sketch.
 
 ### Full-length strip thumbnails lose recognizable detail
 
@@ -63,6 +71,7 @@ narrow components such as LED tape. The isometric fit shows the full
 length but reduces the width to a thin line. A future renderer can pair
 the full view with a close-up of a representative section. The native
 read-only document can be zoomed to inspect the current models.
+The proposed full-strip render with a detail inset is awaiting visual review.
 
 ### Dense pattern preview delays access to the feature parameters
 
@@ -73,6 +82,10 @@ construction. The pattern task eventually opened with the correct count
 and spacing, and Cancel returned to the saved view. Consider showing the
 inputs immediately and deferring or simplifying the initial preview for
 dense patterns, especially during read-only inspection.
+The candidate opens saved patterns with at least 128 estimated occurrences
+in manual preview mode. A native 300-occurrence regression verified that
+the fields open before geometry evaluation and Update preview renders all
+300 occurrences.
 
 ### The release dialog still labels CAD rows Part or Assembly
 
@@ -81,6 +94,9 @@ open Release. The main list calls it Component, while Release exposes
 Part and Assembly as types and filter values. The release and dependency
 checks worked. Align the labels across release review and other shared
 PLM forms while preserving the sourcing and dependency distinctions.
+The candidate shows Component in the Release table and retains structure
+filters as With subcomponents and Without subcomponents. The native
+release-filter regression and disposable release workflow pass.
 
 ## Verified repairs · December 17, 2026
 

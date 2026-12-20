@@ -2,7 +2,10 @@
 """Shade pinned PLM geometry for thumbnails and the read-only camera."""
 from dataclasses import dataclass
 from hashlib import sha256
+from os import replace
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+from zipfile import BadZipFile
 
 import FreeCAD as App
 import numpy as np
@@ -29,6 +32,52 @@ def thumbnail_path(library, row, *, directory=None):
     return (thumbnail_directory() if directory is None else directory) / (identity + ".jpg")
 
 
+def mesh_path(library, row, *, thumbnail_dir=None):
+    image = thumbnail_path(library, row, directory=thumbnail_dir)
+    return image.parent.parent / "mesh-v1" / (image.stem + ".npz")
+
+
+def cached_mesh(path):
+    try:
+        with np.load(path, allow_pickle=False) as saved:
+            points, faces, normals, colors = (saved[key] for key in
+                                               ("points", "faces", "normals", "colors"))
+            count = int(saved["count"].item())
+        if (points.ndim != 2 or points.shape[1] != 3 or
+                normals.shape != points.shape or colors.shape != points.shape or
+                faces.ndim != 2 or faces.shape[1] != 3 or not faces.size or
+                faces.dtype.kind not in "iu" or faces.min() < 0 or
+                faces.max() >= len(points) or count < 0):
+            raise ValueError("Invalid saved mesh")
+        return Mesh(points, faces, normals, colors), count
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError, TypeError, OverflowError, KeyError, BadZipFile, EOFError) as error:
+        diagnostics.report(f"Croft PLM preview cache read failed: {error}",
+                           event="plm_preview_cache", level="warning")
+        return None
+
+
+def save_mesh(path, mesh, count):
+    temporary = None
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with NamedTemporaryFile(dir=path.parent, suffix=".npz", delete=False) as stream:
+            temporary = Path(stream.name)
+            np.savez(stream, points=mesh.points, faces=mesh.faces, normals=mesh.normals,
+                     colors=mesh.colors, count=count)
+        replace(temporary, path)
+    except OSError as error:
+        diagnostics.report(f"Croft PLM preview cache write failed: {error}",
+                           event="plm_preview_cache", level="warning")
+    finally:
+        if temporary is not None:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
 def cached_thumbnail(library, row, *, directory=None):
     path = thumbnail_path(library, row, directory=directory)
     for candidate, format_name in ((path, "JPEG"), (path.with_suffix(".png"), "PNG")):
@@ -42,9 +91,10 @@ def cached_thumbnail(library, row, *, directory=None):
     return None
 
 
-def render_thumbnail(library, row, *, directory=None):
+def render_thumbnail(library, row, *, directory=None, mesh=None):
     path = thumbnail_path(library, row, directory=directory)
-    mesh = load_mesh(library, row["id"])
+    if mesh is None:
+        mesh = load_mesh(library, row["id"], thumbnail_dir=directory)
     image = images([mesh], size=(320, 210))[0]
     save_thumbnail(path, image)
     return image
@@ -72,8 +122,16 @@ def camera_axes(rotation):
                      (view.A31, view.A32, view.A33)))
 
 
-def load_mesh(library, key, *, with_count=False):
-    return plm_work.inspect_revision(library, key, component_mesh, with_count=with_count)
+def load_mesh(library, key, *, with_count=False, thumbnail_dir=None):
+    row = library.catalog.revision(key)
+    path = mesh_path(library, row, thumbnail_dir=thumbnail_dir)
+    result = cached_mesh(path)
+    if result is None:
+        result = plm_work.inspect_revision(
+            library, key, component_mesh, with_count=True,
+            on_snapshot=lambda snapshot: save_mesh(path, *snapshot),
+        )
+    return result if with_count else result[0]
 
 
 def component_mesh(part):

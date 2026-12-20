@@ -172,9 +172,15 @@ def evaluate(definition, refs, links, values, feature=None, *, stored=False):
         if v['refine']:result = result.removeSplitter()
         if result.isNull() or not result.isValid() or (v['output'] == 'Solid' and len(result.Solids) != 1):
             raise ValueError('The operation must produce one valid solid. Check the loft and target contact.')
-        if target is not None and abs(result.Volume - target.Volume) < max(1e-7, target.Volume * 1e-10):
-            raise ValueError('No material is ' + ('added. Check loft and target contact.' if v['operation'] == 'Add' else
-                                                'removed. The loft must intersect the target solid.'))
+        if target is not None:
+            change = result.Volume - target.Volume
+            adding = v['operation'] == 'Add'
+            largest = max(target.Volume, tool.Volume)
+            if adding and result.Volume < largest - max(1e-7, largest * 1e-6):
+                raise ValueError('Additive Loft removed material from an input solid. Check the loft for self-intersections.')
+            if (change if adding else -change) < max(1e-7, target.Volume * 1e-10):
+                raise ValueError('No material is ' + ('added. Check loft and target contact.' if adding else
+                                                    'removed. The loft must intersect the target solid.'))
     except Exception as exc:raise InvalidResult(str(exc), tool) from exc
     return result, tool, [edge for shape in shapes for edge in shape.Edges]
 

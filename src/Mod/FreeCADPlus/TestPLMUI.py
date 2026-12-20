@@ -10,10 +10,40 @@ from unittest.mock import Mock, patch
 from uuid import uuid4
 
 import FreeCAD as App
+import numpy as np
 from PySide6 import QtCore as C, QtTest, QtWidgets as W
 
 import TestPLMAdapter as fixtures
-from freecad_plus import document, editing, hierarchy, part_identity, plm_dialogs as forms, plm_ui, plm_work
+from freecad_plus import document, editing, hierarchy, part_identity, plm_dialogs as forms, plm_ui, plm_viewer, plm_work
+
+
+class TestPreviewMeshCache(unittest.TestCase):
+    def test_saved_geometry_reuses_only_its_own_pinned_revision_and_recovers_bad_cache(self):
+        points = np.array(((0, 0, 0), (1, 0, 0), (0, 1, 0)), dtype=np.float32)
+        mesh = plm_viewer.Mesh(points, np.array(((0, 1, 2),)), points, points)
+        library = Mock()
+        library.catalog.workspace = "fixture"
+        library.catalog.revision.side_effect = lambda key: {"id": key, "sha256": "same-source-bytes"}
+
+        def read_snapshot(*args, on_snapshot, **kwargs):
+            on_snapshot((mesh, 2))
+            return mesh, 2
+
+        with tempfile.TemporaryDirectory() as temporary:
+            images = Path(temporary) / "v1"
+            with patch.object(plm_work, "inspect_revision", side_effect=read_snapshot) as read:
+                plm_viewer.load_mesh(library, "first", thumbnail_dir=images)
+                cached, count = plm_viewer.load_mesh(library, "first", with_count=True, thumbnail_dir=images)
+                np.testing.assert_array_equal(cached.faces, mesh.faces)
+                self.assertEqual(count, 2)
+                self.assertEqual(read.call_count, 1)
+                plm_viewer.load_mesh(library, "second", thumbnail_dir=images)
+                self.assertEqual(read.call_count, 2)
+                path = plm_viewer.mesh_path(library, library.catalog.revision("first"), thumbnail_dir=images)
+                path.write_bytes(b"malformed")
+                with patch.object(plm_viewer.diagnostics, "report"):
+                    plm_viewer.load_mesh(library, "first", thumbnail_dir=images)
+                self.assertEqual(read.call_count, 3)
 
 
 class TestPendingFolders(unittest.TestCase):
@@ -1519,14 +1549,14 @@ class TestPLMUI(unittest.TestCase):
         self.addCleanup(form.close)
         form.projectBox.setCurrentText("Wing")
         self.assertGreater(form.projectBox.currentIndex(), 0)
-        form.typeBox.setCurrentText("Part")
+        form.typeBox.setCurrentText("Without subcomponents")
         form.findDraft.setText(self.c.change_number(rows[1]["change_id"]).lower())
         self.assertTrue(form.table.isRowHidden(0))
         self.assertFalse(form.table.isRowHidden(1))
         self.assertEqual(form.selectShown.text(), "Select All Shown")
         form.selectShown.click()
         self.assertEqual(set(forms.checked(form.table)), {child})
-        form.typeBox.setCurrentText("Assembly")
+        form.typeBox.setCurrentText("With subcomponents")
         form.selectShown.click()
         self.assertIn("1 hidden", form.stats.text())
         self.assertFalse(form.submit.isEnabled())

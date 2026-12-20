@@ -173,21 +173,33 @@ def render_job(library, key, directory):
     catalog = library.catalog
     row = catalog.revision(key)
     target = plm_viewer.thumbnail_path(library, row, directory=directory)
+    mesh_target = plm_viewer.mesh_path(library, row, thumbnail_dir=directory)
+    mesh = None
+    draft = catalog.revision(row["base_id"]) if not row["draft"] and row["base_id"] else None
+    if draft is not None and (draft["sha256"] != row["sha256"]
+                              or catalog.placements(draft["id"]) != catalog.placements(key)):
+        draft = None
+    if not mesh_target.is_file():
+        saved = (plm_viewer.cached_mesh(plm_viewer.mesh_path(library, draft, thumbnail_dir=directory))
+                 if draft is not None else None)
+        if saved is not None:
+            mesh = saved[0]
+            plm_viewer.save_mesh(mesh_target, *saved)
+        else:
+            mesh = plm_viewer.load_mesh(library, key, thumbnail_dir=directory)
     if target.is_file() and not G.QPixmap(str(target), "JPEG").isNull():
         return
     image = plm_viewer.cached_thumbnail(library, row, directory=directory)
-    if image is None and not row["draft"] and row["base_id"]:
-        draft = catalog.revision(row["base_id"])
-        if draft["sha256"] == row["sha256"] and catalog.placements(draft["id"]) == catalog.placements(key):
-            draft_path = plm_viewer.thumbnail_path(library, draft, directory=directory)
-            if draft_path.is_file() and not G.QPixmap(str(draft_path), "JPEG").isNull():
-                data = draft_path.read_bytes()
-                cache = C.QSaveFile(str(target))
-                if not cache.open(C.QIODevice.WriteOnly) or cache.write(data) != len(data) or not cache.commit():
-                    raise OSError(cache.errorString())
-                return
-            image = plm_viewer.cached_thumbnail(library, draft, directory=directory)
+    if image is None and draft is not None:
+        draft_path = plm_viewer.thumbnail_path(library, draft, directory=directory)
+        if draft_path.is_file() and not G.QPixmap(str(draft_path), "JPEG").isNull():
+            data = draft_path.read_bytes()
+            cache = C.QSaveFile(str(target))
+            if not cache.open(C.QIODevice.WriteOnly) or cache.write(data) != len(data) or not cache.commit():
+                raise OSError(cache.errorString())
+            return
+        image = plm_viewer.cached_thumbnail(library, draft, directory=directory)
     if image is None:
-        plm_viewer.render_thumbnail(library, row, directory=directory)
+        plm_viewer.render_thumbnail(library, row, directory=directory, mesh=mesh)
     else:
         plm_viewer.save_thumbnail(target, image)
