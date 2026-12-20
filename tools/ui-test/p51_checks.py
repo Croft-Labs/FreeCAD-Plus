@@ -413,7 +413,8 @@ def check_through_spline_editor(ui, output, progress):
         App.closeDocument(doc.Name)
 
 
-def inspect_plm_side_profile(ui, output, progress, *, repair=False):
+def inspect_plm_side_profile(ui, output, progress, *, route="p51-plm-profile"):
+    repair = route != "p51-plm-profile"
     prefs = App.ParamGet("User parameter:BaseApp/Preferences/General")
     prefs.SetInt("ModelPanelUIMode", 1)
     prefs.SetInt("TaskPanelUIMode", 1)
@@ -462,9 +463,16 @@ def inspect_plm_side_profile(ui, output, progress, *, repair=False):
         ]
         redundant = list(sketch.RedundantConstraints)
         if repair:
-            repair_inlet(ui, output, progress, sketch)
+            if route == "p51-plm-upper":
+                repair_upper_profile(ui, output, progress, sketch)
+                title = "P-51 upper fuselage and tail profile"
+                reason = "Improve the fit to the gear-up side reference while keeping the station J cusp."
+            else:
+                repair_inlet(ui, output, progress, sketch)
+                title = "P-51 lower nose inlet spline"
+                reason = "Remove the lower inlet overshoot while preserving the adjoining endpoints and aft fuselage contour."
             if expected_revision is not None:
-                check_in_repaired_inlet(ui, output, progress, workspace, record)
+                check_in_profile(ui, output, progress, workspace, record, title, reason)
         info = {"part": record["part_number"], "revision_id": record["id"],
                 "redundant_constraints": redundant, "curves": curves}
         (output / "p51-side-profile.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
@@ -557,7 +565,15 @@ def repair_inlet(ui, output, progress, sketch):
     assert [tuple(p) for p in sketch.Geometry[91].getPoles()] == aft
     assert max(after[1].y, after[2].y) < after[0].y, "The inlet still overshoots the nose baseline"
     assert (after[2] - poles[2]).Length > 1.0
-    progress(output, "step", action="save-disposable-checked-out-p51")
+    saved = save_p51_checkout(ui, output, progress, sketch)
+    (output / "p51-inlet-repair.json").write_text(json.dumps({
+        "before": [tuple(p) for p in poles], "after": [tuple(p) for p in after],
+        "checkout": str(saved),
+    }, indent=2), encoding="utf-8")
+
+
+def save_p51_checkout(ui, output, progress, sketch):
+    progress(output, "step", action="save-checked-out-p51")
     close = next(button for button in ui.main.findChildren(QtWidgets.QPushButton)
                  if button.isVisible() and button.text() == "Exit Sketch")
     ui.click(close)
@@ -566,13 +582,135 @@ def repair_inlet(ui, output, progress, sketch):
     previous_save = path.stat().st_mtime_ns
     ui.menu("&File", "Std_Save")
     assert path.stat().st_mtime_ns > previous_save, "The checked-out document was not saved"
-    (output / "p51-inlet-repair.json").write_text(json.dumps({
-        "before": [tuple(p) for p in poles], "after": [tuple(p) for p in after],
-        "checkout": str(sketch.Document.FileName),
-    }, indent=2), encoding="utf-8")
+    return path
 
 
-def check_in_repaired_inlet(ui, output, progress, workspace, base):
+def repair_upper_profile(ui, output, progress, sketch):
+    """Match the upper contour to the embedded gear-up drawing through GUI edits."""
+    reference = sketch.Document.getObject("ReferenceImage002")
+    assert reference is not None and reference.ImageName == "P-51D Side View Gear Up Aligned.png"
+    assert abs(reference.XSize.Value - 3272.1) < .02 and abs(reference.YSize.Value - 1272.56) < .02
+
+    # Pixel picks follow the contour on the original 2399 × 933 aligned drawing.
+    # The canopy covers the fuselage in the omitted interval.
+    reference_samples = {
+        12: [(1310, 163), (1340, 157.5), (1380, 151.4), (1422, 146), (1465, 142.3),
+             (1510, 140.3), (1565, 139.1), (1624, 138.6), (1900, 143.8), (1935, 145.3),
+             (1967, 146.9), (2006, 149.7), (2047, 153.7)],
+        63: [(2084, 150.1), (2105, 145.4), (2132, 139), (2153, 134.2), (2170, 130.2),
+             (2185, 127.2), (2198, 121.3), (2211, 110.1)],
+        79: [(2335, 5.8), (2338, 6.1), (2341, 7), (2344, 8.3), (2346, 10),
+             (2348, 12.2), (2350, 18.5)],
+    }
+
+    def rms_error(index):
+        curve = sketch.Geometry[index]
+        dx, dy = reference.XSize.Value / 2399, reference.YSize.Value / 933
+        errors = []
+        for pixel_x, pixel_y in reference_samples[index]:
+            target_x = (pixel_x - 1199.5) * dx
+            left, right = curve.FirstParameter, curve.LastParameter
+            for _ in range(35):
+                mid = (left + right) / 2
+                if curve.value(mid).x < target_x:
+                    left = mid
+                else:
+                    right = mid
+            y = curve.value((left + right) / 2).y
+            errors.append((466.5 - y / dy - pixel_y) ** 2)
+        return math.sqrt(sum(errors) / len(errors))
+
+    def poles(index):
+        return sketch.Geometry[index].getPoles()
+
+    def join_angle(left, right):
+        incoming, outgoing = poles(left), poles(right)
+        return (incoming[-1] - incoming[-2]).getAngle(outgoing[1] - outgoing[0])
+
+    progress(output, "step", action="measure-upper-profile-and-station-j")
+    before = {i: rms_error(i) for i in reference_samples}
+    before_poles = {i: [tuple(p) for p in poles(i)] for i in before}
+    aft = [tuple(p) for p in poles(91)]
+    j = poles(12)[-1]
+    cusp = join_angle(12, 63)
+    assert 1180 < j.x < 1181 and (j - poles(63)[0]).Length < .02
+    assert math.degrees(cusp) > 10
+
+    view = Gui.activeDocument().activeView()
+    viewport = view.graphicsView().viewport()
+
+    def project(point):
+        world = Gui.activeDocument().EditingTransform.multVec(point)
+        x, y = view.getPointOnViewport(world)
+        ratio = viewport.devicePixelRatioF()
+        return QtCore.QPoint(round(x / ratio), round((viewport.height() * ratio - y - 1) / ratio))
+
+    def fit_all():
+        QtTest.QTest.keyClick(viewport, QtCore.Qt.Key_V)
+        QtTest.QTest.keyClick(viewport, QtCore.Qt.Key_F)
+        QtTest.QTest.qWait(250)
+
+    def move_poles(index, targets):
+        fit_all()
+        original = poles(index)
+        points = [project(original[pole]) for pole in targets]
+        points.extend(project(target) for target in targets.values())
+        box = QtCore.QRect(
+            QtCore.QPoint(min(p.x() for p in points), min(p.y() for p in points)),
+            QtCore.QPoint(max(p.x() for p in points), max(p.y() for p in points)),
+        ).adjusted(-42, -42, 42, 42)
+        assert viewport.rect().contains(box), (index, box)
+        QtTest.QTest.keyClick(viewport, QtCore.Qt.Key_B, QtCore.Qt.ControlModifier)
+        ui.drag(viewport, box.topLeft(), box.bottomRight())
+        QtTest.QTest.qWait(170)
+
+        elements = ui.main.findChild(QtWidgets.QListWidget, "listWidgetElements")
+        assert elements is not None and elements.isVisible()
+        item = next(elements.item(i) for i in range(elements.count())
+                    if elements.item(i).data(QtCore.Qt.UserRole) == index)
+        rect = visible_row(elements, item)
+        cell = QtCore.QRect(rect.center().x(), rect.top(), max(3, rect.width() // 3), rect.height())
+        ui.click(elements.viewport(), cell)
+        ui.click(elements.viewport(), cell, double=True)
+        editor = ui.main.findChild(QtWidgets.QListWidget, "BSplineCreationPoints")
+        assert editor is not None and editor.isVisible() and editor.count() == len(original)
+        for pole, target in targets.items():
+            ui.drag(viewport, project(original[pole]), project(target))
+            assert editor.currentRow() == pole, (index, pole, editor.currentRow())
+        apply = ui.main.findChild(QtWidgets.QPushButton, "BSplineFinish")
+        ui.click(apply)
+        QtTest.QTest.qWait(180)
+        assert not editor.isVisible(), f"Sketcher rejected spline {index}"
+
+    # The pole coordinates are in the sketch plane. They were fitted to the
+    # reference picks with fixed ends and tangent directions at the joins.
+    progress(output, "step", action="smooth-upper-fuselage-without-the-canopy")
+    move_poles(12, {2: App.Vector(298.39, 442.87, 0)})
+    move_poles(12, {8: App.Vector(1047.08, 438.29, 0)})
+    progress(output, "step", action="smooth-leading-tail-rise-and-trailing-shoulder")
+    move_poles(63, {2: App.Vector(1297.639, 454.429, 0), 3: App.Vector(1351.119, 460.473, 0)})
+    move_poles(79, {1: App.Vector(1563.209, 626.845, 0), 2: App.Vector(1567.053, 624.990, 0)})
+
+    progress(output, "step", action="verify-reference-fit-and-preserved-cusp")
+    after = {i: rms_error(i) for i in reference_samples}
+    angle = join_angle(12, 63)
+    metrics = {
+        "before_rms_reference_pixels": before, "after_rms_reference_pixels": after,
+        "station_j_before_degrees": math.degrees(cusp), "station_j_after_degrees": math.degrees(angle),
+        "before_curves": before_poles, "curves": {i: [tuple(p) for p in poles(i)] for i in before},
+    }
+    evidence = output / "p51-upper-repair.json"
+    evidence.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    assert all(after[i] < before[i] for i in before), (before, after)
+    assert (poles(12)[-1] - j).Length < .05 and (poles(63)[0] - j).Length < .05
+    assert abs(math.degrees(angle - cusp)) < .4, (math.degrees(cusp), math.degrees(angle))
+    assert [tuple(p) for p in poles(91)] == aft
+    saved = save_p51_checkout(ui, output, progress, sketch)
+    metrics["checkout"] = str(saved)
+    evidence.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+
+
+def check_in_profile(ui, output, progress, workspace, base, title, reason):
     progress(output, "step", action="return-to-croft-plm-to-check-in-p51")
     area = ui.main.findChild(QtWidgets.QMdiArea)
     tabs = next(bar for bar in area.findChildren(QtWidgets.QTabBar)
@@ -596,8 +734,8 @@ def check_in_repaired_inlet(ui, output, progress, workspace, base):
         assert selected == ["P51D-72-OML"], selected
         fields = {entry.placeholderText(): entry for entry in dialog.findChildren(QtWidgets.QLineEdit)}
         for placeholder, text in (
-            ("Change set title", "P-51 lower nose inlet spline"),
-            ("Why are you making this change?", "Remove the lower inlet overshoot while preserving the adjoining endpoints and aft fuselage contour."),
+            ("Change set title", title),
+            ("Why are you making this change?", reason),
         ):
             ui.click(fields[placeholder])
             QtTest.QTest.keyClicks(fields[placeholder], text)

@@ -39,6 +39,10 @@ Croft PLM using a temporary copy of the configured catalog. Add
 checkout, including the save and measurements. For the authorized live
 check-in, `--check-in-p51-inlet <revision UUID>` additionally verifies the
 current base and the selected component before submitting a single draft.
+Use `--smooth-p51-upper` with the same profile to rehearse the upper
+fuselage and tail edits. The run checks the embedded gear-up reference
+and measures the cusp at station J. `--check-in-p51-upper <revision UUID>`
+checks in the verified edit against that live base.
 
 Use `--spline-toolbar` to verify that the Sketch ribbon shows one enabled
 **Create B-spline** button and opens a blank spline task in a disposable sketch.
