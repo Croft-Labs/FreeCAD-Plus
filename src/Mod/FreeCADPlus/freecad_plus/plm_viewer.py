@@ -22,19 +22,19 @@ class Mesh:
 def thumbnail_path(library, row):
     # A revision ID fixes assembly dependencies even if its own file hash was reused.
     identity = sha256(f"{library.catalog.workspace}:{row['id']}:{row['sha256']}".encode()).hexdigest()
-    return Path(App.getUserAppDataDir()) / "FreeCADPlus" / "thumbnails" / "v1" / (identity + ".png")
+    return Path(App.getUserAppDataDir()) / "FreeCADPlus" / "thumbnails" / "v1" / (identity + ".jpg")
 
 
 def cached_thumbnail(library, row):
     path = thumbnail_path(library, row)
-    try:
-        exists = path.is_file()
-    except OSError:
-        return None
-    if exists:
-        saved = G.QPixmap(str(path), "PNG")
-        if not saved.isNull():
-            return saved
+    for candidate, format_name in ((path, "JPEG"), (path.with_suffix(".png"), "PNG")):
+        try:
+            if candidate.is_file():
+                saved = G.QPixmap(str(candidate), format_name)
+                if not saved.isNull():
+                    return saved
+        except OSError:
+            continue
     return None
 
 
@@ -45,7 +45,7 @@ def render_thumbnail(library, row):
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         cache = C.QSaveFile(str(path))
-        if cache.open(C.QIODevice.WriteOnly) and image.save(cache, "PNG"):
+        if cache.open(C.QIODevice.WriteOnly) and image.save(cache, "JPEG", 92):
             if not cache.commit():
                 raise OSError(cache.errorString())
         else:
@@ -53,6 +53,7 @@ def render_thumbnail(library, row):
     except OSError:
         diagnostics.report("Could not store Croft PLM thumbnail",
                            event="plm_thumbnail_cache_error", level="warning")
+        raise
     return image
 
 

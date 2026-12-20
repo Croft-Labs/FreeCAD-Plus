@@ -14,6 +14,25 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
+### New revisions need thumbnail generation outside the PLM browser
+
+December 19, 2026, Plus 2.0.0. Check in or release a component and
+browse to its new revision. The catalog list and grid show a placeholder
+until a JPEG exists, even if the draft that was just released has a
+saved image. **Generate Thumbnail** in PLM Actions writes the missing
+JPEG. Rendering a complex revision explicitly can still block the app.
+A durable renderer needs to run outside the browser and use the exact
+revision and pinned dependencies. Reuse is safe when the source file
+and all pinned geometry match and the preview uses the same settings.
+
+### The release dialog still labels CAD rows Part or Assembly
+
+December 19, 2026, Plus 2.0.0. Select a draft in All Components and
+open Release. The main list calls it Component, while Release exposes
+Part and Assembly as types and filter values. The release and dependency
+checks worked. Align the labels across release review and other shared
+PLM forms while preserving the sourcing and dependency distinctions.
+
 ## Verified repairs · December 17, 2026
 
 The original reports below are retained as reproduction steps.

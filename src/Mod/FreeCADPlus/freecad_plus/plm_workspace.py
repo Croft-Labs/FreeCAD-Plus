@@ -151,11 +151,33 @@ class WorkspaceWindow(W.QMdiSubWindow):
         super().closeEvent(event)
 
 
+class ThumbnailNameDelegate(W.QStyledItemDelegate):
+    def __init__(self, tab):
+        super().__init__(tab.tree)
+        self.tab = tab
+        self.folder_icon = tab.tree.style().standardIcon(W.QStyle.SP_DirIcon)
+        self.file_icon = tab.tree.style().standardIcon(W.QStyle.SP_FileIcon)
+
+    def initStyleOption(self, option, index):
+        super().initStyleOption(option, index)
+        if self.tab.presentation != "Thumbnail List" or self.tab.view not in self.tab.THUMBNAIL_VIEWS:
+            return
+        row = index.siblingAtColumn(0).data(C.Qt.UserRole)
+        if row is None:
+            return
+        pixmap = self.tab.cached_thumbnail(row)
+        placeholder = self.folder_icon if row.get("entry") == "folder" else self.file_icon
+        option.icon = G.QIcon(pixmap) if pixmap is not None else placeholder
+        option.decorationSize = C.QSize(62, 44)
+        option.features |= W.QStyleOptionViewItem.HasDecoration
+
+
 class CatalogTab(W.QWidget):
     purchase_changed = C.Signal()
     SECTIONS = ("Projects", "Collections", "All Components")
     STATES = ("All states", "Checked out", "Draft", "Released", "Scheduled", "Obsolete", "Abandoned")
     VIEWS = ("List", "Thumbnail List", "Grid")
+    THUMBNAIL_VIEWS = ("Collection", "All Components", "Related files")
     COMPONENT_COLUMNS = ("Type", "Component", "Part number", "Revision", "Status")
     PROJECT_VIEWS = ("Component Structure", "Component List", "Bill of Materials")
     DETAILS = ("Overview", "Revisions", "Where Used", "Change History")
@@ -187,8 +209,6 @@ class CatalogTab(W.QWidget):
         self.column_orders = {}
         self.column_set = ()
         self.thumbnails = OrderedDict()
-        self.thumbnail_label = None
-        self.thumbnail_row = None
 
         self.nav = W.QTreeWidget(self)
         self.nav.setAccessibleName("PLM Navigation")
@@ -265,6 +285,7 @@ class CatalogTab(W.QWidget):
         self.tree.setSelectionBehavior(W.QAbstractItemView.SelectRows)
         self.tree.setEditTriggers(W.QAbstractItemView.NoEditTriggers)
         self.tree.setUniformRowHeights(True)
+        self.tree.setItemDelegateForColumn(1, ThumbnailNameDelegate(self))
         self.grid = W.QListWidget()
         self.grid.setObjectName("CroftThumbnailGrid")
         self.grid.setAccessibleName("Component thumbnail grid")
@@ -328,13 +349,8 @@ class CatalogTab(W.QWidget):
         self.grid.currentItemChanged.connect(lambda current, _: self.safe(lambda: self.select_tile(current)))
         self.grid.itemActivated.connect(lambda tile: self.safe(lambda: self.activate(
             self.tree.topLevelItem(tile.data(C.Qt.UserRole)))))
-        self.thumbnail_timer = C.QTimer(self)
-        self.thumbnail_timer.setSingleShot(True)
-        self.thumbnail_timer.setInterval(85)
-        self.thumbnail_timer.timeout.connect(self.fill_thumbnail)
-        for view in (self.tree, self.grid):
-            view.viewport().installEventFilter(self)
-            view.verticalScrollBar().valueChanged.connect(self.queue_thumbnails)
+        self.grid.viewport().installEventFilter(self)
+        self.grid.verticalScrollBar().valueChanged.connect(self.show_cached_thumbnails)
         for signal in (self.search.textChanged, self.kind.currentIndexChanged,
                        self.lifecycle.currentIndexChanged, self.procurement.currentIndexChanged, self.nested.toggled):
             signal.connect(lambda *_: self.safe(self.refresh))
@@ -350,29 +366,16 @@ class CatalogTab(W.QWidget):
 
     def eventFilter(self, watched, event):
         if event.type() in (C.QEvent.Resize, C.QEvent.Show):
-            self.queue_thumbnails()
+            self.show_cached_thumbnails()
         return super().eventFilter(watched, event)
 
-    def queue_thumbnails(self, *_):
-        if not self.busy and self.show_cached_thumbnails() and not self.thumbnail_timer.isActive():
-            self.thumbnail_timer.start()
-
     def thumbnail_candidates(self):
-        candidates = []
-        photo = self.thumbnail_label
-        if photo is not None and isValid(photo):
-            candidates.append((self.thumbnail_row, photo))
-        if self.view in ("Collection", "All Components", "Related files"):
-            view = self.listings.currentWidget()
-            if view is self.grid:
-                candidates.extend((self.tree.topLevelItem(item.data(C.Qt.UserRole)).data(0, C.Qt.UserRole), item)
-                                  for i in range(view.count()) if (item := view.item(i))
-                                  and view.visualItemRect(item).intersects(view.viewport().rect()))
-            elif self.presentation == "Thumbnail List":
-                candidates.extend((item.data(0, C.Qt.UserRole), item)
-                                  for i in range(view.topLevelItemCount()) if (item := view.topLevelItem(i))
-                                  and view.visualItemRect(item).intersects(view.viewport().rect()))
-        return candidates
+        if self.view not in self.THUMBNAIL_VIEWS or self.listings.currentWidget() is not self.grid:
+            return ()
+        bounds = self.grid.viewport().rect()
+        return ((self.tree.topLevelItem(item.data(C.Qt.UserRole)).data(0, C.Qt.UserRole), item)
+                for index in range(self.grid.count()) if (item := self.grid.item(index))
+                and self.grid.visualItemRect(item).intersects(bounds))
 
     def remember_thumbnail(self, key, pixmap):
         self.thumbnails[key] = pixmap
@@ -380,39 +383,31 @@ class CatalogTab(W.QWidget):
         if len(self.thumbnails) > 256:
             self.thumbnails.popitem(last=False)
 
-    def show_cached_thumbnails(self):
-        missing = {}
-        for row, widget in self.thumbnail_candidates():
-            if not row.get("part_id") or not row.get("sha256"):
-                continue
-            key = row["id"]
-            if key in missing:
-                continue
-            pixmap = self.thumbnails.get(key)
-            if pixmap is None:
-                pixmap = plm_viewer.cached_thumbnail(self.ctrl.library, row)
-            if pixmap is None:
-                missing[key] = row
-            else:
-                self.remember_thumbnail(key, pixmap)
-                self.apply_thumbnail(widget, pixmap)
-        return missing
+    def cached_thumbnail(self, row):
+        if not row.get("part_id") or not row.get("sha256"):
+            return None
+        key = row["id"]
+        pixmap = self.thumbnails.get(key)
+        if pixmap is None:
+            pixmap = plm_viewer.cached_thumbnail(self.ctrl.library, row)
+        if pixmap is not None:
+            self.remember_thumbnail(key, pixmap)
+        return pixmap
 
-    def fill_thumbnail(self):
-        if not self.isVisible():
+    def show_cached_thumbnails(self, *_):
+        if self.busy:
             return
-        if self.busy or W.QApplication.activeModalWidget():
-            self.thumbnail_timer.start()
-            return
-        row = next(iter(self.show_cached_thumbnails().values()), None)
-        if row is None:
-            return
-        try:
-            pixmap = plm_viewer.render_thumbnail(self.ctrl.library, row)
-        except (OSError, ValueError, RuntimeError, AttributeError):
-            pixmap = G.QPixmap()
+        for row, widget in self.thumbnail_candidates():
+            pixmap = self.cached_thumbnail(row)
+            if pixmap is not None:
+                self.apply_thumbnail(widget, pixmap)
+
+    def generate_thumbnail(self, row):
+        pixmap = plm_viewer.render_thumbnail(self.ctrl.library, row)
         self.remember_thumbnail(row["id"], pixmap)
-        self.queue_thumbnails()
+        self.inspector()
+        self.tree.viewport().update()
+        self.show_cached_thumbnails()
 
     def apply_thumbnail(self, widget, pixmap):
         if isinstance(widget, W.QLabel):
@@ -421,16 +416,25 @@ class CatalogTab(W.QWidget):
             else:
                 widget.setPixmap(pixmap.scaled(224, 132, C.Qt.KeepAspectRatio, C.Qt.SmoothTransformation))
         elif not pixmap.isNull():
-            icon = G.QIcon(pixmap)
-            if isinstance(widget, W.QTreeWidgetItem):
-                widget.setIcon(1, icon)
-            else:
-                widget.setIcon(icon)
+            widget.setIcon(G.QIcon(pixmap))
 
     def change_view(self, view):
-        if view != self.presentation:
+        if view == self.presentation:
+            return
+        self.busy = True
+        try:
             self.presentation = view
-            self.refresh()
+            self.view_buttons[view].setChecked(True)
+            if view == "Grid":
+                self.build_grid()
+                self.listings.setCurrentWidget(self.grid)
+            else:
+                thumbnails = view == "Thumbnail List"
+                self.tree.setIconSize(C.QSize(62, 44) if thumbnails else C.QSize(16, 16))
+                self.listings.setCurrentWidget(self.tree)
+        finally:
+            self.busy = False
+        self.show_cached_thumbnails()
 
     def remember_width(self, column, old, width):
         if not self.busy and self.column_set:
@@ -442,6 +446,9 @@ class CatalogTab(W.QWidget):
             self.column_orders[self.column_set] = tuple(header.logicalIndex(i) for i in range(header.count()))
 
     def build_grid(self):
+        metrics = self.fontMetrics()
+        folder_icon = self.style().standardIcon(W.QStyle.SP_DirIcon)
+        file_icon = self.style().standardIcon(W.QStyle.SP_FileIcon)
         with C.QSignalBlocker(self.grid):
             self.grid.clear()
             for i in range(self.tree.topLevelItemCount()):
@@ -449,14 +456,13 @@ class CatalogTab(W.QWidget):
                 row = node.data(0, C.Qt.UserRole)
                 caption = row.get("part_name") or row["name"]
                 if row.get("part_id"):
-                    meta = " · ".join((row["part_number"], row["label"], self.lifecycle_text(row)))
+                    meta = " · ".join((row["part_number"], row["label"], node.text(4)))
                     description = (row.get("note") or row.get("change_note") or row["filename"]).splitlines()[0]
-                    caption += "\n" + meta + "\n" + self.fontMetrics().elidedText(description, C.Qt.ElideRight, 155)
+                    caption += "\n" + meta + "\n" + metrics.elidedText(description, C.Qt.ElideRight, 155)
                 tile = W.QListWidgetItem(caption, self.grid)
                 tile.setData(C.Qt.UserRole, i)
                 tile.setToolTip(caption)
-                icon = W.QStyle.SP_DirIcon if row.get("entry") == "folder" else W.QStyle.SP_FileIcon
-                tile.setIcon(self.style().standardIcon(icon))
+                tile.setIcon(folder_icon if row.get("entry") == "folder" else file_icon)
                 pixmap = self.thumbnails.get(row["id"])
                 if pixmap is not None:
                     self.apply_thumbnail(tile, pixmap)
@@ -642,7 +648,7 @@ class CatalogTab(W.QWidget):
             self.nav.setCurrentItem(node)
         self.back_button.setEnabled(bool(self.history))
         self.middle.setCurrentIndex(int(view == "Open"))
-        visual = view in ("Collection", "All Components", "Related files")
+        visual = view in self.THUMBNAIL_VIEWS
         self.view_controls.setVisible(visual)
         self.view_buttons[self.presentation].setChecked(True)
         self.listings.setCurrentWidget(self.grid if visual and self.presentation == "Grid" else self.tree)
@@ -730,10 +736,8 @@ class CatalogTab(W.QWidget):
                                 + ("root rows" if self.tree.rootIsDecorated() else "rows"))
         finally:
             self.busy = False
-            if self.view == "Open":
-                self.queue_thumbnails()
         self.select()
-        self.queue_thumbnails()
+        self.show_cached_thumbnails()
 
     def configure_tools(self, previous):
         view = self.view
@@ -809,7 +813,7 @@ class CatalogTab(W.QWidget):
             if old_index != visual_index:
                 header.moveSection(old_index, visual_index)
         self.column_set = headings
-        visual = self.view in ("Collection", "All Components", "Related files")
+        visual = self.view in self.THUMBNAIL_VIEWS
         show_icons = visual and self.presentation == "Thumbnail List"
         self.tree.setIconSize(C.QSize(62, 44) if show_icons else C.QSize(16, 16))
         defaults = {"Component": 320, "Name": 305, "Project": 250, "Top-level component": 290,
@@ -822,14 +826,6 @@ class CatalogTab(W.QWidget):
     def node(self, entry, values, parent=None):
         item = W.QTreeWidgetItem([str(v) for v in values])
         item.setData(0, C.Qt.UserRole, entry)
-        if self.view in ("Collection", "All Components", "Related files") and self.presentation == "Thumbnail List":
-            column = 1
-            item.setSizeHint(column, C.QSize(0, 48))
-            icon = W.QStyle.SP_DirIcon if entry.get("entry") == "folder" else W.QStyle.SP_FileIcon
-            item.setIcon(column, self.style().standardIcon(icon))
-            pixmap = self.thumbnails.get(entry["id"])
-            if pixmap is not None:
-                self.apply_thumbnail(item, pixmap)
         if parent is None:
             self.tree.addTopLevelItem(item)
         else:
@@ -1184,8 +1180,6 @@ class CatalogTab(W.QWidget):
         self.set_mode("Bill of Materials")
 
     def inspector(self):
-        self.thumbnail_label = None
-        self.thumbnail_row = None
         previous = self.details.takeWidget()
         if previous:
             previous.hide()
@@ -1253,7 +1247,6 @@ class CatalogTab(W.QWidget):
         controls.addStretch()
         self.details.setWidget(panel)
         panel.setAutoFillBackground(False)
-        self.queue_thumbnails()
 
     def component_actions(self, controls, action, row):
         key = row["id"]
@@ -1262,17 +1255,18 @@ class CatalogTab(W.QWidget):
         checkout = self.c.checkouts().get(row["part_id"])
         status = self.c.status(key)
         controls.addWidget(hint(f"{row['part_number']} · {row['label']} · {state(self.c, row)}"))
-        photo = W.QLabel("Loading saved preview…" if row.get("sha256") else "No saved preview")
+        photo = W.QLabel("No saved thumbnail")
         photo.setAccessibleName("Saved revision image")
         photo.setAlignment(C.Qt.AlignCenter)
         photo.setFixedHeight(140)
         photo.setStyleSheet("QLabel { border: 1px solid rgba(110, 134, 157, 105); border-radius: 5px;"
                             " background: rgba(110, 134, 157, 20); }")
         controls.addWidget(photo)
-        self.thumbnail_label, self.thumbnail_row = photo, row
-        pixmap = self.thumbnails.get(key)
+        pixmap = self.cached_thumbnail(row)
         if pixmap is not None:
             self.apply_thumbnail(photo, pixmap)
+        elif row.get("sha256"):
+            action("Generate Thumbnail", lambda: self.generate_thumbnail(row))
         action("Open in FreeCAD", lambda: self.ctrl.open_saved_document(key), True)
         if self.view != "Open":
             action("Quick Preview", lambda: self.open_revision(key))

@@ -1,3 +1,21 @@
+## Working installation · December 19, 2026 · Croft PLM JPEG browsing
+
+Thumbnail List paints visible rows from saved images. Grid reuses the
+catalog rows and their status text when switching views. Both prefer
+JPEG and retain PNG support. Browsing no longer renders CAD for missing
+images. PLM Actions offers Generate Thumbnail for that revision.
+
+Verified 841 JPEGs in the normal owner profile after two nominal-fit
+releases. With 405 components and identical cached images, a native Qt
+benchmark measured the list transition at 42 ms versus 5.34 s and the
+grid transition at 172 ms versus 5.38 s. The benchmark blocked all CAD
+rendering. Mouse checks also covered both live thumbnail views,
+read-only open, and the first Check In action appearing immediately
+when returning from CAD. The disposable serial-range BOM retained
+V01 × 2 and V02 × 3. All 44 Croft PLM tests passed.
+
+Rollback modules and hashes are in `rollback/plm-jpeg-thumbnails-20261219-234236`.
+
 ## Working installation · December 18, 2026 · Croft PLM column order
 
 Catalog lists start with Type, Component, and Part number. Mouse testing

@@ -50,8 +50,9 @@ Close that tab with its **×** to return to the PLM workspace.
 Drag to rotate;
 use Pan, Shift-drag or middle-drag to pan; scroll or use the zoom
 buttons to magnify. Fit recenters the model at the current orientation.
-Thumbnails use antialiased isometric geometry rendered with the revision's
-saved colors and are reused from a local PNG cache across restarts.
+Thumbnails use saved JPEG renders in the active FreeCAD Plus profile.
+Existing PNGs also load. Browse and scroll without opening CAD geometry.
+Use **Generate Thumbnail** in PLM Actions when a saved revision has no image.
 Back returns to the previous view. Keep the right-hand
 PLM Actions panel for the selected component's lifecycle, comparison
 and the Overview, Revisions, Where Used and Change History tabs.

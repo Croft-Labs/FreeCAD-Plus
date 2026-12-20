@@ -68,7 +68,7 @@ class Controller:
             sub.destroyed.connect(self.workspace_destroyed)
             sub.closing.connect(self.remember_workspace)
             if self.workspace_state:
-                saved, tab.history, tab.presentation, tab.column_widths = self.workspace_state
+                saved, tab.history, tab.presentation, tab.column_widths, tab.column_orders = self.workspace_state
                 tab.safe(lambda: tab.restore_state(saved))
         tab = self.workspace.widget()
         if self.browser:
@@ -96,13 +96,13 @@ class Controller:
     def remember_workspace(self):
         tab = self.workspace.widget()
         self.workspace_state = (tab.saved_state(), tab.history.copy(),
-                                tab.presentation, tab.column_widths.copy())
+                                tab.presentation, tab.column_widths.copy(), tab.column_orders.copy())
 
     def workspace_activated(self, sub):
         if self.workspace_docks:
             self.workspace_docks.set_active(sub is self.workspace)
         if self.workspace is not None and sub is self.workspace:
-            self.workspace.widget().queue_thumbnails()
+            self.workspace.widget().show_cached_thumbnails()
         self.sync_workspace_tools()
 
     def workspace_destroyed(self, *_):
@@ -266,6 +266,8 @@ class Controller:
                     if row:
                         tab.refresh(key=row["id"])
                         tab.choose_revision(row["id"])
+                    else:
+                        tab.safe(tab.inspector)
                     return tab
             return self.show_workspace(action == "Projects")
         if action in ("Search", "Collections"):
