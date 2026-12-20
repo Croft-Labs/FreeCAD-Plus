@@ -13,6 +13,12 @@ inside that process and leaves the system pointer available. The process exits
 after the checks. Start with `--smoke`, which opens the native File menu and
 dismisses it with Escape. Omit `--smoke` to run the save checks.
 
+For the P-51 modeling check, pass the current `P51D-72-OML - Wingspan Reference.cadprt`
+checkout to `--p51-copy-of`. The harness copies it before opening FreeCAD, displays
+its own pointer, and targets a construction line in the fuselage side-contour sketch.
+Pass the working profile's `user.cfg` to `--appearance-from` to use its theme in the
+disposable session. The harness copies only the appearance settings from that file.
+
 The save checks cover File → Save, the toolbar Save button, Ctrl+S, and
 File → Save As. They look up controls by Qt object name or action ID,
 check visibility and enabled state, and send input at the target's current

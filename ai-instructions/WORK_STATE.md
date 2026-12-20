@@ -14,6 +14,15 @@ FreeCAD process exited after both runs. An earlier toolbar Save smoke attempt
 timed out and the launcher cleaned up its process. The P-51 model and the full
 save suite were outside this reporting check.
 
+The first P-51 modeling check used a disposable copy of the active Wingspan
+Reference checkout in FreeCAD Light. The harness opened the model through the
+File menu, edited the fuselage side-contour sketch, and selected the construction
+line through Sketcher Elements when the viewport hit was unavailable. It applied
+and saved a 140.04 mm driving horizontal dimension on `Sketch003` `Edge83`.
+The saved archive and central report verified the constraint. The watchdog
+recorded heartbeats through the run and cleaned up the disposable app. Hashes of
+the working checkout and the owner's preferences matched before and after the run.
+
 ## Working installation · December 20, 2026 · Sketcher B-spline creation
 
 The Plus Sketch ribbon opens a single B-spline creation panel with control

@@ -146,7 +146,7 @@ def check_save(ui, directory, route):
         App.closeDocument(doc.Name)
 
 
-def run(output, routes, stall):
+def run(output, routes, stall, p51):
     result = {"ok": False, "freecad": list(App.Version()), "checks": []}
     try:
         progress(output, "app_ready", app_version=list(App.Version()[:3]),
@@ -154,14 +154,14 @@ def run(output, routes, stall):
         App.ParamGet("User parameter:BaseApp/Preferences/Dialog").SetBool("DontUseNativeDialog", True)
         App.ParamGet("User parameter:BaseApp/Preferences/Document").SetBool("DisableVersionCheckOnSave", True)
         QtWidgets.QApplication.setAttribute(QtCore.Qt.AA_DontUseNativeDialogs, True)
-        ui = Ui(Gui.getMainWindow())
+        ui = Ui(Gui.getMainWindow(), show_pointer=p51)
         if App.listDocuments():
             raise AssertionError("The isolated test instance must start without open documents")
         if stall:
             progress(output, "action_started", action="controlled-stall")
             time.sleep(30)
             raise AssertionError("The launcher did not cancel the controlled stall")
-        if routes != ("file-menu-smoke",):
+        if not p51 and routes != ("file-menu-smoke",):
             Gui.activateWorkbench("PartDesignWorkbench")
             ui_modes.apply_modes()
         for route in routes:
@@ -171,6 +171,9 @@ def run(output, routes, stall):
             try:
                 if route == "file-menu-smoke":
                     check_file_menu(ui)
+                elif p51:
+                    from p51_checks import check_horizontal_dimension
+                    check_horizontal_dimension(ui, output, progress)
                 else:
                     check_save(ui, output / route, route)
             except Exception as error:
@@ -192,5 +195,5 @@ def run(output, routes, stall):
         QtCore.QTimer.singleShot(0, QtWidgets.QApplication.quit)
 
 
-def start(output, routes, stall):
-    QtCore.QTimer.singleShot(1500, lambda: run(Path(output), routes, stall))
+def start(output, routes, stall, p51=False):
+    QtCore.QTimer.singleShot(1500, lambda: run(Path(output), routes, stall, p51))

@@ -3,15 +3,18 @@
 
 import argparse
 from contextlib import contextmanager
+from copy import deepcopy
 from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import shutil
 import signal
 import subprocess
 import sys
 import time
 import uuid
+import xml.etree.ElementTree as ET
 
 if os.name == "nt":
     import msvcrt
@@ -173,14 +176,35 @@ def supervise(command, output, env, cancellation, args, report):
     return status, reason, exit_code, cleanup, peak_memory, lowest_available
 
 
+def seed_theme(source, target):
+    groups = ("Root", "BaseApp", "Preferences", "MainWindow")
+    source_group = ET.parse(source).find("/".join(f"FCParamGroup[@Name='{name}']" for name in groups))
+    if source_group is None:
+        raise RuntimeError("The selected preferences file has no MainWindow group")
+    tree = group = ET.Element("FCParameters")
+    for name in groups:
+        group = ET.SubElement(group, "FCParamGroup", Name=name)
+    for name in ("Theme", "StyleSheet", "OverlayActiveStyleSheet"):
+        setting = source_group.find(f"FCText[@Name='{name}']")
+        if setting is not None:
+            group.append(deepcopy(setting))
+    ET.ElementTree(tree).write(target, encoding="utf-8", xml_declaration=True)
+
+
 def run(args, reports):
     run_id = str(uuid.uuid4())
     output = args.artifacts.resolve() / f"freecad-ui-test-{run_id}"
     output.mkdir(parents=True)
     profile = output / "profile"
     profile.mkdir()
+    if args.appearance_from is not None:
+        seed_theme(args.appearance_from, profile / "user.cfg")
     temporary = profile / "temp"
     temporary.mkdir()
+    model = None
+    if args.p51_copy_of is not None:
+        model = output / "P51-disposable.cadprt"
+        shutil.copyfile(args.p51_copy_of, model)
     macro = output / "run.FCMacro"
     source = Path(__file__).resolve().parent
     macro.write_text(
@@ -188,7 +212,7 @@ def run(args, reports):
         f"sys.path.insert(0, {str(source)!r})\n"
         "try:\n"
         "    from save_checks import start\n"
-        f"    start({str(output)!r}, {args.routes!r}, {args.controlled_stall!r})\n"
+        f"    start({str(output)!r}, {args.routes!r}, {args.controlled_stall!r}, {bool(model)!r})\n"
         "except Exception:\n"
         "    traceback.print_exc()\n"
         "    from PySide6.QtWidgets import QApplication\n"
@@ -258,6 +282,10 @@ def main():
     parser.add_argument("--report-root", type=Path, default=TEMP_ROOT / "ui-harness-reports")
     parser.add_argument("--smoke", action="store_true", help="Open and dismiss the real File menu")
     parser.add_argument("--controlled-stall", action="store_true", help="Exercise cancellation")
+    parser.add_argument("--p51-copy-of", type=Path, metavar="CADPRT",
+                        help="Dimension the fuselage sketch in a disposable copy of the P-51 working model")
+    parser.add_argument("--appearance-from", type=Path, metavar="USER.CFG",
+                        help="Seed only appearance settings in the disposable profile")
     parser.add_argument("--stop", type=uuid.UUID, metavar="RUN_ID", help="Cancel a running check")
     parser.add_argument("--step-timeout", type=float, default=20)
     parser.add_argument("--timeout", type=float, default=150)
@@ -278,15 +306,22 @@ def main():
             parser.error("Provide the path to an existing FreeCAD Plus GUI executable")
         if not (0 < args.step_timeout <= args.timeout <= 300):
             parser.error("Timeouts must satisfy 0 < step timeout <= total timeout <= 300 seconds")
+        if args.p51_copy_of is not None and (
+            not args.p51_copy_of.is_file() or args.p51_copy_of.suffix.casefold() != ".cadprt"
+            or args.smoke or args.controlled_stall
+        ):
+            parser.error("--p51-copy-of requires an existing .cadprt and a dedicated run")
         args.routes = ROUTES
         if args.controlled_stall:
             args.routes = ()
         elif args.smoke:
             args.routes = ("file-menu-smoke",)
+        elif args.p51_copy_of is not None:
+            args.routes = ("p51-driving-horizontal-dimension",)
         with local_run_lock(root):
             reports.mkdir(exist_ok=True)
             return run(args, reports)
-    except (OSError, RuntimeError) as error:
+    except (OSError, RuntimeError, ET.ParseError) as error:
         print(f"UI harness launcher: {error}", file=sys.stderr)
         return 1
 

@@ -5,10 +5,11 @@ from PySide6 import QtCore, QtTest, QtWidgets
 
 
 class Ui:
-    def __init__(self, main_window):
+    def __init__(self, main_window, *, show_pointer=False):
         self.main = main_window
+        self.show_pointer = show_pointer
 
-    def click(self, widget, rect=None):
+    def click(self, widget, rect=None, *, double=False):
         if not widget.isVisible() or not widget.isEnabled():
             raise AssertionError(f"Unavailable control: {widget.objectName() or type(widget).__name__}")
         region = widget.rect() if rect is None else rect
@@ -29,7 +30,17 @@ class Ui:
         if popup is not None and popup != window:
             raise AssertionError(f"Unexpected popup blocks the click: {popup.objectName()}")
         target = hit or window
-        QtTest.QTest.mouseClick(target, QtCore.Qt.LeftButton, pos=target.mapFrom(window, position))
+        if self.show_pointer:
+            pointer = QtWidgets.QLabel("●", window)
+            pointer.setAttribute(QtCore.Qt.WA_TransparentForMouseEvents)
+            pointer.setStyleSheet("color: #ff8214; font-size: 20px; background: transparent")
+            pointer.setAlignment(QtCore.Qt.AlignCenter)
+            pointer.setGeometry(position.x() - 12, position.y() - 12, 24, 24)
+            pointer.raise_()
+            pointer.show()
+            QtCore.QTimer.singleShot(900, pointer.deleteLater)
+        send = QtTest.QTest.mouseDClick if double else QtTest.QTest.mouseClick
+        send(target, QtCore.Qt.LeftButton, pos=target.mapFrom(window, position))
 
     def menu(self, menu_id, action_id):
         bar = self.main.menuBar()
