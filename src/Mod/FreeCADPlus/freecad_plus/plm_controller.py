@@ -377,6 +377,13 @@ class Controller:
             if folder:
                 path = self.library.package(rid, Path(folder) / (Path(row["filename"]).stem + "-" + row["label"]))
                 self.changed(f"Exported {path}")
+        elif action == "Export Assembly Bundle":
+            from .assembly_bundle import export_revision
+            suggested = Path(row["filename"]).stem + "-" + row["label"] + ".cadassy"
+            path, _ = W.QFileDialog.getSaveFileName(self.window, "Export assembly bundle", suggested,
+                                                  "FreeCAD Plus assembly bundle (*.cadassy)")
+            if path:
+                self.changed(f"Exported {export_revision(self.library, rid, path)}")
 
     def changes(self, row=None):
         form = Changes(self, row)

@@ -2031,6 +2031,21 @@ checks and cross-component behavior remain unfinished. WORK_STATE owns acceptanc
 
 ### Persistence contract
 
+Use **Save As** with **FreeCAD Plus assembly bundle (.cadassy)** to
+package the top-level document and its defining files into a single ZIP
+archive. The bundle has a versioned manifest and a portable native
+`.cadprt` graph. Native object and component identities, feature history,
+occurrences and placements are preserved. FreeCAD Plus unpacks into an
+isolated working directory and validates every file link before opening.
+
+Creating a bundle from a saved assembly leaves the source files and
+their open tabs in place. Save the assembly and its changed external
+components first. When the bundle itself is open, **Save** publishes
+edits to its private documents back to one archive. **Save As** can
+move that bundle session to a new archive. The original defining files
+and PLM revisions retain separate ownership. Collection attachments are
+workspace organization and are not resolved from inside a bundle.
+
 `.cadprt` retains the native FreeCAD archive and object/property serialization,
 with component metadata that explicitly identifies the format and schema revision.
 It is not a renamed legacy file with an assumed component structure. No historical

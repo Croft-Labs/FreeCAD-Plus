@@ -1,3 +1,12 @@
+## Self-contained assembly bundles
+
+Choose **FreeCAD Plus assembly bundle (.cadassy)** in **Save As** to
+create a portable copy of an assembly and its defining files. Save any
+changes to existing source files before creating the copy. Open the
+bundle with **File → Open**, then use **Save** to keep edits inside it.
+Croft PLM **Export Assembly Bundle** includes the selected saved revision
+and its pinned components.
+
 ## Croft PLM document navigation · December 17, 2026
 
 Use one **Croft PLM** document tab. Keep the document tabs in place

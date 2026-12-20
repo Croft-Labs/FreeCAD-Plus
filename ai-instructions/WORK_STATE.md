@@ -1,3 +1,11 @@
+## Development verification · December 20, 2026 · .cadassy assembly bundles
+
+The FreeCAD Plus GUI target rebuilt successfully. Seven focused tests
+passed on the rebuilt native application with the candidate Python
+modules. They cover portability, private component edits and cleanup,
+PLM revision pins, archive validation, and native Open, Save, Save As
+and Save All. This verification used an isolated profile.
+
 ## Development verification · December 20, 2026 · Quick Preview backfill
 
 The background worker fills missing preview meshes on catalog connection

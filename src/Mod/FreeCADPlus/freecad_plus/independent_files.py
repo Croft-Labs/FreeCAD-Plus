@@ -17,8 +17,11 @@ def open_file(filename, *, hidden=False):
     path = Path(filename).expanduser().resolve()
     if path.suffix.lower() == ".cadcol":
         return collection_store.read(path)
+    if path.suffix.lower() == ".cadassy":
+        from .assembly_bundle import open_bundle
+        return open_bundle(path, hidden=hidden)
     if path.suffix.lower() != ".cadprt":
-        raise ValueError("Choose a .cadprt or .cadcol file")
+        raise ValueError("Choose a .cadprt, .cadassy or .cadcol file")
     return document.open_document(path, hidden=hidden)
 
 

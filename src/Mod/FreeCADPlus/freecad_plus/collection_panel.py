@@ -192,7 +192,7 @@ class Files:
         binding = self.panel._binding
         host = self.host()
         directory = str(Path(host.FileName).parent) if host and host.FileName else ""
-        pattern = "FreeCAD Plus (" + ("*" + extension if extension else "*.cadprt *.cadcol") + ")"
+        pattern = "FreeCAD Plus (" + ("*" + extension if extension else "*.cadprt *.cadassy *.cadcol") + ")"
         dialog = QtWidgets.QFileDialog
         if multiple:
             paths, _ = dialog.getOpenFileNames(self.panel, title, directory, pattern)

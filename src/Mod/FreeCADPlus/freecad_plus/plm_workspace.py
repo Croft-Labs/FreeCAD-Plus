@@ -1409,6 +1409,7 @@ class CatalogTab(W.QWidget):
             entry("Available Updates", lambda: self.execute("Available Updates", key), True)
             entry("Replace Revision", lambda: self.execute("Replace Revision", key), True)
         entry("Export Package", lambda: self.execute("Export Package", key))
+        entry("Export Assembly Bundle", lambda: self.execute("Export Assembly Bundle", key))
         more.setMenu(menu)
         controls.addWidget(more)
 

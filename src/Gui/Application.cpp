@@ -797,7 +797,7 @@ void Application::open(const char* FileName, const char* Module)
                 // Native Plus archives restore their saved camera like FCStd.
                 // Re-fitting here starts a second transition after restoration.
                 const auto restored = activeDocument();
-                const bool restoredPlusCamera = File.hasExtension("cadprt") && restored
+                const bool restoredPlusCamera = (File.hasExtension("cadprt") || File.hasExtension("cadassy")) && restored
                     && std::strlen(restored->getCameraSettings()) > 0;
                 if (!restoredPlusCamera && sendHasMsgToActiveView("ViewFit")) {
                     ParameterGrp::handle hGrp = App::GetApplication().GetParameterGroupByPath(

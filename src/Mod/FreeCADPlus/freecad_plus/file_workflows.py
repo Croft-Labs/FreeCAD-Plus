@@ -14,8 +14,10 @@ from PySide6 import QtCore, QtWidgets
 from . import document, conversion, task_status, external
 
 PLUS_FILTER = 'FreeCAD Plus document (*.cadprt)'
+BUNDLE_FILTER = 'FreeCAD Plus assembly bundle (*.cadassy)'
 CLASSIC_FILTER = 'FreeCAD Classic document (*.FCStd)'
 NATIVE_FILTER = 'FreeCAD documents (*.cadprt *.FCStd)'
+OPEN_FILTER = 'FreeCAD documents (*.cadprt *.cadassy *.FCStd)'
 SOURCE_FILTERS = NATIVE_FILTER + ';;' + PLUS_FILTER + ';;' + CLASSIC_FILTER
 
 
@@ -227,6 +229,9 @@ def open_file(filename):
 
 
 def _open_file(filename):
+    if Path(filename).suffix.lower() == ".cadassy":
+        from .assembly_bundle import open_bundle
+        return open_bundle(filename)
     path = prepare_source(filename, purpose='open')
     if not path:
         return None

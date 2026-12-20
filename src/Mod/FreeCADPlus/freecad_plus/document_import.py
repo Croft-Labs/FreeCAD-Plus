@@ -36,14 +36,21 @@ def insert_mesh(filename, doc, importer, **options):
 
 def open(filename):
     import FreeCAD as App
+    from pathlib import Path
     if App.GuiUp:
         from .file_workflows import open_file
         return open_file(filename)
+    if Path(filename).suffix.lower() == ".cadassy":
+        from .assembly_bundle import open_bundle
+        return open_bundle(filename)
     return open_document(filename)
 
 
 def insert(filename, document_name):
     import FreeCAD as App
+    from pathlib import Path
+    if Path(filename).suffix.lower() == ".cadassy":
+        raise ValueError("Open the .cadassy assembly as a separate document")
     from . import external
     doc = App.getDocument(document_name)
     if App.GuiUp and doc == App.ActiveDocument:

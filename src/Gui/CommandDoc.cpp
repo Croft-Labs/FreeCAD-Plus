@@ -139,13 +139,15 @@ void StdCmdOpen::activated(int iMsg)
     formats.removeIf([](const QString& filter) {
         return !filter.startsWith(QObject::tr("Supported formats"))
             && (filter.contains(QStringLiteral("*.FCStd"), Qt::CaseInsensitive)
-                || filter.contains(QStringLiteral("*.cadprt"), Qt::CaseInsensitive));
+                || filter.contains(QStringLiteral("*.cadprt"), Qt::CaseInsensitive)
+                || filter.contains(QStringLiteral("*.cadassy"), Qt::CaseInsensitive));
     });
     formats.prepend(QObject::tr("FreeCAD Classic document (*.FCStd)"));
     formats.prepend(QObject::tr("FreeCAD Plus document (*.cadprt)"));
-    formats.prepend(QObject::tr("FreeCAD documents (*.cadprt *.FCStd)"));
+    formats.prepend(QObject::tr("FreeCAD Plus assembly bundle (*.cadassy)"));
+    formats.prepend(QObject::tr("FreeCAD documents (*.cadprt *.cadassy *.FCStd)"));
     formatList = formats.join(QStringLiteral(";;"));
-    QString selectedFilter = QObject::tr("FreeCAD documents (*.cadprt *.FCStd)");
+    QString selectedFilter = QObject::tr("FreeCAD documents (*.cadprt *.cadassy *.FCStd)");
     QStringList fileList = FileDialog::getOpenFileNames(
         getMainWindow(),
         QObject::tr("Open document"),

@@ -139,6 +139,9 @@ def _saved(doc):
 
 def prepare_import(doc, source):
     """Validate a saved catalog dependency before its caller starts a transaction."""
+    from .assembly_bundle import session_for
+    if session_for(doc) is not session_for(source):
+        raise ValueError("Component links cannot cross an open .cadassy bundle boundary")
     root, target = document.validate(doc), document.validate(source)
     if root.PlusSchema == file_contract.SPLIT_SCHEMA and target.PlusSchema != root.PlusSchema:
         raise ValueError("A split assembly requires independently saved schema 11 parts")
@@ -222,7 +225,7 @@ class MissingReference(ValueError):
         super().__init__(f'Missing defining file: {self.path}. Locate the file or search folders.')
 
 
-def archive_graph(filename, replacements=None, *, include_excluded=False):
+def archive_graph(filename, replacements=None, *, include_excluded=False, within=None):
     """Read native XLink paths and UUIDs before any FreeCAD restore can run.
 
     Missing/replaced/unsupported dependencies fail without opening documents.
@@ -232,9 +235,13 @@ def archive_graph(filename, replacements=None, *, include_excluded=False):
     active, done, archives = set(), {}, {}
     physical = {}
     replacements={Path(a).resolve():Path(b).resolve() for a,b in (replacements or {}).items()}
+    boundary = Path(within).resolve() if within is not None else None
     def relocated(path):
         path=Path(path).resolve()
-        return replacements.get(path,path)
+        target=replacements.get(path,path)
+        if boundary is not None and not target.is_relative_to(boundary):
+            raise ValueError("An assembly link points outside its bundle")
+        return target
     def owned_routes(tree, definition):
         objects = {o.get('name'): o for o in tree.findall('./ObjectData/Object')}
         types = {o.get('name'): o.get('type') for o in tree.findall('./Objects/Object')}

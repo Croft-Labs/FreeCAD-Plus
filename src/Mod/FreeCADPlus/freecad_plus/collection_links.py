@@ -32,6 +32,9 @@ def _references(root):
 
 def attached(doc):
     """Read on demand. A malformed list is distinct from a valid empty list."""
+    from .assembly_bundle import session_for
+    if session_for(doc) is not None:
+        return Attachments(())
     root = _root(doc)
     try:
         refs = _references(root)

@@ -4,6 +4,7 @@ from freecad_plus import naming
 naming.install()
 
 FreeCAD.addImportType("FreeCAD Plus document (*.cadprt)", "freecad_plus.document_import")
+FreeCAD.addImportType("FreeCAD Plus assembly bundle (*.cadassy)", "freecad_plus.document_import")
 FreeCAD.__unit_test__ += ["TestFeatureCenteredModeling"]
 FreeCAD.__unit_test__ += ["TestFileWorkflows"]
 FreeCAD.__unit_test__ += ["TestSplitStorage"]

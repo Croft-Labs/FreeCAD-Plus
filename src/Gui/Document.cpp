@@ -21,6 +21,7 @@
  ***************************************************************************/
 
 #include <algorithm>
+#include <CXX/Objects.hxx>
 #include <tuple>
 #include <memory>
 #include <list>
@@ -1640,9 +1641,55 @@ bool Document::warnIfOlderVersion()
     return true;
 }
 
+static QString assemblyBundlePath(App::Document* doc)
+{
+    if (!App::isComponentDocument(*doc)) {
+        return {};
+    }
+    Base::PyGILStateLocker lock;
+    try {
+        Py::Module module(PyImport_ImportModule("freecad_plus.assembly_bundle"), true);
+        Py::String path(module.callMemberFunction("gui_bundle_path", Py::TupleN(Py::String(doc->getName()))));
+        return QString::fromStdString(path.as_string());
+    }
+    catch (const Py::Exception&) {
+        Base::PyException error;
+        error.reportException();
+        return {};
+    }
+}
+
+static void saveAssemblyBundle(App::Document* doc, const QString& filename, bool copy)
+{
+    const std::string escaped = Base::Tools::escapeEncodeFilename(
+        Base::Tools::escapedUnicodeFromUtf8(filename.toUtf8()));
+    Command::doCommand(
+        Command::Doc,
+        "from freecad_plus import assembly_bundle\n"
+        "assembly_bundle.export_document('%s', u\"%s\", copy=%s)",
+        doc->getName(),
+        escaped.c_str(),
+        copy ? "True" : "False"
+    );
+}
+
 /// Save the document
 bool Document::save()
 {
+    const QString bundle = assemblyBundlePath(getDocument());
+    if (!bundle.isEmpty()) {
+        try {
+            Gui::WaitCursor wc;
+            saveAssemblyBundle(getDocument(), bundle, false);
+            setModified(false);
+            return true;
+        }
+        catch (const Base::Exception& error) {
+            QMessageBox::critical(getMainWindow(), QObject::tr("Saving assembly bundle failed"),
+                QString::fromUtf8(error.what()));
+            return false;
+        }
+    }
     if (App::nativeDocumentFileName(*getDocument(), getDocument()->FileName.getValue())
         != getDocument()->FileName.getValue()) {
         return saveAs();
@@ -1755,20 +1802,39 @@ bool Document::save()
 static QString nativeSaveFileName(App::Document* doc, bool copy = false)
 {
     const bool plus = App::isComponentDocument(*doc);
-    QString name = QString::fromUtf8(doc->FileName.getValue());
+    const QString bundle = assemblyBundlePath(doc);
+    QString name = bundle.isEmpty() ? QString::fromUtf8(doc->FileName.getValue()) : bundle;
     if (name.isEmpty()) {
         name = QString::fromUtf8(doc->Label.getValue());
     }
-    name = QString::fromStdString(App::nativeDocumentFileName(*doc, name.toUtf8().constData()));
+    if (bundle.isEmpty()) {
+        name = QString::fromStdString(App::nativeDocumentFileName(*doc, name.toUtf8().constData()));
+    }
     const QString title = copy ? QObject::tr("Save a copy of the document")
         : plus ? QObject::tr("Save FreeCAD Plus document") : QObject::tr("Save FreeCAD Classic document");
+    const QString partFilter = QObject::tr("FreeCAD Plus document (*.cadprt)");
+    const QString bundleFilter = QObject::tr("FreeCAD Plus assembly bundle (*.cadassy)");
+    QString selected = bundle.isEmpty() ? partFilter : bundleFilter;
     QString file = FileDialog::getSaveFileName(getMainWindow(), title, name,
-        plus ? QObject::tr("FreeCAD Plus document (*.cadprt)")
-             : QObject::tr("FreeCAD Classic document (*.FCStd)"));
+        !bundle.isEmpty() ? bundleFilter
+            : plus ? partFilter + QStringLiteral(";;") + bundleFilter
+                   : QObject::tr("FreeCAD Classic document (*.FCStd)"),
+        plus ? &selected : nullptr);
     if (file.isEmpty()) {
         return {};
     }
-    const QString normalized = QString::fromStdString(App::nativeDocumentFileName(*doc, file.toUtf8().constData()));
+    const bool assembly = plus && (selected == bundleFilter
+        || file.endsWith(QStringLiteral(".cadassy"), Qt::CaseInsensitive));
+    QString normalized = file;
+    if (assembly && !file.endsWith(QStringLiteral(".cadassy"), Qt::CaseInsensitive)) {
+        if (normalized.endsWith(QStringLiteral(".cadprt"), Qt::CaseInsensitive)) {
+            normalized.chop(7);
+        }
+        normalized += QStringLiteral(".cadassy");
+    }
+    else if (!assembly) {
+        normalized = QString::fromStdString(App::nativeDocumentFileName(*doc, file.toUtf8().constData()));
+    }
     // The dialog's overwrite consent covered the typed path, not a corrected suffix.
     if (normalized != file && QFileInfo::exists(normalized)
         && QMessageBox::question(getMainWindow(), QObject::tr("Replace file?"),
@@ -1795,6 +1861,11 @@ bool Document::saveAs()
         // save as new file name
         try {
             Gui::WaitCursor wc;
+            if (fn.endsWith(QStringLiteral(".cadassy"), Qt::CaseInsensitive)) {
+                saveAssemblyBundle(getDocument(), fn, false);
+                getMainWindow()->appendRecentFile(fi.filePath());
+                return true;
+            }
             std::string escapedstr = Base::Tools::escapedUnicodeFromUtf8(fn.toUtf8());
             escapedstr = Base::Tools::escapeEncodeFilename(escapedstr);
             Command::doCommand(
@@ -1869,6 +1940,12 @@ void Document::saveAll()
         if (!gdoc) {
             continue;
         }
+        if (!assemblyBundlePath(doc).isEmpty()) {
+            if (gdoc->isModified() && !gdoc->save()) {
+                break;
+            }
+            continue;
+        }
         if (!doc->isSaved() || App::nativeDocumentFileName(*doc, doc->FileName.getValue()) != doc->FileName.getValue()) {
             if (!gdoc->saveAs()) {
                 break;
@@ -1904,6 +1981,18 @@ bool Document::saveCopy()
 
     QString fn = nativeSaveFileName(getDocument(), true);
     if (!fn.isEmpty()) {
+        if (fn.endsWith(QStringLiteral(".cadassy"), Qt::CaseInsensitive)) {
+            try {
+                Gui::WaitCursor wc;
+                saveAssemblyBundle(getDocument(), fn, true);
+                return true;
+            }
+            catch (const Base::Exception& error) {
+                QMessageBox::critical(getMainWindow(), QObject::tr("Saving assembly bundle failed"),
+                    QString::fromUtf8(error.what()));
+                return false;
+            }
+        }
         const char* DocName = App::GetApplication().getDocumentName(getDocument());
 
         // save as new file name

@@ -13,6 +13,122 @@ from freecad_plus import document, hierarchy, editing, external, panel, componen
 from freecad_plus import file_workflows as files
 
 
+class TestAssemblyBundle(unittest.TestCase):
+    def setUp(self):
+        from tempfile import TemporaryDirectory
+
+        directory = TemporaryDirectory(dir=os.environ.get("PLUS_TEST_DIR"))
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name)
+        before = set(App.listDocuments())
+
+        def close():
+            for name in reversed(list(App.listDocuments())):
+                if name not in before and name in App.listDocuments():
+                    App.closeDocument(name)
+
+        self.close = close
+        self.addCleanup(close)
+
+    def test_bundle_moved_reopened_and_saved_with_an_external_component(self):
+        from freecad_plus import assembly_bundle
+        from croft_plm import digest
+
+        part = document.new_document("Bundle component", split=True)
+        child = document.validate(part).Definitions[0]
+        stock = child.newObject("Part::Box", "Stock")
+        stock.Length = 12
+        child_dir = self.path / "Source" / "Components"
+        child_dir.mkdir(parents=True)
+        part_path = document.save_document(part, child_dir / "Stock.cadprt")
+        root = document.new_document("Bundle assembly", split=True)
+        parent = document.validate(root).Definitions[0]
+        source = document.save_document(root, self.path / "Source" / "Assembly.cadprt")
+        hierarchy.add_child(parent, child)
+        hierarchy.add_instance(parent, child, App.Placement(App.Vector(25, 0, 0), App.Rotation()))
+        document.save_document(root)
+        bundle = assembly_bundle.export_document(root, self.path / "Assembly.cadassy")
+        original = {path: digest(path) for path in (source, part_path)}
+        self.close()
+        isolated = self.path / "Moved"
+        isolated.mkdir()
+        bundle = bundle.rename(isolated / bundle.name)
+        opened = assembly_bundle.open_bundle(bundle, hidden=True)
+        parent = document.validate(opened).Definitions[0]
+        links = [obj for obj in parent.Group if obj.TypeId == "App::Link"]
+        self.assertEqual(len(links), 2)
+        self.assertEqual(links[0].LinkedObject, links[1].LinkedObject)
+        stock = links[0].LinkedObject.Document.Stock
+        self.assertEqual(stock.Length.Value, 12)
+        stock.Length = 18
+        assembly_bundle.save_bundle(stock.Document)
+        workspace = assembly_bundle.session_for(opened).directory
+        App.closeDocument(opened.Name)
+        QtTest.QTest.qWait(60)
+        self.assertFalse(workspace.exists())
+        reopened = assembly_bundle.open_bundle(bundle, hidden=True)
+        parent = document.validate(reopened).Definitions[0]
+        child = next(obj.LinkedObject for obj in parent.Group if obj.TypeId == "App::Link")
+        self.assertEqual(child.Document.Stock.Length.Value, 18)
+        self.assertEqual({path: digest(path) for path in original}, original)
+
+    def test_bundle_rejects_escaping_archive_member(self):
+        import json
+        from zipfile import ZipFile
+        from freecad_plus import assembly_bundle
+
+        path = self.path / "Bad.cadassy"
+        with ZipFile(path, "w") as archive:
+            root = "Parts/../../Escape.cadprt"
+            archive.writestr(assembly_bundle.MANIFEST, json.dumps({"format": assembly_bundle.FORMAT, "root": root}))
+            archive.writestr(root, b"")
+        before = set(App.listDocuments())
+        with self.assertRaisesRegex(ValueError, "Invalid assembly archive path"):
+            assembly_bundle.open_bundle(path, hidden=True)
+        self.assertEqual(set(App.listDocuments()), before)
+
+    def test_unsaved_assembly_can_be_bundled_and_external_replacement_is_protected(self):
+        from freecad_plus import assembly_bundle
+
+        doc = document.new_document("Unsaved assembly", split=True)
+        part = document.validate(doc).Definitions[0]
+        part.newObject("Part::Box", "Stock")
+        target = assembly_bundle.export_document(doc, self.path / "New.cadassy")
+        self.assertFalse(doc.FileName)
+        self.close()
+        restored = assembly_bundle.open_bundle(target, hidden=True)
+        self.assertTrue(restored.Stock.Shape.isValid())
+        original = target.read_bytes()
+        target.write_bytes(original + b"changed on disk")
+        with self.assertRaisesRegex(ValueError, "changed on disk"):
+            assembly_bundle.save_bundle(restored)
+        self.assertEqual(target.read_bytes(), original + b"changed on disk")
+
+    def test_plm_bundle_preserves_the_pinned_child(self):
+        from croft_plm import Catalog
+        from freecad_plus import assembly_bundle, plm, plm_work
+
+        child_doc = document.new_document("Pinned component", split=True)
+        child = document.validate(child_doc).Definitions[0]
+        child.newObject("Part::Box", "Stock").Length = 12
+        document.save_document(child_doc, self.path / "PinnedChild.cadprt")
+        root = document.new_document("Pinned assembly", split=True)
+        parent = document.validate(root).Definitions[0]
+        saved = document.save_document(root, self.path / "PinnedRoot.cadprt")
+        hierarchy.add_child(parent, child)
+        document.save_document(root)
+        with Catalog(self.path / "db.sqlite", self.path / "Vault") as catalog:
+            revisions = catalog.check_in(plm.prepare(catalog, saved, include_dependencies=True))
+            revision = catalog.release(list(revisions.values()))[revisions[parent.PlusPartId]]
+            library = plm_work.Library(catalog, App.ParamGet("User parameter:BaseApp/Preferences/CadassyTest"))
+            self.close()
+            target = assembly_bundle.export_revision(library, revision, self.path / "Pinned.cadassy")
+        opened = assembly_bundle.open_bundle(target, hidden=True)
+        parent = document.validate(opened).Definitions[0]
+        link = next(obj for obj in parent.Group if obj.TypeId == "App::Link")
+        self.assertEqual(link.LinkedObject.Document.Stock.Length.Value, 12)
+
+
 class TestFileWorkflows(unittest.TestCase):
     def version_pair(self):
         import json
@@ -243,7 +359,7 @@ class TestFileWorkflows(unittest.TestCase):
         App.setActiveDocument(self.plus.Name)
         def choose(dialog):
             self.assertIsInstance(dialog, QtWidgets.QFileDialog)
-            self.assertEqual(dialog.nameFilters(), [files.PLUS_FILTER])
+            self.assertEqual(dialog.nameFilters(), [files.PLUS_FILTER, files.BUNDLE_FILTER])
             self.choose_file(dialog, 'gui.cadprt')
         state = self.dialog_action(choose)
         Gui.runCommand('Std_SaveAs', 0)
@@ -265,13 +381,39 @@ class TestFileWorkflows(unittest.TestCase):
     def test_gui_open_filters_keep_geometry_importers(self):
         def inspect(dialog):
             filters = dialog.nameFilters()
-            self.assertEqual(filters[:3], [files.NATIVE_FILTER, files.PLUS_FILTER, files.CLASSIC_FILTER])
-            self.assertEqual(dialog.selectedNameFilter(), files.NATIVE_FILTER)
+            self.assertEqual(filters[:4], [files.OPEN_FILTER, files.BUNDLE_FILTER, files.PLUS_FILTER, files.CLASSIC_FILTER])
+            self.assertEqual(dialog.selectedNameFilter(), files.OPEN_FILTER)
             self.assertTrue(any('*.step' in f.lower() for f in filters))
             dialog.reject()
         state = self.dialog_action(inspect)
         Gui.runCommand('Std_Open', 0)
         self.assert_action(state)
+
+    def test_gui_save_as_open_and_save_assembly_bundle(self):
+        from freecad_plus import assembly_bundle
+
+        def choose_bundle(dialog):
+            dialog.selectNameFilter(files.BUNDLE_FILTER)
+            self.choose_file(dialog, "Portable.cadassy")
+
+        state = self.dialog_action(choose_bundle)
+        Gui.runCommand("Std_SaveAs", 0)
+        self.assert_action(state)
+        path = self.out / "Portable.cadassy"
+        self.assertTrue(path.is_file())
+        App.closeDocument(self.plus.Name)
+        state = self.dialog_action(lambda dialog: self.choose_file(dialog, path.name))
+        Gui.runCommand("Std_Open", 0)
+        self.assert_action(state)
+        opened = App.ActiveDocument
+        self.assertEqual(assembly_bundle.gui_bundle_path(opened.Name), str(path))
+        opened.Box.Length = 19
+        self.assertTrue(Gui.getDocument(opened.Name).save())
+        opened.Box.Length = 20
+        Gui.runCommand("Std_SaveAll", 0)
+        App.closeDocument(opened.Name)
+        reopened = assembly_bundle.open_bundle(path)
+        self.assertAlmostEqual(reopened.Box.Length.Value, 20)
 
     def test_native_import_defaults_to_both_formats_even_after_single_format(self):
         prefs = App.ParamGet('User parameter:BaseApp/Preferences/General')
