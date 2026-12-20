@@ -171,6 +171,9 @@ def run(output, routes, stall, p51):
             try:
                 if route == "file-menu-smoke":
                     check_file_menu(ui)
+                elif route in ("assembly-batch", "history-batch"):
+                    from component_checks import check_batch
+                    check_batch(ui, output, progress, route)
                 elif p51:
                     from p51_checks import check_horizontal_dimension
                     check_horizontal_dimension(ui, output, progress)

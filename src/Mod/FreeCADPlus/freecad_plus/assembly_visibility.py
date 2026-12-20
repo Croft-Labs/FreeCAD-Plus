@@ -121,7 +121,27 @@ def toggle(panel, row):
     if row.kind not in ('assembly','occurrence', 'instance_group'):return
     shown, enabled, tip = details(panel, row)
     if not enabled:raise ValueError(tip)
-    if row.kind == 'instance_group':
+    selected = panel.trees[1].selectedItems() if item.isSelected() else ()
+    if len(selected) > 1:
+        rows = [member.data(0, _ROLE) for member in selected]
+        prepared = {}
+        for member in rows:
+            if member.kind not in ('assembly', 'occurrence', 'instance_group'):
+                raise ValueError('Select rows with a visibility eye')
+            for source in member.children if member.kind == 'instance_group' else (member,):
+                guard(panel, source, shown=shown is not True)
+                root, obj, value = display.prepare_state(*target(panel, source), shown=shown is not True)
+                prepared[obj] = (root, value)
+        documents = {root.Document for root, _ in prepared.values()}
+        if len(documents) != 1:
+            raise ValueError('Select visibility rows from one defining file')
+        with document.visibility_transaction(documents.pop(), 'Change selected component visibility'):
+            for obj, (root, value) in prepared.items():
+                if value != display.state(obj):
+                    display.enable(root)
+                    display.write_state(obj, value, detach=False)
+        panel.refresh()
+    elif row.kind == 'instance_group':
         from .assembly_ui import group_display
         group_display(panel, row, shown=shown is not True)
     else:panel.set_display(row, shown=shown is not True)

@@ -281,6 +281,8 @@ def main():
                         help="Parent directory for retained test runs")
     parser.add_argument("--report-root", type=Path, default=TEMP_ROOT / "ui-harness-reports")
     parser.add_argument("--smoke", action="store_true", help="Open and dismiss the real File menu")
+    parser.add_argument("--components-batch", action="store_true",
+                        help="Check batch visibility and deletion in Assembly and History")
     parser.add_argument("--controlled-stall", action="store_true", help="Exercise cancellation")
     parser.add_argument("--p51-copy-of", type=Path, metavar="CADPRT",
                         help="Dimension the fuselage sketch in a disposable copy of the P-51 working model")
@@ -308,12 +310,14 @@ def main():
             parser.error("Timeouts must satisfy 0 < step timeout <= total timeout <= 300 seconds")
         if args.p51_copy_of is not None and (
             not args.p51_copy_of.is_file() or args.p51_copy_of.suffix.casefold() != ".cadprt"
-            or args.smoke or args.controlled_stall
+            or args.smoke or args.controlled_stall or args.components_batch
         ):
             parser.error("--p51-copy-of requires an existing .cadprt and a dedicated run")
         args.routes = ROUTES
         if args.controlled_stall:
             args.routes = ()
+        elif args.components_batch:
+            args.routes = ("file-menu-smoke", "assembly-batch", "history-batch")
         elif args.smoke:
             args.routes = ("file-menu-smoke",)
         elif args.p51_copy_of is not None:

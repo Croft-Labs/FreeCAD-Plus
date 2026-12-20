@@ -229,39 +229,53 @@ def restore_selection(entries):
 
 
 def remove(dock, expected, *, include_constraints=False, acknowledge_shared=False, include_features=False):
-    if dock._current() != expected.signature[0]:
-        raise ValueError('The active file tab changed; reopen Remove instance')
-    current = plan(dock, expected.row)
-    if current.signature != expected.signature:
-        raise ValueError('The removal plan changed. Cancel and reopen Remove instance to review it again.')
-    if current.blocked: raise ValueError('\n'.join(current.blocked))
-    if current.constraints and not include_constraints:
-        raise ValueError('Include the listed assembly constraints or change their references first')
-    if current.clones and not include_features:
-        raise ValueError('Confirm deletion of the listed cloned features and patterns first.')
-    if current.shared and not acknowledge_shared:
-        raise ValueError('Acknowledge removal from the shared parent assembly')
-    link, owner = panel.lookup(current.link), panel.lookup(current.owner)
+    return remove_many(dock, (expected,), include_constraints=include_constraints,
+                       acknowledge_shared=acknowledge_shared, include_features=include_features)
+
+
+def remove_many(dock, plans, *, include_constraints=False, acknowledge_shared=False, include_features=False):
+    targets = {}
+    links = set()
+    documents = set()
+    for expected in plans:
+        current = plan(dock, expected.row)
+        if current.signature != expected.signature:
+            raise ValueError('The removal plan changed. Review the selection again.')
+        if current.blocked:
+            raise ValueError('\n'.join(current.blocked))
+        if current.constraints and not include_constraints:
+            raise ValueError('Include the listed assembly constraints or change their references first')
+        if current.clones and not include_features:
+            raise ValueError('Confirm deletion of the listed cloned features and patterns first.')
+        if current.shared and not acknowledge_shared:
+            raise ValueError('Acknowledge removal from the shared parent assembly')
+        link = panel.lookup(current.link)
+        links.add(link)
+        documents.add(panel.lookup(current.owner).Document)
+        affected = current.constraints + current.patterns[::-1] + current.clones[::-1] + current.containers[::-1]
+        targets.update(dict.fromkeys(panel.lookup(ref) for ref in affected))
+    if len(documents) != 1:
+        raise ValueError('Select placements from one defining file')
+    defining = documents.pop()
+    targets.update(dict.fromkeys(links))
     host = dock._binding[0]
-    affected = current.constraints + current.patterns[::-1] + current.clones[::-1] + current.containers[::-1]
-    targets = [panel.lookup(ref) for ref in affected] + [link]
     original, keep = selection_without(set(targets))
     placements = [(o, App.Placement(o.LinkPlacement)) for doc in App.listDocuments().values()
-                  for o in doc.Objects if o.TypeId == 'App::Link' and o != link]
+                  for o in doc.Objects if o.TypeId == 'App::Link' and o not in links]
     try:
-        with without_solving(), document.transaction(owner.Document, 'Remove component instance'):
+        with without_solving(), document.transaction(defining, 'Remove component instances'):
             names = [obj.Name for obj in targets]
             for name in names:
-                if owner.Document.getObject(name) is not None:
-                    owner.Document.removeObject(name)
+                if defining.getObject(name) is not None:
+                    defining.removeObject(name)
             from . import external, file_contract, split_storage
-            root = external._root(owner.Document)
+            root = external._root(defining)
             if root.PlusSchema == file_contract.SPLIT_SCHEMA:
                 split_storage.prune_imports(root)
-            if any(owner.Document.getObject(name) is not None for name in names):
+            if any(defining.getObject(name) is not None for name in names):
                 raise ValueError('The native document could not remove the selected instance and constraints')
-            owner.Document.recompute()
-            if host != owner.Document: host.recompute()
+            defining.recompute()
+            if host != defining: host.recompute()
             if any(not obj.LinkPlacement.isSame(value, 1e-9) for obj, value in placements):
                 raise ValueError('Removal would reposition another instance; no changes were kept')
     except Exception:

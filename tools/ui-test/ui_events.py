@@ -9,7 +9,7 @@ class Ui:
         self.main = main_window
         self.show_pointer = show_pointer
 
-    def click(self, widget, rect=None, *, double=False):
+    def click(self, widget, rect=None, *, double=False, modifiers=QtCore.Qt.NoModifier):
         if not widget.isVisible() or not widget.isEnabled():
             raise AssertionError(f"Unavailable control: {widget.objectName() or type(widget).__name__}")
         region = widget.rect() if rect is None else rect
@@ -40,7 +40,7 @@ class Ui:
             pointer.show()
             QtCore.QTimer.singleShot(900, pointer.deleteLater)
         send = QtTest.QTest.mouseDClick if double else QtTest.QTest.mouseClick
-        send(target, QtCore.Qt.LeftButton, pos=target.mapFrom(window, position))
+        send(target, QtCore.Qt.LeftButton, modifiers, pos=target.mapFrom(window, position))
 
     def menu(self, menu_id, action_id):
         bar = self.main.menuBar()

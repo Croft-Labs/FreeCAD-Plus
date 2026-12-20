@@ -1652,3 +1652,16 @@ double-click must leave editing/navigation available and explain that properties
 or Mesh tools can be used. It must not open an invisible native edit session or
 transaction. Meshes created by the Plus meshing operation retain their existing
 settings editor. Native mesh commands and deletion behavior are unchanged.
+## Batch visibility and Delete in Assembly and History
+
+The owner approved the interactive `components-batch-actions.html` preview
+in chat on December 20, 2026. Clicking a selected eye applies that eye's
+Show or Hide action to the selection. Clicking an unselected eye affects
+that row alone. A visibility change retains the selection.
+
+Pressing Delete opens one Cancel-default review of the selected placements
+or History features. Assembly removal keeps source definitions. Existing
+dependency and ownership checks apply before making any change. Review
+generated History results and shared or dependent placements individually
+where their dedicated removal workflow must show additional consequences.
+Cancel leaves all objects in place.

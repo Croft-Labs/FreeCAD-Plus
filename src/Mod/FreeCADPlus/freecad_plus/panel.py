@@ -576,6 +576,9 @@ class ComponentPanel(QtWidgets.QDockWidget):
         self.refresh()
 
     def toggle_history_visibility(self, row):
+        self.toggle_history_rows(row, (row,))
+
+    def toggle_history_rows(self, row, rows):
         doc, obj = self._checked(row)
         definition, path = self._context(doc, self._binding[1])
         from . import sketch_task, plane_task, extrude_task
@@ -594,19 +597,23 @@ class ComponentPanel(QtWidgets.QDockWidget):
             raise ValueError('Use History for the component being edited')
         if placement is None and extrude is None and native is None and not Gui.Control.activeDialog():
             self._clipboard_guard()
-        route = document.owned_path(definition, obj)
-        if row.kind not in ('history', 'history_group', 'measurement_group') or not route:
-            raise ValueError('Choose an item in the edited component History')
-        sub = hierarchy.subname(path) + ''.join(member.Name + '.' for member in route)
-        expected = ((doc.Name, document.validate(doc).Name, sub) if path
-                    else (definition.Document.Name, definition.Name, sub))
-        if row.kind != 'measurement_group' and row.selection != expected:
-            raise ValueError('The edited component changed; select the item again')
-        targets = history_targets(definition, row)
+        targets = {}
+        for selected in rows:
+            _, selected_obj = self._checked(selected)
+            route = document.owned_path(definition, selected_obj)
+            if selected.kind not in ('history', 'history_group', 'measurement_group') or not route:
+                raise ValueError('Choose items in the edited component History')
+            sub = hierarchy.subname(path) + ''.join(member.Name + '.' for member in route)
+            expected = ((doc.Name, document.validate(doc).Name, sub) if path
+                        else (definition.Document.Name, definition.Name, sub))
+            if selected.kind != 'measurement_group' and selected.selection != expected:
+                raise ValueError('The edited component changed; select the items again')
+            targets.update(dict.fromkeys(history_targets(definition, selected)))
         routes = tuple(document.owned_path(definition, target) for target in targets)
         if any(not target_route for target_route in routes):
             raise ValueError('The edited component changed; select the item again')
         shown = history_row_visible(definition, row) is not True
+        label = row.label if len(rows) == 1 else 'selected History items'
         def change():
             for target_route in routes:
                 if shown:
@@ -626,14 +633,14 @@ class ComponentPanel(QtWidgets.QDockWidget):
                         drawing.masked.pop(member, None)
                 drawing.apply()
         elif placement is not None:
-            placement.origin_visibility.toggle_many(routes, shown, row.label)
+            placement.origin_visibility.toggle_many(routes, shown, label)
         elif extrude is not None:
-            extrude.presentation.toggle_many(routes, shown, row.label)
+            extrude.presentation.toggle_many(routes, shown, label)
             extrude.refresh_visibility()
         elif self._sketch_drawing is not None:
-            self._sketch_drawing.toggle_many(routes, shown, row.label)
+            self._sketch_drawing.toggle_many(routes, shown, label)
         else:
-            with document.visibility_transaction(obj.Document, ('Show ' if shown else 'Hide ') + row.label):
+            with document.visibility_transaction(obj.Document, ('Show ' if shown else 'Hide ') + label):
                 change()
         self._refresh_history_eyes(definition)
         self.refresh()
@@ -659,9 +666,10 @@ class ComponentPanel(QtWidgets.QDockWidget):
         if item.data(0, _ROLE).kind == 'history_component':
             return
         try:
-            if self.layers.explain_hidden(item):
+            items = self.trees[2].selectedItems() if item.isSelected() else (item,)
+            if any(self.layers.explain_hidden(member) for member in items):
                 return
-            self.toggle_history_visibility(item.data(0, _ROLE))
+            self.toggle_history_rows(item.data(0, _ROLE), tuple(member.data(0, _ROLE) for member in items))
         except (ValueError, RuntimeError, ReferenceError) as error:
             self._message(str(error))
 
@@ -698,9 +706,11 @@ class ComponentPanel(QtWidgets.QDockWidget):
             if event.type() == QtCore.QEvent.KeyPress and not event.isAutoRepeat():
                 try:
                     rows = tuple(item.data(0, _ROLE) for item in self.trees[1].selectedItems())
-                    if len(rows) != 1:
-                        raise ValueError('Select one individual child instance to remove')
-                    self.remove_instance(rows[0])
+                    if len(rows) == 1:
+                        self.remove_instance(rows[0])
+                    elif rows:
+                        from .component_batch import remove_assembly
+                        remove_assembly(self, rows)
                 except (ValueError, RuntimeError, ReferenceError) as error:
                     self._message(str(error))
             return True
@@ -750,20 +760,20 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     and not Gui.Control.activeDialog()):
                 from . import extrude_outputs
                 rows = [item.data(0, _ROLE) for item in watched.selectedItems()]
-                try:
-                    objects = (lookup(row.ref) for row in rows if row and row.kind == 'history' and row.ref)
-                    if any(obj.TypeId == 'Part::Compound' or _solid_transform(obj) or _union_output(obj)
-                           or extrude_outputs.others(obj) for obj in objects):
-                        event.accept()
-                        if event.type() == QtCore.QEvent.KeyPress and not event.isAutoRepeat():
-                            if len(rows) != 1:
-                                raise ValueError('Remove one History result at a time.')
-                            self._remove_history_result(rows[0])
-                        return True
-                except (ValueError, RuntimeError, ReferenceError, AttributeError, TypeError) as error:
-                    event.accept()
-                    self._message(str(error))
+                event.accept()
+                if event.type() != QtCore.QEvent.KeyPress or event.isAutoRepeat() or not rows:
                     return True
+                try:
+                    obj = lookup(rows[0].ref) if len(rows) == 1 and rows[0].kind == 'history' else None
+                    if obj is not None and (obj.TypeId == 'Part::Compound' or _solid_transform(obj)
+                                            or _union_output(obj) or extrude_outputs.others(obj)):
+                        self._remove_history_result(rows[0])
+                    else:
+                        from .component_batch import remove_history
+                        remove_history(self, rows)
+                except (ValueError, RuntimeError, ReferenceError, AttributeError, TypeError) as error:
+                    self._message(str(error))
+                return True
             if self.layers.history_key(event):
                 return True
             if event.key() == QtCore.Qt.Key_Space and self.trees[2].currentItem():
