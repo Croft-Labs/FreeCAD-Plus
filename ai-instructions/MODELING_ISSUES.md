@@ -32,6 +32,16 @@ length but reduces the width to a thin line. A future renderer can pair
 the full view with a close-up of a representative section. The native
 read-only document can be zoomed to inspect the current models.
 
+### Dense pattern preview delays access to the feature parameters
+
+December 20, 2026, Plus 2.0.0. In a native read-only document, open the
+Linear Pattern feature for a straight 300-occurrence LED strip from
+Components → History. The app stopped responding during initial preview
+construction. The pattern task eventually opened with the correct count
+and spacing, and Cancel returned to the saved view. Consider showing the
+inputs immediately and deferring or simplifying the initial preview for
+dense patterns, especially during read-only inspection.
+
 ### The release dialog still labels CAD rows Part or Assembly
 
 December 19, 2026, Plus 2.0.0. Select a draft in All Components and
