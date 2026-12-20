@@ -31,10 +31,14 @@ airframe, view its side elevation, and switch between **Tool volume**
 and **Show final result**. The intake lip and outlet fairing produce a
 tool that extends below the fuselage and follows the side drawing. The
 lower scoop is visually absent from the fused silhouette even though
-the task reports one solid. Ruled interpolation and disabling refinement
-did not resolve it in preview. The inspection also found blunt modeled
-wingtips against rounded tips in the plan. Preserve the existing draft
-while checking the Boolean result and refining the tip contours.
+the task reports one solid. Ruled interpolation, disabling refinement,
+and reversing the loft sections did not restore the external contour.
+A separate Boolean Union showed the same behavior with either target
+and with 0.1 mm fuzzy tolerance. The next draft retains the scoop as a
+separate loft body in the same component. Reopening the checked-in draft
+in native CAD confirmed the scoop projects below the fuselage. The
+single-solid union still needs validation, and the modeled wingtips are
+blunt against rounded tips in the reference plan.
 
 ### Full-length strip thumbnails lose recognizable detail
 
