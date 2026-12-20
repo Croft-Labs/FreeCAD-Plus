@@ -88,7 +88,7 @@ class Form(QtWidgets.QWidget):
         self.height.valueChanged.connect(lambda value: self.sync_size(self.width,value*self.ratio))
 
         anchor = group('Placement')
-        self.picker = AnchorPicker('image')
+        self.picker = AnchorPicker('image', show_location=True)
         self.preset, self.custom = self.picker.preset, self.picker.custom
         self.anchor_buttons = self.picker.grid.anchor
         self.pick_anchor = self.picker.pick

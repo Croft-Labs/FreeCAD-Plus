@@ -35,7 +35,7 @@ def plane_point(view, event, placement):
 
 class AnchorPicker(W.QWidget):
     """Preset or arbitrary normalized point. The host owns actual placement."""
-    def __init__(self, target):
+    def __init__(self, target, *, show_location=False):
         super().__init__()
         layout = W.QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -46,7 +46,7 @@ class AnchorPicker(W.QWidget):
         choices.addWidget(self.custom)
         choices.addStretch()
         layout.addLayout(choices)
-        self.grid = AnchorGrid()
+        self.grid = AnchorGrid(show_label=not show_location)
         layout.addWidget(self.grid)
         row = W.QWidget()
         line = W.QHBoxLayout(row)
@@ -55,9 +55,16 @@ class AnchorPicker(W.QWidget):
         self.coordinates.setReadOnly(True)
         self.coordinates.setAccessibleName('Anchor coordinates')
         self.pick = W.QPushButton('Pick point')
-        line.addWidget(self.coordinates, 1)
+        if not show_location:
+            line.addWidget(self.coordinates, 1)
         line.addWidget(self.pick)
         layout.addWidget(row)
+        self.location = None
+        if show_location:
+            self.location = W.QLabel()
+            self.location.setAccessibleName('Anchor location')
+            layout.addWidget(self.location)
+            layout.addWidget(self.coordinates)
         hint = W.QLabel(f'Pick a point on the {target}. X and Y start at the lower left.')
         hint.setWordWrap(True)
         layout.addWidget(hint)
@@ -70,10 +77,14 @@ class AnchorPicker(W.QWidget):
 
     def show_point(self, uv):
         self.coordinates.setText(f'X  {uv[0]*100:.2f}%     Y  {uv[1]*100:.2f}%')
+        if self.location is not None:
+            preset = self.grid.anchor.checkedButton()
+            name = 'Picked point' if self.custom.isChecked() else preset.accessibleName()
+            self.location.setText(f'Anchor: {name}')
 
 
 class AnchorGrid(W.QWidget):
-    def __init__(self):
+    def __init__(self, *, show_label=True):
         super().__init__()
         row = W.QHBoxLayout()
         self.setLayout(row)
@@ -82,7 +93,7 @@ class AnchorGrid(W.QWidget):
         grid.setSpacing(1)
         row.addLayout(grid)
         self.anchor = W.QButtonGroup(self)
-        current = W.QLabel('Center')
+        current = W.QLabel('Center') if show_label else None
         for i, name in enumerate(('Top left', 'Top center', 'Top right',
                                   'Middle left', 'Center', 'Middle right',
                                   'Bottom left', 'Bottom center', 'Bottom right')):
@@ -94,17 +105,21 @@ class AnchorGrid(W.QWidget):
             button.setAccessibleName(name)
             button.setToolTip(name)
             button.toggled.connect(lambda checked, b=button: b.setText('●' if checked else '○'))
-            button.toggled.connect(lambda checked, n=name: current.setText(n) if checked else None)
+            if current is not None:
+                button.toggled.connect(lambda checked, n=name: current.setText(n) if checked else None)
             self.anchor.addButton(button, i)
             grid.addWidget(button, i // 3, i % 3)
         self.anchor.button(4).setChecked(True)
-        labels = W.QVBoxLayout()
-        row.addSpacing(8)
-        row.addLayout(labels, 1)
-        labels.addStretch()
-        labels.addWidget(W.QLabel('<b>Block anchor</b>'))
-        labels.addWidget(current)
-        labels.addStretch()
+        if current is not None:
+            labels = W.QVBoxLayout()
+            row.addSpacing(8)
+            row.addLayout(labels, 1)
+            labels.addStretch()
+            labels.addWidget(W.QLabel('<b>Block anchor</b>'))
+            labels.addWidget(current)
+            labels.addStretch()
+        else:
+            row.addStretch(1)
 
     def point(self):
         index = self.anchor.checkedId()

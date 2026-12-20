@@ -2777,6 +2777,10 @@ Width and height provide scaling, with aspect lock enabled initially. Two picked
 image points and a known distance calibrate the size. Scaling and rotation use one
 anchor: nine rectangle presets or a picked image point. Changing the anchor keeps
 the image stationary; resizing and rotating keep the selected anchor stationary.
+Opening an existing reference or choosing an image faces the image plane and
+fits the image in the viewport once. Normal pan and zoom remain available.
+Mark the anchor at a fixed screen size. Show its preset name or `Picked point`
+and the coordinates measured from the image's lower-left corner.
 Attached images rotate within their plane; all rotation fields display two decimal
 places and step by 0.01 degrees. Transparency uses a synchronized slider and percent
 field. Preview is temporary; Done commits and closes, Apply commits and clears the

@@ -30,6 +30,7 @@ class ImageTask(QtCore.QObject):
         self.revision=self.feature_revision() if feature else None
         self.closed=False;self.busy=True;self.overlay=None;self.pick_mode=None;self.points=[]
         self.anchor=[.5,.5];self.filename='';self.image=None;self.old_placement=None
+        self.frame_pending = False
         self.temp=tempfile.TemporaryDirectory(prefix='freecad-plus-image-')
         self.texture=None;self.mask=None
         self.form=Form(self.owner)
@@ -64,6 +65,7 @@ class ImageTask(QtCore.QObject):
         self.offsets.header.setChecked(False)
         self.offsets.summary.show()
         self.offsets.header.toggled.connect(self.offsets.summary.setHidden)
+        self.anchor_label()
         self.offset_summary()
 
     def offset_summary(self):
@@ -156,6 +158,7 @@ class ImageTask(QtCore.QObject):
         png=Path(self.temp.name)/('image-'+str(len(list(Path(self.temp.name).glob('*.png'))))+'.png')
         if not image.save(str(png)):raise ValueError('Could not prepare the image preview')
         self.texture=coin.SoTexture2();self.texture.filename=str(png);self.texture.model=coin.SoTexture2.MODULATE
+        self.frame_pending = True
         self.points=[];self.form.points.clear();self.schedule()
 
     def browse(self):
@@ -239,6 +242,58 @@ class ImageTask(QtCore.QObject):
         local=images.placement(self.owner,self.support(),self.form.width.value(),self.form.height.value(),self.state())
         return editing.world_placement(self.doc,self.path).multiply(local)
 
+    def frame_image(self, placement):
+        """Face the plane and fit only the image, retaining the projection mode."""
+        camera = self.view.getCameraNode()
+        viewport = self.view.graphicsView().viewport()
+        if min(viewport.width(), viewport.height()) <= 0:
+            return
+        rotation = placement.Rotation
+        if self.support() is not None:
+            # Align to the support axes while keeping the image's in-plane rotation visible.
+            angle = self.form.angle.value()
+            unroll = angle if self.form.flip.isChecked() else -angle
+            rotation = rotation.multiply(App.Rotation(App.Vector(0, 0, 1), unroll))
+        axes = rotation.inverted().multiply(placement.Rotation)
+        x = axes.multVec(App.Vector(self.form.width.value(), 0, 0))
+        y = axes.multVec(App.Vector(0, self.form.height.value(), 0))
+        width = abs(x.x) + abs(y.x)
+        height = abs(x.y) + abs(y.y)
+        aspect = viewport.width() / viewport.height()
+        # Coin's adjusted camera keeps its nominal span along the shorter axis.
+        span = max(width / max(1., aspect), height * min(1., aspect)) * 1.12
+        if isinstance(camera, coin.SoPerspectiveCamera):
+            distance = span / (2 * math.tan(camera.heightAngle.getValue() / 2))
+        elif isinstance(camera, coin.SoOrthographicCamera):
+            camera.height = span
+            distance = max(camera.focalDistance.getValue(), span)
+        else:
+            return
+        camera.orientation = tuple(rotation.Q)
+        camera.position = tuple(placement.Base + rotation.multVec(App.Vector(0, 0, distance)))
+        camera.focalDistance = distance
+        self.frame_pending = False
+
+    def anchor_marker(self, width, height):
+        """Draw the selected anchor in screen pixels at its exact image position."""
+        marker = coin.SoAnnotation()
+        marker.addChild(coin.SoTexture2())
+        point = coin.SoCoordinate3()
+        point.point.set1Value(0, (self.anchor[0] - .5) * width,
+                              (self.anchor[1] - .5) * height, 0.)
+        marker.addChild(point)
+        for rgb, bitmap in (((1., 1., 1.), coin.SoMarkerSet.CIRCLE_FILLED_9_9),
+                            ((.08, .43, .84), coin.SoMarkerSet.CIRCLE_FILLED_5_5)):
+            color = coin.SoMaterial()
+            color.diffuseColor = rgb
+            color.transparency = 0.
+            marker.addChild(color)
+            pixels = coin.SoMarkerSet()
+            pixels.markerIndex.setValue(bitmap)
+            pixels.numPoints = 1
+            marker.addChild(pixels)
+        return marker
+
     def clear_preview(self):
         if self.overlay:
             self.scene.removeChild(self.overlay);self.overlay=None
@@ -255,6 +310,8 @@ class ImageTask(QtCore.QObject):
             placement=self.world_placement()
             self.form.status.setText('Ready. One Undo step.')
             if not self.form.preview.isChecked():return
+            if self.frame_pending:
+                self.frame_image(placement)
             root=coin.SoSeparator();pick=coin.SoPickStyle();pick.style=coin.SoPickStyle.UNPICKABLE;root.addChild(pick)
             transform=coin.SoTransform();transform.translation=tuple(placement.Base);transform.rotation=tuple(placement.Rotation.Q);root.addChild(transform)
             style=coin.SoDrawStyle();style.style=coin.SoDrawStyle.FILLED;style.setOverride(True);root.addChild(style)
@@ -265,12 +322,7 @@ class ImageTask(QtCore.QObject):
             coords.point.setValues(0,4,[(-w,-h,0),(w,-h,0),(w,h,0),(-w,h,0)]);root.addChild(coords)
             uv=coin.SoTextureCoordinate2();uv.point.setValues(0,4,[(0,0),(1,0),(1,1),(0,1)]);root.addChild(uv)
             face=coin.SoFaceSet();face.numVertices=4;root.addChild(face)
-            # A separate marker is visible while locating the fixed scale/rotation anchor.
-            marker=coin.SoSeparator();empty=coin.SoTexture2();marker.addChild(empty)
-            color=coin.SoBaseColor();color.rgb=(.95,.25,.05);marker.addChild(color)
-            style=coin.SoDrawStyle();style.pointSize=9;marker.addChild(style)
-            point=coin.SoCoordinate3();point.point.set1Value(0,(self.anchor[0]-.5)*w*2,(self.anchor[1]-.5)*h*2,.002)
-            marker.addChild(point);marker.addChild(coin.SoPointSet());root.addChild(marker)
+            root.addChild(self.anchor_marker(2*w, 2*h))
             self.scene.addChild(root);self.overlay=root
             if self.mask:self.mask[0].whichChild=-1
         except (ValueError,RuntimeError,ReferenceError,TypeError) as error:
@@ -309,13 +361,14 @@ class ImageTask(QtCore.QObject):
         try:
             self.result=self.commit();self.clear_preview();self.stop_pick();self.busy=True
             self.feature=None;self.feature_id=None;self.revision=None;self.filename='';self.image=None;self.texture=None
-            self.anchor=[.5,.5];self.points=[];self.form.points.clear();self.anchor_label();self.form.file.clear();self.form.file.setToolTip('')
+            self.anchor=[.5,.5];self.points=[];self.form.points.clear();self.form.file.clear();self.form.file.setToolTip('')
             self.populate_planes();self.form.aspect.setChecked(False);self.form.ratio=1
             for key, field in self.length_fields().items():
                 field.setSuffix('deg' if key in ('rx', 'ry', 'rz', 'angle') else 'mm')
             self.form.width.setValue(100);self.form.height.setValue(100);self.form.aspect.setChecked(True)
             for field in [*self.form.positions,self.form.angle,*self.form.rotations]:field.setValue(0)
             self.form.flip.setChecked(False);self.form.preset.setChecked(True);self.form.anchor_buttons.button(4).setChecked(True)
+            self.anchor_label()
             self.form.alpha.setValue(0);self.form.preview.setChecked(True);self.form.calibrate.setChecked(False);self.form.known.setValue(100)
             self.form.setWindowTitle('Reference image');self.names.reset();self.busy=False;self.refresh()
             if panel._panel:panel._panel.refresh()

@@ -180,6 +180,68 @@ class TestReferenceImage(unittest.TestCase):
             self.assertAlmostEqual(task.anchor[1],.68,delta=.015)
             self.assertTrue(task.world_placement().isSame(before,1e-7))
 
+    def test_open_frames_image_once_and_shows_pixel_anchor(self):
+        from pivy import coin
+
+        xz = next(obj for obj in self.owner.Origin.OriginFeatures if obj.Role == 'XZ_Plane')
+        state = images.defaults()
+        state.update(position=[170., 70., 12.], rotation=[0., 0., 90.], anchor=[0., 0.])
+        feature = self.make(xz, state)
+        view = Gui.activeDocument().activeView()
+        view.setAnimationEnabled(False)
+        for mode in ('Orthographic', 'Perspective'):
+            view.setCameraType(mode)
+            view.viewTop()
+            self.settle()
+            task = tasks.show(feature)
+            self.settle()
+            self.assertFalse(task.frame_pending, task.form.status.text())
+            placement = task.world_placement()
+            camera = view.getCameraNode()
+            normal = view.getCameraOrientation().multVec(App.Vector(0, 0, 1))
+            self.assertLess((normal - placement.Rotation.multVec(App.Vector(0, 0, 1))).Length, 1e-6)
+            eye = App.Vector(*camera.position.getValue().getValue())
+            self.assertLess((eye - normal * camera.focalDistance.getValue() - placement.Base).Length, 1e-4)
+            self.assertEqual(task.form.picker.location.text(), 'Anchor: Bottom left')
+            self.assertEqual(task.form.picker.coordinates.text(), 'X  0.00%     Y  0.00%')
+
+            if mode == 'Orthographic':
+                fitted_height = camera.height.getValue()
+                viewport = view.graphicsView().viewport()
+                aspect = viewport.width() / viewport.height()
+                self.assertAlmostEqual(fitted_height, max(80 / max(1., aspect),
+                                                          120 * min(1., aspect)) * 1.12, places=4)
+                task.form.anchor_buttons.button(4).click()
+                measured = []
+                for scale in (1., .25):
+                    camera.height = fitted_height * scale
+                    self.settle()
+                    capture = self.out / f'anchor-zoom-{scale}.png'
+                    view.saveImage(str(capture), 640, 480, 'White')
+                    image = QtGui.QImage(str(capture))
+                    self.assertFalse(image.isNull())
+                    # The fixture is muted blue. Count only the selected anchor's saturated blue.
+                    colors = [image.pixelColor(x, y) for x in range(310, 331) for y in range(230, 251)]
+                    measured.append(sum(c.blue() > 150 and c.red() < 60 and c.green() < 150 for c in colors))
+                self.assertGreater(measured[0], 0)
+                self.assertEqual(measured[0], measured[1])
+            else:
+                distance = camera.focalDistance.getValue() / 4
+                camera.position = tuple(placement.Base + normal * distance)
+                camera.focalDistance = distance
+            zoomed = view.getCamera()
+            task.form.custom.setChecked(True)
+            task.start_pick('anchor')
+            task.pick_world(placement.multVec(App.Vector(-30., 20., 0.)))
+            self.assertEqual(task.form.picker.location.text(), 'Anchor: Picked point')
+            self.assertEqual(task.form.picker.coordinates.text(), 'X  25.00%     Y  75.00%')
+            self.assertEqual(view.getCamera(), zoomed)
+            marker = task.overlay.getChild(task.overlay.getNumChildren() - 1)
+            self.assertIsInstance(marker, coin.SoAnnotation)
+            self.assertEqual(marker.getChild(3).markerIndex[0], coin.SoMarkerSet.CIRCLE_FILLED_9_9)
+            self.assertEqual(marker.getChild(5).markerIndex[0], coin.SoMarkerSet.CIRCLE_FILLED_5_5)
+            task.reject()
+
     def test_native_history_menu_edit_visibility_delete(self):
         feature=self.make();widget=panel.show_panel()
         def choose(label):
