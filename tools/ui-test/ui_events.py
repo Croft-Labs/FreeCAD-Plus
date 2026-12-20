@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+"""Send Qt input to visible controls in the disposable application's windows."""
+
+from PySide6 import QtCore, QtTest, QtWidgets
+
+
+class Ui:
+    def __init__(self, main_window):
+        self.main = main_window
+
+    def click(self, widget, rect=None):
+        if not widget.isVisible() or not widget.isEnabled():
+            raise AssertionError(f"Unavailable control: {widget.objectName() or type(widget).__name__}")
+        region = widget.rect() if rect is None else rect
+        if region.isEmpty():
+            raise AssertionError(f"No visible hit area: {widget.objectName()}")
+        point = region.center()
+        window = widget.window()
+        position = widget.mapTo(window, point)
+        hit = window.childAt(position)
+        if not widget.rect().contains(point) or (
+            widget != window and hit != widget and (hit is None or not widget.isAncestorOf(hit))
+        ):
+            raise AssertionError(f"Click target is clipped or covered: {widget.objectName()}")
+        modal = QtWidgets.QApplication.activeModalWidget()
+        if modal is not None and modal != window and not modal.isAncestorOf(window):
+            raise AssertionError(f"Unexpected modal blocks the click: {modal.windowTitle()}")
+        popup = QtWidgets.QApplication.activePopupWidget()
+        if popup is not None and popup != window:
+            raise AssertionError(f"Unexpected popup blocks the click: {popup.objectName()}")
+        target = hit or window
+        QtTest.QTest.mouseClick(target, QtCore.Qt.LeftButton, pos=target.mapFrom(window, position))
+
+    def menu(self, menu_id, action_id):
+        bar = self.main.menuBar()
+        entry = self.action(bar, menu_id)
+        self.click(bar, bar.actionGeometry(entry))
+        popup = QtWidgets.QApplication.activePopupWidget()
+        if popup is None or popup != entry.menu():
+            raise AssertionError(f"Click did not open menu {menu_id}")
+        action = self.action(popup, action_id)
+        self.click(popup, popup.actionGeometry(action))
+
+    @staticmethod
+    def action(container, action_id):
+        for action in container.actions():
+            if action.objectName() == action_id and action.isVisible() and action.isEnabled():
+                return action
+        raise AssertionError(f"Visible, enabled action not found: {action_id}")
+
+    def toolbar(self, action_id):
+        for button in self.main.findChildren(QtWidgets.QToolButton):
+            action = button.defaultAction()
+            if action is not None and action.objectName() == action_id and button.isVisible():
+                self.click(button)
+                return
+        raise AssertionError(f"Visible toolbar button not found: {action_id}")
+
+    def shortcut(self, key, modifiers):
+        if QtWidgets.QApplication.activeModalWidget() or QtWidgets.QApplication.activePopupWidget():
+            raise AssertionError("A dialog or popup has captured keyboard input")
+        target = QtWidgets.QApplication.focusWidget()
+        if target is None or target.window() != self.main:
+            raise AssertionError("The main application window has no focused control")
+        QtTest.QTest.keyClick(target, key, modifiers)
+
+    def dialog_after(self, trigger, interact):
+        """Drive the dialog in the event loop entered by the initiating click."""
+        timer = QtCore.QTimer()
+        timer.setInterval(25)
+        deadline = QtCore.QDeadlineTimer(5000)
+        result = []
+
+        def poll():
+            dialog = QtWidgets.QApplication.activeModalWidget()
+            if dialog is None and not deadline.hasExpired():
+                return
+            timer.stop()
+            try:
+                if dialog is None:
+                    raise AssertionError("No modal dialog opened")
+                interact(dialog)
+                if dialog.isVisible():
+                    raise AssertionError(f"Dialog remained open: {dialog.windowTitle()}")
+            except Exception as error:
+                result.append(error)
+                if isinstance(dialog, QtWidgets.QDialog):
+                    dialog.reject()
+            else:
+                result.append(None)
+
+        timer.timeout.connect(poll)
+        timer.start()
+        try:
+            trigger()
+            while not result and not deadline.hasExpired():
+                QtTest.QTest.qWait(25)
+        finally:
+            timer.stop()
+        if not result:
+            raise AssertionError("No modal dialog opened")
+        if result[0] is not None:
+            raise result[0]

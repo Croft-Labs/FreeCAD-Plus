@@ -1,3 +1,11 @@
+## Working installation · December 20, 2026 · UI test harness
+
+The [UI test harness](../tools/ui-test/README.md) launches a separate FreeCAD
+Plus process with disposable preferences and CAD files. Qt input passed the
+File menu Save, toolbar Save, Ctrl+S, and Save As checks against the working
+installation. The checks verified the edited data in the saved archives
+and preserved the original during Save As.
+
 ## Working installation · December 20, 2026 · Sketcher B-spline creation
 
 The Plus Sketch ribbon opens a single B-spline creation panel with control
