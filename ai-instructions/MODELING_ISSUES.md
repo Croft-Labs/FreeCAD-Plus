@@ -24,6 +24,18 @@ and retained the five sections. The corrected draft remains unreleased
 pending contour and continuity checks. A smooth loft still needs reliable
 section correspondence or validated leading- and trailing-edge guides.
 
+### Additive scoop shows a different silhouette in tool and result previews
+
+December 20, 2026, Plus 2.0.0. Open the last additive loft of a scale
+airframe, view its side elevation, and switch between **Tool volume**
+and **Show final result**. The intake lip and outlet fairing produce a
+tool that extends below the fuselage and follows the side drawing. The
+lower scoop is visually absent from the fused silhouette even though
+the task reports one solid. Ruled interpolation and disabling refinement
+did not resolve it in preview. The inspection also found blunt modeled
+wingtips against rounded tips in the plan. Preserve the existing draft
+while checking the Boolean result and refining the tip contours.
+
 ### Full-length strip thumbnails lose recognizable detail
 
 December 20, 2026, Plus 2.0.0. In Grid, inspect thumbnails for long,
