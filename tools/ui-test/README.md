@@ -33,6 +33,13 @@ plus button, and exact revision ordering in Recent Files. The
 `--plm-startup unconfigured` and `--plm-startup unavailable` runs check the
 Start fallback without a live catalog.
 
+Use `--p51-plm-profile <user.cfg>` to open the current P-51 draft through
+Croft PLM using a temporary copy of the configured catalog. Add
+`--repair-p51-inlet` to rehearse the lower nose inlet edit on a disposable
+checkout, including the save and measurements. For the authorized live
+check-in, `--check-in-p51-inlet <revision UUID>` additionally verifies the
+current base and the selected component before submitting a single draft.
+
 Use `--spline-toolbar` to verify that the Sketch ribbon shows one enabled
 **Create B-spline** button and opens a blank spline task in a disposable sketch.
 

@@ -180,6 +180,9 @@ def run(output, routes, stall, p51):
                 elif route == "p51-bspline":
                     from p51_checks import check_through_spline_editor
                     check_through_spline_editor(ui, output, progress)
+                elif route in ("p51-plm-profile", "p51-plm-inlet"):
+                    from p51_checks import inspect_plm_side_profile
+                    inspect_plm_side_profile(ui, output, progress, repair=route == "p51-plm-inlet")
                 elif route == "spline-toolbar":
                     from p51_checks import check_spline_toolbar
                     check_spline_toolbar(ui)

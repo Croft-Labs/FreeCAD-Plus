@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Drive one existing P-51 sketch dimension through the visible FreeCAD UI."""
 
+import json
 import math
+import os
 from pathlib import Path
 import xml.etree.ElementTree as ET
 import zipfile
@@ -409,6 +411,209 @@ def check_through_spline_editor(ui, output, progress):
         raise
     finally:
         App.closeDocument(doc.Name)
+
+
+def inspect_plm_side_profile(ui, output, progress, *, repair=False):
+    prefs = App.ParamGet("User parameter:BaseApp/Preferences/General")
+    prefs.SetInt("ModelPanelUIMode", 1)
+    prefs.SetInt("TaskPanelUIMode", 1)
+    ui_modes.apply_modes()
+
+    progress(output, "step", action="locate-croft-plm-workspace")
+    workspace = None
+    deadline = QtCore.QDeadlineTimer(8000)
+    while not deadline.hasExpired():
+        workspace = ui.main.findChild(QtWidgets.QWidget, "CroftWorkspace")
+        if workspace is not None and workspace.isVisible():
+            break
+        QtTest.QTest.qWait(100)
+    assert workspace is not None and workspace.isVisible(), "Croft PLM did not open"
+
+    progress(output, "step", action="find-current-p51-revision")
+    nav = workspace.nav
+    entry = next(nav.topLevelItem(i) for i in range(nav.topLevelItemCount())
+                 if nav.topLevelItem(i).text(0) == "All Components")
+    ui.click(nav.viewport(), nav.visualItemRect(entry))
+    ui.click(workspace.search)
+    QtTest.QTest.keyClicks(workspace.search, "P51D-72-OML")
+    QtTest.QTest.qWait(400)
+    tree = workspace.tree
+    row = next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount())
+               if tree.topLevelItem(i).data(0, QtCore.Qt.UserRole)["part_number"] == "P51D-72-OML")
+    record = row.data(0, QtCore.Qt.UserRole)
+    expected_revision = os.environ.get("PLUS_P51_EXPECTED_REVISION")
+    if expected_revision is not None:
+        assert record["id"] == expected_revision, "The live P-51 revision changed since inspection"
+    ui.click(tree.viewport(), visible_row(tree, row))
+    action = "Check Out" if repair else "Open in FreeCAD"
+    open_part = next(button for button in ui.main.findChildren(QtWidgets.QPushButton)
+                     if button.isVisible() and button.text() == action)
+    ui.click(open_part)
+    QtTest.QTest.qWait(700)
+    doc = App.ActiveDocument
+    assert doc is not None and doc.getObject(SKETCH), "PLM did not open the P-51 native document"
+    try:
+        progress(output, "step", action="inspect-fuselage-side-contours")
+        edit_sketch(ui, doc)
+        sketch = doc.getObject(SKETCH)
+        curves = [
+            {"geometry": i, "degree": curve.Degree, "poles": [tuple(p) for p in curve.getPoles()]}
+            for i, curve in enumerate(sketch.Geometry) if curve.TypeId == "Part::GeomBSplineCurve"
+        ]
+        redundant = list(sketch.RedundantConstraints)
+        if repair:
+            repair_inlet(ui, output, progress, sketch)
+            if expected_revision is not None:
+                check_in_repaired_inlet(ui, output, progress, workspace, record)
+        info = {"part": record["part_number"], "revision_id": record["id"],
+                "redundant_constraints": redundant, "curves": curves}
+        (output / "p51-side-profile.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
+        ui.main.grab().save(str(output / "p51-side-profile.png"))
+    finally:
+        if doc.Name in App.listDocuments():
+            App.closeDocument(doc.Name)
+
+
+def repair_inlet(ui, output, progress, sketch):
+    """Move two interior poles of the inlet lip while retaining its endpoints."""
+    progress(output, "step", action="verify-inlet-and-aft-contour")
+    inlet_index = 109
+    lip = sketch.Geometry[inlet_index]
+    poles = lip.getPoles()
+    aft = [tuple(p) for p in sketch.Geometry[91].getPoles()]
+    landing = sketch.Geometry[102].getPoles()
+    assert lip.Degree == 3 and len(poles) == 4
+    assert abs(poles[0].x - 114.265) < .1 and abs(poles[-1].x - 127.362) < .1
+    assert (poles[-1] - landing[0]).Length < .01
+
+    view = Gui.activeDocument().activeView()
+    viewport = view.graphicsView().viewport()
+
+    def project(p):
+        x, y = view.getPointOnViewport(Gui.activeDocument().EditingTransform.multVec(p))
+        ratio = viewport.devicePixelRatioF()
+        return QtCore.QPoint(round(x / ratio), round((viewport.height() * ratio - y - 1) / ratio))
+
+    def hover(position):
+        event = QtGui.QMouseEvent(
+            QtCore.QEvent.MouseMove, QtCore.QPointF(position),
+            QtCore.QPointF(viewport.mapToGlobal(position)),
+            QtCore.Qt.NoButton, QtCore.Qt.NoButton, QtCore.Qt.NoModifier,
+        )
+        QtWidgets.QApplication.sendEvent(viewport, event)
+
+    def click_at(position, *, double=False):
+        ui.click(viewport, QtCore.QRect(position, QtCore.QSize(1, 1)), double=double)
+
+    # Start centered on the constrained nose, then magnify until the two poles
+    # have separate clickable regions.
+    point = lip.value((lip.FirstParameter + lip.LastParameter) / 2)
+    for _ in range(3):
+        if (project(poles[1]) - project(poles[2])).manhattanLength() >= 22:
+            break
+        center = project(point)
+        assert viewport.rect().contains(center)
+        bounds = QtCore.QRect(project(poles[0]), project(poles[-1])).normalized().adjusted(-28, -28, 28, 28)
+        assert viewport.rect().contains(bounds)
+        QtTest.QTest.keyClick(viewport, QtCore.Qt.Key_B, QtCore.Qt.ControlModifier)
+        ui.drag(viewport, bounds.topLeft(), bounds.bottomRight())
+        QtTest.QTest.qWait(200)
+    else:
+        raise AssertionError("Could not separate the inlet poles in the viewport")
+
+    progress(output, "step", action="open-existing-inlet-spline-editor")
+    edge = f"Edge{inlet_index + 1}"
+    for fraction in (.45, .65, .32, .75):
+        position = project(lip.value(lip.FirstParameter + fraction * (lip.LastParameter - lip.FirstParameter)))
+        hover(position)
+        if any(name.split(".")[-1] == edge for name in Gui.Selection.getPreselection().SubElementNames):
+            click_at(position, double=True)
+            break
+    else:
+        elements = ui.main.findChild(QtWidgets.QListWidget, "listWidgetElements")
+        assert elements is not None and elements.isVisible()
+        row = next(elements.item(i) for i in range(elements.count())
+                   if elements.item(i).data(QtCore.Qt.UserRole) == inlet_index)
+        rect = visible_row(elements, row)
+        cell = QtCore.QRect(rect.center().x(), rect.top(), max(3, rect.width() // 3), rect.height())
+        ui.click(elements.viewport(), cell)
+        ui.click(elements.viewport(), cell, double=True)
+
+    editor = ui.main.findChild(QtWidgets.QListWidget, "BSplineCreationPoints")
+    assert editor is not None and editor.isVisible() and editor.count() == 4
+    progress(output, "step", action="relax-two-inlet-poles")
+    tangent = landing[1] - landing[0]
+    tangent.normalize()
+    targets = {1: App.Vector(121.5, 288.6, 0), 2: poles[-1] - tangent * 10.8}
+    for index in (1, 2):
+        ui.drag(viewport, project(poles[index]), project(targets[index]))
+        assert editor.currentRow() == index, f"Expected to drag pole {index + 1}"
+    apply = ui.main.findChild(QtWidgets.QPushButton, "BSplineFinish")
+    ui.click(apply)
+    QtTest.QTest.qWait(250)
+    assert not editor.isVisible(), "Sketcher constraints prevented applying the inlet edit"
+    after = sketch.Geometry[inlet_index].getPoles()
+    assert (after[0] - poles[0]).Length < .05 and (after[-1] - poles[-1]).Length < .05
+    assert [tuple(p) for p in sketch.Geometry[91].getPoles()] == aft
+    assert max(after[1].y, after[2].y) < after[0].y, "The inlet still overshoots the nose baseline"
+    assert (after[2] - poles[2]).Length > 1.0
+    progress(output, "step", action="save-disposable-checked-out-p51")
+    close = next(button for button in ui.main.findChildren(QtWidgets.QPushButton)
+                 if button.isVisible() and button.text() == "Exit Sketch")
+    ui.click(close)
+    QtTest.QTest.qWait(200)
+    path = Path(sketch.Document.FileName)
+    previous_save = path.stat().st_mtime_ns
+    ui.menu("&File", "Std_Save")
+    assert path.stat().st_mtime_ns > previous_save, "The checked-out document was not saved"
+    (output / "p51-inlet-repair.json").write_text(json.dumps({
+        "before": [tuple(p) for p in poles], "after": [tuple(p) for p in after],
+        "checkout": str(sketch.Document.FileName),
+    }, indent=2), encoding="utf-8")
+
+
+def check_in_repaired_inlet(ui, output, progress, workspace, base):
+    progress(output, "step", action="return-to-croft-plm-to-check-in-p51")
+    area = ui.main.findChild(QtWidgets.QMdiArea)
+    tabs = next(bar for bar in area.findChildren(QtWidgets.QTabBar)
+                if any(bar.tabText(i) == "Croft PLM" for i in range(bar.count())))
+    index = next(i for i in range(tabs.count()) if tabs.tabText(i) == "Croft PLM")
+    ui.click(tabs, tabs.tabRect(index))
+    QtTest.QTest.qWait(200)
+    tree = workspace.tree
+    row = next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount())
+               if tree.topLevelItem(i).data(0, QtCore.Qt.UserRole)["id"] == base["id"])
+    ui.click(tree.viewport(), visible_row(tree, row))
+    action = next(button for button in ui.main.findChildren(QtWidgets.QPushButton)
+                  if button.isVisible() and button.isEnabled() and button.text() == "Check In")
+
+    def confirm(dialog):
+        assert dialog.windowTitle() == "Check in changes"
+        table = dialog.findChild(QtWidgets.QTableWidget)
+        assert table is not None
+        selected = [table.item(i, 1).text() for i in range(table.rowCount())
+                    if table.item(i, 0).checkState() == QtCore.Qt.Checked]
+        assert selected == ["P51D-72-OML"], selected
+        fields = {entry.placeholderText(): entry for entry in dialog.findChildren(QtWidgets.QLineEdit)}
+        for placeholder, text in (
+            ("Change set title", "P-51 lower nose inlet spline"),
+            ("Why are you making this change?", "Remove the lower inlet overshoot while preserving the adjoining endpoints and aft fuselage contour."),
+        ):
+            ui.click(fields[placeholder])
+            QtTest.QTest.keyClicks(fields[placeholder], text)
+        submit = next(button for button in dialog.findChildren(QtWidgets.QPushButton)
+                      if button.isVisible() and button.text() == "Check In (1)")
+        ui.click(submit)
+
+    progress(output, "step", action="check-in-only-the-p51-draft")
+    ui.dialog_after(lambda: ui.click(action), confirm)
+    QtTest.QTest.qWait(350)
+    head = next(tree.topLevelItem(i).data(0, QtCore.Qt.UserRole) for i in range(tree.topLevelItemCount())
+                if tree.topLevelItem(i).data(0, QtCore.Qt.UserRole)["part_number"] == "P51D-72-OML")
+    assert head["id"] != base["id"], "PLM still shows the starting revision"
+    (output / "p51-checked-in.json").write_text(json.dumps(
+        {"part": head["part_number"], "label": head.get("label"), "id": head["id"],
+         "base": base["id"]}, indent=2), encoding="utf-8")
 
 
 def check_spline_toolbar(ui):
