@@ -403,8 +403,11 @@ class CatalogTab(W.QWidget):
                 self.apply_thumbnail(widget, pixmap)
 
     def generate_thumbnail(self, row):
-        pixmap = plm_viewer.render_thumbnail(self.ctrl.library, row)
-        self.remember_thumbnail(row["id"], pixmap)
+        if not self.ctrl.thumbnail_queue.enqueue([row["id"]], force=True):
+            raise OSError("Could not queue the saved thumbnail. See Croft PLM diagnostics.")
+        self.inspector()
+
+    def refresh_thumbnail_views(self):
         self.inspector()
         self.tree.viewport().update()
         self.show_cached_thumbnails()
@@ -1255,7 +1258,8 @@ class CatalogTab(W.QWidget):
         checkout = self.c.checkouts().get(row["part_id"])
         status = self.c.status(key)
         controls.addWidget(hint(f"{row['part_number']} · {row['label']} · {state(self.c, row)}"))
-        photo = W.QLabel("No saved thumbnail")
+        pending = self.ctrl.thumbnail_queue.pending(key) if row.get("sha256") else False
+        photo = W.QLabel("Generating thumbnail…" if pending else "No saved thumbnail")
         photo.setAccessibleName("Saved revision image")
         photo.setAlignment(C.Qt.AlignCenter)
         photo.setFixedHeight(140)
@@ -1265,7 +1269,7 @@ class CatalogTab(W.QWidget):
         pixmap = self.cached_thumbnail(row)
         if pixmap is not None:
             self.apply_thumbnail(photo, pixmap)
-        elif row.get("sha256"):
+        elif row.get("sha256") and not pending:
             action("Generate Thumbnail", lambda: self.generate_thumbnail(row))
         action("Open in FreeCAD", lambda: self.ctrl.open_saved_document(key), True)
         if self.view != "Open":

@@ -11,6 +11,7 @@ from PySide6 import QtCore as C, QtWidgets as W
 from . import document, editing, isolation, panel, plm_ui, plm_work
 from .plm_browser import Browser
 from .plm_dialogs import Changes, CheckIn, Compare, NewPart, Release, Revise, title
+from .plm_thumbnail_queue import ThumbnailQueue
 
 
 class Controller:
@@ -29,6 +30,8 @@ class Controller:
         self.previews = {}
         self.saved_documents = {}
         self.working_document = None
+        self.thumbnail_queue = ThumbnailQueue(library, self.window)
+        self.thumbnail_queue.updated.connect(self.thumbnails_updated)
         self.indicator = W.QLabel()
         self.indicator.setText("Croft PLM   •   Connected")
         self.indicator.setToolTip(str(self.c.vault.root))
@@ -150,6 +153,8 @@ class Controller:
                 origin=rid, mesh=True)
 
     def close(self):
+        self.thumbnail_queue.close()
+        self.thumbnail_queue.deleteLater()
         if self.workspace:
             self.workspace.widget().timer.stop()
             self.workspace.close()
@@ -198,6 +203,11 @@ class Controller:
             tab.safe(tab.refresh_purchases)
         if self.browser:
             self.browser.refresh_purchases()
+
+    def thumbnails_updated(self):
+        if self.workspace:
+            tab = self.workspace.widget()
+            tab.safe(tab.refresh_thumbnail_views)
 
     def changed(self, message, warning="", rid=None):
         if self.browser:
@@ -305,6 +315,7 @@ class Controller:
             form = Release(self, drafts, rid)
             if form.exec():
                 result, warning = form.result_data
+                self.thumbnail_queue.enqueue(result.values())
                 key = result.get(rid) or next(iter(result.values()))
                 released = self.c.revision(key)
                 number = self.c.change_number(released["change_id"])
@@ -465,6 +476,7 @@ class Controller:
             result, warning = form.result_data
             changed = [rid for part, rid in result.items() if plan[part].expected_head != rid]
             if changed:
+                self.thumbnail_queue.enqueue(changed)
                 number = self.c.change_number(self.c.revision(changed[0])["change_id"])
                 message = f"{number}   /   {len(changed)} checked in"
             else:

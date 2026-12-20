@@ -52,7 +52,10 @@ use Pan, Shift-drag or middle-drag to pan; scroll or use the zoom
 buttons to magnify. Fit recenters the model at the current orientation.
 Thumbnails use saved JPEG renders in the active FreeCAD Plus profile.
 Existing PNGs also load. Browse and scroll without opening CAD geometry.
-Use **Generate Thumbnail** in PLM Actions when a saved revision has no image.
+Check In and Release queue JPEGs in a separate FreeCAD process. Release
+can reuse a draft image when the saved CAD and pinned occurrences match.
+Use **Generate Thumbnail** in PLM Actions to queue an older revision or
+retry a failed image. Pending jobs resume the next time the catalog connects.
 Back returns to the previous view. Keep the right-hand
 PLM Actions panel for the selected component's lifecycle, comparison
 and the Overview, Revisions, Where Used and Change History tabs.

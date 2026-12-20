@@ -1,3 +1,11 @@
+## Working installation · December 20, 2026 · Background PLM thumbnails
+
+Check In and Release queue revision JPEGs outside the browsing process.
+A disposable native fixture generated a fresh check-in image and reused
+the same JPEG at release. The live check-in populated both Thumbnail List
+and Grid automatically. The corrected airframe remains a draft. Rollback
+modules are in `rollback/plm-thumbnail-worker-20261220-000712`.
+
 ## Working installation · December 19, 2026 · Croft PLM JPEG browsing
 
 Thumbnail List paints visible rows from saved images. Grid reuses the

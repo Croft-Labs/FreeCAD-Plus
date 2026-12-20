@@ -14,16 +14,23 @@ identifiers, inventory records and personal data out of this shared file.
 
 <!-- Add entries here using a short heading for each issue. -->
 
-### New revisions need thumbnail generation outside the PLM browser
+### Interpolated wing loft twists between airfoil stations
 
-December 19, 2026, Plus 2.0.0. Check in or release a component and
-browse to its new revision. The catalog list and grid show a placeholder
-until a JPEG exists, even if the draft that was just released has a
-saved image. **Generate Thumbnail** in PLM Actions writes the missing
-JPEG. Rendering a complex revision explicitly can still block the app.
-A durable renderer needs to run outside the browser and use the exact
-revision and pinned dependencies. Reuse is safe when the source file
-and all pinned geometry match and the preview uses the same settings.
+December 20, 2026, Plus 2.0.0. In a saved outer mold line study, open a
+smooth solid loft with five closed 3D airfoil curves. The outer panels
+fold over between the break and tip sections even though the tool
+reports one solid. Turning on **Ruled surface** removed the visible twist
+and retained the five sections. The corrected draft remains unreleased
+pending contour and continuity checks. A smooth loft still needs reliable
+section correspondence or validated leading- and trailing-edge guides.
+
+### Full-length strip thumbnails lose recognizable detail
+
+December 20, 2026, Plus 2.0.0. In Grid, inspect thumbnails for long,
+narrow components such as LED tape. The isometric fit shows the full
+length but reduces the width to a thin line. A future renderer can pair
+the full view with a close-up of a representative section. The native
+read-only document can be zoomed to inspect the current models.
 
 ### The release dialog still labels CAD rows Part or Assembly
 
@@ -36,6 +43,11 @@ PLM forms while preserving the sourcing and dependency distinctions.
 ## Verified repairs · December 17, 2026
 
 The original reports below are retained as reproduction steps.
+
+- December 20, 2026. Check In and Release now queue persistent JPEG jobs
+  in a separate hidden FreeCAD process. The live check-in populated both
+  thumbnail views. A disposable native fixture verified new rendering at
+  check-in and byte-for-byte reuse when the release matches the draft.
 
 - The Clone browser skips excluded links and unloaded identities. Saving
   an external pattern, reopening it, promoting and moving its occurrence

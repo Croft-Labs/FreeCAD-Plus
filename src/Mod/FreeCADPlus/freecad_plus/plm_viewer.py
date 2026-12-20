@@ -19,14 +19,18 @@ class Mesh:
     colors: np.ndarray
 
 
-def thumbnail_path(library, row):
+def thumbnail_directory():
+    return Path(App.getUserAppDataDir()) / "FreeCADPlus" / "thumbnails" / "v1"
+
+
+def thumbnail_path(library, row, *, directory=None):
     # A revision ID fixes assembly dependencies even if its own file hash was reused.
     identity = sha256(f"{library.catalog.workspace}:{row['id']}:{row['sha256']}".encode()).hexdigest()
-    return Path(App.getUserAppDataDir()) / "FreeCADPlus" / "thumbnails" / "v1" / (identity + ".jpg")
+    return (thumbnail_directory() if directory is None else directory) / (identity + ".jpg")
 
 
-def cached_thumbnail(library, row):
-    path = thumbnail_path(library, row)
+def cached_thumbnail(library, row, *, directory=None):
+    path = thumbnail_path(library, row, directory=directory)
     for candidate, format_name in ((path, "JPEG"), (path.with_suffix(".png"), "PNG")):
         try:
             if candidate.is_file():
@@ -38,23 +42,19 @@ def cached_thumbnail(library, row):
     return None
 
 
-def render_thumbnail(library, row):
-    path = thumbnail_path(library, row)
+def render_thumbnail(library, row, *, directory=None):
+    path = thumbnail_path(library, row, directory=directory)
     mesh = load_mesh(library, row["id"])
     image = images([mesh], size=(320, 210))[0]
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        cache = C.QSaveFile(str(path))
-        if cache.open(C.QIODevice.WriteOnly) and image.save(cache, "JPEG", 92):
-            if not cache.commit():
-                raise OSError(cache.errorString())
-        else:
-            raise OSError(cache.errorString())
-    except OSError:
-        diagnostics.report("Could not store Croft PLM thumbnail",
-                           event="plm_thumbnail_cache_error", level="warning")
-        raise
+    save_thumbnail(path, image)
     return image
+
+
+def save_thumbnail(path, image):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    cache = C.QSaveFile(str(path))
+    if not cache.open(C.QIODevice.WriteOnly) or not image.save(cache, "JPEG", 92) or not cache.commit():
+        raise OSError(cache.errorString())
 
 
 def orientation(name="Isometric"):
