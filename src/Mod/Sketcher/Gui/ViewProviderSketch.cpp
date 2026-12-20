@@ -1051,7 +1051,8 @@ bool ViewProviderSketch::mouseButtonPressed(int Button, bool pressed, const SbVe
     // Identify draft spline points and spans from the cursor projection before any
     // sketch point or grid snapping is applied.
     const bool pickSplineDraft = Mode == STATUS_SKETCH_UseHandler
-        && sketchHandler->getToolName() == "DSH_BSplineCreation";
+        && (sketchHandler->getToolName() == "DSH_BSplineCreation"
+            || sketchHandler->getToolName() == "DSH_BSplineHandles");
 
     if (pp && !pickSplineDraft) {
         const SoDetail* detail = pp->getDetail();
@@ -1162,6 +1163,12 @@ bool ViewProviderSketch::mouseButtonPressed(int Button, bool pressed, const SbVe
                     setSketchMode(STATUS_NONE);
                     return true;
                 case STATUS_SELECT_Edge:
+                    if (replaceSelection && !(modifiers & (Qt::AltModifier | Qt::MetaModifier))) {
+                        const auto hit = editCoinManager->detectPreselection(pp.get());
+                        if (hit.GeoIndex >= 0 && editBSpline(hit.GeoIndex, false)) {
+                            return true;
+                        }
+                    }
                     if (pp) {
                         // Base::Console().log("Select Point:%d\n",this->DragPoint);
                         std::stringstream ss;
@@ -1428,7 +1435,7 @@ bool ViewProviderSketch::mouseWheelEvent(int delta, const SbVec2s& cursorPos,
 bool ViewProviderSketch::editBSplineAt(const QWidget* receiver, const QPoint& position)
 {
     if (!qApp->property("FreeCADPlusSplineCreation").toBool()
-        || !isInEditMode() || sketchHandler) {
+        || !isInEditMode()) {
         return false;
     }
     auto* view = qobject_cast<Gui::View3DInventor*>(
@@ -1440,6 +1447,13 @@ bool ViewProviderSketch::editBSplineAt(const QWidget* receiver, const QPoint& po
     const auto* viewer = view->getViewer();
     const auto* viewport = viewer->getGLWidget();
     if (receiver != viewport && receiver != viewer->getWidget()) {
+        return false;
+    }
+    if (sketchHandler) {
+        if (sketchHandler->getToolName() == "DSH_BSplineHandles") {
+            sketchHandler->openSplinePanel();
+            return true;
+        }
         return false;
     }
     const auto local = viewport->mapFrom(receiver, position);

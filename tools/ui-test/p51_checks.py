@@ -77,12 +77,12 @@ def tree_hit_area(tree, item):
     return QtCore.QRect(rect.left() + 5, rect.top(), min(38, rect.width() - 5), rect.height())
 
 
-def edit_sketch(ui, doc):
+def edit_sketch(ui, doc, name=SKETCH):
     matches = []
     for tree in ui.main.findChildren(QtWidgets.QTreeWidget):
         if tree.isVisible():
             matches.extend((tree, item) for item in tree.findItems(
-                doc.getObject(SKETCH).Label, QtCore.Qt.MatchExactly | QtCore.Qt.MatchRecursive,
+                doc.getObject(name).Label, QtCore.Qt.MatchExactly | QtCore.Qt.MatchRecursive,
             ))
     if len(matches) != 1:
         raise AssertionError(f"Expected one sketch row in the model tree, found {len(matches)}")
@@ -101,7 +101,7 @@ def edit_sketch(ui, doc):
     ui.click(tree.viewport(), rect, double=True)
     QtTest.QTest.qWait(450)
     edited = Gui.activeDocument().getInEdit()
-    if edited is None or edited.Object.Name != SKETCH:
+    if edited is None or edited.Object.Name != name:
         raise AssertionError("Double-clicking the sketch did not enter Sketcher edit mode")
 
 
@@ -224,124 +224,186 @@ def check_horizontal_dimension(ui, output, progress):
         App.closeDocument(doc.Name)
 
 
-def check_spline_editing(ui, output, progress):
+def check_through_spline_editor(ui, output, progress):
+    import Part
+
     def step(action):
         progress(output, "step", action=action)
 
+    def control(name, widget_type=QtWidgets.QWidget, *, visible=True):
+        widgets = ui.main.findChildren(widget_type, name)
+        widget = next((w for w in widgets if w.isVisible()), None)
+        if visible:
+            assert widget is not None, f"{name} is not visible"
+        return widget
+
     prefs = App.ParamGet("User parameter:BaseApp/Preferences/General")
-    prefs.SetInt("ModelPanelUIMode", 1)  # Reuse the native model-tree sketch locator.
+    prefs.SetInt("ModelPanelUIMode", 1)
     prefs.SetInt("ToolbarUIMode", 0)
     prefs.SetInt("TaskPanelUIMode", 1)
     ui_modes.apply_modes()
-    assert QtWidgets.QApplication.instance().property("FreeCADPlusSplineCreation")
     ui.main.showMaximized()
-    step("open-disposable-p51-for-spline-edit")
     doc = document.open_document(output / "P51-disposable.cadprt")
     try:
-        step("open-fuselage-side-contours")
-        edit_sketch(ui, doc)
-        assert QtWidgets.QApplication.instance().property("FreeCADPlusSplineCreation"), "Sketcher switched to Classic"
         sketch = doc.getObject(SKETCH)
-        index = next(i for i, curve in enumerate(sketch.Geometry) if curve.TypeId == "Part::GeomBSplineCurve")
-        curve = sketch.Geometry[index]
-        poles = [tuple(pole) for pole in curve.getPoles()]
-        count = len(sketch.Geometry)
-
-        def element():
-            elements = ui.main.findChild(QtWidgets.QListWidget, "listWidgetElements")
-            assert elements is not None and elements.isVisible()
-            row = next(elements.item(i) for i in range(elements.count())
-                       if elements.item(i).data(QtCore.Qt.UserRole) == index)
-            visible = visible_row(elements, row)
-            return elements.viewport(), QtCore.QRect(visible.center().x(), visible.top(),
-                                                      max(3, visible.width() // 3), visible.height())
-
-        def inspect_editor(spline_index, expected_poles):
-            QtTest.QTest.qWait(160)
-            points = ui.main.findChild(QtWidgets.QListWidget, "BSplineCreationPoints")
-            assert points is not None and points.isVisible(), "Existing spline did not open in Tasks"
-            assert points.count() == len(expected_poles)
-            assert points.item(0).text().startswith("Pole")
-            ui.click(points.viewport(), points.visualItemRect(points.item(1)))
-            assert points.currentRow() == 1
-            apply = ui.main.findChild(QtWidgets.QPushButton, "BSplineFinish")
-            assert apply.isVisible() and apply.text() == "Apply"
-            ui.click(apply)
-            assert count == len(sketch.Geometry)
-            assert expected_poles == [tuple(p) for p in sketch.Geometry[spline_index].getPoles()]
-
-        step("locate-p51-spline-on-canvas")
-        gui_doc = Gui.activeDocument()
-        view = gui_doc.activeView()
+        step("prepare-redundant-constraints-in-disposable-sketch")
+        for _ in range(8):
+            status = sketch.solve()
+            if status == 0:
+                break
+            assert status == -2 and sketch.RedundantConstraints, status
+            for index in sorted(sketch.RedundantConstraints, reverse=True):
+                sketch.delConstraint(index - 1)
+        else:
+            raise AssertionError("The disposable sketch still has redundant constraints")
+        step("seed-editable-through-spline-in-disposable-p51-sketch")
+        outline = [p for curve in sketch.Geometry if curve.TypeId == "Part::GeomBSplineCurve"
+                   for p in curve.getPoles()]
+        xmin, xmax = min(p.x for p in outline), max(p.x for p in outline)
+        ymax = max(p.y for p in outline)
+        width = xmax - xmin
+        anchors = [App.Vector(xmin + width * x, ymax + width * y, 0)
+                   for x, y in ((.22, .09), (.36, .14), (.57, .11), (.73, .17))]
+        tangent = [(anchors[min(i + 1, 3)] - anchors[max(i - 1, 0)]) / 6 for i in range(4)]
+        poles = [anchors[0]]
+        for index in range(3):
+            poles.extend((anchors[index] + tangent[index], anchors[index + 1] - tangent[index + 1],
+                          anchors[index + 1]))
+        fixture = Part.BSplineCurve()
+        fixture.buildFromPolesMultsKnots(poles, [4, 3, 3, 4], [0., 1., 2., 3.], False, 3)
+        before = sketch.addGeometry(fixture, False)
+        doc.recompute()
+        step("open-disposable-p51-spline-test-sketch")
+        edit_sketch(ui, doc)
+        view = Gui.activeDocument().activeView()
         viewport = view.graphicsView().viewport()
-        ratio = viewport.devicePixelRatioF()
-        hit = None
 
-        def hover_at(point):
+        def hit(position):
+            return QtCore.QRect(position, QtCore.QSize(1, 1))
+
+        def project(p):
+            world = Gui.activeDocument().EditingTransform.multVec(p)
+            x, y = view.getPointOnViewport(world)
+            ratio = viewport.devicePixelRatioF()
+            return QtCore.QPoint(round(x / ratio), round((viewport.height() * ratio - y - 1) / ratio))
+
+        def geometry():
+            return sketch.Geometry[before]
+
+        assert geometry().getMultiplicities() == [4, 3, 3, 4]
+
+        def span_at(index, fraction=.5):
+            curve = geometry()
+            knots = curve.getKnots()
+            return project(curve.value(knots[index] + fraction * (knots[index + 1] - knots[index])))
+
+        def hover(position):
             event = QtGui.QMouseEvent(
-                QtCore.QEvent.MouseMove, QtCore.QPointF(point), QtCore.QPointF(viewport.mapToGlobal(point)),
+                QtCore.QEvent.MouseMove, QtCore.QPointF(position),
+                QtCore.QPointF(viewport.mapToGlobal(position)),
                 QtCore.Qt.NoButton, QtCore.Qt.NoButton, QtCore.Qt.NoModifier,
             )
             QtWidgets.QApplication.sendEvent(viewport, event)
-            return Gui.Selection.getPreselection().SubElementNames
 
-        for geometry_index, geometry in enumerate(sketch.Geometry):
-            if geometry.TypeId != "Part::GeomBSplineCurve":
-                continue
-            edge = f"Edge{geometry_index + 1}"
-            for fraction in (.5, .25, .75, .125, .875):
-                parameter = geometry.FirstParameter + fraction * (geometry.LastParameter - geometry.FirstParameter)
-                world = gui_doc.EditingTransform.multVec(geometry.value(parameter))
-                x, y = view.getPointOnViewport(world)
-                local = QtCore.QPoint(round(x / ratio), round((round(viewport.height() * ratio) - y - 1) / ratio))
-                for dx, dy in ((0, 0), (0, -2), (0, 2), (-2, 0), (2, 0)):
-                    point = local + QtCore.QPoint(dx, dy)
-                    if not viewport.rect().contains(point):
-                        continue
-                    if any(name.split(".")[-1] == edge for name in hover_at(point)):
-                        hit = QtCore.QRect(point, QtCore.QSize(1, 1))
-                        break
-                if hit is not None:
-                    break
-            if hit is not None:
-                break
-        canvas_error = None
-        if hit is not None:
-            step("double-click-spline-on-canvas")
-            ui.click(viewport, hit, double=True)
-            try:
-                inspect_editor(geometry_index, [tuple(pole) for pole in geometry.getPoles()])
-            except AssertionError as error:
-                canvas_error = error
-                active_points = ui.main.findChild(QtWidgets.QListWidget, "BSplineCreationPoints")
-                if active_points is not None and active_points.isVisible():
-                    ui.shortcut(QtCore.Qt.Key_Escape, QtCore.Qt.NoModifier)
-        else:
-            step("canvas-hit-unavailable-using-elements-selection")
+        step("drag-handle-with-tasks-closed")
+        position = span_at(1)
+        hover(position)
+        edge = f"Edge{before + 1}"
+        assert any(name.split(".")[-1] == edge for name in Gui.Selection.getPreselection().SubElementNames), (
+            position, Gui.Selection.getPreselection().SubElementNames,
+        )
+        ui.click(viewport, hit(position))
+        assert control("BSplineCreationPoints", visible=False) is None
+        QtTest.QTest.qWait(80)
+        control("SketchCancelAction")
+        previous = geometry().getPoles()[4]
+        anchor = geometry().getPoles()[3]
+        square = project(previous)
+        ui.drag(viewport, square, square + QtCore.QPoint(9, -17))
+        control("SketchCancelAction")
+        assert (geometry().getPoles()[4] - previous).Length > 0.1
+        assert (geometry().getPoles()[3] - anchor).Length < 1e-6
 
-        step("right-click-selected-spline")
-        target, rect = element()
-        ui.click(target, rect)
+        step("double-click-open-tasks-and-drag-handle")
+        position = span_at(1)
+        hover(position)
+        ui.click(viewport, hit(position), double=True)
+        points = control("BSplineCreationPoints", QtWidgets.QListWidget)
+        assert points.count() == 4
+        old_incoming = (geometry().getPoles()[2] - geometry().getPoles()[3]).Length
+        ui.click(points.viewport(), points.visualItemRect(points.item(1)))
+        assert points.currentRow() == 1
+        point_type = control("BSplinePointType", QtWidgets.QComboBox)
+        assert [point_type.itemText(i) for i in range(point_type.count())] == [
+            "Smooth Point", "Straight Point", "Corner Point",
+        ]
+        QtTest.QTest.keyClick(point_type, QtCore.Qt.Key_Down)
+        QtTest.QTest.qWait(30)
+        assert point_type.currentText() == "Straight Point"
+        pole = project(geometry().getPoles()[4])
+        ui.drag(viewport, pole, pole + QtCore.QPoint(15, 18))
+        assert points.currentRow() == 1
+        ui.click(control("BSplineCloseTasks"))
+        assert control("BSplineCreationPoints", visible=False) is None
+        poles = geometry().getPoles()
+        incoming, outgoing = poles[2] - poles[3], poles[4] - poles[3]
+        assert abs(incoming.Length - old_incoming) < 1e-5
+        assert incoming.dot(outgoing) < 0 and incoming.cross(outgoing).Length < 1e-4
 
-        def inspect(menu):
-            actions = menu.actions()
-            assert any(action.objectName().startswith("Sketcher_") for action in actions)
-            assert not any("bspline" in action.objectName().casefold()
-                           or "b-spline" in action.text().casefold().replace("&", "")
-                           or "knot" in action.text().casefold().replace("&", "")
-                           for action in actions)
-            menu.grab().save(str(output / "sketch-context-menu.png"))
-            QtTest.QTest.keyClick(menu, QtCore.Qt.Key_Escape)
+        step("straighten-segment-and-check-tangent-join")
+        def straighten(span):
+            position = span_at(span)
+            def choose(menu):
+                action = next(a for a in menu.actions() if a.text() == "Make Segment Straight")
+                ui.click(menu, menu.actionGeometry(action))
+            ui.dialog_after(lambda: ui.click(viewport, hit(position), button=QtCore.Qt.RightButton),
+                            choose, popup=True)
 
-        ui.dialog_after(lambda: ui.click(viewport, hit, button=QtCore.Qt.RightButton), inspect, popup=True)
+        straighten(1)
+        position = span_at(1)
+        hover(position)
+        ui.click(viewport, hit(position), double=True)
+        points = control("BSplineCreationPoints", QtWidgets.QListWidget)
+        ui.click(points.viewport(), points.visualItemRect(points.item(1)))
+        point_type = control("BSplinePointType", QtWidgets.QComboBox)
+        assert [point_type.itemText(i) for i in range(point_type.count())] == [
+            "Smooth/Straight Point", "Corner Point",
+        ]
+        ui.click(control("BSplineCloseTasks"))
+        poles = geometry().getPoles()
+        chord = poles[6] - poles[3]
+        assert (poles[4] - poles[3] - chord / 3).Length < 1e-6
+        assert (poles[5] - poles[3] - chord * (2 / 3)).Length < 1e-6
+        assert (poles[3] - poles[2]).cross(chord).Length < 1e-4
 
-        step("double-click-existing-spline-in-elements")
-        target, rect = element()
-        ui.click(target, rect)
-        ui.click(target, rect, double=True)
-        inspect_editor(index, poles)
-        if canvas_error is not None:
-            raise AssertionError(f"Canvas double-click failed: {canvas_error}") from canvas_error
+        step("make-line-to-curve-join-a-corner")
+        position = span_at(1)
+        hover(position)
+        ui.click(viewport, hit(position), double=True)
+        points = control("BSplineCreationPoints", QtWidgets.QListWidget)
+        ui.click(points.viewport(), points.visualItemRect(points.item(1)))
+        point_type = control("BSplinePointType", QtWidgets.QComboBox)
+        QtTest.QTest.keyClick(point_type, QtCore.Qt.Key_Down)
+        assert point_type.currentText() == "Corner Point"
+        pole = project(poles[2])
+        ui.drag(viewport, pole, pole + QtCore.QPoint(12, 24))
+        ui.click(control("BSplineCloseTasks"))
+        poles = geometry().getPoles()
+        chord = poles[6] - poles[3]
+        assert (poles[3] - poles[2]).cross(chord).Length > .1
+        assert (poles[4] - poles[3] - chord / 3).Length < 1e-6
+
+        step("enforce-corner-between-two-straight-segments")
+        straighten(0)
+        position = span_at(1)
+        hover(position)
+        ui.click(viewport, hit(position), double=True)
+        points = control("BSplineCreationPoints", QtWidgets.QListWidget)
+        ui.click(points.viewport(), points.visualItemRect(points.item(1)))
+        point_type = control("BSplinePointType", QtWidgets.QComboBox)
+        assert point_type.currentText() == "Corner Point" and not point_type.isEnabled()
+        ui.main.grab().save(str(output / "p51-straight-join.png"))
+        ui.click(control("BSplineFinish"))
     except Exception:
         ui.main.grab().save(str(output / "p51-spline-failure.png"))
         raise

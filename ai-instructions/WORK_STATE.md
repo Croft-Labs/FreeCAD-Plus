@@ -7770,3 +7770,14 @@ fallbacks, repeated Start tabs from the plus button, and exact Recent Files
 revision order. In a disposable copy of P-51 draft V01-B, the harness verified
 double-clicking an existing spline on the canvas and in Sketcher Elements,
 and checked that the viewport context menu omits spline-specific commands.
+
+## Working installation · Sketcher through-point editor
+
+The native Sketcher build was checked with the guarded harness using a
+disposable P-51 V01-B copy. The harness removed a pre-existing redundant
+constraint in that copy and seeded an editable spline in Fuselage side
+contours. It verified handle edits with Tasks open and closed, Straight Point
+handle lengths, line-to-curve tangency, a line-to-curve corner, and the forced
+corner at a line-to-line join. Run ID `abc7e25f-d835-4cce-b518-ccdc3759ed59`.
+The working installation received the tested Sketcher binary. The live model
+and catalog were left intact.

@@ -16,12 +16,20 @@ Cancel and Escape discard the draft. The standalone B-spline editing group
 is removed from the Plus ribbon. The Classic toolbar and Sketch menu commands
 remain available.
 
-The approved `p51-bspline-edit.html` workflow opens **Edit B-spline** when the
-user double-clicks an existing spline in the sketch or its Elements row.
-Select or drag an existing control pole and choose **Apply**, or cancel the
-draft. Editing keeps the existing pole count, degree, knots, weights, and
-sketch constraints. Spline-specific actions are removed from the Plus
-Sketcher context menu.
+Single-click an existing spline to edit its handles directly in the sketch.
+Double-click the spline or its Elements row to open dedicated **Edit B-spline**
+Tasks. The point list and sketch selection stay synchronized. **Close Tasks**
+applies the edits and leaves the handles available in the sketch. **Apply**
+finishes the operation. Sketcher constraints still govern which edits can be saved.
+
+**Show tangent handles** applies with Tasks open or closed and defaults to on.
+**Auto-adjust tangents** reshapes nearby tangents when a through point moves.
+Smooth Point keeps opposite handles equal in length. Straight Point keeps them
+collinear and allows different lengths. Corner Point lets them move independently.
+Right-click a through-point span for **Make Segment Straight** or **Make Segment Curved**.
+At a line-to-curve join, **Smooth/Straight Point** keeps the curve tangent to
+the line, while **Corner Point** permits an angle. Two adjacent straight spans
+enforce Corner Point.
 
 ## Engineering controls · December 17, 2026
 

@@ -172,6 +172,7 @@ public:
 
     virtual void registerPressedKey(bool pressed, int key);
     virtual void pressRightButton(Base::Vector2d pos);
+    virtual void openSplinePanel() {}
 
     virtual bool onSelectionChanged(const Gui::SelectionChanges&)
     {

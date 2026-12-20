@@ -97,7 +97,7 @@ namespace SketcherGui
 {
 GeometryCreationMode geometryCreationMode = GeometryCreationMode::Normal;
 
-bool ViewProviderSketch::editBSpline(int geoId)
+bool ViewProviderSketch::editBSpline(int geoId, bool showPanel)
 {
     if (!qApp->property("FreeCADPlusSplineCreation").toBool()
         || !isInEditMode() || sketchHandler || geoId < 0) {
@@ -109,7 +109,7 @@ bool ViewProviderSketch::editBSpline(int geoId)
     if (!spline) {
         return false;
     }
-    activateHandler(std::make_unique<DrawSketchHandlerBSpline>(geoId, *spline));
+    activateHandler(std::make_unique<DrawSketchHandlerBSpline>(geoId, *spline, showPanel));
     return true;
 }
 }

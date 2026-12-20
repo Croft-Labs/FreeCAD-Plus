@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Send Qt input to visible controls in the disposable application's windows."""
 
-from PySide6 import QtCore, QtTest, QtWidgets
+from PySide6 import QtCore, QtGui, QtTest, QtWidgets
 
 
 class Ui:
@@ -42,6 +42,25 @@ class Ui:
             QtCore.QTimer.singleShot(900, pointer.deleteLater)
         send = QtTest.QTest.mouseDClick if double else QtTest.QTest.mouseClick
         send(target, button, modifiers, pos=target.mapFrom(window, position))
+
+    def drag(self, widget, start, end):
+        for point in (start, end):
+            if not widget.isVisible() or not widget.rect().contains(point):
+                raise AssertionError("Drag has no visible start or end")
+        button = QtCore.Qt.LeftButton
+        modifiers = QtCore.Qt.NoModifier
+        QtTest.QTest.mousePress(widget, button, modifiers, pos=start)
+        try:
+            for part in range(1, 7):
+                point = start + (end - start) * (part / 6)
+                event = QtGui.QMouseEvent(
+                    QtCore.QEvent.MouseMove, QtCore.QPointF(point),
+                    QtCore.QPointF(widget.mapToGlobal(point)),
+                    QtCore.Qt.NoButton, button, modifiers,
+                )
+                QtWidgets.QApplication.sendEvent(widget, event)
+        finally:
+            QtTest.QTest.mouseRelease(widget, button, modifiers, pos=end)
 
     def menu(self, menu_id, action_id):
         bar = self.main.menuBar()

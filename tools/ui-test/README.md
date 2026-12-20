@@ -24,8 +24,10 @@ its own pointer, and targets a construction line in the fuselage side-contour sk
 Pass the working profile's `user.cfg` to `--appearance-from` to use its theme in the
 disposable session. The harness copies only the appearance settings from that file.
 
-Add `--p51-splines` to check the existing-curve Tasks panel and the Sketcher
-context menu on the disposable copy. Use `--plm-startup configured --fixture
+Add `--p51-splines` to edit through-point handles with Tasks open and closed,
+check the point types, and straighten spans in a disposable P-51 sketch. The
+harness seeds an editable spline and clears pre-existing redundant constraints
+in that copy before sending GUI input. Use `--plm-startup configured --fixture
 <cadprt>` to create a disposable catalog and exercise launch, the document-tab
 plus button, and exact revision ordering in Recent Files. The
 `--plm-startup unconfigured` and `--plm-startup unavailable` runs check the
