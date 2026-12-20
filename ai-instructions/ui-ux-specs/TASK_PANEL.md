@@ -1,5 +1,21 @@
 # Task panel
 
+## B-spline creation
+
+In Plus Sketcher, the **B-spline** ribbon action opens **Create B-spline**
+in Tasks. This panel owns the creation session. **Control poles** edits the
+control polygon directly. **Through points** keeps the listed points on the
+curve and recalculates the poles as they move.
+
+Selecting a row highlights its point in the sketch. **Delete selected point**
+and the Delete key remove interior points. The start and end can move and
+cannot be removed. Dragging an interior point past a neighbor updates the
+ordered list. A pick between points on the curve inserts a new point there.
+**Finish B-spline** saves the native sketch geometry in one undo step.
+Cancel and Escape discard the draft. The standalone B-spline editing group
+is removed from the Plus ribbon. The Classic toolbar and Sketch menu commands
+remain available.
+
 ## Engineering controls · December 17, 2026
 
 **Clone** lists loaded direct children and skips exclusions. If a promoted

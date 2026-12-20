@@ -1,5 +1,12 @@
 # Toolbars and buttons
 
+## B-spline creation
+
+**Sketch → Geometries → B-spline** starts the single
+[creation task](TASK_PANEL.md#b-spline-creation). The task offers both control
+poles and through points. Omit the native B-Spline Tools group from the Plus
+ribbon. The Classic toolbar and Sketch menu retain their native commands.
+
 ## Materials and surfaces · December 16, 2026
 
 The **Materials** design tab groups Assign Material, Material Library

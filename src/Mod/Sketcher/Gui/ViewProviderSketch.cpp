@@ -1048,8 +1048,12 @@ bool ViewProviderSketch::mouseButtonPressed(int Button, bool pressed, const SbVe
     double x = std::numeric_limits<double>::quiet_NaN();
     double y = std::numeric_limits<double>::quiet_NaN();
     SbVec3f pos = point;
+    // Identify draft spline points and spans from the cursor projection before any
+    // sketch point or grid snapping is applied.
+    const bool pickSplineDraft = Mode == STATUS_SKETCH_UseHandler
+        && sketchHandler->getToolName() == "DSH_BSplineCreation";
 
-    if (pp) {
+    if (pp && !pickSplineDraft) {
         const SoDetail* detail = pp->getDetail();
         if (detail && detail->getTypeId() == SoPointDetail::getClassTypeId()) {
             pos = pp->getPoint();
@@ -1125,8 +1129,8 @@ bool ViewProviderSketch::mouseButtonPressed(int Button, bool pressed, const SbVe
                     return done;
                 }
                 case STATUS_SKETCH_UseHandler: {
-                    Base::Vector2d snappedPos = snapHandle->compute();
-                    return sketchHandler->pressButton(snappedPos);
+                    const auto sketchPos = pickSplineDraft ? snapHandle->cursorPos : snapHandle->compute();
+                    return sketchHandler->pressButton(sketchPos);
                 }
                 default:
                     return false;
@@ -1271,8 +1275,8 @@ bool ViewProviderSketch::mouseButtonPressed(int Button, bool pressed, const SbVe
                     return true;
                 case STATUS_SKETCH_UseHandler: {
                     sketchHandler->applyCursor();
-                    Base::Vector2d snappedPos = snapHandle->compute();
-                    return sketchHandler->releaseButton(snappedPos);
+                    const auto sketchPos = pickSplineDraft ? snapHandle->cursorPos : snapHandle->compute();
+                    return sketchHandler->releaseButton(sketchPos);
                 }
                 case STATUS_NONE:
                 default:

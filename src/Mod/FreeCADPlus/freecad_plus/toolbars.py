@@ -197,6 +197,7 @@ class Ribbon(QtCore.QObject):
             dialog.finished.connect(lambda result: QtCore.QTimer.singleShot(0, self.refresh))
 
     def apply(self, enabled):
+        QtWidgets.QApplication.instance().setProperty('FreeCADPlusSplineCreation', enabled)
         if self.enabled == enabled:
             if enabled:
                 self.refresh()
@@ -676,6 +677,10 @@ class Ribbon(QtCore.QObject):
                     names += [n for n in ('Structure', 'Macro', 'Help') if n in items]
             for name in names:
                 commands = list(items.get(name, ()))
+                if 'Sketcher_BSplineIncreaseDegree' in commands and 'Sketcher_BSplineInsertKnot' in commands:
+                    continue
+                if 'Sketcher_CompCreateBSpline' in commands:
+                    commands[commands.index('Sketcher_CompCreateBSpline')] = 'Sketcher_CreateBSpline'
                 if (self.mode_workbench == 'PartDesignWorkbench' and self.tab == 'Assembly'
                         and name == 'Assembly' and 'Assembly_Insert' in commands and 'Std_Part' not in commands):
                     commands.insert(commands.index('Assembly_Insert') + 1, 'Std_Part')

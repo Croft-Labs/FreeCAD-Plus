@@ -803,11 +803,8 @@ class TestPlusToolbars(unittest.TestCase):
                 for repetition in (1, 2):
                     if repetition == 2 and (classic or not persistent):
                         self.constraint_inputs(sketch, names)
-                    if classic:
-                        Gui.runCommand(command)
-                        settle()
-                    else:
-                        self.sketch_command(command)
+                    Gui.runCommand(command)
+                    settle()
                     self.assertEqual(sketch.Geometry[1].Degree, 2 + repetition)
                     self.assertEqual(sketch.Geometry[2].Degree,
                                      2 + repetition if 'Edge3' in names else 2)
@@ -846,11 +843,8 @@ class TestPlusToolbars(unittest.TestCase):
         for classic, persistent in self.constraint_state_modes():
             self.constraint_inputs(sketch, ('Vertex3',))
             before = sketch.Document.UndoCount
-            if classic:
-                Gui.runCommand('Sketcher_BSplineIncreaseDegree')
-                settle()
-            else:
-                self.sketch_command('Sketcher_BSplineIncreaseDegree')
+            Gui.runCommand('Sketcher_BSplineIncreaseDegree')
+            settle()
             self.assertEqual(sketch.Geometry[1].Degree, 2)
             self.assertEqual(sketch.GeometryCount, 3)
             self.assertEqual(sketch.ConstraintCount, 0)

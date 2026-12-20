@@ -1,3 +1,11 @@
+## Working installation · December 20, 2026 · Sketcher B-spline creation
+
+The Plus Sketch ribbon opens a single B-spline creation panel with control
+poles and through points. In a disposable sketch using the working
+installation, both modes passed point insertion, drag reordering, endpoint
+protection, Delete, Finish, and Undo. Escape discarded the draft and left
+Sketcher in edit mode.
+
 ## Development verification · December 20, 2026 · .cadassy assembly bundles
 
 The FreeCAD Plus GUI target rebuilt successfully. Seven focused tests

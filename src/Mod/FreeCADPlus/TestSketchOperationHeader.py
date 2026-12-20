@@ -45,7 +45,7 @@ class TestSketchOperationHeader(unittest.TestCase):
                   'Sketcher_CreatePolyline','Sketcher_CreateCircle','Sketcher_CreateArc',
                   'Sketcher_CreateEllipseByCenter','Sketcher_CreateSlot','Sketcher_CreateArcOfEllipse',
                   'Sketcher_CreateArcOfHyperbola','Sketcher_CreateArcOfParabola',
-                  'Sketcher_CreateBSpline','Sketcher_CreatePeriodicBSpline','Sketcher_CarbonCopy',
+                  'Sketcher_CarbonCopy',
                   'Sketcher_Trimming','Sketcher_Extend','Sketcher_Split',
                   'Sketcher_ConstrainHorizontal','Sketcher_ConstrainVertical',
                   'Sketcher_ConstrainCoincident','Sketcher_ConstrainParallel',
@@ -60,6 +60,104 @@ class TestSketchOperationHeader(unittest.TestCase):
                 QtTest.QTest.mouseClick(self.done,QtCore.Qt.LeftButton);self.settle()
                 self.assertEqual(self.geometry(),self.before)
                 Gui.runCommand('Sketcher_StopOperation');self.state()
+
+    def test_bspline_creation_in_both_modes(self):
+        from PySide6 import QtGui
+        sketch = self.fixture.sketch
+        sketch.Document.UndoMode = 1
+        view = Gui.activeDocument().activeView()
+        view.setAnimationEnabled(False)
+        view.viewTop()
+        view.fitAll()
+        sketch.ViewObject.Autoconstraints = False
+        widget = view.graphicsView().viewport()
+        dock = self.win.findChild(QtWidgets.QDockWidget, 'Tasks')
+        left = QtCore.Qt.MouseButton.LeftButton
+        no_modifier = QtCore.Qt.KeyboardModifier.NoModifier
+
+        def point(x, y):
+            return QtCore.QPoint(round(widget.width() * x), round(widget.height() * y))
+
+        def click(x, y):
+            pos = point(x, y)
+            self.win.activateWindow()
+            widget.setFocus()
+            QtGui.QCursor.setPos(widget.mapToGlobal(pos))
+            self.settle()
+            QtTest.QTest.mouseClick(widget, left, no_modifier, pos)
+            self.settle()
+
+        for command in ('Sketcher_CreateBSpline', 'Sketcher_CreateBSplineByInterpolation'):
+            with self.subTest(command=command):
+                Gui.runCommand(command)
+                self.state(True, True)
+                points = dock.findChild(QtWidgets.QListWidget, 'BSplineCreationPoints')
+                delete = dock.findChild(QtWidgets.QPushButton, 'BSplineDeletePoint')
+                done = dock.findChild(QtWidgets.QPushButton, 'BSplineFinish')
+                self.assertTrue(points.isVisible())
+                self.assertFalse(done.isEnabled())
+                for x in (.21, .35, .49, .63, .77):
+                    click(x, .57)
+                self.assertEqual(points.count(), 5)
+                self.assertEqual(self.geometry(), self.before)
+                modes = {button.text(): button for button in dock.findChildren(QtWidgets.QPushButton)
+                         if button.text() in ('Control poles', 'Through points')}
+                expected_mode = 'Through points' if command.endswith('Interpolation') else 'Control poles'
+                other_mode = 'Control poles' if expected_mode == 'Through points' else 'Through points'
+                self.assertTrue(modes[expected_mode].isChecked())
+                QtTest.QTest.mouseClick(modes[other_mode], left)
+                self.assertTrue(modes[other_mode].isChecked())
+                QtTest.QTest.mouseClick(modes[expected_mode], left)
+                self.assertTrue(modes[expected_mode].isChecked())
+                points.setCurrentRow(0)
+                points.setFocus()
+                QtTest.QTest.keyClick(points, QtCore.Qt.Key.Key_Delete)
+                self.assertEqual(points.count(), 5)
+                self.assertFalse(delete.isEnabled())
+
+                click(.42, .57)
+                self.assertEqual(points.count(), 6)
+                self.assertEqual(points.currentRow(), 2)
+                start, stop = point(.42, .57), point(.55, .57)
+                self.assertTrue(widget.rect().contains(start))
+                self.assertTrue(widget.rect().contains(stop))
+                QtGui.QCursor.setPos(widget.mapToGlobal(start))
+                self.settle()
+                QtTest.QTest.mousePress(widget, left, no_modifier, start)
+                for step in range(1, 6):
+                    pos = start + (stop - start) * (step / 5)
+                    move = QtGui.QMouseEvent(
+                        QtCore.QEvent.Type.MouseMove, QtCore.QPointF(pos),
+                        QtCore.QPointF(widget.mapToGlobal(pos)),
+                        QtCore.Qt.MouseButton.NoButton, left, no_modifier)
+                    QtWidgets.QApplication.sendEvent(widget, move)
+                    QtTest.QTest.qWait(20)
+                QtTest.QTest.mouseRelease(widget, left, no_modifier, stop)
+                self.settle()
+                self.assertEqual(points.currentRow(), 3)
+                QtTest.QTest.mouseClick(delete, left)
+                self.assertEqual(points.count(), 5)
+                points.setCurrentRow(1)
+                points.setFocus()
+                QtTest.QTest.keyClick(points, QtCore.Qt.Key.Key_Delete)
+                self.assertEqual(points.count(), 4)
+                self.capture(command)
+                QtTest.QTest.mouseClick(done, left)
+                self.state()
+                self.assertEqual(sum(g.TypeId == 'Part::GeomBSplineCurve' for g in sketch.Geometry), 1)
+                self.assertEqual(sketch.solve(), 0)
+                sketch.Document.undo()
+                self.settle()
+                self.assertEqual(self.geometry(), self.before)
+
+        Gui.runCommand('Sketcher_CreateBSpline')
+        self.state(True, True)
+        click(.21, .57)
+        click(.77, .57)
+        widget.setFocus()
+        QtTest.QTest.keyClick(widget, QtCore.Qt.Key.Key_Escape)
+        self.state()
+        self.assertEqual(self.geometry(), self.before)
 
     def test_full_native_and_embedded_workflows(self):
         for command,module in (('Sketcher_Projection',projection_task),('Sketcher_Intersection',intersection_task)):

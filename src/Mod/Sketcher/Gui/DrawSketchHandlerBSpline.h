@@ -23,7 +23,18 @@
 #ifndef SKETCHERGUI_DrawSketchHandlerBSpline_H
 #define SKETCHERGUI_DrawSketchHandlerBSpline_H
 
+#include <numeric>
+
 #include <QApplication>
+#include <QButtonGroup>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QListWidget>
+#include <QPushButton>
+#include <QShortcut>
+#include <QKeyEvent>
+#include <QSignalBlocker>
+#include <QVBoxLayout>
 
 #include <Gui/BitmapFactory.h>
 #include <Gui/Notifications.h>
@@ -71,6 +82,73 @@ using DSHBSplineControllerBase = DSHBSplineController::ControllerBase;
 
 using DrawSketchHandlerBSplineBase = DrawSketchControllableHandler<DSHBSplineController>;
 
+class BSplineCreationWidget: public SketcherToolDefaultWidget
+{
+public:
+    BSplineCreationWidget()
+    {
+        auto* modeRow = new QHBoxLayout;
+        auto* modes = new QButtonGroup(this);
+        for (const auto& title : {tr("Control poles"), tr("Through points")}) {
+            auto* button = new QPushButton(title, this);
+            button->setCheckable(true);
+            modes->addButton(button, modes->buttons().size());
+            modeRow->addWidget(button);
+        }
+        modeGroup = modes;
+        static_cast<QVBoxLayout*>(layout())->insertLayout(0, modeRow);
+        connect(modes, &QButtonGroup::idClicked, this, [this](int mode) {
+            setComboboxIndex(FirstCombo, mode);
+        });
+        if (auto* notice = findChild<QLabel*>(QStringLiteral("notice"))) {
+            notice->setWordWrap(true);
+            notice->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        }
+
+        points = new QListWidget(this);
+        points->setObjectName(QStringLiteral("BSplineCreationPoints"));
+        points->setAccessibleName(tr("B-spline points"));
+        points->setMaximumHeight(220);
+        layout()->addWidget(points);
+        remove = new QPushButton(tr("Delete selected point"), this);
+        remove->setObjectName(QStringLiteral("BSplineDeletePoint"));
+        layout()->addWidget(remove);
+
+        auto* completion = new QHBoxLayout;
+        cancel = new QPushButton(tr("Cancel"), this);
+        done = new QPushButton(tr("Finish B-spline"), this);
+        done->setObjectName(QStringLiteral("BSplineFinish"));
+        completion->addStretch();
+        completion->addWidget(cancel);
+        completion->addWidget(done);
+        static_cast<QVBoxLayout*>(layout())->addLayout(completion);
+
+        points->installEventFilter(this);
+        auto* cancelKey = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+        cancelKey->setContext(Qt::WidgetWithChildrenShortcut);
+        connect(cancelKey, &QShortcut::activated, cancel, &QPushButton::click);
+    }
+
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if (watched == points
+            && (event->type() == QEvent::ShortcutOverride || event->type() == QEvent::KeyPress)
+            && static_cast<QKeyEvent*>(event)->key() == Qt::Key_Delete) {
+            event->accept();
+            if (event->type() == QEvent::KeyPress) {
+                remove->click();
+            }
+            return true;
+        }
+        return SketcherToolDefaultWidget::eventFilter(watched, event);
+    }
+
+    QButtonGroup* modeGroup;
+    QListWidget* points;
+    QPushButton* remove;
+    QPushButton* cancel;
+    QPushButton* done;
+};
 
 class DrawSketchHandlerBSpline: public DrawSketchHandlerBSplineBase
 {
@@ -88,19 +166,37 @@ public:
         , SplineDegree(3)
         , periodic(periodic)
         , prevCursorPosition(Base::Vector2d())
-        , resetSeekSecond(false) {};
+        , resetSeekSecond(false)
+        , useCreationPanel(qApp->property("FreeCADPlusSplineCreation").toBool())
+    {}
     ~DrawSketchHandlerBSpline() override = default;
 
     void activated() override
     {
         DrawSketchHandlerBSplineBase::activated();
-        Gui::Command::openCommand(QT_TRANSLATE_NOOP("Command", "Add Sketch B-Spline"));
+        if (useCreationPanel) {
+            continuousMode = false;
+        }
+        else {
+            Gui::Command::openCommand(QT_TRANSLATE_NOOP("Command", "Add Sketch B-Spline"));
+        }
     }
 
 private:
     void updateDataAndDrawToPosition(Base::Vector2d onSketchPos) override
     {
         prevCursorPosition = onSketchPos;
+
+        if (useCreationPanel) {
+            if (draggingPoint) {
+                moveDraftPoint(onSketchPos);
+            }
+            else {
+                auto& suggestions = sugConstraints[points.empty() ? 0 : 1];
+                seekAndRenderAutoConstraint(suggestions, onSketchPos, Base::Vector2d());
+            }
+            return;
+        }
 
         switch (state()) {
             case SelectMode::SeekFirst: {
@@ -380,6 +476,7 @@ private:
             }
 
             Gui::Command::commitCommand();
+            draftCommitted = true;
         }
         catch (const Base::Exception&) {
             Gui::NotifyError(
@@ -421,6 +518,13 @@ private:
         using enum Gui::InputHint::UserInput;
 
         const Gui::InputHint switchModeHint {tr("%1 switch mode"), {KeyM}};
+        if (useCreationPanel) {
+            return {
+                {tr("%1 place, select, or insert a point"), {MouseLeft}},
+                {tr("%1 delete the selected interior point"), {KeyDelete}},
+                switchModeHint,
+            };
+        }
 
         return Gui::lookupHints<State>(
             {constructionMethod(), state()},
@@ -465,7 +569,7 @@ private:
 
     std::string getToolName() const override
     {
-        return "DSH_BSpline";
+        return useCreationPanel ? "DSH_BSplineCreation" : "DSH_BSpline";
     }
 
     QString getCrosshairCursorSVGName() const override
@@ -490,6 +594,9 @@ private:
 
     std::unique_ptr<QWidget> createWidget() const override
     {
+        if (useCreationPanel) {
+            return std::make_unique<BSplineCreationWidget>();
+        }
         return std::make_unique<SketcherToolDefaultWidget>();
     }
 
@@ -505,11 +612,15 @@ private:
 
     QString getToolWidgetText() const override
     {
-        return QString(tr("B-Spline Parameters"));
+        return useCreationPanel ? tr("Create B-spline") : tr("B-Spline Parameters");
     }
 
     bool canGoToNextMode() override
     {
+        if (useCreationPanel) {
+            appendDraftPoint();
+            return false;
+        }
         Sketcher::PointPos pointPos = constructionMethod() == ConstructionMethod::ControlPoints
             ? Sketcher::PointPos::mid
             : Sketcher::PointPos::start;
@@ -590,6 +701,10 @@ private:
 
     void quit() override
     {
+        if (useCreationPanel) {
+            DrawSketchHandler::quit();
+            return;
+        }
         // We must see if we need to create a B-spline before cancelling everything
 
         if (state() == SelectMode::SeekSecond) {
@@ -630,6 +745,10 @@ private:
 
     void undoLastPoint()
     {
+        if (useCreationPanel) {
+            removeDraftPoint();
+            return;
+        }
         // can only delete last pole/knot if it exists
         if (state() != SelectMode::SeekSecond) {
             return;
@@ -692,8 +811,380 @@ private:
     std::vector<bool> isBetweenC0Points;
     std::vector<double> distances;
     bool resetSeekSecond;
+    const bool useCreationPanel;
+    BSplineCreationWidget* creationWidget = nullptr;
+    int selectedPoint = -1;
+    bool draggingPoint = false;
+    bool draftCommitted = false;
+    std::vector<std::vector<AutoConstraint>> draftSuggestions;
 
     std::vector<std::vector<AutoConstraint>> sugConstraintsBackup;
+
+    void onWidgetChanged() override
+    {
+        if (useCreationPanel) {
+            creationWidget = static_cast<BSplineCreationWidget*>(toolwidget);
+        }
+        DrawSketchHandlerBSplineBase::onWidgetChanged();
+        if (!creationWidget) {
+            return;
+        }
+        auto* widget = creationWidget;
+        widget->setComboboxVisible(0, false);
+        QObject::connect(widget->points, &QListWidget::currentRowChanged, widget, [this](int row) {
+            selectedPoint = row;
+            redrawDraft(false);
+        });
+        QObject::connect(widget->remove, &QPushButton::clicked, widget, [this] {
+            removeDraftPoint();
+        });
+        QObject::connect(widget->done, &QPushButton::clicked, widget, [this] { finishDraft(); });
+        QObject::connect(widget->cancel, &QPushButton::clicked, widget, [this] { quit(); });
+        redrawDraft();
+    }
+
+    void mouseMove(SnapManager::SnapHandle snapHandle) override
+    {
+        if (useCreationPanel) {
+            updateDataAndDrawToPosition(snapHandle.cursorPos);
+            return;
+        }
+        DrawSketchHandlerBSplineBase::mouseMove(std::move(snapHandle));
+    }
+
+    bool pressButton(Base::Vector2d pos) override
+    {
+        if (!useCreationPanel) {
+            return DrawSketchHandlerBSplineBase::pressButton(pos);
+        }
+        updateDataAndDrawToPosition(pos);
+        onButtonPressed(pos);
+        return true;
+    }
+
+    void onButtonPressed(Base::Vector2d pos) override
+    {
+        if (!useCreationPanel) {
+            DrawSketchHandlerBSplineBase::onButtonPressed(pos);
+            return;
+        }
+        const double tolerance = pointPickTolerance();
+        int hit = -1;
+        double best = tolerance;
+        for (int i = 0; i < static_cast<int>(points.size()); ++i) {
+            const double distance = (points[i] - pos).Length();
+            if (distance < best) {
+                best = distance;
+                hit = i;
+            }
+        }
+        if (hit >= 0) {
+            selectedPoint = hit;
+            draggingPoint = true;
+            redrawDraft();
+        }
+        else if (const auto insertion = insertionOnCurve(pos, tolerance)) {
+            const auto& [index, position] = *insertion;
+            distances.resize(points.size(), -1);
+            points.insert(points.begin() + index, position);
+            multiplicities.insert(multiplicities.begin() + index, 1);
+            draftSuggestions.emplace(draftSuggestions.begin() + index);
+            distances.insert(distances.begin() + index, -1);
+            distances[index + 1] = -1;
+            selectedPoint = index;
+            redrawDraft();
+        }
+        else {
+            appendDraftPoint();
+        }
+    }
+
+    bool releaseButton(Base::Vector2d pos) override
+    {
+        if (!useCreationPanel) {
+            return DrawSketchHandlerBSplineBase::releaseButton(pos);
+        }
+        if (draggingPoint) {
+            moveDraftPoint(pos);
+            draggingPoint = false;
+        }
+        return true;
+    }
+
+    void registerPressedKey(bool pressed, int key) override
+    {
+        if (useCreationPanel) {
+            if (key == SoKeyboardEvent::KEY_DELETE || key == SoKeyboardEvent::PAD_DELETE) {
+                if (!pressed) {
+                    removeDraftPoint();
+                }
+                return;
+            }
+            if (key == SoKeyboardEvent::RETURN && !pressed && points.size() > 1) {
+                finishDraft();
+                return;
+            }
+        }
+        DrawSketchHandlerBSplineBase::registerPressedKey(pressed, key);
+    }
+
+    double pointPickTolerance() const
+    {
+        return .18 * sketchgui->getScaleFactor();
+    }
+
+    void appendDraftPoint()
+    {
+        if (!points.empty() && (prevCursorPosition - points.back()).Length() < Precision::Confusion()) {
+            return;
+        }
+        const bool first = points.empty();
+        points.push_back(prevCursorPosition);
+        multiplicities.push_back(1);
+        draftSuggestions.push_back(sugConstraints[first ? 0 : 1]);
+        distances.resize(points.size(), -1);
+        selectedPoint = static_cast<int>(points.size()) - 1;
+        redrawDraft();
+    }
+
+    std::optional<std::pair<int, Base::Vector2d>> insertionOnCurve(Base::Vector2d pos, double tol) const
+    {
+        if (ShapeGeometry.empty()) {
+            return std::nullopt;
+        }
+        const auto* spline = static_cast<const Part::GeomBSplineCurve*>(ShapeGeometry.front().get());
+        // Hit-test a polyline approximation. The analytic projector can fall back to an
+        // end parameter for straight or nearly straight draft splines.
+        const double first = spline->getFirstParameter();
+        const double last = spline->getLastParameter();
+        const int samples = std::clamp(static_cast<int>(points.size()) * 16, 80, 512);
+        const double step = (last - first) / samples;
+        const auto start = spline->pointAtParameter(first);
+        Base::Vector2d previous(start.x, start.y);
+        double best = tol;
+        std::optional<double> hit;
+        for (int i = 1; i <= samples; ++i) {
+            const auto value = spline->pointAtParameter(first + i * step);
+            const Base::Vector2d current(value.x, value.y);
+            const auto segment = current - previous;
+            const double squaredLength = segment * segment;
+            if (squaredLength > 0.) {
+                const double along = std::clamp(((pos - previous) * segment) / squaredLength, 0., 1.);
+                const double separation = (pos - previous - along * segment).Length();
+                if (separation < best) {
+                    best = separation;
+                    hit = first + (i - 1 + along) * step;
+                }
+            }
+            previous = current;
+        }
+        if (!hit) {
+            return std::nullopt;
+        }
+        const double parameter = *hit;
+        const auto onCurve = spline->pointAtParameter(parameter);
+        const Base::Vector2d projected(onCurve.x, onCurve.y);
+        if ((projected - pos).Length() > tol
+            || (projected - points.front()).Length() < Precision::Confusion()
+            || (projected - points.back()).Length() < Precision::Confusion()) {
+            return std::nullopt;
+        }
+
+        int index = 1;
+        const auto knots = spline->getKnots();
+        if (constructionMethod() == ConstructionMethod::Knots && knots.size() == points.size()) {
+            index = static_cast<int>(std::upper_bound(knots.begin(), knots.end(), parameter) - knots.begin());
+        }
+        else if (constructionMethod() == ConstructionMethod::ControlPoints && !periodic) {
+            const auto mults = spline->getMultiplicities();
+            std::vector<double> expandedKnots;
+            for (size_t i = 0; i < knots.size(); ++i) {
+                expandedKnots.insert(expandedKnots.end(), mults[i], knots[i]);
+            }
+            const int degree = spline->getDegree();
+            // Greville abscissae map the curve pick to its neighbors in the control polygon.
+            for (; index < static_cast<int>(points.size()) - 1; ++index) {
+                const auto start = expandedKnots.begin() + index + 1;
+                if (parameter < std::accumulate(start, start + degree, 0.0) / degree) {
+                    break;
+                }
+            }
+        }
+        else {
+            index += static_cast<int>((parameter - first) / (last - first) * (points.size() - 1));
+        }
+        return std::pair {
+            std::clamp(index, 1, static_cast<int>(points.size()) - 1), projected
+        };
+    }
+
+    void moveDraftPoint(Base::Vector2d pos)
+    {
+        int index = selectedPoint;
+        if (index < 0 || (points[index] - pos).Length() < Precision::Confusion()) {
+            return;
+        }
+        const auto motion = pos - points[index];
+        points[index] = pos;
+        draftSuggestions[index].clear();
+        distances.resize(points.size(), -1);
+        auto swapNeighbors = [&](int neighbor) {
+            std::swap(points[index], points[neighbor]);
+            std::swap(multiplicities[index], multiplicities[neighbor]);
+            std::swap(draftSuggestions[index], draftSuggestions[neighbor]);
+            distances[index] = -1;
+            if (index + 1 < static_cast<int>(points.size())) {
+                distances[index + 1] = -1;
+            }
+            index = neighbor;
+        };
+        while (index > 1) {
+            const auto axis = points[index - 1] - points[index - 2];
+            if (motion * axis >= 0 || (pos - points[index - 1]) * axis >= 0) {
+                break;
+            }
+            swapNeighbors(index - 1);
+        }
+        while (index > 0 && index + 2 < static_cast<int>(points.size())) {
+            const auto axis = points[index + 2] - points[index + 1];
+            if (motion * axis <= 0 || (pos - points[index + 1]) * axis <= 0) {
+                break;
+            }
+            swapNeighbors(index + 1);
+        }
+        distances[index] = -1;
+        if (index + 1 < static_cast<int>(points.size())) {
+            distances[index + 1] = -1;
+        }
+        selectedPoint = index;
+        redrawDraft();
+    }
+
+    void removeDraftPoint()
+    {
+        if (selectedPoint <= 0 || selectedPoint + 1 >= static_cast<int>(points.size())) {
+            return;
+        }
+        points.erase(points.begin() + selectedPoint);
+        multiplicities.erase(multiplicities.begin() + selectedPoint);
+        draftSuggestions.erase(draftSuggestions.begin() + selectedPoint);
+        distances.resize(points.size() + 1, -1);
+        distances.erase(distances.begin() + selectedPoint);
+        distances[selectedPoint] = -1;
+        draggingPoint = false;
+        redrawDraft();
+    }
+
+    void drawDraft()
+    {
+        try {
+            createShape(false);
+        }
+        catch (const Standard_Failure&) {
+            ShapeGeometry.clear();
+        }
+        catch (const Base::Exception&) {
+            ShapeGeometry.clear();
+        }
+        std::list<std::vector<Base::Vector2d>> curves;
+        if (!ShapeGeometry.empty()) {
+            static CurveConverter converter;
+            curves.push_back(converter.toVector2D(ShapeGeometry.front().get()));
+        }
+        if (selectedPoint >= 0) {
+            const auto& p = points[selectedPoint];
+            const double radius = pointPickTolerance();
+            curves.push_back({{p.x - radius, p.y}, {p.x, p.y - radius}, {p.x + radius, p.y},
+                              {p.x, p.y + radius}, {p.x - radius, p.y}});
+        }
+        drawEdit(curves);
+        drawEditMarkers(points);
+    }
+
+    void redrawDraft(bool updateList = true)
+    {
+        drawDraft();
+        if (!creationWidget) {
+            return;
+        }
+        auto* widget = creationWidget;
+        const bool byPoles = constructionMethod() == ConstructionMethod::ControlPoints;
+        if (updateList) {
+            const QSignalBlocker blocker(widget->points);
+            while (widget->points->count() > static_cast<int>(points.size())) {
+                delete widget->points->takeItem(widget->points->count() - 1);
+            }
+            for (size_t i = 0; i < points.size(); ++i) {
+                auto* item = widget->points->item(static_cast<int>(i));
+                if (!item) {
+                    item = new QListWidgetItem(widget->points);
+                }
+                QString label = (byPoles ? tr("Pole %1") : tr("Point %1")).arg(i + 1);
+                if (i == 0) {
+                    label += tr(" · Start");
+                }
+                else if (i + 1 == points.size()) {
+                    label += tr(" · End");
+                }
+                item->setText(label);
+            }
+            widget->points->setCurrentRow(selectedPoint);
+        }
+        widget->modeGroup->button(byPoles ? 0 : 1)->setChecked(true);
+        widget->remove->setEnabled(selectedPoint > 0 && selectedPoint + 1 < static_cast<int>(points.size()));
+        widget->done->setEnabled(!ShapeGeometry.empty());
+        if (points.size() < 2) {
+            widget->setNoticeText(points.empty() ? tr("Click in the sketch to place the first point.")
+                                               : tr("Click in the sketch to add the next point."));
+        }
+        else {
+            widget->setNoticeText(ShapeGeometry.empty()
+                ? tr("The spline could not be constructed. Separate overlapping points or adjust their order.")
+                : tr("Click the curve to insert a point. Drag points to reshape or reorder them."));
+        }
+    }
+
+    void finishDraft()
+    {
+        if (points.size() < 2 || ShapeGeometry.empty()) {
+            return;
+        }
+        Gui::Command::openCommand(QT_TRANSLATE_NOOP("Command", "Add Sketch B-Spline"));
+        const auto pointPos = constructionMethod() == ConstructionMethod::ControlPoints
+            ? Sketcher::PointPos::mid : Sketcher::PointPos::start;
+        try {
+            for (size_t i = 0; i < points.size(); ++i) {
+                const int geoId = getHighestCurveIndex() + 1;
+                geoIds.push_back(geoId);
+                if (!addGeometry(points[i], geoId, i == 0)) {
+                    geoIds.clear();
+                    AutoConstraints.clear();
+                    return;
+                }
+                generateAutoConstraintsOnElement(draftSuggestions[i], geoId, pointPos);
+            }
+            distances.resize(points.size(), -1);
+            removeRedundantAutoConstraints();
+            createGeneratedAutoConstraints(false);
+            executeCommands();
+        }
+        catch (const Base::Exception&) {
+            Gui::Command::abortCommand();
+            Gui::NotifyError(
+                sketchgui,
+                QT_TRANSLATE_NOOP("Notifications", "B-spline"),
+                QT_TRANSLATE_NOOP("Notifications", "Unable to save the spline. Adjust its points and try again.")
+            );
+        }
+        tryAutoRecomputeIfNotSolve(sketchgui->getSketchObject());
+        if (draftCommitted) {
+            DrawSketchHandler::quit();
+            return;
+        }
+        geoIds.clear();
+        AutoConstraints.clear();
+        redrawDraft();
+    }
 
     bool addPos()
     {
@@ -761,6 +1252,10 @@ private:
 
     void changeConstructionMethode()
     {
+        if (useCreationPanel) {
+            redrawDraft();
+            return;
+        }
         // Restart the command
         Gui::Command::abortCommand();
         tryAutoRecomputeIfNotSolve(sketchgui->getSketchObject());
@@ -991,6 +1486,9 @@ void DSHBSplineController::configureToolWidget()
         toolWidget->configureParameterDecimals(WParameter::First, 0);
     }
 
+    if (handler->creationWidget) {
+        toolWidget->setComboboxVisible(WCombobox::FirstCombo, false);
+    }
     if (handler->constructionMethod() == ConstructionMethod::ControlPoints) {
         toolWidget->setParameter(WParameter::First, handler->SplineDegree);
         toolWidget->setParameterVisible(WParameter::First, true);
@@ -1019,6 +1517,9 @@ void DSHBSplineController::adaptDrawingToParameterChange(int parameterindex, dou
     switch (parameterindex) {
         case WParameter::First:
             handler->SplineDegree = std::max(1, static_cast<int>(value));
+            if (handler->useCreationPanel) {
+                handler->redrawDraft();
+            }
             break;
     }
 }
@@ -1033,6 +1534,9 @@ void DSHBSplineController::adaptDrawingToCheckboxChange(int checkboxindex, bool 
     }
 
     handler->updateCursor();
+    if (handler->useCreationPanel) {
+        handler->redrawDraft();
+    }
 }
 
 template<>
@@ -1079,7 +1583,7 @@ void DSHBSplineControllerBase::doEnforceControlParameters(Base::Vector2d& onSket
                 }
 
                 onSketchPos = prevPoint + length * dir.Normalize();
-                if (handler->geoIds.size() == handler->distances.size()) {
+                if (handler->points.size() == handler->distances.size()) {
                     handler->distances.push_back(length);
                 }
                 else {

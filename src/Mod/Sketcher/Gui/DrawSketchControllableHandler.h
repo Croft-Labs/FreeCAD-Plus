@@ -138,6 +138,7 @@ private:
     void createAutoConstraints() override {};
     //@}
 
+protected:
     /** @name functions which MAY require specialisation*/
     //@{
     /** Default implementation is that on every mouse click the mode is changed to the next seek

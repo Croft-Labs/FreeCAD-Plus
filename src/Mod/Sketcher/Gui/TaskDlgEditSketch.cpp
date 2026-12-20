@@ -107,7 +107,7 @@ void TaskDlgEditSketch::slotToolChanged(const std::string& toolname)
 {
     const bool isolatedTool = toolname == "DSH_Symmetry" || toolname == "DSH_Pattern"
         || toolname == "DSH_Projection";
-    hasToolFooter = isolatedTool;
+    hasToolFooter = isolatedTool || toolname == "DSH_BSplineCreation";
     if (isolatedTool && symmetryPanelVisibility.empty()) {
         for (QWidget* panel : {static_cast<QWidget*>(Messages), static_cast<QWidget*>(Constraints),
                                static_cast<QWidget*>(Elements), static_cast<QWidget*>(SolverAdvanced)}) {
