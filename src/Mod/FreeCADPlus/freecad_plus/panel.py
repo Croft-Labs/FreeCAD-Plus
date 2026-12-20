@@ -5,6 +5,7 @@ Placed and unused definitions share Edit and History. Temporary isolation is vie
 component tabs reuse native views; other confirmed actions remain separate increments.
 """
 from dataclasses import dataclass, replace
+from functools import cache
 from pathlib import Path
 
 import FreeCAD as App
@@ -1064,6 +1065,16 @@ class ComponentPanel(QtWidgets.QDockWidget):
         self._binding = current
         self._recovery = False
         self.recovery_actions.hide()
+        from . import plm_ui
+
+        @cache
+        def revision(part):
+            controller = plm_ui._controller
+            if controller is None:
+                return ""
+            row = controller.document_revision(getattr(part, "PlusPartId", None), part.Document.FileName)
+            return row["label"] if row else ""
+
         try:
             if current is None:
                 rows = ((), (), ())
@@ -1091,13 +1102,14 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 owner, owner_path = self._assembly_context(current, active, path)
                 from .assembly_ui import state as instance_state
                 rows = projection(doc, active, path, owner, owner_path, instance_state(self))
-                if 'window' in state:
+                if 'window' in state and not state['window'].property('FreeCADPlusSavedRevision'):
                     root = document.validate(doc)
                     tab_part = active
                     if not state.get('component_window') and len(root.Definitions) == 1:
                         tab_part = root.Definitions[0]
                     if tab_part or state.get('component_window'):
-                        label = part_identity.number(tab_part) if tab_part else doc.Label
+                        label = (component_columns.caption(part_identity.number(tab_part), revision(tab_part))
+                                 if tab_part else doc.Label)
                         state['window'].widget().setWindowTitle(label + ' [*]')
                 if active and path:
                     self._state(current)['last'][identity(active)] = tuple(identity(o) for o in path)
@@ -1111,7 +1123,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
             fill = QtGui.QColor((color >> 24) & 255, (color >> 16) & 255, (color >> 8) & 255, color & 255)
             target = tuple(identity(o) for o in path)
             for index, entries in enumerate(rows):
-                self._reconcile(index, entries)
+                self._reconcile(index, entries, revision)
                 for item in self._maps[index].values():
                     row = item.data(0, _ROLE)
                     is_active = bool(active and row.ref == identity(active) and row.kind in ('model', 'member', 'occurrence', 'unused', 'history_component', 'assembly'))
@@ -1352,7 +1364,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     state['fade_pending'] = False
                     view.setComponentFade()
 
-    def _reconcile(self, index, rows):
+    def _reconcile(self, index, rows, revision=lambda part: ""):
         tree, previous, current = self.trees[index], self._maps[index], {}
         current_item = tree.currentItem()
         def sync(parent, entries, coordinate_branch=False):
@@ -1375,13 +1387,21 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 if row.kind in ('collection', 'member', 'offline'):
                     from .collection_panel import configure_item
                     configure_item(tree, item, row)
+                    if row.kind == 'member' and row.ref:
+                        item.setText(1, component_columns.caption(row.number, revision(lookup(row.ref))))
                     current[row.key] = item
                     sync(item, row.children)
                     item.setExpanded(expanded if not fresh else True)
                     continue
                 obj = lookup(row.ref)
                 if index < 2:
-                    value = part_identity.number(obj) if row.kind in component_columns.PART_ROWS else ''
+                    value = ''
+                    if row.kind in component_columns.PART_ROWS:
+                        label = revision(obj)
+                        if row.kind == 'instance_group':
+                            labels = {revision(lookup(child.ref)) for child in row.children}
+                            label = next(iter(labels)) if len(labels) == 1 else ''
+                        value = component_columns.caption(part_identity.number(obj), label)
                     item.setText(1, value)
                     item.setToolTip(1, value)
                 if row.kind == 'recovery':
@@ -1411,9 +1431,10 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 flags = QtCore.Qt.ItemIsEnabled | QtCore.Qt.ItemIsSelectable
                 if index == 2 and row.kind == 'history_component':
                     item.setIcon(1, QtGui.QIcon())
-                    item.setText(0, row.number)
+                    value = component_columns.caption(row.number, revision(obj))
+                    item.setText(0, value)
                     item.setText(HistoryTree.NICKNAME, row.label)
-                    item.setToolTip(0, row.number + '\nActive component - right-click to rename')
+                    item.setToolTip(0, value + '\nActive component - right-click to rename')
                     item.setToolTip(HistoryTree.NICKNAME, row.label)
                 elif index == 2 and self._history_eyes:
                     shown = row.visible

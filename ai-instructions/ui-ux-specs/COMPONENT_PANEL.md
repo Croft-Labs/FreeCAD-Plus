@@ -266,6 +266,15 @@ physical occurrence. The hidden identity never appears in either column.
 
 [Working screenshots](../evidence/parts-collections-phase9/README.md)
 
+## PLM revision on component labels
+
+Append the exact Croft PLM revision to the displayed part number in Parts,
+Assembly and the active component row in History. Use the open snapshot or
+working copy's bound revision. Each assembly occurrence shows its own pinned
+revision. A collapsed group with differing revisions shows the part number.
+Local components display their part number. Sorting and number edits still
+use the underlying part number.
+
 ## Part numbers and component columns — December 14, 2026
 
 The owner approved separate **Part Number** and **Part Name** columns in

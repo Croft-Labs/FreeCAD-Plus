@@ -9,6 +9,10 @@ PART_ROWS = frozenset(("model", "assembly", "occurrence", "instance_group", "unu
 ASC, DESC = QtCore.Qt.AscendingOrder, QtCore.Qt.DescendingOrder
 
 
+def caption(number, revision):
+    return f"{number} · {revision}" if revision else number
+
+
 def configure(panel, tree, assembly):
     tree.setColumnCount(2)
     tree.setHeaderLabels(["Part Name", "Part Number"])
@@ -24,7 +28,7 @@ def configure(panel, tree, assembly):
     header.setSectionResizeMode(NUMBER, QtWidgets.QHeaderView.Interactive)
     header.setSectionResizeMode(NAME, QtWidgets.QHeaderView.Stretch)
     header.setMinimumSectionSize(85)
-    tree.setColumnWidth(NUMBER, max(132, tree.fontMetrics().horizontalAdvance('P-WWWWWWWW') +
+    tree.setColumnWidth(NUMBER, max(132, tree.fontMetrics().horizontalAdvance('P-WWWWWWWW · V00-A') +
                                     (60 if assembly else 37)))
     header.setMinimumHeight(30)
     if header.palette().window().color().lightness() > 150:

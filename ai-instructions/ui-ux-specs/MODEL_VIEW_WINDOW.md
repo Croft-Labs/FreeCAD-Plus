@@ -17,7 +17,8 @@ uses the saved appearance. Leave the original occurrence untouched.
 
 ## Part tabs and application title · December 15, 2026
 
-Display the part number in each part tab. Keep the modified indicator on
+Display the part number in each part tab. Append the exact PLM revision
+for a managed working copy or saved snapshot. Keep the modified indicator on
 the tab and the saved name in the document. The main window shows only
 FreeCAD Plus and the application version, including when switching views.
 

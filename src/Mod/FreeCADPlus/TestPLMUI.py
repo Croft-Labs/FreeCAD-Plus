@@ -255,6 +255,47 @@ class TestPLMUI(unittest.TestCase):
         QtTest.QTest.qWait(40)
         self.assertIn(checked_out.Name, App.listDocuments())
 
+    def test_component_labels_show_bound_revisions_in_all_tabs(self):
+        from freecad_plus import panel
+
+        parent, child = self.released()
+        with patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.Yes):
+            working = self.ctrl.working_copy(parent, self.cid)
+        self.pin.Document.Stock.Length = 20
+        document.save_document(self.pin.Document)
+        plan = self.lib.plan(self.pin.Document.FileName)
+        drafts, _ = self.lib.check_in(plan, {self.cid: ""}, "Wing", "Longer pin")
+        self.assertNotEqual(self.c.head(self.cid)["id"], child)
+        path = working.FileName
+        self.fixture.close()
+        self.lib.end_work(path)
+        self.ctrl.show_workspace(True)
+        self.ctrl.open_saved_document(parent)
+
+        root = document.validate(App.ActiveDocument)
+        editing.edit((root.Group[0],))
+        widget = panel._panel
+        widget.refresh()
+        parent_row = self.c.revision(parent)
+        child_row = self.c.revision(child)
+        parent_caption = f"{parent_row['part_number']} · {parent_row['label']}"
+        child_caption = f"{child_row['part_number']} · {child_row['label']}"
+        for index, kind, column, caption in ((0, "model", 1, parent_caption),
+                                              (1, "assembly", 1, parent_caption),
+                                              (2, "history_component", 0, parent_caption)):
+            self.assertIn(caption, [item.text(column) for item in widget._maps[index].values()
+                                    if item.data(0, panel._ROLE).kind == kind])
+        self.assertEqual([item.text(1) for item in widget._maps[1].values()
+                          if item.data(0, panel._ROLE).kind == "occurrence"], [child_caption, child_caption])
+        self.assertEqual(self.ctrl.saved_documents[parent].windowTitle(), parent_caption + " · Read-only")
+
+        with patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.Yes):
+            working = self.ctrl.working_copy(parent)
+        widget.refresh()
+        area = self.ctrl.window.findChild(W.QMdiArea)
+        self.assertTrue(area.activeSubWindow().windowTitle().startswith(parent_caption))
+        self.assertEqual(document.validate(working).Definitions[0].Id, parent_row["part_number"])
+
     def test_open_saved_child_replaces_only_conflicting_snapshot(self):
         parent, child = self.released()
         self.fixture.close()

@@ -222,8 +222,26 @@ class Controller:
         self.window.statusBar().showMessage(message, 7000)
         if self.browser:
             self.browser.footer.setText(message)
+        if panel._panel:
+            panel._panel.schedule()
         if warning:
             W.QMessageBox.warning(self.window, "Croft PLM", warning)
+
+    def document_revision(self, part_id, filename):
+        """Return the exact attached revision for an open CAD file."""
+        if not part_id or not filename:
+            return None
+        path = Path(filename).resolve()
+        binding = self.library.binding(path)
+        if binding and binding["part"] == part_id:
+            key = binding["revision"]
+        else:
+            key = next((graph[path] for graph, _ in self.saved_graphs.values() if path in graph), None)
+        if key:
+            row = self.c.revision(key)
+            if row["part_id"] == part_id:
+                return row
+        return None
 
     def current(self, component=None):
         doc = App.ActiveDocument
@@ -726,6 +744,7 @@ class Controller:
                 raise ValueError("FreeCAD did not create a native document tab for this revision.")
             self.saved_documents[key] = sub
             self.saved_graphs[key] = (graph, cleanup)
+            sub.setProperty("FreeCADPlusSavedRevision", True)
             sub.setWindowTitle(f"{revision['part_number']} · {revision['label']} · Read-only")
             sub.setToolTip("Saved .cadprt revision · Read-only")
             tabs = area.findChild(W.QTabBar, "mdiAreaTabBar") or area.findChild(W.QTabBar)
@@ -750,6 +769,8 @@ class Controller:
             raise
         self.library.remember(key)
         Gui.getDocument(doc.Name).activeView().fitAll()
+        if panel._panel:
+            panel._panel.schedule()
 
     def inspect(self, key):
         from pivy import coin
