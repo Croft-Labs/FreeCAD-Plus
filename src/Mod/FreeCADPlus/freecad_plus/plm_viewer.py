@@ -67,9 +67,11 @@ def save_mesh(path, mesh, count):
             np.savez(stream, points=mesh.points, faces=mesh.faces, normals=mesh.normals,
                      colors=mesh.colors, count=count)
         replace(temporary, path)
+        return True
     except OSError as error:
         diagnostics.report(f"Croft PLM preview cache write failed: {error}",
                            event="plm_preview_cache", level="warning")
+        return False
     finally:
         if temporary is not None:
             try:

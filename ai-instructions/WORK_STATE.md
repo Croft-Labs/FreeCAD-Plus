@@ -1,3 +1,13 @@
+## Development verification · December 20, 2026 · Quick Preview backfill
+
+The background worker fills missing preview meshes on catalog connection
+and prepares them for Check In and Release even when a JPEG already exists.
+In a disposable profile, the native worker prepared historical and newly
+published revisions. After restarting, a 60-instance assembly opened
+through the Quick Preview route in 83 ms and a newly promoted part in
+35 ms. Both checks blocked CAD archive loading. The normal installation
+was not updated during verification.
+
 ## Development verification · December 20, 2026 · Error log follow-up
 
 Check Out and Open in FreeCAD offer to close only the protected snapshot

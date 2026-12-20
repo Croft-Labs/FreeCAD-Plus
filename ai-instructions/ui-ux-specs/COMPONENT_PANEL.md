@@ -57,9 +57,11 @@ use Pan, Shift-drag or middle-drag to pan; scroll or use the zoom
 buttons to magnify. Fit recenters the model at the current orientation.
 Thumbnails use saved JPEG renders in the active FreeCAD Plus profile.
 Existing PNGs also load. Browse and scroll without opening CAD geometry.
-Check In and Release queue JPEGs in a separate FreeCAD process. Release
-also prepares the geometry cache there. Release can reuse a draft image
-and geometry when the saved CAD and pinned occurrences match.
+Check In and Release queue JPEGs and Quick Preview meshes in a separate
+FreeCAD process. On catalog connection, the worker also fills missing
+preview meshes for existing revisions, including those with saved JPEGs.
+New check-ins and releases take priority between revisions. Release can
+reuse a draft image and mesh when the saved CAD and pinned occurrences match.
 Use **Generate Thumbnail** in PLM Actions to queue an older revision or
 retry a failed image. Pending jobs resume the next time the catalog connects.
 Back returns to the previous view. Keep the right-hand

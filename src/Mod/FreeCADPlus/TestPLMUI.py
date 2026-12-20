@@ -14,10 +14,26 @@ import numpy as np
 from PySide6 import QtCore as C, QtTest, QtWidgets as W
 
 import TestPLMAdapter as fixtures
-from freecad_plus import document, editing, hierarchy, part_identity, plm_dialogs as forms, plm_ui, plm_viewer, plm_work
+from freecad_plus import document, editing, hierarchy, part_identity, plm_dialogs as forms
+from freecad_plus import plm_thumbnail_queue, plm_ui, plm_viewer, plm_work
 
 
 class TestPreviewMeshCache(unittest.TestCase):
+    def test_existing_thumbnail_still_queues_missing_preview(self):
+        key = str(uuid4())
+        row = {"id": key, "sha256": "fixture"}
+        library = Mock()
+        library.catalog.workspace = "fixture"
+        library.catalog.revision.return_value = row
+        with tempfile.TemporaryDirectory() as temporary:
+            images = Path(temporary) / "v1"
+            images.mkdir()
+            with patch.object(plm_viewer, "thumbnail_directory", return_value=images):
+                plm_viewer.thumbnail_path(library, row).touch()
+                queue = Mock(library=library, jobs=Path(temporary) / "jobs")
+                self.assertTrue(plm_thumbnail_queue.ThumbnailQueue.enqueue(queue, [key]))
+                self.assertTrue((queue.jobs / (key + ".job")).exists())
+
     def test_saved_geometry_reuses_only_its_own_pinned_revision_and_recovers_bad_cache(self):
         points = np.array(((0, 0, 0), (1, 0, 0), (0, 1, 0)), dtype=np.float32)
         mesh = plm_viewer.Mesh(points, np.array(((0, 1, 2),)), points, points)

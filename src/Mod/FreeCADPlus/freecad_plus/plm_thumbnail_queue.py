@@ -31,6 +31,7 @@ class ThumbnailQueue(C.QObject):
         self.jobs = self.images.parent / "jobs" / identity
         self.profile = None
         self.closing = False
+        self.backfill = True
         self.process = C.QProcess(self)
         self.process.setStandardOutputFile(C.QProcess.nullDevice())
         self.process.setStandardErrorFile(C.QProcess.nullDevice())
@@ -46,7 +47,8 @@ class ThumbnailQueue(C.QObject):
             for key in revision_ids:
                 key = str(UUID(key))
                 row = self.library.catalog.revision(key)
-                if force or not plm_viewer.thumbnail_path(self.library, row).is_file():
+                if (force or not plm_viewer.thumbnail_path(self.library, row).is_file()
+                        or not plm_viewer.mesh_path(self.library, row).is_file()):
                     self.jobs.mkdir(parents=True, exist_ok=True)
                     (self.jobs / (key + ".job")).touch(exist_ok=True)
             self.start_timer.start(0)
@@ -63,8 +65,9 @@ class ThumbnailQueue(C.QObject):
         if self.closing or self.process.state() != C.QProcess.NotRunning:
             return
         try:
-            if not any(self.jobs.glob("*.job")):
+            if not self.backfill and not any(self.jobs.glob("*.job")):
                 return
+            self.jobs.mkdir(parents=True, exist_ok=True)
             self.profile = C.QTemporaryDir()
             if not self.profile.isValid():
                 raise OSError("Could not create a temporary thumbnail worker profile")
@@ -72,7 +75,8 @@ class ThumbnailQueue(C.QObject):
             macro = directory / "render.FCMacro"
             arguments = tuple(map(str, (self.jobs, self.images, self.database, self.vault, directory)))
             macro.write_text("from freecad_plus.plm_thumbnail_queue import run_worker\n"
-                             f"run_worker({arguments!r}, {self.workspace!r})\n", encoding="utf8")
+                             f"run_worker({arguments!r}, {self.workspace!r}, "
+                             f"backfill={self.backfill!r})\n", encoding="utf8")
             environment = C.QProcessEnvironment.systemEnvironment()
             for name in ("FREECAD_USER_HOME", "FREECAD_USER_DATA", "FREECAD_USER_TEMP"):
                 environment.insert(name, str(directory))
@@ -98,6 +102,8 @@ class ThumbnailQueue(C.QObject):
                 raise OSError("The thumbnail worker exited unexpectedly. Jobs are saved for retry.")
             result = Path(self.profile.path()) / "result.json"
             report = json.loads(result.read_text(encoding="utf8"))
+            if report.get("backfilled"):
+                self.backfill = False
             if report.get("failed"):
                 self.warn(report["failed"])
             if report.get("error"):
@@ -124,7 +130,7 @@ class ThumbnailQueue(C.QObject):
                            event="plm_thumbnail_worker", level="warning")
 
 
-def run_worker(arguments, workspace):
+def run_worker(arguments, workspace, *, backfill=False):
     """The hidden application owns its CAD documents and cannot write the catalog."""
     jobs, images, database, vault, profile = map(Path, arguments)
     result = {}
@@ -152,13 +158,35 @@ def run_worker(arguments, workspace):
             catalog.actor = db.execute("SELECT actor_id FROM membership WHERE role='owner'").fetchone()[0]
             library = plm_work.Library(catalog, App.ParamGet("User parameter:BaseApp/Preferences/PLMThumbnailWorker"))
             failures = []
-            for job in sorted(jobs.glob("*.job"), key=lambda path: path.stat().st_mtime):
-                try:
-                    render_job(library, str(UUID(job.stem)), images)
-                    job.unlink()
-                except Exception as error:
-                    job.replace(job.with_suffix(".failed"))
-                    failures.append(f"{job.stem}: {error}")
+            def drain_jobs():
+                for job in sorted(jobs.glob("*.job"), key=lambda path: path.stat().st_mtime):
+                    try:
+                        render_job(library, str(UUID(job.stem)), images)
+                        job.unlink()
+                        job.with_suffix(".mesh-failed").unlink(missing_ok=True)
+                    except Exception as error:
+                        job.replace(job.with_suffix(".failed"))
+                        failures.append(f"{job.stem}: {error}")
+
+            drain_jobs()
+            if backfill:
+                # Finish the SQL read before rendering. The owner can keep writing
+                # new revisions while we visit the immutable snapshots.
+                rows = db.execute("SELECT id, sha256 FROM history ORDER BY recorded_at DESC").fetchall()
+                for row in rows:
+                    drain_jobs()
+                    path = plm_viewer.mesh_path(library, row, thumbnail_dir=images)
+                    failed = jobs / (row["id"] + ".mesh-failed")
+                    if path.is_file() or failed.is_file():
+                        continue
+                    try:
+                        revision = catalog.revision(row["id"])
+                        prepare_mesh(library, revision, images, matching_draft(catalog, revision))
+                    except Exception as error:
+                        failed.touch()
+                        failures.append(f"{row['id']}: {error}")
+                result["backfilled"] = True
+                drain_jobs()
             if failures:
                 result["failed"] = "\n".join(failures)[:2000]
         except Exception as error:
@@ -169,24 +197,35 @@ def run_worker(arguments, workspace):
     (profile / "result.json").write_text(json.dumps(result), encoding="utf8")
 
 
-def render_job(library, key, directory):
-    catalog = library.catalog
-    row = catalog.revision(key)
-    target = plm_viewer.thumbnail_path(library, row, directory=directory)
-    mesh_target = plm_viewer.mesh_path(library, row, thumbnail_dir=directory)
-    mesh = None
+def matching_draft(catalog, row):
     draft = catalog.revision(row["base_id"]) if not row["draft"] and row["base_id"] else None
     if draft is not None and (draft["sha256"] != row["sha256"]
-                              or catalog.placements(draft["id"]) != catalog.placements(key)):
-        draft = None
-    if not mesh_target.is_file():
-        saved = (plm_viewer.cached_mesh(plm_viewer.mesh_path(library, draft, thumbnail_dir=directory))
-                 if draft is not None else None)
-        if saved is not None:
-            mesh = saved[0]
-            plm_viewer.save_mesh(mesh_target, *saved)
-        else:
-            mesh = plm_viewer.load_mesh(library, key, thumbnail_dir=directory)
+                              or catalog.placements(draft["id"]) != catalog.placements(row["id"])):
+        return None
+    return draft
+
+
+def prepare_mesh(library, row, directory, draft):
+    target = plm_viewer.mesh_path(library, row, thumbnail_dir=directory)
+    saved = plm_viewer.cached_mesh(target)
+    if saved is not None:
+        return saved[0]
+    if draft is not None:
+        saved = plm_viewer.load_mesh(library, draft["id"], with_count=True, thumbnail_dir=directory)
+        if not plm_viewer.save_mesh(target, *saved):
+            raise OSError("Could not save the Quick Preview mesh")
+        return saved[0]
+    mesh = plm_viewer.load_mesh(library, row["id"], thumbnail_dir=directory)
+    if not target.is_file():
+        raise OSError("Could not save the Quick Preview mesh")
+    return mesh
+
+
+def render_job(library, key, directory):
+    row = library.catalog.revision(key)
+    draft = matching_draft(library.catalog, row)
+    target = plm_viewer.thumbnail_path(library, row, directory=directory)
+    mesh = prepare_mesh(library, row, directory, draft)
     if target.is_file() and not G.QPixmap(str(target), "JPEG").isNull():
         return
     image = plm_viewer.cached_thumbnail(library, row, directory=directory)
