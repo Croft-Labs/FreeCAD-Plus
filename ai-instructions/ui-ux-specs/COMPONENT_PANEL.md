@@ -9,6 +9,12 @@ and its pinned components.
 
 ## Croft PLM document navigation · December 17, 2026
 
+The approved `croft-plm-launch.html` preview adds **Recent Files** below
+**All Components**. It lists the exact revisions last opened in the current
+catalog, newest first. At startup a configured and available Croft PLM
+catalog opens its workspace. Start opens when PLM is unconfigured or
+unavailable. The document-tab plus button always opens another Start tab.
+
 Use one **Croft PLM** document tab. Keep the document tabs in place
 when switching between CAD and PLM or navigating within PLM.
 Close the browser with its tab's close button. Reopening restores the

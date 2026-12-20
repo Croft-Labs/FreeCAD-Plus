@@ -174,6 +174,12 @@ def run(output, routes, stall, p51):
                 elif route in ("assembly-batch", "history-batch"):
                     from component_checks import check_batch
                     check_batch(ui, output, progress, route)
+                elif route.startswith("launch-"):
+                    from launch_checks import check_launch
+                    check_launch(ui, output, progress, route)
+                elif route == "p51-bspline":
+                    from p51_checks import check_spline_editing
+                    check_spline_editing(ui, output, progress)
                 elif p51:
                     from p51_checks import check_horizontal_dimension
                     check_horizontal_dimension(ui, output, progress)

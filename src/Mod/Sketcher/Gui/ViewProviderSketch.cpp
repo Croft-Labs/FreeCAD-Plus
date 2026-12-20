@@ -1112,7 +1112,7 @@ bool ViewProviderSketch::mouseButtonPressed(int Button, bool pressed, const SbVe
                             -16000,
                             -16000);// certainly far away from any clickable place, to avoid
                                     // re-trigger of double-click if next click happens fast.
-                        if (Mode != STATUS_SELECT_Wire) {
+                        if (Mode != STATUS_SELECT_Wire && Mode != STATUS_SKETCH_UseHandler) {
                             setSketchMode(STATUS_NONE);
                         }
                     }
@@ -1425,12 +1425,49 @@ bool ViewProviderSketch::mouseWheelEvent(int delta, const SbVec2s& cursorPos,
     return true;
 }
 
+bool ViewProviderSketch::editBSplineAt(const QWidget* receiver, const QPoint& position)
+{
+    if (!qApp->property("FreeCADPlusSplineCreation").toBool()
+        || !isInEditMode() || sketchHandler) {
+        return false;
+    }
+    auto* view = qobject_cast<Gui::View3DInventor*>(
+        Gui::Application::Instance->editViewOfNode(editCoinManager->getRootEditNode())
+    );
+    if (!view) {
+        return false;
+    }
+    const auto* viewer = view->getViewer();
+    const auto* viewport = viewer->getGLWidget();
+    if (receiver != viewport && receiver != viewer->getWidget()) {
+        return false;
+    }
+    const auto local = viewport->mapFrom(receiver, position);
+    const auto dpr = viewport->devicePixelRatioF();
+    SbVec2s pixel(local.x(), viewport->height() - local.y() - 1);
+    pixel *= dpr;
+    std::unique_ptr<SoPickedPoint> picked(getPointOnRay(pixel, viewer));
+    const auto hit = editCoinManager->detectPreselection(picked.get());
+    if (hit.GeoIndex >= 0) {
+        return editBSpline(hit.GeoIndex);
+    }
+    // The press can temporarily change which handle wins the pick. Use the
+    // sketch's own last curve hover only while the pointer is still there.
+    if (splineHoverGeometry >= 0 && SbVec2f(pixel - splineHoverPosition).length() < 5) {
+        return editBSpline(splineHoverGeometry);
+    }
+    return false;
+}
+
 void ViewProviderSketch::editDoubleClicked()
 {
     if (preselection.isPreselectPointValid()) {
         Base::Console().log("double click point:%d\n", preselection.PreselectPoint);
     }
     else if (preselection.isPreselectCurveValid()) {
+        if (editBSpline(preselection.PreselectCurve)) {
+            return;
+        }
         // We cannot do toggleWireSelelection directly here because the released event with
         //STATUS_NONE return false which clears the selection.
         setSketchMode(STATUS_SELECT_Wire);
@@ -1589,6 +1626,10 @@ bool ViewProviderSketch::mouseMove(const SbVec2s& cursorPos, Gui::View3DInventor
         std::unique_ptr<SoPickedPoint> Point(this->getPointOnRay(cursorPos, viewer));
 
         preselectChanged = detectAndShowPreselection(Point.get());
+        if (preselection.isPreselectCurveValid()) {
+            splineHoverGeometry = preselection.PreselectCurve;
+            splineHoverPosition = cursorPos;
+        }
     }
 
     switch (Mode) {
@@ -3708,7 +3749,7 @@ bool ViewProviderSketch::setEdit(int ModNum)
     // intercept del key press from main app
     listener = std::make_unique<ShortcutListener>(this);
 
-    Gui::getMainWindow()->installEventFilter(listener.get());
+    qApp->installEventFilter(listener.get());
 
     Workbench::enterEditMode();
 
@@ -3866,11 +3907,12 @@ void ViewProviderSketch::unsetEdit(int ModNum)
     Workbench::leaveEditMode();
 
     if (listener) {
-        Gui::getMainWindow()->removeEventFilter(listener.get());
+        qApp->removeEventFilter(listener.get());
         listener.reset();
     }
 
     if (isInEditMode()) {
+        splineHoverGeometry = -1;
         if (sketchHandler)
             deactivateHandler();
 
@@ -5016,13 +5058,14 @@ void ViewProviderSketch::generateContextMenu()
             onlyOrigin = true;
         }
         // build context menu items depending on the selection
-        if (selectedBsplines > 0 && selectedBsplines == selectedEdges && selectedPoints == 0
+        const bool classicSplineMenu = !qApp->property("FreeCADPlusSplineCreation").toBool();
+        if (classicSplineMenu && selectedBsplines > 0 && selectedBsplines == selectedEdges && selectedPoints == 0
             && !onlyOrigin) {
             menu << "Sketcher_BSplineInsertKnot"
                  << "Sketcher_BSplineIncreaseDegree"
                  << "Sketcher_BSplineDecreaseDegree";
         }
-        else if (selectedBsplineKnots > 0 && selectedBsplineKnots == selectedPoints
+        else if (classicSplineMenu && selectedBsplineKnots > 0 && selectedBsplineKnots == selectedPoints
                  && selectedEdges == 0 && !onlyOrigin) {
             if (selectedBsplineKnots == 1) {
                 menu << "Sketcher_BSplineIncreaseKnotMultiplicity"
@@ -5170,9 +5213,11 @@ void ViewProviderSketch::generateContextMenu()
              << "Sketcher_CreateArc"
              << "Sketcher_CreateCircle"
              << "Sketcher_CreateRectangle"
-             << "Sketcher_CreateHexagon"
-             << "Sketcher_CreateBSpline"
-             << "Separator"
+             << "Sketcher_CreateHexagon";
+        if (!qApp->property("FreeCADPlusSplineCreation").toBool()) {
+            menu << "Sketcher_CreateBSpline";
+        }
+        menu << "Separator"
              << "Sketcher_ToggleConstruction"
              << "Separator"
              << "Sketcher_CreateFillet"

@@ -24,6 +24,13 @@ its own pointer, and targets a construction line in the fuselage side-contour sk
 Pass the working profile's `user.cfg` to `--appearance-from` to use its theme in the
 disposable session. The harness copies only the appearance settings from that file.
 
+Add `--p51-splines` to check the existing-curve Tasks panel and the Sketcher
+context menu on the disposable copy. Use `--plm-startup configured --fixture
+<cadprt>` to create a disposable catalog and exercise launch, the document-tab
+plus button, and exact revision ordering in Recent Files. The
+`--plm-startup unconfigured` and `--plm-startup unavailable` runs check the
+Start fallback without a live catalog.
+
 The save checks cover File → Save, the toolbar Save button, Ctrl+S, and
 File → Save As. They look up controls by Qt object name or action ID,
 check visibility and enabled state, and send input at the target's current

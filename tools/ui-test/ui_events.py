@@ -9,7 +9,8 @@ class Ui:
         self.main = main_window
         self.show_pointer = show_pointer
 
-    def click(self, widget, rect=None, *, double=False, modifiers=QtCore.Qt.NoModifier):
+    def click(self, widget, rect=None, *, double=False, modifiers=QtCore.Qt.NoModifier,
+              button=QtCore.Qt.LeftButton):
         if not widget.isVisible() or not widget.isEnabled():
             raise AssertionError(f"Unavailable control: {widget.objectName() or type(widget).__name__}")
         region = widget.rect() if rect is None else rect
@@ -40,7 +41,7 @@ class Ui:
             pointer.show()
             QtCore.QTimer.singleShot(900, pointer.deleteLater)
         send = QtTest.QTest.mouseDClick if double else QtTest.QTest.mouseClick
-        send(target, QtCore.Qt.LeftButton, modifiers, pos=target.mapFrom(window, position))
+        send(target, button, modifiers, pos=target.mapFrom(window, position))
 
     def menu(self, menu_id, action_id):
         bar = self.main.menuBar()
@@ -75,7 +76,7 @@ class Ui:
             raise AssertionError("The main application window has no focused control")
         QtTest.QTest.keyClick(target, key, modifiers)
 
-    def dialog_after(self, trigger, interact):
+    def dialog_after(self, trigger, interact, *, popup=False):
         """Drive the dialog in the event loop entered by the initiating click."""
         timer = QtCore.QTimer()
         timer.setInterval(25)
@@ -83,13 +84,14 @@ class Ui:
         result = []
 
         def poll():
-            dialog = QtWidgets.QApplication.activeModalWidget()
+            dialog = (QtWidgets.QApplication.activePopupWidget() if popup
+                      else QtWidgets.QApplication.activeModalWidget())
             if dialog is None and not deadline.hasExpired():
                 return
             timer.stop()
             try:
                 if dialog is None:
-                    raise AssertionError("No modal dialog opened")
+                    raise AssertionError("No popup opened" if popup else "No modal dialog opened")
                 interact(dialog)
                 if dialog.isVisible():
                     raise AssertionError(f"Dialog remained open: {dialog.windowTitle()}")
@@ -97,6 +99,8 @@ class Ui:
                 result.append(error)
                 if isinstance(dialog, QtWidgets.QDialog):
                     dialog.reject()
+                elif dialog is not None and popup:
+                    dialog.close()
             else:
                 result.append(None)
 
@@ -109,6 +113,6 @@ class Ui:
         finally:
             timer.stop()
         if not result:
-            raise AssertionError("No modal dialog opened")
+            raise AssertionError("No popup opened" if popup else "No modal dialog opened")
         if result[0] is not None:
             raise result[0]

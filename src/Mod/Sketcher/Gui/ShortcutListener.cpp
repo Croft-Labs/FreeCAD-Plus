@@ -22,7 +22,9 @@
 
 #include <QKeyEvent>
 #include <QKeySequence>
+#include <QMouseEvent>
 
+#include <Gui/MainWindow.h>
 
 #include "ShortcutListener.h"
 #include "ViewProviderSketch.h"
@@ -39,6 +41,17 @@ ShortcutListener::~ShortcutListener() = default;
 
 bool ShortcutListener::eventFilter(QObject* obj, QEvent* event)
 {
+    if (obj != Gui::getMainWindow()) {
+        if (event->type() == QEvent::MouseButtonDblClick) {
+            auto* mouse = static_cast<QMouseEvent*>(event);
+            if (mouse->button() == Qt::LeftButton
+                && pViewProvider->editBSplineAt(qobject_cast<QWidget*>(obj), mouse->position().toPoint())) {
+                event->accept();
+                return true;
+            }
+        }
+        return false;
+    }
     if (event->type() == QEvent::ShortcutOverride) {
         QKeyEvent* kevent = static_cast<QKeyEvent*>(event);  // NOLINT
         if (kevent->matches(QKeySequence::Delete)) {

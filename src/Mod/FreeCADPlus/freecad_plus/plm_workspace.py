@@ -174,7 +174,7 @@ class ThumbnailNameDelegate(W.QStyledItemDelegate):
 
 class CatalogTab(W.QWidget):
     purchase_changed = C.Signal()
-    SECTIONS = ("Projects", "Collections", "All Components")
+    SECTIONS = ("Projects", "Collections", "All Components", "Recent Files")
     STATES = ("All states", "Checked out", "Draft", "Released", "Scheduled", "Obsolete", "Abandoned")
     VIEWS = ("List", "Thumbnail List", "Grid")
     THUMBNAIL_VIEWS = ("Collection", "All Components", "Related files")
@@ -533,6 +533,7 @@ class CatalogTab(W.QWidget):
 
         add_folders(collections_root, None)
         add(self.nav, "All Components", ("All Components", None, None), W.QStyle.SP_FileIcon)
+        add(self.nav, "Recent Files", ("Recent Files", None, None), W.QStyle.SP_FileDialogContentsView)
         for route in expanded:
             if route in self.nav_rows:
                 self.nav_rows[route].setExpanded(True)
@@ -916,7 +917,9 @@ class CatalogTab(W.QWidget):
                 self.populate_bom(root)
             return
         self.columns(self.COMPONENT_COLUMNS, purchases=True)
-        if view == "Related files":
+        if view == "Recent Files":
+            rows = (self.w.item(revision) for revision in self.ctrl.library.recent)
+        elif view == "Related files":
             rows = self.w.related(self.project(target))
         elif self.lifecycle.currentText() == "Checked out":
             rows = (self.w.item(r["revision_id"]) for r in self.checkouts.values())

@@ -545,6 +545,8 @@ public:
     /// removes the active handler
     void purgeHandler(bool clearSelection = true);
     void editPattern(const std::string& group);
+    bool editBSpline(int geoId);
+    bool editBSplineAt(const QWidget* receiver, const QPoint& position);
     void setPatternPreviewHidden(std::set<int> ids, std::string group);
     bool isPatternPreviewHidden(int id) const { return patternPreviewHidden.contains(id); }
     //@}
@@ -1004,6 +1006,8 @@ private:
     std::unique_ptr<ViewProviderSketch::ParameterObserver> pObserver;
 
     std::unique_ptr<DrawSketchHandler> sketchHandler;
+    SbVec2s splineHoverPosition;
+    int splineHoverGeometry = -1;
 
     ViewProviderParameters viewProviderParameters;
 

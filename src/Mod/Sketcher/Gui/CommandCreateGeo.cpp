@@ -96,6 +96,22 @@ using namespace SketcherGui;
 namespace SketcherGui
 {
 GeometryCreationMode geometryCreationMode = GeometryCreationMode::Normal;
+
+bool ViewProviderSketch::editBSpline(int geoId)
+{
+    if (!qApp->property("FreeCADPlusSplineCreation").toBool()
+        || !isInEditMode() || sketchHandler || geoId < 0) {
+        return false;
+    }
+    const auto* spline = dynamic_cast<const Part::GeomBSplineCurve*>(
+        getSketchObject()->getGeometry(geoId)
+    );
+    if (!spline) {
+        return false;
+    }
+    activateHandler(std::make_unique<DrawSketchHandlerBSpline>(geoId, *spline));
+    return true;
+}
 }
 
 /* Sketch commands =======================================================*/

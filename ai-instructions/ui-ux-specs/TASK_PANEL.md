@@ -16,6 +16,13 @@ Cancel and Escape discard the draft. The standalone B-spline editing group
 is removed from the Plus ribbon. The Classic toolbar and Sketch menu commands
 remain available.
 
+The approved `p51-bspline-edit.html` workflow opens **Edit B-spline** when the
+user double-clicks an existing spline in the sketch or its Elements row.
+Select or drag an existing control pole and choose **Apply**, or cancel the
+draft. Editing keeps the existing pole count, degree, knots, weights, and
+sketch constraints. Spline-specific actions are removed from the Plus
+Sketcher context menu.
+
 ## Engineering controls · December 17, 2026
 
 **Clone** lists loaded direct children and skips exclusions. If a promoted

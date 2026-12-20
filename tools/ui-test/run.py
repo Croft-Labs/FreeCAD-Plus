@@ -205,6 +205,9 @@ def run(args, reports):
     if args.p51_copy_of is not None:
         model = output / "P51-disposable.cadprt"
         shutil.copyfile(args.p51_copy_of, model)
+    if args.plm_startup:
+        from launch_checks import seed
+        seed(args.executable.resolve(), profile, output, args.plm_startup, args.fixture)
     macro = output / "run.FCMacro"
     source = Path(__file__).resolve().parent
     macro.write_text(
@@ -227,8 +230,11 @@ def run(args, reports):
         TEMP=str(temporary),
         TMP=str(temporary),
         TMPDIR=str(temporary),
+        PLUS_TEST_DIR=str(output),
         PYTHONDONTWRITEBYTECODE="1",
     )
+    if args.plm_startup:
+        env["LOCALAPPDATA"] = str(profile / "local")
     print(f"UI test artifacts: {output}", flush=True)
     central = reports / f"{run_id}.jsonl"
     cancellation = reports / f"{run_id}.stop"
@@ -286,6 +292,12 @@ def main():
     parser.add_argument("--controlled-stall", action="store_true", help="Exercise cancellation")
     parser.add_argument("--p51-copy-of", type=Path, metavar="CADPRT",
                         help="Dimension the fuselage sketch in a disposable copy of the P-51 working model")
+    parser.add_argument("--p51-splines", action="store_true",
+                        help="Test editing existing P-51 splines and their right-click menu")
+    parser.add_argument("--plm-startup", choices=("configured", "unconfigured", "unavailable"),
+                        help="Test Croft PLM/Start startup and the document-tab plus button")
+    parser.add_argument("--fixture", type=Path, metavar="CADPRT",
+                        help="Saved CAD archive for a disposable configured PLM catalog")
     parser.add_argument("--appearance-from", type=Path, metavar="USER.CFG",
                         help="Seed only appearance settings in the disposable profile")
     parser.add_argument("--stop", type=uuid.UUID, metavar="RUN_ID", help="Cancel a running check")
@@ -310,9 +322,15 @@ def main():
             parser.error("Timeouts must satisfy 0 < step timeout <= total timeout <= 300 seconds")
         if args.p51_copy_of is not None and (
             not args.p51_copy_of.is_file() or args.p51_copy_of.suffix.casefold() != ".cadprt"
-            or args.smoke or args.controlled_stall or args.components_batch
+            or args.smoke or args.controlled_stall or args.components_batch or args.plm_startup
         ):
             parser.error("--p51-copy-of requires an existing .cadprt and a dedicated run")
+        if args.p51_splines and args.p51_copy_of is None:
+            parser.error("--p51-splines requires --p51-copy-of")
+        if args.plm_startup == "configured" and (args.fixture is None or not args.fixture.is_file()):
+            parser.error("A configured startup check requires an existing --fixture")
+        if args.plm_startup and (args.smoke or args.controlled_stall or args.components_batch):
+            parser.error("--plm-startup requires a dedicated run")
         args.routes = ROUTES
         if args.controlled_stall:
             args.routes = ()
@@ -320,8 +338,10 @@ def main():
             args.routes = ("file-menu-smoke", "assembly-batch", "history-batch")
         elif args.smoke:
             args.routes = ("file-menu-smoke",)
+        elif args.plm_startup:
+            args.routes = ("launch-" + args.plm_startup,)
         elif args.p51_copy_of is not None:
-            args.routes = ("p51-driving-horizontal-dimension",)
+            args.routes = ("p51-bspline",) if args.p51_splines else ("p51-driving-horizontal-dimension",)
         with local_run_lock(root):
             reports.mkdir(exist_ok=True)
             return run(args, reports)

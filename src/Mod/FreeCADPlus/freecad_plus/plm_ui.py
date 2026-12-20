@@ -50,8 +50,7 @@ class Preferences:
         self.options = W.QGroupBox("Workflow")
         choices = W.QVBoxLayout(self.options)
         self.flags = {}
-        for key, text in (("Startup", "Open the Croft PLM workspace at startup"),
-                          ("Auto", "Assign part numbers automatically for New Part"),
+        for key, text in (("Auto", "Assign part numbers automatically for New Part"),
                           ("Backup", "Back up after each check-in and lifecycle change")):
             box = W.QCheckBox(text)
             choices.addWidget(box)
@@ -106,7 +105,7 @@ class Preferences:
         local = Path(os.environ.get("LOCALAPPDATA") or App.getUserAppDataDir())
         self.database.setText(p.GetString("Database", str(local / "Croft PLM" / "catalog.sqlite")))
         for key, box in self.flags.items():
-            box.setChecked(p.GetBool(key, key != "Startup"))
+            box.setChecked(p.GetBool(key, True))
 
     def saveSettings(self):
         p = preferences()
@@ -218,16 +217,32 @@ def launch(name, row=None, startup=False):
             W.QMessageBox.warning(Gui.getMainWindow(), "Croft PLM", str(exc))
 
 
+def launch_start_page():
+    if enabled():
+        p = preferences()
+        vault = p.GetString("Vault")
+        database = p.GetString("Database")
+        if vault and database:
+            try:
+                controller = _controller or start(vault, database)
+                controller.show_workspace()
+                return
+            except Exception as exc:
+                App.Console.PrintError(f"Croft PLM unavailable: {exc}\n")
+    import StartGui  # Registers Start_Start.
+    Gui.runCommand("Start_Start")
+
+
 def install():
     # Preferences looks up its category icon by normalized page name.
     key = "preferences-croft_plm"
     if not Gui.isIconCached(key) and C.QFile.exists(":/icons/document-open.svg"):
         Gui.addIcon(key, ":/icons/document-open.svg")
     Gui.addPreferencePage(Preferences, "Croft PLM")
-    W.QApplication.instance().aboutToQuit.connect(stop)
-    if enabled():
-        C.QTimer.singleShot(600, lambda: launch("Browser" if preferences().GetBool("Startup", False)
-                                               else None, startup=True))
+    app = W.QApplication.instance()
+    app.setProperty("FreeCADPlusManagesStartPage", True)
+    app.aboutToQuit.connect(stop)
+    C.QTimer.singleShot(600, launch_start_page)
 
 
 def context(menu, actions):

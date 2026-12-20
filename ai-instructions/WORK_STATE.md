@@ -7763,3 +7763,10 @@ Previous fork final main: b3d8a0a2fe532ca1693132eac5ab24a2bd1651c2.
 Archive tag: archive/freecad-plus-2026-10-10, checkpoint
 29496214b34a53fa1d479f35ab5669b41ed4fb18.
 The old main history remains available; no force-push or history replacement is used.
+## Working installation · December 20, 2026 · PLM startup and spline editing
+
+The protected GUI harness verified configured PLM startup, both Start
+fallbacks, repeated Start tabs from the plus button, and exact Recent Files
+revision order. In a disposable copy of P-51 draft V01-B, the harness verified
+double-clicking an existing spline on the canvas and in Sketcher Elements,
+and checked that the viewport context menu omits spline-specific commands.

@@ -23,6 +23,7 @@
 
 #include <QString>
 #include <QTimer>
+#include <QCoreApplication>
 
 
 #include <Base/Console.h>
@@ -77,6 +78,9 @@ public:
 
     void Launch()
     {
+        if (QCoreApplication::instance()->property("FreeCADPlusManagesStartPage").toBool()) {
+            return;
+        }
         auto hGrp = App::GetApplication().GetParameterGroupByPath(
             "User parameter:BaseApp/Preferences/Mod/Start"
         );

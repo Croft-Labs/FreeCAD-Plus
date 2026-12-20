@@ -169,6 +169,17 @@ public:
         , resetSeekSecond(false)
         , useCreationPanel(qApp->property("FreeCADPlusSplineCreation").toBool())
     {}
+
+    DrawSketchHandlerBSpline(int index, const Part::GeomBSplineCurve& spline)
+        : DrawSketchHandlerBSpline(ConstructionMethod::ControlPoints, spline.isPeriodic())
+    {
+        editIndex = index;
+        originalSpline.reset(static_cast<Part::GeomBSplineCurve*>(spline.clone()));
+        for (const auto& pole : spline.getPoles()) {
+            points.emplace_back(pole.x, pole.y);
+        }
+    }
+
     ~DrawSketchHandlerBSpline() override = default;
 
     void activated() override
@@ -191,7 +202,7 @@ private:
             if (draggingPoint) {
                 moveDraftPoint(onSketchPos);
             }
-            else {
+            else if (!originalSpline) {
                 auto& suggestions = sugConstraints[points.empty() ? 0 : 1];
                 seekAndRenderAutoConstraint(suggestions, onSketchPos, Base::Vector2d());
             }
@@ -519,6 +530,9 @@ private:
 
         const Gui::InputHint switchModeHint {tr("%1 switch mode"), {KeyM}};
         if (useCreationPanel) {
+            if (originalSpline) {
+                return {{tr("%1 select or drag a control pole"), {MouseLeft}}};
+            }
             return {
                 {tr("%1 place, select, or insert a point"), {MouseLeft}},
                 {tr("%1 delete the selected interior point"), {KeyDelete}},
@@ -612,7 +626,8 @@ private:
 
     QString getToolWidgetText() const override
     {
-        return useCreationPanel ? tr("Create B-spline") : tr("B-Spline Parameters");
+        return originalSpline ? tr("Edit B-spline")
+                              : useCreationPanel ? tr("Create B-spline") : tr("B-Spline Parameters");
     }
 
     bool canGoToNextMode() override
@@ -812,6 +827,9 @@ private:
     std::vector<double> distances;
     bool resetSeekSecond;
     const bool useCreationPanel;
+    int editIndex = -1;
+    std::unique_ptr<Part::GeomBSplineCurve> originalSpline;
+    bool editedPoles = false;
     BSplineCreationWidget* creationWidget = nullptr;
     int selectedPoint = -1;
     bool draggingPoint = false;
@@ -831,6 +849,12 @@ private:
         }
         auto* widget = creationWidget;
         widget->setComboboxVisible(0, false);
+        if (originalSpline) {
+            widget->modeGroup->button(1)->hide();
+            widget->modeGroup->button(0)->setEnabled(false);
+            widget->remove->hide();
+            widget->done->setText(tr("Apply"));
+        }
         QObject::connect(widget->points, &QListWidget::currentRowChanged, widget, [this](int row) {
             selectedPoint = row;
             redrawDraft(false);
@@ -883,6 +907,10 @@ private:
             draggingPoint = true;
             redrawDraft();
         }
+        else if (originalSpline) {
+            selectedPoint = -1;
+            redrawDraft();
+        }
         else if (const auto insertion = insertionOnCurve(pos, tolerance)) {
             const auto& [index, position] = *insertion;
             distances.resize(points.size(), -1);
@@ -922,6 +950,10 @@ private:
             }
             if (key == SoKeyboardEvent::RETURN && !pressed && points.size() > 1) {
                 finishDraft();
+                return;
+            }
+            if (originalSpline) {
+                DrawSketchHandler::registerPressedKey(pressed, key);
                 return;
             }
         }
@@ -1026,6 +1058,11 @@ private:
         }
         const auto motion = pos - points[index];
         points[index] = pos;
+        if (originalSpline) {
+            editedPoles = true;
+            redrawDraft();
+            return;
+        }
         draftSuggestions[index].clear();
         distances.resize(points.size(), -1);
         auto swapNeighbors = [&](int neighbor) {
@@ -1062,7 +1099,7 @@ private:
 
     void removeDraftPoint()
     {
-        if (selectedPoint <= 0 || selectedPoint + 1 >= static_cast<int>(points.size())) {
+        if (originalSpline || selectedPoint <= 0 || selectedPoint + 1 >= static_cast<int>(points.size())) {
             return;
         }
         points.erase(points.begin() + selectedPoint);
@@ -1133,7 +1170,12 @@ private:
         widget->modeGroup->button(byPoles ? 0 : 1)->setChecked(true);
         widget->remove->setEnabled(selectedPoint > 0 && selectedPoint + 1 < static_cast<int>(points.size()));
         widget->done->setEnabled(!ShapeGeometry.empty());
-        if (points.size() < 2) {
+        if (originalSpline) {
+            widget->setNoticeText(
+                tr("Drag a control pole to reshape this spline. Existing constraints remain in effect.")
+            );
+        }
+        else if (points.size() < 2) {
             widget->setNoticeText(points.empty() ? tr("Click in the sketch to place the first point.")
                                                : tr("Click in the sketch to add the next point."));
         }
@@ -1147,6 +1189,28 @@ private:
     void finishDraft()
     {
         if (points.size() < 2 || ShapeGeometry.empty()) {
+            return;
+        }
+        if (originalSpline) {
+            if (editedPoles) {
+                auto* sketch = sketchgui->getSketchObject();
+                Gui::Command::openCommand(QT_TRANSLATE_NOOP("Command", "Edit Sketch B-Spline"));
+                try {
+                    if (sketch->setGeometry(editIndex, ShapeGeometry.front().get()) != 0
+                        || sketch->solve() != 0) {
+                        throw Base::RuntimeError("Cannot edit the spline with its current constraints");
+                    }
+                    Gui::Command::commitCommand();
+                }
+                catch (const Base::Exception&) {
+                    Gui::Command::abortCommand();
+                    sketch->solve();
+                    Gui::NotifyError(sketchgui, QT_TRANSLATE_NOOP("Notifications", "B-spline"),
+                        QT_TRANSLATE_NOOP("Notifications", "The sketch constraints prevented this edit."));
+                    return;
+                }
+            }
+            DrawSketchHandler::quit();
             return;
         }
         Gui::Command::openCommand(QT_TRANSLATE_NOOP("Command", "Add Sketch B-Spline"));
@@ -1302,6 +1366,14 @@ private:
         std::vector<Base::Vector3d> bsplinePoints3D;
         for (auto& point : points) {
             bsplinePoints3D.emplace_back(point.x, point.y, 0.0);
+        }
+        if (originalSpline) {
+            auto draft = std::unique_ptr<Part::GeomBSplineCurve>(
+                static_cast<Part::GeomBSplineCurve*>(originalSpline->clone())
+            );
+            draft->setPoles(bsplinePoints3D);
+            ShapeGeometry.emplace_back(std::move(draft));
+            return;
         }
 
         double len = (prevCursorPosition - getLastPoint()).Length();
@@ -1489,7 +1561,11 @@ void DSHBSplineController::configureToolWidget()
     if (handler->creationWidget) {
         toolWidget->setComboboxVisible(WCombobox::FirstCombo, false);
     }
-    if (handler->constructionMethod() == ConstructionMethod::ControlPoints) {
+    if (handler->originalSpline) {
+        toolWidget->setParameterVisible(WParameter::First, false);
+        toolWidget->setCheckboxVisible(WCheckbox::FirstBox, false);
+    }
+    else if (handler->constructionMethod() == ConstructionMethod::ControlPoints) {
         toolWidget->setParameter(WParameter::First, handler->SplineDegree);
         toolWidget->setParameterVisible(WParameter::First, true);
     }

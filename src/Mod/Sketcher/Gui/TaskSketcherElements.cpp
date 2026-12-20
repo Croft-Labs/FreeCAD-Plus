@@ -325,6 +325,12 @@ public:
         return sketchView->getSketchObject();
     }
 
+    bool editSpline() const
+    {
+        return patternGroup.empty() && GeometryType == Part::GeomBSplineCurve::getClassTypeId()
+            && sketchView->editBSpline(ElementNbr);
+    }
+
     int ElementNbr;
     int StartingVertex;
     int MidVertex;
@@ -977,6 +983,18 @@ void ElementView::mousePressEvent(QMouseEvent* event)
     // Always call the base class implementation to ensure normal behavior
     // like item clicks and the widget's own selection management continues to work.
     QListWidget::mousePressEvent(event);
+}
+
+void ElementView::mouseDoubleClickEvent(QMouseEvent* event)
+{
+    if (event->button() == Qt::LeftButton) {
+        if (auto* row = static_cast<ElementItem*>(itemAt(event->position().toPoint()));
+            row && row->editSpline()) {
+            event->accept();
+            return;
+        }
+    }
+    QListWidget::mouseDoubleClickEvent(event);
 }
 
 CONTEXT_MEMBER_DEF("Sketcher_ConstrainCoincident", doPointCoincidence)

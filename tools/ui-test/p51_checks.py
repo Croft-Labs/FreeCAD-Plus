@@ -10,7 +10,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtCore, QtGui, QtTest, QtWidgets
 
-from freecad_plus import ui_modes
+from freecad_plus import document, ui_modes
 
 
 SKETCH = "Sketch003"
@@ -220,5 +220,130 @@ def check_horizontal_dimension(ui, output, progress):
         QtTest.QTest.qWait(1800)
         step("save-disposable-model")
         save_copy(ui, model)
+    finally:
+        App.closeDocument(doc.Name)
+
+
+def check_spline_editing(ui, output, progress):
+    def step(action):
+        progress(output, "step", action=action)
+
+    prefs = App.ParamGet("User parameter:BaseApp/Preferences/General")
+    prefs.SetInt("ModelPanelUIMode", 1)  # Reuse the native model-tree sketch locator.
+    prefs.SetInt("ToolbarUIMode", 0)
+    prefs.SetInt("TaskPanelUIMode", 1)
+    ui_modes.apply_modes()
+    assert QtWidgets.QApplication.instance().property("FreeCADPlusSplineCreation")
+    ui.main.showMaximized()
+    step("open-disposable-p51-for-spline-edit")
+    doc = document.open_document(output / "P51-disposable.cadprt")
+    try:
+        step("open-fuselage-side-contours")
+        edit_sketch(ui, doc)
+        assert QtWidgets.QApplication.instance().property("FreeCADPlusSplineCreation"), "Sketcher switched to Classic"
+        sketch = doc.getObject(SKETCH)
+        index = next(i for i, curve in enumerate(sketch.Geometry) if curve.TypeId == "Part::GeomBSplineCurve")
+        curve = sketch.Geometry[index]
+        poles = [tuple(pole) for pole in curve.getPoles()]
+        count = len(sketch.Geometry)
+
+        def element():
+            elements = ui.main.findChild(QtWidgets.QListWidget, "listWidgetElements")
+            assert elements is not None and elements.isVisible()
+            row = next(elements.item(i) for i in range(elements.count())
+                       if elements.item(i).data(QtCore.Qt.UserRole) == index)
+            visible = visible_row(elements, row)
+            return elements.viewport(), QtCore.QRect(visible.center().x(), visible.top(),
+                                                      max(3, visible.width() // 3), visible.height())
+
+        def inspect_editor(spline_index, expected_poles):
+            QtTest.QTest.qWait(160)
+            points = ui.main.findChild(QtWidgets.QListWidget, "BSplineCreationPoints")
+            assert points is not None and points.isVisible(), "Existing spline did not open in Tasks"
+            assert points.count() == len(expected_poles)
+            assert points.item(0).text().startswith("Pole")
+            ui.click(points.viewport(), points.visualItemRect(points.item(1)))
+            assert points.currentRow() == 1
+            apply = ui.main.findChild(QtWidgets.QPushButton, "BSplineFinish")
+            assert apply.isVisible() and apply.text() == "Apply"
+            ui.click(apply)
+            assert count == len(sketch.Geometry)
+            assert expected_poles == [tuple(p) for p in sketch.Geometry[spline_index].getPoles()]
+
+        step("locate-p51-spline-on-canvas")
+        gui_doc = Gui.activeDocument()
+        view = gui_doc.activeView()
+        viewport = view.graphicsView().viewport()
+        ratio = viewport.devicePixelRatioF()
+        hit = None
+
+        def hover_at(point):
+            event = QtGui.QMouseEvent(
+                QtCore.QEvent.MouseMove, QtCore.QPointF(point), QtCore.QPointF(viewport.mapToGlobal(point)),
+                QtCore.Qt.NoButton, QtCore.Qt.NoButton, QtCore.Qt.NoModifier,
+            )
+            QtWidgets.QApplication.sendEvent(viewport, event)
+            return Gui.Selection.getPreselection().SubElementNames
+
+        for geometry_index, geometry in enumerate(sketch.Geometry):
+            if geometry.TypeId != "Part::GeomBSplineCurve":
+                continue
+            edge = f"Edge{geometry_index + 1}"
+            for fraction in (.5, .25, .75, .125, .875):
+                parameter = geometry.FirstParameter + fraction * (geometry.LastParameter - geometry.FirstParameter)
+                world = gui_doc.EditingTransform.multVec(geometry.value(parameter))
+                x, y = view.getPointOnViewport(world)
+                local = QtCore.QPoint(round(x / ratio), round((round(viewport.height() * ratio) - y - 1) / ratio))
+                for dx, dy in ((0, 0), (0, -2), (0, 2), (-2, 0), (2, 0)):
+                    point = local + QtCore.QPoint(dx, dy)
+                    if not viewport.rect().contains(point):
+                        continue
+                    if any(name.split(".")[-1] == edge for name in hover_at(point)):
+                        hit = QtCore.QRect(point, QtCore.QSize(1, 1))
+                        break
+                if hit is not None:
+                    break
+            if hit is not None:
+                break
+        canvas_error = None
+        if hit is not None:
+            step("double-click-spline-on-canvas")
+            ui.click(viewport, hit, double=True)
+            try:
+                inspect_editor(geometry_index, [tuple(pole) for pole in geometry.getPoles()])
+            except AssertionError as error:
+                canvas_error = error
+                active_points = ui.main.findChild(QtWidgets.QListWidget, "BSplineCreationPoints")
+                if active_points is not None and active_points.isVisible():
+                    ui.shortcut(QtCore.Qt.Key_Escape, QtCore.Qt.NoModifier)
+        else:
+            step("canvas-hit-unavailable-using-elements-selection")
+
+        step("right-click-selected-spline")
+        target, rect = element()
+        ui.click(target, rect)
+
+        def inspect(menu):
+            actions = menu.actions()
+            assert any(action.objectName().startswith("Sketcher_") for action in actions)
+            assert not any("bspline" in action.objectName().casefold()
+                           or "b-spline" in action.text().casefold().replace("&", "")
+                           or "knot" in action.text().casefold().replace("&", "")
+                           for action in actions)
+            menu.grab().save(str(output / "sketch-context-menu.png"))
+            QtTest.QTest.keyClick(menu, QtCore.Qt.Key_Escape)
+
+        ui.dialog_after(lambda: ui.click(viewport, hit, button=QtCore.Qt.RightButton), inspect, popup=True)
+
+        step("double-click-existing-spline-in-elements")
+        target, rect = element()
+        ui.click(target, rect)
+        ui.click(target, rect, double=True)
+        inspect_editor(index, poles)
+        if canvas_error is not None:
+            raise AssertionError(f"Canvas double-click failed: {canvas_error}") from canvas_error
+    except Exception:
+        ui.main.grab().save(str(output / "p51-spline-failure.png"))
+        raise
     finally:
         App.closeDocument(doc.Name)
