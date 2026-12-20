@@ -37,8 +37,10 @@ A separate Boolean Union showed the same behavior with either target
 and with 0.1 mm fuzzy tolerance. The next draft retains the scoop as a
 separate loft body in the same component. Reopening the checked-in draft
 in native CAD confirmed the scoop projects below the fuselage. The
-single-solid union still needs validation, and the modeled wingtips are
-blunt against rounded tips in the reference plan.
+single-solid union still needs validation. A later draft rounds both
+main wingtips with two closed arc profiles and a subtractive extrusion.
+The plan overlay verified the rounded outlines visually, and the saved
+native document reopened with the trim and separate scoop visible.
 
 ### Full-length strip thumbnails lose recognizable detail
 
