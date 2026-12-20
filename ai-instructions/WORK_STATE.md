@@ -6,6 +6,14 @@ File menu Save, toolbar Save, Ctrl+S, and Save As checks against the working
 installation. The checks verified the edited data in the saved archives
 and preserved the original during Save As.
 
+The P-51 harness now writes a central JSON Lines report for each run. A short
+run against the working installation opened and dismissed the native File menu
+and recorded a pass. A controlled stall recorded watchdog heartbeats and
+responded to the documented stop command in under one second. The disposable
+FreeCAD process exited after both runs. An earlier toolbar Save smoke attempt
+timed out and the launcher cleaned up its process. The P-51 model and the full
+save suite were outside this reporting check.
+
 ## Working installation · December 20, 2026 · Sketcher B-spline creation
 
 The Plus Sketch ribbon opens a single B-spline creation panel with control

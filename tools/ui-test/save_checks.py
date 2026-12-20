@@ -15,6 +15,12 @@ from freecad_plus import document, ui_modes
 from ui_events import Ui
 
 
+def progress(output, event, **fields):
+    # This journal carries fixed workflow labels and exception types only.
+    with (output / "progress.jsonl").open("a", encoding="utf-8") as journal:
+        print(json.dumps({"event": event, "unix_time": time.time(), **fields}), file=journal)
+
+
 def archive_has_label(path, label):
     with zipfile.ZipFile(path) as archive:
         return any(
@@ -51,12 +57,25 @@ def save_as(ui, destination):
     ui.dialog_after(lambda: ui.menu("&File", "Std_SaveAs"), type_filename)
 
 
+def check_file_menu(ui):
+    bar = ui.main.menuBar()
+    entry = ui.action(bar, "&File")
+    ui.click(bar, bar.actionGeometry(entry))
+    popup = QtWidgets.QApplication.activePopupWidget()
+    if popup is None or popup != entry.menu():
+        raise AssertionError("The File menu did not open")
+    QtTest.QTest.keyClick(popup, QtCore.Qt.Key_Escape)
+    if popup.isVisible():
+        raise AssertionError("Escape did not close the File menu")
+
+
 def check_save(ui, directory, route):
     directory.mkdir()
 
     def record(message):
         with (directory / "steps.log").open("a", encoding="utf-8") as log:
             print(message, file=log)
+        progress(directory.parent, "step", action=message, route=route)
 
     timeout = QtCore.QTimer()
     timeout.setSingleShot(True)
@@ -127,36 +146,51 @@ def check_save(ui, directory, route):
         App.closeDocument(doc.Name)
 
 
-def run(output):
+def run(output, routes, stall):
     result = {"ok": False, "freecad": list(App.Version()), "checks": []}
     try:
+        progress(output, "app_ready", app_version=list(App.Version()[:3]),
+                 app_revision=str(App.Version()[7]) if len(App.Version()) > 7 else None)
         App.ParamGet("User parameter:BaseApp/Preferences/Dialog").SetBool("DontUseNativeDialog", True)
         App.ParamGet("User parameter:BaseApp/Preferences/Document").SetBool("DisableVersionCheckOnSave", True)
         QtWidgets.QApplication.setAttribute(QtCore.Qt.AA_DontUseNativeDialogs, True)
-        Gui.activateWorkbench("PartDesignWorkbench")
-        ui_modes.apply_modes()
         ui = Ui(Gui.getMainWindow())
         if App.listDocuments():
             raise AssertionError("The isolated test instance must start without open documents")
-        for route in ("file-menu", "toolbar", "ctrl-s", "save-as"):
+        if stall:
+            progress(output, "action_started", action="controlled-stall")
+            time.sleep(30)
+            raise AssertionError("The launcher did not cancel the controlled stall")
+        if routes != ("file-menu-smoke",):
+            Gui.activateWorkbench("PartDesignWorkbench")
+            ui_modes.apply_modes()
+        for route in routes:
             check = {"name": route}
             started = time.monotonic()
+            progress(output, "action_started", action=route)
             try:
-                check_save(ui, output / route, route)
-            except Exception:
+                if route == "file-menu-smoke":
+                    check_file_menu(ui)
+                else:
+                    check_save(ui, output / route, route)
+            except Exception as error:
                 check.update(status="fail", error=traceback.format_exc())
+                progress(output, "action_failed", action=route, error_type=type(error).__name__)
             else:
                 check.update(status="pass")
+                progress(output, "action_completed", action=route,
+                         elapsed_seconds=round(time.monotonic() - started, 3))
             check["seconds"] = round(time.monotonic() - started, 3)
             result["checks"].append(check)
             (output / "results.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
         result["ok"] = all(check["status"] == "pass" for check in result["checks"])
-    except Exception:
+    except Exception as error:
         result["error"] = traceback.format_exc()
+        progress(output, "suite_failed", error_type=type(error).__name__)
     finally:
         (output / "results.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
         QtCore.QTimer.singleShot(0, QtWidgets.QApplication.quit)
 
 
-def start(output):
-    QtCore.QTimer.singleShot(1500, lambda: run(Path(output)))
+def start(output, routes, stall):
+    QtCore.QTimer.singleShot(1500, lambda: run(Path(output), routes, stall))

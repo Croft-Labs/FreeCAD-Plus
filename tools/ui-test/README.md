@@ -4,13 +4,14 @@ Run the harness with Python 3 and the GUI executable you want to verify. On
 Windows, the working copy includes a Python executable beside FreeCAD Plus.
 
 ```powershell
-& "./bin/python.exe" "./tools/ui-test/run.py" "./bin/FreeCADPlus.exe" --artifacts "./ui-test-results"
+& "./bin/python.exe" "./tools/ui-test/run.py" "./bin/FreeCADPlus.exe" --smoke
 ```
 
 Each run launches a separate GUI process with fresh preferences, a temporary
 profile, and disposable CAD documents. Qt sends mouse and keyboard events
 inside that process and leaves the system pointer available. The process exits
-after the checks. The launcher returns a nonzero status on failure or timeout.
+after the checks. Start with `--smoke`, which opens the native File menu and
+dismisses it with Escape. Omit `--smoke` to run the save checks.
 
 The save checks cover File → Save, the toolbar Save button, Ctrl+S, and
 File → Save As. They look up controls by Qt object name or action ID,
@@ -19,12 +20,36 @@ position. Save As uses FreeCAD's Qt file chooser with native dialogs disabled
 in the disposable profile. The checks read the resulting CAD archives and
 verify that Save As preserves the original.
 
-The launcher prints the run directory. Open `results.json` for the FreeCAD
-version, per-route timings and failures. Each route also records its last step
+The launcher prints the local artifact directory and the central report path.
+The P-51 harness writes one JSON Lines report per run under
+`__Apps/_temp builds/ui-harness-reports/freecad-plus`. For a checkout outside
+that layout, set `--report-root` to the central reports folder on that host.
+The report contains action names, outcomes, the measured Windows memory
+figures when available, and launcher heartbeats. The report uses fixed action
+labels and exception types. Detailed local artifacts remain in the run directory.
+
+To validate cancellation, run `--controlled-stall` in place of `--smoke`. It
+idles the disposable application's event loop for up to 30 seconds with no CAD
+document open. Once its report shows `controlled-stall` as an `action_started`
+event, use the run ID printed in the report path from a separate terminal.
+
+```powershell
+& "./bin/python.exe" "./tools/ui-test/run.py" --stop "<run-id>"
+```
+
+Use the same `--report-root` on both commands if overriding it. The launcher
+also stops on stalled progress (`--step-timeout`), the total deadline (`--timeout`),
+or low available memory on Windows. It runs at below-normal priority on Windows
+and checks that the process group it owns has closed. Exit codes are `0` for a pass,
+`2` for cancellation, and `1` for other failures. A stopped run retains its disposable
+artifacts for inspection.
+
+Open `results.json` for the FreeCAD version, per-route timings, and failures.
+Each save route also records its last step
 in `steps.log` and captures `failure.png` on an assertion failure.
-`blocked.png` shows a dialog or popup that timed out. Use `freecad.log` to
-diagnose startup failures. The directory retains the disposable profile and
-archives for inspection.
+`blocked.png` shows a dialog or popup that timed out. Use `freecad.log` and
+`freecad-native.log` to diagnose startup failures. The directory retains the
+disposable profile and archives for inspection.
 
 To add a workflow, use the `Ui` input helpers in `ui_events.py` and assert
 the result after the user-facing action. APIs are useful for setting up

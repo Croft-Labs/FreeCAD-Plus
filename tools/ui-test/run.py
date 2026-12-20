@@ -2,70 +2,293 @@
 """Launch UI checks in a separate FreeCAD process with a disposable profile."""
 
 import argparse
+from contextlib import contextmanager
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import signal
 import subprocess
-import tempfile
+import sys
+import time
+import uuid
+
+if os.name == "nt":
+    import msvcrt
+    from windows_resources import WindowsJob, available_memory
+else:
+    import fcntl
+
+    def available_memory():
+        return None
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("executable", type=Path, help="Path to the FreeCAD Plus GUI executable")
-    parser.add_argument("--artifacts", type=Path, help="Parent directory for retained test runs")
-    args = parser.parse_args()
-    executable = args.executable.resolve()
-    if not executable.is_file():
-        parser.error(f"GUI executable not found: {executable}")
+ROUTES = ("file-menu", "toolbar", "ctrl-s", "save-as")
+REPOSITORY = Path(__file__).resolve().parents[2]
+WORKSPACE = next(
+    (parent for parent in REPOSITORY.parents
+     if (parent / "ai-instructions" / "CODEX_WORKSPACE_RULES.md").is_file()),
+    REPOSITORY.parent,
+)
+TEMP_ROOT = WORKSPACE / "_temp builds"
+PROJECT = "freecad-plus"
+POLL_SECONDS = 0.25
+HEARTBEAT_SECONDS = 2
+MIN_AVAILABLE_BYTES = 768 * 1024**2
 
-    parent = args.artifacts.resolve() if args.artifacts else None
-    if parent is not None:
-        parent.mkdir(parents=True, exist_ok=True)
-    output = Path(tempfile.mkdtemp(prefix="freecad-ui-test-", dir=parent))
+
+@contextmanager
+def local_run_lock(root):
+    root.mkdir(parents=True, exist_ok=True)
+    with (root / ".local-run.lock").open("a+b") as lock:
+        lock.seek(0)
+        try:
+            if os.name == "nt":
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as error:
+            raise RuntimeError("Another local UI harness run is active") from error
+        yield
+
+
+class RunReport:
+    def __init__(self, file, run_id):
+        self.file = file
+        self.run_id = run_id
+        self.last_completed_action = None
+        self.last_progress = time.monotonic()
+        self.offset = 0
+
+    def write(self, event, **fields):
+        row = {"schema_version": 1, "project_id": PROJECT, "run_id": self.run_id,
+               "timestamp": datetime.now(timezone.utc).isoformat(), "event": event, **fields}
+        print(json.dumps(row), file=self.file, flush=True)
+
+    def read_progress(self, path):
+        try:
+            with path.open("rb") as journal:
+                journal.seek(self.offset)
+                data = journal.read(8193)
+        except FileNotFoundError:
+            return
+        if len(data) > 8192 or self.offset + len(data) > 65536:
+            raise RuntimeError("The child progress journal exceeded its reporting budget")
+        complete = data.rfind(b"\n") + 1
+        for line in data[:complete].splitlines():
+            progress = json.loads(line)
+            if progress["event"] == "action_completed":
+                self.last_completed_action = progress["action"]
+            self.last_progress = time.monotonic()
+            self.write(**progress)
+        self.offset += complete
+
+
+def stop_process(process, job):
+    if job is not None:
+        job.terminate()
+    elif os.name != "nt":
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    elif process.poll() is None:
+        process.kill()
+    process.wait(timeout=3)
+    if job is not None:
+        deadline = time.monotonic() + 3
+        while job.active_processes() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        return job.active_processes() == 0
+    return True
+
+
+def supervise(command, output, env, cancellation, args, report):
+    started = time.monotonic()
+    last_heartbeat = started
+    lowest_available = available_memory()
+    peak_memory = None
+    reason = None
+    exit_code = None
+    cleanup = "no-process"
+    process = job = None
+    journal = output / "progress.jsonl"
+    try:
+        if lowest_available is not None and lowest_available < MIN_AVAILABLE_BYTES:
+            return "blocked", "low-host-memory", exit_code, cleanup, peak_memory, lowest_available
+        with (output / "freecad.log").open("wb") as log:
+            options = ({"creationflags": subprocess.BELOW_NORMAL_PRIORITY_CLASS}
+                       if os.name == "nt" else {"start_new_session": True})
+            process = subprocess.Popen(command, cwd=output, env=env, stdout=log,
+                                       stderr=subprocess.STDOUT, **options)
+            if os.name == "nt":
+                job = WindowsJob(process.pid)
+        report.write("app_started", pid=process.pid)
+        while process.poll() is None:
+            report.read_progress(journal)
+            now = time.monotonic()
+            if job is not None:
+                peak_memory = max(filter(None, (peak_memory, job.peak_memory())), default=None)
+            memory = available_memory()
+            if memory is not None:
+                lowest_available = min(lowest_available or memory, memory)
+            if cancellation.exists():
+                reason = "stop-requested"
+            elif memory is not None and memory < MIN_AVAILABLE_BYTES:
+                reason = "low-host-memory"
+            elif now - started >= args.timeout:
+                reason = "run-timeout"
+            elif now - report.last_progress >= args.step_timeout:
+                reason = "no-workflow-progress"
+            if reason is not None:
+                break
+            if now - last_heartbeat >= HEARTBEAT_SECONDS:
+                report.write("heartbeat", elapsed_seconds=round(now - started, 3),
+                             last_completed_action=report.last_completed_action,
+                             seconds_since_progress=round(now - report.last_progress, 3),
+                             available_host_memory_bytes=memory)
+                last_heartbeat = now
+            time.sleep(POLL_SECONDS)
+        report.read_progress(journal)
+    except KeyboardInterrupt:
+        reason = "keyboard-interrupt"
+    except (OSError, RuntimeError, ValueError) as error:
+        reason = "launcher-error"
+        print(f"UI harness supervision failed: {error}", file=sys.stderr)
+        report.write("launcher_failed", error_type=type(error).__name__)
+    finally:
+        if process is not None:
+            try:
+                cleanup = "stopped" if stop_process(process, job) else "failed"
+                exit_code = process.returncode
+            except (OSError, subprocess.TimeoutExpired) as error:
+                cleanup = "failed"
+                print(f"UI harness cleanup failed: {error}", file=sys.stderr)
+            finally:
+                if job is not None:
+                    job.close()
+    status = "failed" if reason == "launcher-error" or cleanup == "failed" else "cancelled"
+    if reason is None:
+        status = "completed" if exit_code == 0 and cleanup == "stopped" else "failed"
+    return status, reason, exit_code, cleanup, peak_memory, lowest_available
+
+
+def run(args, reports):
+    run_id = str(uuid.uuid4())
+    output = args.artifacts.resolve() / f"freecad-ui-test-{run_id}"
+    output.mkdir(parents=True)
     profile = output / "profile"
     profile.mkdir()
+    temporary = profile / "temp"
+    temporary.mkdir()
     macro = output / "run.FCMacro"
     source = Path(__file__).resolve().parent
     macro.write_text(
-        "import sys\n"
+        "import sys, traceback\n"
         f"sys.path.insert(0, {str(source)!r})\n"
-        "from save_checks import start\n"
-        f"start({str(output)!r})\n",
+        "try:\n"
+        "    from save_checks import start\n"
+        f"    start({str(output)!r}, {args.routes!r}, {args.controlled_stall!r})\n"
+        "except Exception:\n"
+        "    traceback.print_exc()\n"
+        "    from PySide6.QtWidgets import QApplication\n"
+        "    QApplication.exit(1)\n",
         encoding="utf-8",
     )
     env = dict(
         os.environ,
         FREECAD_USER_HOME=str(profile),
         FREECAD_USER_DATA=str(profile / "data"),
-        FREECAD_USER_TEMP=str(profile / "temp"),
+        FREECAD_USER_TEMP=str(temporary),
+        TEMP=str(temporary),
+        TMP=str(temporary),
+        TMPDIR=str(temporary),
         PYTHONDONTWRITEBYTECODE="1",
     )
     print(f"UI test artifacts: {output}", flush=True)
-    report = output / "results.json"
+    central = reports / f"{run_id}.jsonl"
+    cancellation = reports / f"{run_id}.stop"
     command = [
-        str(executable), "-u", str(profile / "user.cfg"),
-        "-s", str(profile / "system.cfg"), str(macro),
+        str(args.executable.resolve()), "-u", str(profile / "user.cfg"),
+        "-s", str(profile / "system.cfg"), "--log-file", str(output / "freecad-native.log"),
+        str(macro),
     ]
-    exit_code = 1
-    with (output / "freecad.log").open("wb") as log:
+    with central.open("x", encoding="utf-8") as file:
+        report = RunReport(file, run_id)
+        print(f"UI test report: {central}", flush=True)
+        report.write("run_started", workflow="p51-ui-harness", checks=args.routes,
+                     display_mode="visible", controlled_stall=args.controlled_stall)
+        status, reason, exit_code, cleanup, peak_memory, lowest_available = supervise(
+            command, output, env, cancellation, args, report,
+        )
+        result = None
+        if status == "completed":
+            try:
+                result = json.loads((output / "results.json").read_text(encoding="utf-8"))
+                status = "passed" if result["ok"] else "failed"
+            except (OSError, ValueError, KeyError) as error:
+                status, reason = "failed", "missing-or-invalid-results"
+                report.write("results_failed", error_type=type(error).__name__)
+        report.write("run_finished", status=status, reason=reason, app_exit_code=exit_code,
+                     cleanup=cleanup, last_completed_action=report.last_completed_action,
+                     possible_hang=reason == "no-workflow-progress" and not args.controlled_stall,
+                     peak_app_working_set_bytes=peak_memory,
+                     min_available_host_memory_bytes=lowest_available)
         try:
-            process = subprocess.run(
-                command, cwd=output, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=150,
-            )
-            exit_code = process.returncode
-        except subprocess.TimeoutExpired:
-            print("FreeCAD did not finish in 150 seconds. See freecad.log for startup output.")
-    if not report.exists():
-        print(f"The GUI suite produced no report (launcher exit {exit_code}). See freecad.log.")
+            cancellation.unlink(missing_ok=True)
+        except OSError as error:
+            print(f"Could not remove the run's stop request: {error}", file=sys.stderr)
+    if result is not None:
+        for case in result["checks"]:
+            print(f'{case["status"].upper()} {case["name"]} ({case["seconds"]:.2f}s)')
+            if "error" in case:
+                print(case["error"])
+        if "error" in result:
+            print(result["error"])
+    if status != "passed":
+        print(f"UI harness {status}: {reason or 'see run artifacts'}. Cleanup: {cleanup}.")
+    return {"passed": 0, "cancelled": 2}.get(status, 1)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("executable", type=Path, nargs="?", help="Path to the FreeCAD Plus GUI")
+    parser.add_argument("--artifacts", type=Path, default=TEMP_ROOT / "FreeCAD-Plus" / "ui-test",
+                        help="Parent directory for retained test runs")
+    parser.add_argument("--report-root", type=Path, default=TEMP_ROOT / "ui-harness-reports")
+    parser.add_argument("--smoke", action="store_true", help="Open and dismiss the real File menu")
+    parser.add_argument("--controlled-stall", action="store_true", help="Exercise cancellation")
+    parser.add_argument("--stop", type=uuid.UUID, metavar="RUN_ID", help="Cancel a running check")
+    parser.add_argument("--step-timeout", type=float, default=20)
+    parser.add_argument("--timeout", type=float, default=150)
+    args = parser.parse_args()
+    root = args.report_root.resolve()
+    reports = root / PROJECT
+    try:
+        if args.stop is not None:
+            report = reports / f"{args.stop}.jsonl"
+            if not report.is_file():
+                parser.error("No report exists for that run ID under the selected report root")
+            if b'"event": "run_finished"' in report.read_bytes():
+                parser.error("That harness run has already finished")
+            (reports / f"{args.stop}.stop").touch()
+            print(f"Stop requested for {args.stop}")
+            return 0
+        if args.executable is None or not args.executable.is_file():
+            parser.error("Provide the path to an existing FreeCAD Plus GUI executable")
+        if not (0 < args.step_timeout <= args.timeout <= 300):
+            parser.error("Timeouts must satisfy 0 < step timeout <= total timeout <= 300 seconds")
+        args.routes = ROUTES
+        if args.controlled_stall:
+            args.routes = ()
+        elif args.smoke:
+            args.routes = ("file-menu-smoke",)
+        with local_run_lock(root):
+            reports.mkdir(exist_ok=True)
+            return run(args, reports)
+    except (OSError, RuntimeError) as error:
+        print(f"UI harness launcher: {error}", file=sys.stderr)
         return 1
-    result = json.loads(report.read_text(encoding="utf-8"))
-    for case in result["checks"]:
-        print(f'{case["status"].upper()} {case["name"]} ({case["seconds"]:.2f}s)')
-        if "error" in case:
-            print(case["error"])
-    if "error" in result:
-        print(result["error"])
-    return 0 if result["ok"] and exit_code == 0 else 1
 
 
 if __name__ == "__main__":
