@@ -24,23 +24,37 @@ and retained the five sections. The corrected draft remains unreleased
 pending contour and continuity checks. A smooth loft still needs reliable
 section correspondence or validated leading- and trailing-edge guides.
 
-### Additive scoop shows a different silhouette in tool and result previews
+### Boolean union can remove solid volume when an upstream loft self-intersects
 
 December 20, 2026, Plus 2.0.0. Open the last additive loft of a scale
 airframe, view its side elevation, and switch between **Tool volume**
 and **Show final result**. The intake lip and outlet fairing produce a
 tool that extends below the fuselage and follows the side drawing. The
 lower scoop is visually absent from the fused silhouette even though
-the task reports one solid. Ruled interpolation, disabling refinement,
-and reversing the loft sections did not restore the external contour.
-A separate Boolean Union showed the same behavior with either target
-and with 0.1 mm fuzzy tolerance. The next draft retains the scoop as a
-separate loft body in the same component. Reopening the checked-in draft
-in native CAD confirmed the scoop projects below the fuselage. The
-single-solid union still needs validation. A later draft rounds both
-main wingtips with two closed arc profiles and a subtractive extrusion.
-The plan overlay verified the rounded outlines visually, and the saved
-native document reopened with the trim and separate scoop visible.
+the task reports one solid. The failed union lost 8.9% of the target
+volume. Reversing the scoop sections, disabling refinement, and using
+a standalone Boolean Union with 0.1 mm fuzzy tolerance did not recover
+the contour. Feature-by-feature checks isolated the self-intersections
+to the upstream smooth canopy loft. Switching that loft to ruled
+interpolation and fusing the separate scoop restored its full visible
+depth and produced one closed solid with a positive volume increase.
+Both main wingtips were rounded and checked against the reference plan.
+The finished model is released for nominal envelope reference. Detailed
+checks still report C0 continuity and curve-on-surface errors. The
+application should detect material loss on an additive Boolean operation.
+
+### A copied sketch can lose custom properties used by its constraints
+
+December 20, 2026, Plus 2.0.0. In a split component, add a custom
+`App::PropertyLength` to a sketch and bind a named diameter constraint
+to it. Use the sketch as a Pad profile. In the isolated native fixture
+the recomputed profile reported that `PitchLength` was missing from
+`Envelope001.Constraints`, and the Pad had a null shape. With the
+expression removed, the Pad had a valid shape, but the sketch still
+lacked its custom tooth-count property. The completed models use
+ordinary diameter constraints and store reference metadata on the
+component definition. Preserve sketch properties and their expression
+bindings when the defining profile is copied.
 
 ### Full-length strip thumbnails lose recognizable detail
 
