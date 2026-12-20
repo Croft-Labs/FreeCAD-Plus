@@ -294,6 +294,8 @@ def main():
                         help="Dimension the fuselage sketch in a disposable copy of the P-51 working model")
     parser.add_argument("--p51-splines", action="store_true",
                         help="Test editing existing P-51 splines and their right-click menu")
+    parser.add_argument("--spline-toolbar", action="store_true",
+                        help="Verify that the Sketch ribbon opens the new B-spline task")
     parser.add_argument("--plm-startup", choices=("configured", "unconfigured", "unavailable"),
                         help="Test Croft PLM/Start startup and the document-tab plus button")
     parser.add_argument("--fixture", type=Path, metavar="CADPRT",
@@ -322,14 +324,14 @@ def main():
             parser.error("Timeouts must satisfy 0 < step timeout <= total timeout <= 300 seconds")
         if args.p51_copy_of is not None and (
             not args.p51_copy_of.is_file() or args.p51_copy_of.suffix.casefold() != ".cadprt"
-            or args.smoke or args.controlled_stall or args.components_batch or args.plm_startup
+            or args.smoke or args.controlled_stall or args.components_batch or args.plm_startup or args.spline_toolbar
         ):
             parser.error("--p51-copy-of requires an existing .cadprt and a dedicated run")
         if args.p51_splines and args.p51_copy_of is None:
             parser.error("--p51-splines requires --p51-copy-of")
         if args.plm_startup == "configured" and (args.fixture is None or not args.fixture.is_file()):
             parser.error("A configured startup check requires an existing --fixture")
-        if args.plm_startup and (args.smoke or args.controlled_stall or args.components_batch):
+        if args.plm_startup and (args.smoke or args.controlled_stall or args.components_batch or args.spline_toolbar):
             parser.error("--plm-startup requires a dedicated run")
         args.routes = ROUTES
         if args.controlled_stall:
@@ -338,6 +340,8 @@ def main():
             args.routes = ("file-menu-smoke", "assembly-batch", "history-batch")
         elif args.smoke:
             args.routes = ("file-menu-smoke",)
+        elif args.spline_toolbar:
+            args.routes = ("file-menu-smoke", "spline-toolbar")
         elif args.plm_startup:
             args.routes = ("launch-" + args.plm_startup,)
         elif args.p51_copy_of is not None:

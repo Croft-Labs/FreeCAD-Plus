@@ -347,3 +347,30 @@ def check_spline_editing(ui, output, progress):
         raise
     finally:
         App.closeDocument(doc.Name)
+
+
+def check_spline_toolbar(ui):
+    from freecad_plus import editing
+
+    App.ParamGet("User parameter:BaseApp/Preferences/General").SetInt("ToolbarUIMode", 0)
+    ui_modes.apply_modes()
+    doc = document.new_document("Disposable spline toolbar")
+    try:
+        owner, = document.validate(doc).Definitions
+        sketch = owner.newObject("Sketcher::SketchObject", "SplineToolbarFixture")
+        doc.recompute()
+        editing.edit_feature(doc, sketch)
+        QtTest.QTest.qWait(350)
+        ribbon = ui.main.findChild(QtWidgets.QToolBar, "FreeCADPlusRibbon")
+        assert ribbon is not None and ribbon.isVisible()
+        buttons = [button for button in ribbon.findChildren(QtWidgets.QToolButton)
+                   if button.isVisible() and button.defaultAction() is not None
+                   and button.defaultAction().objectName() == "Sketcher_CreateBSpline"]
+        assert len(buttons) == 1 and buttons[0].isEnabled(), [button.text() for button in buttons]
+        ui.click(buttons[0])
+        blank = ui.main.findChild(QtWidgets.QListWidget, "BSplineCreationPoints")
+        assert blank is not None and blank.isVisible() and blank.count() == 0
+        ui.shortcut(QtCore.Qt.Key_Escape, QtCore.Qt.NoModifier)
+        assert sketch.GeometryCount == 0
+    finally:
+        App.closeDocument(doc.Name)

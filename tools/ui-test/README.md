@@ -31,6 +31,9 @@ plus button, and exact revision ordering in Recent Files. The
 `--plm-startup unconfigured` and `--plm-startup unavailable` runs check the
 Start fallback without a live catalog.
 
+Use `--spline-toolbar` to verify that the Sketch ribbon shows one enabled
+**Create B-spline** button and opens a blank spline task in a disposable sketch.
+
 The save checks cover File → Save, the toolbar Save button, Ctrl+S, and
 File → Save As. They look up controls by Qt object name or action ID,
 check visibility and enabled state, and send input at the target's current

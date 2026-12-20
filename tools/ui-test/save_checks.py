@@ -180,6 +180,9 @@ def run(output, routes, stall, p51):
                 elif route == "p51-bspline":
                     from p51_checks import check_spline_editing
                     check_spline_editing(ui, output, progress)
+                elif route == "spline-toolbar":
+                    from p51_checks import check_spline_toolbar
+                    check_spline_toolbar(ui)
                 elif p51:
                     from p51_checks import check_horizontal_dimension
                     check_horizontal_dimension(ui, output, progress)

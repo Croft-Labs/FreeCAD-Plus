@@ -681,6 +681,9 @@ class Ribbon(QtCore.QObject):
                     continue
                 if 'Sketcher_CompCreateBSpline' in commands:
                     commands[commands.index('Sketcher_CompCreateBSpline')] = 'Sketcher_CreateBSpline'
+                elif (self.mode_workbench == 'SketcherWorkbench' and name == 'Geometries'
+                      and 'Sketcher_CreateBSpline' not in commands):
+                    commands.append('Sketcher_CreateBSpline')
                 if (self.mode_workbench == 'PartDesignWorkbench' and self.tab == 'Assembly'
                         and name == 'Assembly' and 'Assembly_Insert' in commands and 'Std_Part' not in commands):
                     commands.insert(commands.index('Assembly_Insert') + 1, 'Std_Part')
@@ -688,6 +691,7 @@ class Ribbon(QtCore.QObject):
                         and 'Assembly_CreateJointFixed' in commands):
                     commands.insert(commands.index('Assembly_CreateJointFixed'), 'FreeCADPlus_FixedToParent')
                 entries = [(None, 'separator', ()) if c == 'Separator' else
+                           ('Create B-spline', 'large', (c,)) if c == 'Sketcher_CreateBSpline' else
                            (re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', c.split('_', 1)[-1]),
                             'small', (c,)) for c in commands if c != 'Assembly_CreateAssembly']
                 native = self.native.get(name)
