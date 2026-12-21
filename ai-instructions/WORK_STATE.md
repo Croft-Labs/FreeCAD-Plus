@@ -1,3 +1,15 @@
+## Live repair · December 21, 2026 · P-51 project opening
+
+The installed FreeCAD Plus reproduced the P-51 top-level project's
+display recovery error on the private Windows desktop. The original
+assembly was saved without native view data, and its sketch-based
+airframe occurrence used Bodies Only. The repaired assembly saves the
+native visibility for the two occurrences and uses Full Component for
+the airframe. The live project now pins assembly V00-B, with its
+original V01-E airframe pin. The catalog backup and assembly V00-A
+provide rollback. The hidden harness opened the corrected archive
+through Projects and verified the read-only view framed the airframe.
+
 ## Development verification · December 21, 2026 · PLM lists and first P-51 project
 
 The private Windows desktop harness passed the File menu smoke check and

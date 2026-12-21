@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""Check startup, the document-tab plus button, and exact recent PLM revisions."""
+"""Check startup, project navigation, and the saved PLM revision workflow."""
 
 import json
 import os
@@ -39,9 +39,18 @@ def seed(executable, profile, output, state, fixture, *, first_project=False):
         os.environ.update({key: str(path) for key, path in isolated.items()})
         try:
             from croft_plm import Catalog
-            from freecad_plus import plm
+            from freecad_plus import external, plm
+            fixture = fixture.resolve()
+            graph = external.archive_graph(fixture) if first_project else {fixture: {}}
+            for path in graph:
+                copied = output / path.relative_to(fixture.parent)
+                copied.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(path, copied)
             source = output / fixture.name
-            shutil.copyfile(fixture, source)
+            assembly = source if len(graph) > 1 else None
+            if assembly:
+                assert len(graph) == 2, "The project fixture requires one airframe dependency."
+                source = output / next(path.relative_to(fixture.parent) for path in graph if path != fixture)
             with Catalog(database, vault) as catalog:
                 batch = plm.prepare(catalog, [source])
                 part = batch[0].part_id
@@ -53,9 +62,14 @@ def seed(executable, profile, output, state, fixture, *, first_project=False):
                 expected = {"old": old, "new": new, "number": recent["part_number"]}
                 opened = [old]
                 if first_project:
-                    root = seed_p51_assembly(catalog, source, output, part, new)
+                    if assembly:
+                        batch = plm.prepare(catalog, assembly, pins={part: new})
+                        root = catalog.check_in(batch, note="Disposable project assembly")[batch[0].part_id]
+                    else:
+                        root = seed_p51_assembly(catalog, source, output, part, new)
                     opened.extend([root, new])
                     expected["project_root"] = root
+                    expected["open_saved_assembly"] = assembly is not None
                 ET.SubElement(storage, "FCText", Name="Recent_" + catalog.workspace.replace("-", "")).text = json.dumps(opened)
                 (output / "expected-recent.json").write_text(
                     json.dumps(expected), encoding="utf-8",
@@ -90,6 +104,28 @@ def seed_p51_assembly(catalog, source, output, part, revision):
         App.closeDocument(child.Name)
     batch = plm.prepare(catalog, path, pins={part: revision})
     return catalog.check_in(batch, note="Disposable project assembly")[root_id]
+
+
+def verify_p51_snapshot(ui, area, output):
+    import FreeCADGui as Gui
+    from freecad_plus import panel
+    from pivy import coin
+
+    sub = area.activeSubWindow()
+    assert sub.property("FreeCADPlusSavedRevision"), sub.windowTitle()
+    assert ui.main.grab().save(str(output / "plm-p51-open.png"))
+    assert panel._panel is not None and panel._panel.recovery_actions.isHidden(), (
+        panel._panel.message.text() if panel._panel else "Components panel unavailable")
+    view = Gui.activeDocument().activeView()
+    scan = coin.SoGetBoundingBoxAction(coin.SbViewportRegion(800, 600))
+    scan.apply(view.getSceneGraph())
+    extent = tuple(scan.getBoundingBox().getSize())
+    camera = view.getCameraNode()
+    height = camera.height.getValue() if hasattr(camera, "height") else None
+    (output / "p51-view-diagnostics.json").write_text(
+        json.dumps({"camera_height": height, "scene_extent": extent}, indent=2), encoding="utf-8")
+    assert max(extent) > 100, f"The saved P-51 airframe is missing from the scene: {extent}"
+    assert height is None or height > 100, f"Fit All did not frame the P-51 airframe: {height}"
 
 
 def check_launch(ui, output, progress, route):
@@ -179,6 +215,18 @@ def check_launch(ui, output, progress, route):
         assembly = catalog.tree.topLevelItem(0)
         assert assembly.data(0, C.Qt.UserRole)["id"] == root
         assert assembly.child(0).data(0, C.Qt.UserRole)["id"] == expected["new"]
+        if expected["open_saved_assembly"]:
+            step("open-p51-top-level-component")
+            ui.click(action(catalog.details, "Open Top-level Component"))
+            QtTest.QTest.qWait(500)
+            verify_p51_snapshot(ui, area, output)
+            step("close-p51-read-only-tab")
+            close, = (button for button in tabs.findChildren(W.QToolButton)
+                      if button.accessibleName() == "Close read-only part tab" and button.isVisible())
+            ui.click(close)
+            QtTest.QTest.qWait(200)
+            index = next(i for i in range(tabs.count()) if tabs.tabText(i) == "Croft PLM")
+            ui.click(tabs, tabs.tabRect(index))
         navigate("Projects")
         assert catalog.tree.topLevelItemCount() == 1
         row = catalog.tree.topLevelItem(0)

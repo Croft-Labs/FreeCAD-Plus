@@ -41,6 +41,13 @@ and verifies the pinned assembly and model, the Last Edited columns, and
 the Recent Files ordering after reopening the model. It also runs the File
 menu smoke check.
 
+To verify how the saved P-51 assembly opens, pass its top-level `.cadprt`
+and retain the linked airframe at its saved relative path. The harness
+copies both archives into its disposable catalog, opens the top-level
+component from Projects, checks that it stays out of recovery and that the
+native viewport frames the airframe, then closes the read-only tab. The
+run directory includes the viewport capture and scene dimensions.
+
 On Windows, pass `--hidden` to run FreeCAD on a private desktop. The
 supervisor attaches the process to a Windows job before resuming it. The
 job caps the process tree at eight processes, 3 GiB of committed memory and
