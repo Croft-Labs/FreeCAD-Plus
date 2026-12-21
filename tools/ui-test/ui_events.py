@@ -43,11 +43,10 @@ class Ui:
         send = QtTest.QTest.mouseDClick if double else QtTest.QTest.mouseClick
         send(target, button, modifiers, pos=target.mapFrom(window, position))
 
-    def drag(self, widget, start, end):
+    def drag(self, widget, start, end, *, button=QtCore.Qt.LeftButton):
         for point in (start, end):
             if not widget.isVisible() or not widget.rect().contains(point):
                 raise AssertionError("Drag has no visible start or end")
-        button = QtCore.Qt.LeftButton
         modifiers = QtCore.Qt.NoModifier
         QtTest.QTest.mousePress(widget, button, modifiers, pos=start)
         try:

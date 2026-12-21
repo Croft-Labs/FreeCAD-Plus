@@ -44,6 +44,16 @@ fuselage and tail edits. The run checks the embedded gear-up reference
 and measures the cusp at station J. `--check-in-p51-upper <revision UUID>`
 checks in the verified edit against that live base.
 
+Use `--p51-section-plan <sections.json>` with `--p51-plm-profile` to
+attach the P-51 cross-section references and create mirrored native sketches
+on a disposable checkout. The JSON maps each station letter to its image
+filename, image width, thrust waterline, and ordered half-profile points in
+BL/WL coordinates. Crop and orient each reference for its datum plane before
+use. The harness verifies image placement, constrains both spline endpoints to
+BL 0, and measures reflection and seam closure. A partial plan can be rehearsed.
+`--check-in-p51-sections <revision UUID>` requires every labeled station
+A through L on the drawing, which skips I, before checking in a live draft.
+
 Use `--spline-toolbar` to verify that the Sketch ribbon shows one enabled
 **Create B-spline** button and opens a blank spline task in a disposable sketch.
 

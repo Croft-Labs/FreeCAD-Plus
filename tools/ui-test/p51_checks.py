@@ -417,7 +417,7 @@ def inspect_plm_side_profile(ui, output, progress, *, route="p51-plm-profile"):
     repair = route != "p51-plm-profile"
     prefs = App.ParamGet("User parameter:BaseApp/Preferences/General")
     prefs.SetInt("ModelPanelUIMode", 1)
-    prefs.SetInt("TaskPanelUIMode", 1)
+    prefs.SetInt("TaskPanelUIMode", 0 if route == "p51-plm-sections" else 1)
     ui_modes.apply_modes()
 
     progress(output, "step", action="locate-croft-plm-workspace")
@@ -454,6 +454,14 @@ def inspect_plm_side_profile(ui, output, progress, *, route="p51-plm-profile"):
     doc = App.ActiveDocument
     assert doc is not None and doc.getObject(SKETCH), "PLM did not open the P-51 native document"
     try:
+        if route == "p51-plm-sections":
+            from p51_sections import create_sections
+            create_sections(ui, output, progress, doc, Path(os.environ["PLUS_P51_SECTION_PLAN"]),
+                            require_complete=expected_revision is not None)
+            if expected_revision is not None:
+                check_in_profile(ui, output, progress, workspace, record, "P-51 fuselage station sections",
+                                 "Align the native section references to stations A through L and mirror each trace at BL 0.")
+            return
         progress(output, "step", action="inspect-fuselage-side-contours")
         edit_sketch(ui, doc)
         sketch = doc.getObject(SKETCH)

@@ -240,6 +240,8 @@ def run(args, reports):
         env["LOCALAPPDATA"] = str(profile / "local")
     if args.p51_live_revision is not None:
         env["PLUS_P51_EXPECTED_REVISION"] = str(args.p51_live_revision)
+    if args.p51_section_plan is not None:
+        env["PLUS_P51_SECTION_PLAN"] = str(args.p51_section_plan.resolve())
     print(f"UI test artifacts: {output}", flush=True)
     central = reports / f"{run_id}.jsonl"
     cancellation = reports / f"{run_id}.stop"
@@ -309,6 +311,10 @@ def main():
                         help="Exercise the upper fuselage and tail spline edits on a disposable checkout")
     parser.add_argument("--check-in-p51-upper", type=uuid.UUID, metavar="EXPECTED_REVISION",
                         help="Check in the verified upper profile edits to a confirmed live revision")
+    parser.add_argument("--p51-section-plan", type=Path, metavar="SECTIONS.JSON",
+                        help="Attach and trace the supplied P-51 station references with the harness")
+    parser.add_argument("--check-in-p51-sections", type=uuid.UUID, metavar="EXPECTED_REVISION",
+                        help="Check the verified station sections into the confirmed live revision")
     parser.add_argument("--spline-toolbar", action="store_true",
                         help="Verify that the Sketch ribbon opens the new B-spline task")
     parser.add_argument("--plm-startup", choices=("configured", "unconfigured", "unavailable"),
@@ -352,7 +358,12 @@ def main():
             parser.error("--smooth-p51-upper requires a dedicated --p51-plm-profile run")
         if args.check_in_p51_upper is not None and not args.smooth_p51_upper:
             parser.error("--check-in-p51-upper requires --smooth-p51-upper")
-        args.p51_live_revision = args.check_in_p51_inlet or args.check_in_p51_upper
+        if args.p51_section_plan and (not args.p51_plm_profile or args.repair_p51_inlet
+                                     or args.smooth_p51_upper or not args.p51_section_plan.is_file()):
+            parser.error("--p51-section-plan requires a dedicated --p51-plm-profile run")
+        if args.check_in_p51_sections is not None and not args.p51_section_plan:
+            parser.error("--check-in-p51-sections requires --p51-section-plan")
+        args.p51_live_revision = args.check_in_p51_inlet or args.check_in_p51_upper or args.check_in_p51_sections
         if args.p51_plm_profile and (not args.p51_plm_profile.is_file() or args.plm_startup
                                   or args.p51_copy_of or args.smoke or args.spline_toolbar
                                   or args.controlled_stall or args.components_batch):
@@ -371,7 +382,8 @@ def main():
         elif args.spline_toolbar:
             args.routes = ("file-menu-smoke", "spline-toolbar")
         elif args.p51_plm_profile:
-            route = ("p51-plm-upper" if args.smooth_p51_upper else
+            route = ("p51-plm-sections" if args.p51_section_plan else
+                     "p51-plm-upper" if args.smooth_p51_upper else
                      "p51-plm-inlet" if args.repair_p51_inlet else "p51-plm-profile")
             args.routes = (route,)
         elif args.plm_startup:
