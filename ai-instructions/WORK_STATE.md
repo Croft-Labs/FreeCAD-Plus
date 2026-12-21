@@ -1,3 +1,11 @@
+## Development verification · December 21, 2026 · Task panel completion buttons
+
+The shared Plus task layouts place Done, Apply, and Cancel below their
+scrollable fields. The isolated Windows UI harness loaded the source overlay
+and verified the File menu smoke check and Extrude footer. It scrolled the
+overflowing fields, collapsed the sections to check the compact layout, and
+closed Extrude with Cancel. The working installation has not been updated.
+
 ## Live repair · December 21, 2026 · P-51 project opening
 
 The installed FreeCAD Plus reproduced the P-51 top-level project's

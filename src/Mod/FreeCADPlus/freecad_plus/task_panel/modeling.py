@@ -12,7 +12,7 @@ from freecad_plus.numeric_fields import EditorCaption
 from freecad_plus.selection_list import reference_key
 from . import (TaskController, Issue, ValidationFailure, ReferenceCollector,
                ResourceScope, ContextGuard, PreviewController, PreviewMode, Operation, GeometryPreview)
-from .controls import (Section, SectionErrors, CompletionButtons, GeometryField,
+from .controls import (Section, SectionErrors, CompletionButtons, add_task_footer, GeometryField,
                        FormulaEditor, DimensionFields, PreviewScheduler)
 from .native_preview import branch
 
@@ -162,7 +162,8 @@ class ModelingPanel:
         self.backend=NativePreview(self);self.preview_controller=PreviewController(self.backend)
         self.scheduler=PreviewScheduler(self._render,self)
         self.controller=TaskController(self,report=self.errors.present,check_context=self.check,changed=self.action_state)
-        self.completion=CompletionButtons();self.completion.bind(self.controller);self.form.layout().addWidget(self.completion)
+        self.completion=CompletionButtons();self.completion.bind(self.controller)
+        add_task_footer(self.form, self.completion)
         self.names.changed.connect(self.action_state)
         with QtCore.QSignalBlocker(self.display):self.display.setItemText(1,'Show final result')
 

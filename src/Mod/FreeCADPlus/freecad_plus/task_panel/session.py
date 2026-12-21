@@ -8,7 +8,7 @@ import FreeCAD as App
 from PySide6 import QtCore, QtWidgets
 from pivy import coin
 from . import TaskController, PreviewController, PreviewMode, ResourceScope, ReferenceCollector, Issue, ValidationFailure
-from .controls import Section, SectionErrors, CompletionButtons, GeometryField, FormulaEditor, DimensionFields, PreviewScheduler
+from .controls import Section, SectionErrors, CompletionButtons, add_task_footer, GeometryField, FormulaEditor, DimensionFields, PreviewScheduler
 from .native_preview import branch
 from .standalone import replace_widget
 
@@ -93,7 +93,8 @@ class PanelUI:
         self.backend=Layers(task);self.preview=PreviewController(self.backend)
         self.scheduler=PreviewScheduler(task.render,form)
         self.controller=TaskController(task,report=self.errors.present,check_context=task.check,changed=task.action_state)
-        self.completion=CompletionButtons();self.completion.bind(self.controller);form.layout().addWidget(self.completion)
+        self.completion=CompletionButtons();self.completion.bind(self.controller)
+        add_task_footer(form, self.completion)
         self.visible.toggled.connect(lambda:task.render(automatic=False))
         self.display.currentIndexChanged.connect(lambda:task.render(automatic=False))
         self.automatic.toggled.connect(self.schedule);self.refresh_button.clicked.connect(lambda:task.render(force=True))

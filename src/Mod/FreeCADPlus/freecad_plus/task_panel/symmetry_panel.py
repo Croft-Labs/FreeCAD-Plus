@@ -3,7 +3,7 @@
 import FreeCADGui as Gui
 import Part
 from PySide6 import QtCore, QtWidgets
-from .controls import Section, SectionErrors, CompletionButtons
+from .controls import Section, SectionErrors, CompletionButtons, add_task_footer
 from .lifecycle import TaskController, Issue
 from .preview import PreviewController, PreviewMode, GeometryPreview, Operation
 from .session import Layers, register_sketch_workflow
@@ -30,7 +30,8 @@ class SymmetryPanel(QtCore.QObject):
         self.native_status.hide();self.native_status.installEventFilter(self)
         self.status=TaskStatus();root.addWidget(self.status);self.errors=SectionErrors(self.status);self.errors.register('Symmetry',section)
         self.controller=TaskController(self,report=self.errors.present,changed=self.state)
-        self.completion=CompletionButtons();self.completion.bind(self.controller);root.addWidget(self.completion)
+        self.completion=CompletionButtons();self.completion.bind(self.controller)
+        add_task_footer(form, self.completion)
         from .native_panel import geometry_picker
         remove=form.findChild(QtWidgets.QPushButton,'SymmetryRemove')
         clear=form.findChild(QtWidgets.QPushButton,'SymmetryClear')

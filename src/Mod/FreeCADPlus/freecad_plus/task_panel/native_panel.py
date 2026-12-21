@@ -8,7 +8,7 @@ Original widgets remain authoritative for their values, signals and saved recipe
 import sys
 from PySide6 import QtCore, QtWidgets
 from shiboken6 import isValid
-from .controls import Section, SectionErrors, CompletionButtons, FormulaEditor, DimensionFields, GeometryField
+from .controls import Section, SectionErrors, CompletionButtons, add_task_footer, FormulaEditor, DimensionFields, GeometryField
 from .references import ReferenceCollector
 from .lifecycle import TaskController, Issue, ValidationFailure
 from .resources import ResourceScope
@@ -75,8 +75,12 @@ class NativePanel(QtCore.QObject):
         self.set_status_error=self.status.setError;self.set_status_text=self.status.setText
         self.status.setError=self.native_error;self.status.setText=self.native_text
         self.controller=TaskController(self,report=self.report,changed=self.action_state)
-        self.completion=CompletionButtons();self.completion.bind(self.controller);root.addWidget(self.completion)
+        self.completion=CompletionButtons();self.completion.bind(self.controller)
         self.completion.apply.setVisible(apply_visible)
+        if apply_visible:
+            add_task_footer(form, self.completion)
+        else:
+            root.addWidget(self.completion)
         if done is not None:
             self.completion.done.clicked.disconnect();self.completion.done.clicked.connect(self.done)
         task.shared_panel=self

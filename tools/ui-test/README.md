@@ -80,6 +80,10 @@ A through L on the drawing, which skips I, before checking in a live draft.
 Use `--spline-toolbar` to verify that the Sketch ribbon shows one enabled
 **Create B-spline** button and opens a blank spline task in a disposable sketch.
 
+Use `--task-footer` to open Extrude in a short window. It checks that Done,
+Apply, and Cancel stay visible during scrolling and sit below the fields when
+the sections fit. It closes the task with Cancel.
+
 The save checks cover File → Save, the toolbar Save button, Ctrl+S, and
 File → Save As. They look up controls by Qt object name or action ID,
 check visibility and enabled state, and send input at the target's current

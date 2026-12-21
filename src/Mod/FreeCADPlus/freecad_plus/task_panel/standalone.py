@@ -7,7 +7,7 @@ from freecad_plus.extrude_task import ExtrudeTask
 from freecad_plus.history_operations import selection_label
 from freecad_plus.selection_list import reference_key
 from . import TaskController, Issue, ValidationFailure, ReferenceCollector, PreviewController, PreviewMode, ResourceScope
-from .controls import Section, SectionErrors, CompletionButtons, GeometryField, FormulaEditor, DimensionFields, PreviewScheduler
+from .controls import Section, SectionErrors, CompletionButtons, add_task_footer, GeometryField, FormulaEditor, DimensionFields, PreviewScheduler
 from .modeling import SourceDisplay, NativePreview, ModelingPanel,visible_sources
 
 
@@ -67,7 +67,8 @@ class StandalonePanel:
         self.resources.add(lambda:self.presentation.restore())
         self.resources.add(self.preview_controller.close);self.resources.add(self.scheduler.close)
         self.controller=TaskController(self,report=self.errors.present,check_context=self.check,changed=self.action_state)
-        self.completion=CompletionButtons();self.completion.bind(self.controller);root.addWidget(self.completion)
+        self.completion=CompletionButtons();self.completion.bind(self.controller)
+        add_task_footer(self.form, self.completion)
         self.names.changed.connect(self.action_state)
         self.display.currentIndexChanged.connect(self.refresh_visibility)
         self.automatic.toggled.connect(self.schedule);self.refresh_button.clicked.connect(self.render)

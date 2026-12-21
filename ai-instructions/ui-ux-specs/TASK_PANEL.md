@@ -1,5 +1,11 @@
 # Task panel
 
+## Completion buttons
+
+Task panels with **Done**, **Apply**, and **Cancel** at the bottom keep that
+row visible while the fields above it scroll. When all fields fit, the row
+sits immediately below them.
+
 ## B-spline creation
 
 In Plus Sketcher, the **B-spline** ribbon action opens **Create B-spline**

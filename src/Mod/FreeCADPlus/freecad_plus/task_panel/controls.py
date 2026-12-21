@@ -116,6 +116,47 @@ class SectionErrors:
         return Status()
 
 
+class _TaskScrollArea(QtWidgets.QScrollArea):
+    """Use the body's natural height when it fits and scroll when it doesn't."""
+
+    def __init__(self, body):
+        super().__init__()
+        self.setObjectName('PlusTaskBodyScrollArea')
+        self.setFrameShape(QtWidgets.QFrame.NoFrame)
+        self.setWidgetResizable(True)
+        self.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
+        self.setSizePolicy(QtWidgets.QSizePolicy.Preferred, QtWidgets.QSizePolicy.Maximum)
+        self.setFocusPolicy(QtCore.Qt.NoFocus)
+        self.setWidget(body)
+        body.installEventFilter(self)
+
+    def sizeHint(self):
+        return self.widget().sizeHint()
+
+    def eventFilter(self, watched, event):
+        if watched is self.widget() and event.type() == QtCore.QEvent.LayoutRequest:
+            self.updateGeometry()
+        return super().eventFilter(watched, event)
+
+
+def add_task_footer(form, actions):
+    """Keep existing action widgets outside their form's scrolling body."""
+    fields = form.layout()
+    margins, spacing = fields.contentsMargins(), fields.spacing()
+    body = QtWidgets.QWidget()
+    body.setLayout(fields)
+    fields.setContentsMargins(0, 0, 0, 0)
+    # A native adapter may have constrained the old top-level form to its
+    # content height. The constraint now belongs to the scroll area's body.
+    form.setMinimumHeight(0)
+    layout = QtWidgets.QVBoxLayout(form)
+    layout.setContentsMargins(margins)
+    layout.setSpacing(spacing)
+    layout.addWidget(_TaskScrollArea(body))
+    layout.addWidget(actions)
+    layout.addStretch()
+
+
 class CompletionButtons(QtWidgets.QWidget):
     """Bottom actions and keyboard navigation scoped to their owning task form."""
     def __init__(self, parent=None):
@@ -172,9 +213,10 @@ class CompletionButtons(QtWidgets.QWidget):
                     or not widget.focusPolicy() & QtCore.Qt.TabFocus):
                 continue
             controls.append(widget)
-        # Creation order differs from presentation order in adapted native forms.
-        # Re-evaluate positions so dynamic/expanded fields participate immediately.
-        controls.sort(key=lambda w: (w.mapTo(form, QtCore.QPoint()).y(),
+        # Keep footer actions after the fields even when some fields are
+        # currently below the scrolling viewport.
+        controls.sort(key=lambda w: (self.isAncestorOf(w),
+                                     w.mapTo(form, QtCore.QPoint()).y(),
                                      w.mapTo(form, QtCore.QPoint()).x()))
         if not controls:
             return False

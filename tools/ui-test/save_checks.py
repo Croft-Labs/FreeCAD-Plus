@@ -2,6 +2,7 @@
 """Exercise native FreeCAD Plus save controls with independent .cadprt fixtures."""
 
 import json
+import os
 from pathlib import Path
 import time
 import traceback
@@ -67,6 +68,75 @@ def check_file_menu(ui):
     QtTest.QTest.keyClick(popup, QtCore.Qt.Key_Escape)
     if popup.isVisible():
         raise AssertionError("Escape did not close the File menu")
+
+
+def check_task_footer(ui, output):
+    from freecad_plus.task_panel import controls
+
+    overlay = os.environ.get("PLUS_TEST_MODULE_PATH")
+    if overlay and not Path(controls.__file__).resolve().is_relative_to(Path(overlay).resolve()):
+        raise AssertionError("The task controls were not loaded from the source overlay")
+    # Set up a short window and a disposable document before opening the task.
+    ui.main.showNormal()
+    ui.main.resize(1200, 560)
+    doc = document.new_document("Task footer fixture")
+    try:
+        QtTest.QTest.qWait(300)
+        ui.toolbar("PartDesign_Pad")
+        QtTest.QTest.qWait(350)
+        body = next((widget for widget in ui.main.findChildren(
+            QtWidgets.QScrollArea, "PlusTaskBodyScrollArea") if widget.isVisible()), None)
+        if body is None:
+            raise AssertionError("Extrude's scrollable fields did not open")
+        actions = {button.text(): button for button in body.parentWidget().findChildren(
+            QtWidgets.QPushButton) if button.isVisible() and not body.isAncestorOf(button)}
+        buttons = [actions[label] for label in ("Done", "Apply", "Cancel")]
+
+        def action_positions():
+            positions = []
+            for button in buttons:
+                window = button.window()
+                point = button.mapTo(window, button.rect().center())
+                hit = window.childAt(point)
+                if hit != button and (hit is None or not button.isAncestorOf(hit)):
+                    raise AssertionError(f"{button.text()} is clipped or covered")
+                positions.append(point)
+            return positions
+
+        scroll = body.verticalScrollBar()
+        if scroll.maximum() <= scroll.minimum() or not scroll.isVisible():
+            raise AssertionError("The task fields do not overflow the test window")
+        before = action_positions()
+        old_value = scroll.value()
+        ui.click(scroll, QtCore.QRect(0, scroll.height() - 14, scroll.width(), 12))
+        QtTest.QTest.qWait(150)
+        if scroll.value() == old_value or action_positions() != before:
+            raise AssertionError("The fields and completion actions did not scroll independently")
+        body.parentWidget().grab().save(str(output / "task-footer-overflow.png"))
+
+        while scroll.value() > scroll.minimum():
+            previous = scroll.value()
+            ui.click(scroll, QtCore.QRect(0, 0, scroll.width(), 12))
+            if scroll.value() >= previous:
+                raise AssertionError("Could not return to the top of the task")
+        headers = [button for button in body.widget().findChildren(QtWidgets.QToolButton)
+                   if button.isVisible() and button.isEnabled()
+                   and button.isCheckable() and button.isChecked()
+                   and button.arrowType() == QtCore.Qt.DownArrow]
+        for header in headers:
+            ui.click(header)
+            QtTest.QTest.qWait(50)
+        if not headers or scroll.maximum() != scroll.minimum():
+            raise AssertionError("Collapsing the task sections did not remove overflow")
+        compact = action_positions()
+        if compact[0].y() >= before[0].y():
+            raise AssertionError("The action row did not move up to the compact fields")
+        body.parentWidget().grab().save(str(output / "task-footer-fits.png"))
+        ui.click(actions["Cancel"])
+        if Gui.Control.activeDialog():
+            raise AssertionError("Cancel left the Extrude task open")
+    finally:
+        App.closeDocument(doc.Name)
 
 
 def check_save(ui, directory, route):
@@ -171,6 +241,8 @@ def run(output, routes, stall, p51):
             try:
                 if route == "file-menu-smoke":
                     check_file_menu(ui)
+                elif route == "task-footer":
+                    check_task_footer(ui, output)
                 elif route in ("assembly-batch", "history-batch"):
                     from component_checks import check_batch
                     check_batch(ui, output, progress, route)

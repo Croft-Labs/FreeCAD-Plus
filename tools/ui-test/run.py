@@ -305,6 +305,8 @@ def main():
                         help="Parent directory for retained test runs")
     parser.add_argument("--report-root", type=Path, default=TEMP_ROOT / "ui-harness-reports")
     parser.add_argument("--smoke", action="store_true", help="Open and dismiss the real File menu")
+    parser.add_argument("--task-footer", action="store_true",
+                        help="Check the Extrude action row while its fields scroll")
     parser.add_argument("--components-batch", action="store_true",
                         help="Check batch visibility and deletion in Assembly and History")
     parser.add_argument("--controlled-stall", action="store_true", help="Exercise cancellation")
@@ -400,6 +402,8 @@ def main():
             args.routes = ("file-menu-smoke", "assembly-batch", "history-batch")
         elif args.smoke:
             args.routes = ("file-menu-smoke",)
+        elif args.task_footer:
+            args.routes = ("file-menu-smoke", "task-footer")
         elif args.spline_toolbar:
             args.routes = ("file-menu-smoke", "spline-toolbar")
         elif args.p51_plm_profile:
