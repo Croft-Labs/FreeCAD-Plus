@@ -32,6 +32,13 @@ project lists. The original assignments stay in the catalog history.
 A component with no current display revision can be preserved in an
 archive collection with an exact pin to a usable historical revision.
 
+The FreeCAD Recent Files list resolves the profile's opened revision IDs to
+current catalog entries and orders them by catalog check-in or import time.
+Project dates come from the saved project state. FreeCAD records collection
+creation, name, parent and membership changes in an optional catalog side
+table in the same transaction as the edit. Older collections have no date
+until they are edited. Catalog backups include the side table.
+
 ## Modified purchase links · December 17, 2026
 
 An empty Product link on a modified purchase displays the source part's

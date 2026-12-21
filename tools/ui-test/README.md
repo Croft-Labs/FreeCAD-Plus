@@ -29,9 +29,25 @@ check the point types, and straighten spans in a disposable P-51 sketch. The
 harness seeds an editable spline and clears pre-existing redundant constraints
 in that copy before sending GUI input. Use `--plm-startup configured --fixture
 <cadprt>` to create a disposable catalog and exercise launch, the document-tab
-plus button, and exact revision ordering in Recent Files. The
+plus button, and latest-only ordering by Last Edited in Recent Files. The
 `--plm-startup unconfigured` and `--plm-startup unavailable` runs check the
 Start fallback without a live catalog.
+
+Add `--p51-first-project` to a configured PLM run with the saved P-51
+`.cadprt` as its fixture. The harness copies the file, checks in a disposable
+assembly containing it, and starts with an empty Projects list. It cancels
+the first New Project dialog, then creates the project through the dialog
+and verifies the pinned assembly and model, the Last Edited columns, and
+the Recent Files ordering after reopening the model. It also runs the File
+menu smoke check.
+
+On Windows, pass `--hidden` to run FreeCAD on a private desktop. The
+supervisor attaches the process to a Windows job before resuming it. The
+job caps the process tree at eight processes, 3 GiB of committed memory and
+25 percent of host CPU. The watchdog checks time, progress and available
+host memory. For a source-overlay check, pass
+`--module-path src/Mod/FreeCADPlus` to copy the module into the disposable
+profile. The PLM workflow verifies that FreeCAD loaded it.
 
 Use `--p51-plm-profile <user.cfg>` to open the current P-51 draft through
 Croft PLM using a temporary copy of the configured catalog. Add

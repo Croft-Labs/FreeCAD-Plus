@@ -47,6 +47,44 @@ class TestCroftPLM(unittest.TestCase):
         links = tuple(Placement(uid(), "../Library/PIN-01.cadprt", pin.part_id) for _ in range(2))
         return replace(host, placements=links), pin
 
+    def test_recent_files_follow_current_revision_and_sort_by_edit(self):
+        from croft_plm.workspace import Workspace
+        from freecad_plus.plm_catalog import recent_files
+
+        catalog = self.service
+        snap = self.part()
+        original = self.save(snap)
+        release = self.release(original)
+        other = self.save(self.part("OTHER", "Other"))
+        tip = self.save(self.edit(snap, b"new edit"))
+        workspace = Workspace(catalog)
+        opened = [other, original, release]
+        self.assertEqual([row["id"] for row in recent_files(workspace, opened)], [tip, other])
+        catalog.abandon(tip)
+        self.assertEqual([row["id"] for row in recent_files(workspace, opened)], [other, release])
+
+    def test_collection_edit_dates_support_legacy_folders_and_no_ops(self):
+        from unittest.mock import patch
+        from freecad_plus.plm_catalog import Collections
+
+        collections = Collections(self.service)
+        revision = self.save(self.part())
+        with collections.workspace.write():
+            collections.setup()
+            collections.db.execute("INSERT INTO plus_collection VALUES ('legacy','Legacy','legacy',NULL)")
+        self.assertIsNone(collections.folders()["legacy"]["edited_at"])
+        first = "2026-12-20T11:00:00+00:00"
+        second = "2026-12-21T11:00:00+00:00"
+        with patch("freecad_plus.plm_catalog._now", return_value=first):
+            child = collections.create("Child", "legacy")
+        self.assertEqual(collections.folders()["legacy"]["edited_at"], first)
+        self.assertEqual(collections.folders()[child]["edited_at"], first)
+        with patch("freecad_plus.plm_catalog._now", return_value=second):
+            collections.add(child, revision)
+        with patch("freecad_plus.plm_catalog._now", return_value="2026-12-22T11:00:00+00:00"):
+            collections.add(child, revision)
+        self.assertEqual(collections.folders()[child]["edited_at"], second)
+
     def test_project_serial_ranges_keep_exact_released_configuration(self):
         from croft_plm.workspace import Workspace
         from freecad_plus.plm_catalog import SerialEffectivity

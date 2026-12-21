@@ -10,10 +10,20 @@ and its pinned components.
 ## Croft PLM document navigation · December 17, 2026
 
 The approved `croft-plm-launch.html` preview adds **Recent Files** below
-**All Components**. It lists the exact revisions last opened in the current
-catalog, newest first. At startup a configured and available Croft PLM
+**All Components**. At startup a configured and available Croft PLM
 catalog opens its workspace. Start opens when PLM is unconfigured or
 unavailable. The document-tab plus button always opens another Start tab.
+
+Owner approval, December 21, 2026, in the PLM Recent Files review.
+**Recent Files** shows the latest available saved version of each recently
+opened file, once per file. It orders files by **Last Edited**, newest
+first, using the full catalog timestamp. Projects and Collections show
+**Last Edited** in their existing list order. The column shows the saved
+project state, collection edit, or file revision date in YYYY-MM-DD format.
+An em dash marks rows without a recorded date. The owner approved the
+three Qt previews rendered from baseline `6e245b5e58` and the isolated
+`plm_workspace.py` proposal, including the column placement before
+purchasing columns where present.
 
 Use one **Croft PLM** document tab. Keep the document tabs in place
 when switching between CAD and PLM or navigating within PLM.

@@ -6,6 +6,38 @@ from croft_plm.engine import _now
 from croft_plm.workspace import Workspace
 
 
+def recent_files(workspace, revisions):
+    """Resolve opened snapshots to the latest catalog entry for each file."""
+    catalog = workspace.c
+    rows = {}
+    for key in revisions:
+        row = workspace.item(key)
+        part = row.get("part_id")
+        if part:
+            identity = ("component", part)
+            if identity in rows:
+                continue
+            latest = catalog.head(part)
+            if latest["disposition"] == "abandoned":
+                latest = catalog._find(part, "draft=0")
+            rows[identity] = workspace.item(latest["id"]) if latest else None
+        elif row.get("origin_id"):
+            identity = (row["kind"], row["origin_id"])
+            if identity not in rows:
+                latest = workspace.db.execute(
+                    "SELECT id FROM managed_file WHERE kind=? AND origin_id=? ORDER BY rowid DESC LIMIT 1",
+                    identity).fetchone()
+                rows[identity] = workspace.item(latest["id"])
+        else:
+            rows[(row["kind"], key)] = row
+    return sorted((row for row in rows.values() if row is not None),
+                  key=file_edit_timestamp, reverse=True)
+
+
+def file_edit_timestamp(row):
+    return row.get("recorded_at") or row.get("created_at") or ""
+
+
 def retired_project_ids(catalog):
     """Keep converted legacy groups out of FreeCAD navigation."""
     db = catalog._db
@@ -104,8 +136,23 @@ class Collections:
     def folders(self):
         if not self.available():
             return {}
+        if self.db.execute("SELECT 1 FROM sqlite_schema WHERE name='plus_collection_edit'").fetchone():
+            return {r["id"]: dict(r) for r in self.db.execute("""
+                SELECT c.*, e.edited_at FROM plus_collection c
+                LEFT JOIN plus_collection_edit e ON e.folder=c.id ORDER BY c.name_key,c.id""")}
         return {r["id"]: dict(r) for r in self.db.execute(
-            "SELECT * FROM plus_collection ORDER BY name_key,id")}
+            "SELECT *, NULL AS edited_at FROM plus_collection ORDER BY name_key,id")}
+
+    def _touch(self, *folders):
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS plus_collection_edit (
+              folder TEXT PRIMARY KEY REFERENCES plus_collection(id), edited_at TEXT NOT NULL
+            ) STRICT""")
+        timestamp = _now()
+        self.db.executemany("""
+            INSERT INTO plus_collection_edit VALUES (?,?)
+            ON CONFLICT(folder) DO UPDATE SET edited_at=excluded.edited_at""",
+            ((folder, timestamp) for folder in dict.fromkeys(folders) if folder))
 
     def setup(self):
         # Optional FreeCAD tables follow the same compatibility contract as
@@ -182,7 +229,8 @@ class Collections:
 
     def _save(self, key, name, parent, *, expected=None):
         folders = self.folders()
-        if expected is not None and folders.get(key) != expected:
+        previous = folders.get(key)
+        if expected is not None and previous != expected:
             raise ValueError("The collection changed. Refresh and try again.")
         name = name.strip()
         if not name or not name.isprintable() or len(name) > 80 or "/" in name:
@@ -191,10 +239,13 @@ class Collections:
         if any(r["id"] != key and r["parent"] == parent and r["name_key"] == name.casefold()
                for r in folders.values()):
             raise ValueError("A collection with this name already exists here.")
+        if previous and (previous["name"], previous["parent"]) == (name, parent):
+            return
         self.db.execute("""
             INSERT INTO plus_collection VALUES (?,?,?,?)
             ON CONFLICT(id) DO UPDATE SET name=excluded.name,name_key=excluded.name_key,parent=excluded.parent
             """, (key, name, name.casefold(), parent))
+        self._touch(key, parent, previous["parent"] if previous else None)
 
     def create(self, name, parent=None, members=()):
         key = uuid4().hex
@@ -217,6 +268,7 @@ class Collections:
                         key = uuid4().hex
                         self.db.execute("INSERT INTO plus_collection VALUES (?,?,?,?)",
                                         (key, name, name.casefold(), parent))
+                        self._touch(key, parent)
                     add(descendants, key)
 
             add(self.STARTERS)
@@ -229,8 +281,10 @@ class Collections:
         row = self.catalog.revision(rid)
         if row["disposition"] == "abandoned":
             raise ValueError("Choose a revision that was not abandoned.")
-        self.db.execute("INSERT OR IGNORE INTO plus_collection_member VALUES (?,?,?)",
-                        (key, row["part_id"], rid if pinned else None))
+        added = self.db.execute("INSERT OR IGNORE INTO plus_collection_member VALUES (?,?,?)",
+                                (key, row["part_id"], rid if pinned else None))
+        if added.rowcount:
+            self._touch(key)
 
     def add(self, key, rid, *, pinned=False):
         with self.workspace.write():
@@ -239,12 +293,16 @@ class Collections:
     def remove(self, key, rid):
         part = self.catalog.revision(rid)["part_id"]
         with self.workspace.write():
-            self.db.execute("DELETE FROM plus_collection_member WHERE folder=? AND part=? AND revision=?",
-                            (key, part, rid))
+            changed = self.db.execute(
+                "DELETE FROM plus_collection_member WHERE folder=? AND part=? AND revision=?",
+                (key, part, rid)).rowcount
             current = next((r for r in self.catalog.components() if r["part_id"] == part), None)
             if current and current["id"] == rid:
-                self.db.execute("DELETE FROM plus_collection_member WHERE folder=? AND part=? AND revision IS NULL",
-                                (key, part))
+                changed += self.db.execute(
+                    "DELETE FROM plus_collection_member WHERE folder=? AND part=? AND revision IS NULL",
+                    (key, part)).rowcount
+            if changed:
+                self._touch(key)
 
     def members(self, key, recursive=False):
         if key not in self.folders():

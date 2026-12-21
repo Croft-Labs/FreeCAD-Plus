@@ -9,7 +9,7 @@ import sys
 from xml.etree import ElementTree as ET
 
 
-def seed(executable, profile, output, state, fixture):
+def seed(executable, profile, output, state, fixture, *, first_project=False):
     target = profile / "user.cfg"
     tree = ET.parse(target) if target.exists() else ET.ElementTree(ET.Element("FCParameters"))
 
@@ -33,12 +33,14 @@ def seed(executable, profile, output, state, fixture):
         app = executable.parent.parent
         dlls = [os.add_dll_directory(str(app / name)) for name in ("bin", "lib")] if os.name == "nt" else []
         sys.path.insert(0, str(app / "Mod" / "FreeCADPlus"))
-        previous = os.environ.get("LOCALAPPDATA")
-        os.environ["LOCALAPPDATA"] = str(profile / "local")
+        isolated = {"LOCALAPPDATA": profile / "local", "FREECAD_USER_HOME": profile,
+                    "FREECAD_USER_DATA": profile / "data", "FREECAD_USER_TEMP": profile / "temp"}
+        previous = {key: os.environ.get(key) for key in isolated}
+        os.environ.update({key: str(path) for key, path in isolated.items()})
         try:
             from croft_plm import Catalog
             from freecad_plus import plm
-            source = output / "Recent-fixture.cadprt"
+            source = output / fixture.name
             shutil.copyfile(fixture, source)
             with Catalog(database, vault) as catalog:
                 batch = plm.prepare(catalog, [source])
@@ -48,19 +50,46 @@ def seed(executable, profile, output, state, fixture):
                 new = catalog.check_in(recent_batch, note="Disposable follow-up")[part]
                 assert old != new
                 recent = catalog.revision(new)
-                ET.SubElement(storage, "FCText", Name="Recent_" + catalog.workspace.replace("-", "")).text = json.dumps([old])
+                expected = {"old": old, "new": new, "number": recent["part_number"]}
+                opened = [old]
+                if first_project:
+                    root = seed_p51_assembly(catalog, source, output, part, new)
+                    opened.extend([root, new])
+                    expected["project_root"] = root
+                ET.SubElement(storage, "FCText", Name="Recent_" + catalog.workspace.replace("-", "")).text = json.dumps(opened)
                 (output / "expected-recent.json").write_text(
-                    json.dumps({"old": old, "new": new, "number": recent["part_number"]}),
-                    encoding="utf-8",
+                    json.dumps(expected), encoding="utf-8",
                 )
         finally:
-            if previous is None:
-                del os.environ["LOCALAPPDATA"]
-            else:
-                os.environ["LOCALAPPDATA"] = previous
+            for key, value in previous.items():
+                if value is None:
+                    del os.environ[key]
+                else:
+                    os.environ[key] = value
             for handle in dlls:
                 handle.close()
     tree.write(target, encoding="utf-8", xml_declaration=True)
+
+
+def seed_p51_assembly(catalog, source, output, part, revision):
+    import FreeCAD as App
+    from freecad_plus import document, hierarchy, plm
+
+    child = document.open_document(source, hidden=True)
+    parent = document.new_document("P51Project", split=True)
+    root = document.validate(parent).Definitions[0]
+    root.Label = "P-51"
+    root_id = root.PlusPartId
+    path = output / "P-51.cadprt"
+    try:
+        document.save_document(parent, path)
+        hierarchy.add_child(root, document.validate(child).Definitions[0])
+        document.save_document(parent)
+    finally:
+        App.closeDocument(parent.Name)
+        App.closeDocument(child.Name)
+    batch = plm.prepare(catalog, path, pins={part: revision})
+    return catalog.check_in(batch, note="Disposable project assembly")[root_id]
 
 
 def check_launch(ui, output, progress, route):
@@ -96,6 +125,10 @@ def check_launch(ui, output, progress, route):
     index = next(i for i in range(tabs.count()) if tabs.tabText(i) == "Croft PLM")
     ui.click(tabs, tabs.tabRect(index))
     catalog = ui.main.findChild(W.QWidget, "CroftWorkspace")
+    if module_path := os.environ.get("PLUS_TEST_MODULE_PATH"):
+        workspace_module = sys.modules[type(catalog).__module__]
+        assert Path(workspace_module.__file__).resolve().is_relative_to(Path(module_path)), (
+            "The UI did not load the requested source overlay")
     expected = json.loads((output / "expected-recent.json").read_text(encoding="utf-8"))
 
     def navigate(label):
@@ -111,9 +144,65 @@ def check_launch(ui, output, progress, route):
         return [catalog.tree.topLevelItem(i).data(0, C.Qt.UserRole)["id"]
                 for i in range(catalog.tree.topLevelItemCount())]
 
+    def edited_column():
+        header = catalog.tree.headerItem()
+        return next(i for i in range(catalog.tree.columnCount()) if header.text(i) == "Last Edited")
+
+    def action(parent, label):
+        button, = (w for w in parent.findChildren(W.QPushButton) if w.isVisible() and w.text() == label)
+        return button
+
+    def type_and_save(dialog, field_label, name, save_label, revision=None):
+        form = dialog.layout()
+        field = next(form.itemAt(i, W.QFormLayout.FieldRole).widget() for i in range(form.rowCount())
+                     if (label := form.itemAt(i, W.QFormLayout.LabelRole)) is not None
+                     and label.widget().text() == field_label)
+        ui.click(field)
+        QtTest.QTest.keyClicks(field, name)
+        if revision is not None:
+            choice = dialog.findChild(W.QComboBox)
+            assert choice.currentData() == revision, choice.currentText()
+        ui.click(action(dialog, save_label))
+
+    root = expected.get("project_root")
+    if root:
+        navigate("Projects")
+        assert catalog.tree.topLevelItemCount() == 0
+        step("cancel-first-project-dialog")
+        ui.dialog_after(lambda: ui.click(action(catalog, "New Project")),
+                        lambda dialog: ui.click(action(dialog, "Cancel")))
+        assert catalog.tree.topLevelItemCount() == 0
+        step("create-first-p51-project")
+        ui.dialog_after(lambda: ui.click(action(catalog, "New Project")),
+                        lambda dialog: type_and_save(dialog, "Project name", "P-51", "Save Project", root))
+        assert catalog.title.text() == "P-51"
+        assembly = catalog.tree.topLevelItem(0)
+        assert assembly.data(0, C.Qt.UserRole)["id"] == root
+        assert assembly.child(0).data(0, C.Qt.UserRole)["id"] == expected["new"]
+        navigate("Projects")
+        assert catalog.tree.topLevelItemCount() == 1
+        row = catalog.tree.topLevelItem(0)
+        assert row.text(0) == "P-51" and row.data(0, C.Qt.UserRole)["root_id"] == root
+        assert row.text(edited_column()) == C.QDateTime.currentDateTimeUtc().date().toString("yyyy-MM-dd")
+        assert ui.main.grab().save(str(output / "plm-projects.png"))
+
+        step("verify-collection-last-edited")
+        navigate("Collections")
+        ui.click(action(catalog, "Add Starter Folders"))
+        assert catalog.tree.topLevelItemCount() > 0
+        assert catalog.tree.topLevelItem(0).text(edited_column()) == (
+            C.QDateTime.currentDateTimeUtc().date().toString("yyyy-MM-dd"))
+        assert ui.main.grab().save(str(output / "plm-collections.png"))
+
     step("open-recent-files")
     navigate("Recent Files")
-    assert recent_ids() == [expected["old"]], recent_ids()
+    expected_order = [root, expected["new"]] if root else [expected["new"]]
+    assert recent_ids() == expected_order, recent_ids()
+    assert all(catalog.tree.topLevelItem(i).text(edited_column()) ==
+               catalog.tree.topLevelItem(i).data(0, C.Qt.UserRole)["recorded_at"][:10]
+               for i in range(catalog.tree.topLevelItemCount()))
+    if root:
+        assert ui.main.grab().save(str(output / "plm-recent-files.png"))
     step("open-current-revision-in-freecad")
     navigate("All Components")
     tree = catalog.tree
@@ -125,8 +214,8 @@ def check_launch(ui, output, progress, route):
     ui.click(open_button)
     QtTest.QTest.qWait(400)
     assert area.activeSubWindow().windowTitle() != "Croft PLM"
-    step("verify-exact-recent-order")
+    step("verify-recent-order-after-reopen")
     index = next(i for i in range(tabs.count()) if tabs.tabText(i) == "Croft PLM")
     ui.click(tabs, tabs.tabRect(index))
     navigate("Recent Files")
-    assert recent_ids() == [expected["new"], expected["old"]], recent_ids()
+    assert recent_ids() == expected_order, recent_ids()

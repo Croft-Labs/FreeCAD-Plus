@@ -12,7 +12,7 @@ from croft_plm.widget import form
 from croft_plm.workspace import Workspace
 
 from . import diagnostics, plm_viewer, procurement, procurement_ui
-from .plm_catalog import Collections, SerialEffectivity, retired_project_ids
+from .plm_catalog import Collections, SerialEffectivity, file_edit_timestamp, recent_files, retired_project_ids
 from .plm_dialogs import Compare, button, heading, hint, horizontal, state, title
 from .plm_purchase_columns import Columns, HEADERS
 
@@ -823,7 +823,8 @@ class CatalogTab(W.QWidget):
         self.tree.setIconSize(C.QSize(62, 44) if show_icons else C.QSize(16, 16))
         defaults = {"Component": 320, "Name": 305, "Project": 250, "Top-level component": 290,
                     "Number": 122, "Part number": 122, "Status": 110, "Product link": 112, "Qty per parent": 105,
-                    "Effectivity": 320, "Pinned revision": 110, "Sourcing": 145, "Extended cost": 108}
+                    "Effectivity": 320, "Pinned revision": 110, "Sourcing": 145, "Extended cost": 108,
+                    "Last Edited": 112}
         for i, name in enumerate(headings):
             self.tree.setColumnWidth(i, self.column_widths.get((headings, i), defaults.get(name, 90)))
         self.pricing.load(len(labels) if purchases else None)
@@ -865,7 +866,7 @@ class CatalogTab(W.QWidget):
         self.checkouts = self.c.checkouts()
         self.buying = procurement.read(self.c)
         if view == "Projects":
-            self.columns(("Project", "Top-level component", "Saved revision"))
+            self.columns(("Project", "Top-level component", "Saved revision", "Last Edited"))
             scope = self.kind.currentText()
             retired = retired_project_ids(self.c)
             for project in self.w.projects():
@@ -878,15 +879,17 @@ class CatalogTab(W.QWidget):
                             and scope != "Legacy groups"))
                 if include and self.matches(dict(root, name=project["name"])):
                     self.node(dict(project, entry="project"),
-                              (project["name"], root.get("part_name", "—"), root.get("label", "—")))
+                              (project["name"], root.get("part_name", "—"), root.get("label", "—"),
+                               (project["created_at"] or "")[:10] or "—"))
             return
         folders = self.collections.folders()
         if view in ("Collections", "Collection"):
-            self.columns(self.COMPONENT_COLUMNS, purchases=True)
+            self.columns(self.COMPONENT_COLUMNS + ("Last Edited",), purchases=True)
             parent = target if view == "Collection" else None
             for row in folders.values():
                 if row["parent"] == parent and self.matches(row):
-                    self.node(dict(row, entry="folder"), ("Collection", row["name"], "", "—", "—"))
+                    self.node(dict(row, entry="folder"),
+                              ("Collection", row["name"], "", "—", "—", (row["edited_at"] or "")[:10] or "—"))
             if view == "Collection":
                 for key in self.collections.members(target, recursive=self.nested.isChecked()):
                     row = self.w.item(key)
@@ -916,9 +919,9 @@ class CatalogTab(W.QWidget):
             else:
                 self.populate_bom(root)
             return
-        self.columns(self.COMPONENT_COLUMNS, purchases=True)
+        self.columns(self.COMPONENT_COLUMNS + (("Last Edited",) if view == "Recent Files" else ()), purchases=True)
         if view == "Recent Files":
-            rows = (self.w.item(revision) for revision in self.ctrl.library.recent)
+            rows = recent_files(self.w, self.ctrl.library.recent)
         elif view == "Related files":
             rows = self.w.related(self.project(target))
         elif self.lifecycle.currentText() == "Checked out":
@@ -934,7 +937,10 @@ class CatalogTab(W.QWidget):
 
     def component_node(self, row):
         kind = "Component" if row.get("part_id") else row["kind"]
-        node = self.node(row, (kind, row["part_name"], row["part_number"], row["label"], self.lifecycle_text(row)))
+        values = (kind, row["part_name"], row["part_number"], row["label"], self.lifecycle_text(row))
+        if self.view in ("Recent Files", "Collection"):
+            values += (file_edit_timestamp(row)[:10] or "—",)
+        node = self.node(row, values)
         node.setFlags(node.flags() | C.Qt.ItemIsEditable)
         self.pricing.fill(self.tree.indexFromItem(node), row)
 

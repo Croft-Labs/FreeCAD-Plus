@@ -2,7 +2,7 @@
 """Launch UI checks in a separate FreeCAD process with a disposable profile."""
 
 import argparse
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from copy import deepcopy
 from datetime import datetime, timezone
 import json
@@ -18,7 +18,7 @@ import xml.etree.ElementTree as ET
 
 if os.name == "nt":
     import msvcrt
-    from windows_resources import WindowsJob, available_memory
+    from windows_resources import WindowsJob, available_memory, isolated_desktop
 else:
     import fcntl
 
@@ -116,16 +116,20 @@ def supervise(command, output, env, cancellation, args, report):
     cleanup = "no-process"
     process = job = None
     journal = output / "progress.jsonl"
+    launch = ExitStack()
     try:
         if lowest_available is not None and lowest_available < MIN_AVAILABLE_BYTES:
             return "blocked", "low-host-memory", exit_code, cleanup, peak_memory, lowest_available
         with (output / "freecad.log").open("wb") as log:
-            options = ({"creationflags": subprocess.BELOW_NORMAL_PRIORITY_CLASS}
-                       if os.name == "nt" else {"start_new_session": True})
-            process = subprocess.Popen(command, cwd=output, env=env, stdout=log,
-                                       stderr=subprocess.STDOUT, **options)
-            if os.name == "nt":
-                job = WindowsJob(process.pid)
+            if args.hidden:
+                process, job = launch.enter_context(isolated_desktop(command, output, env, log))
+            else:
+                options = ({"creationflags": subprocess.BELOW_NORMAL_PRIORITY_CLASS}
+                           if os.name == "nt" else {"start_new_session": True})
+                process = subprocess.Popen(command, cwd=output, env=env, stdout=log,
+                                           stderr=subprocess.STDOUT, **options)
+                if os.name == "nt":
+                    job = WindowsJob(process.pid)
         report.write("app_started", pid=process.pid)
         while process.poll() is None:
             report.read_progress(journal)
@@ -168,8 +172,9 @@ def supervise(command, output, env, cancellation, args, report):
                 cleanup = "failed"
                 print(f"UI harness cleanup failed: {error}", file=sys.stderr)
             finally:
-                if job is not None:
+                if job is not None and not args.hidden:
                     job.close()
+        launch.close()
     status = "failed" if reason == "launcher-error" or cleanup == "failed" else "cancelled"
     if reason is None:
         status = "completed" if exit_code == 0 and cleanup == "stopped" else "failed"
@@ -207,7 +212,8 @@ def run(args, reports):
         shutil.copyfile(args.p51_copy_of, model)
     if args.plm_startup:
         from launch_checks import seed
-        seed(args.executable.resolve(), profile, output, args.plm_startup, args.fixture)
+        seed(args.executable.resolve(), profile, output, args.plm_startup, args.fixture,
+             first_project=args.p51_first_project)
     if args.p51_plm_profile:
         from p51_plm_setup import seed_profile
         seed_profile(args.p51_plm_profile, profile, output, live=args.p51_live_revision is not None)
@@ -242,6 +248,11 @@ def run(args, reports):
         env["PLUS_P51_EXPECTED_REVISION"] = str(args.p51_live_revision)
     if args.p51_section_plan is not None:
         env["PLUS_P51_SECTION_PLAN"] = str(args.p51_section_plan.resolve())
+    if args.module_path is not None:
+        source = args.module_path.resolve()
+        overlay = profile / "data" / "Mod" / source.name
+        shutil.copytree(source, overlay, ignore=shutil.ignore_patterns("__pycache__"))
+        env["PLUS_TEST_MODULE_PATH"] = str(overlay)
     print(f"UI test artifacts: {output}", flush=True)
     central = reports / f"{run_id}.jsonl"
     cancellation = reports / f"{run_id}.stop"
@@ -254,7 +265,7 @@ def run(args, reports):
         report = RunReport(file, run_id)
         print(f"UI test report: {central}", flush=True)
         report.write("run_started", workflow="p51-ui-harness", checks=args.routes,
-                     display_mode="visible", controlled_stall=args.controlled_stall)
+                     display_mode="hidden" if args.hidden else "visible", controlled_stall=args.controlled_stall)
         status, reason, exit_code, cleanup, peak_memory, lowest_available = supervise(
             command, output, env, cancellation, args, report,
         )
@@ -321,6 +332,10 @@ def main():
                         help="Test Croft PLM/Start startup and the document-tab plus button")
     parser.add_argument("--fixture", type=Path, metavar="CADPRT",
                         help="Saved CAD archive for a disposable configured PLM catalog")
+    parser.add_argument("--p51-first-project", action="store_true",
+                        help="Create the first project around a disposable assembly containing the P-51 fixture")
+    parser.add_argument("--hidden", action="store_true", help="Run Windows GUI input on a private desktop")
+    parser.add_argument("--module-path", type=Path, help="Copy a module into the disposable profile as a source overlay")
     parser.add_argument("--appearance-from", type=Path, metavar="USER.CFG",
                         help="Seed only appearance settings in the disposable profile")
     parser.add_argument("--stop", type=uuid.UUID, metavar="RUN_ID", help="Cancel a running check")
@@ -341,6 +356,12 @@ def main():
             return 0
         if args.executable is None or not args.executable.is_file():
             parser.error("Provide the path to an existing FreeCAD Plus GUI executable")
+        if args.hidden and os.name != "nt":
+            parser.error("--hidden requires Windows")
+        if args.module_path is not None and not args.module_path.is_dir():
+            parser.error("--module-path requires an existing directory")
+        if args.p51_first_project and args.plm_startup != "configured":
+            parser.error("--p51-first-project requires --plm-startup configured and a saved P-51 --fixture")
         if not (0 < args.step_timeout <= args.timeout <= 300):
             parser.error("Timeouts must satisfy 0 < step timeout <= total timeout <= 300 seconds")
         if args.p51_copy_of is not None and (
@@ -387,7 +408,8 @@ def main():
                      "p51-plm-inlet" if args.repair_p51_inlet else "p51-plm-profile")
             args.routes = (route,)
         elif args.plm_startup:
-            args.routes = ("launch-" + args.plm_startup,)
+            args.routes = ("file-menu-smoke", "launch-" + args.plm_startup) if args.p51_first_project else (
+                "launch-" + args.plm_startup,)
         elif args.p51_copy_of is not None:
             args.routes = ("p51-bspline",) if args.p51_splines else ("p51-driving-horizontal-dimension",)
         with local_run_lock(root):

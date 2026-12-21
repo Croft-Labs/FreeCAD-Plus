@@ -1,3 +1,17 @@
+## Development verification · December 21, 2026 · PLM lists and first P-51 project
+
+The private Windows desktop harness passed the File menu smoke check and
+PLM launch and navigation with the candidate source overlay. It canceled
+an empty catalog's first project dialog, then created **P-51** with a
+disposable assembly pinning the checked-in P-51 airframe. It verified the
+project and model in the UI, the three Last Edited columns, and latest-only
+Recent Files order before and after opening the file. The source model's
+file hash matched before and after the test. All 46 catalog tests passed.
+The controlled stall tripped the watchdog and released the test process.
+The final UI report is `ba110fff-a185-42f1-ad72-c2bed34b6baf` in the
+shared FreeCAD Plus harness reports. The run used the development source
+overlay and a disposable catalog.
+
 ## Working installation · December 20, 2026 · UI test harness
 
 The [UI test harness](../tools/ui-test/README.md) launches a separate FreeCAD

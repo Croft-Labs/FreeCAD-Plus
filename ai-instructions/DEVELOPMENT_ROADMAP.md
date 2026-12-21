@@ -1,5 +1,6 @@
 ## December 17, 2026 · Croft PLM navigation
 
+- [x] Implement the December 21 [approved Last Edited and Recent Files behavior](ui-ux-specs/COMPONENT_PANEL.md#croft-plm-document-navigation--december-17-2026).
 - [x] Implement the approved [single-document workflow](CROFT_PLM.md#croft-plm-document-workspace--december-17-2026)
   for projects, nested collections, component browsing and saved-revision comparisons.
 
