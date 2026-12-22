@@ -137,6 +137,12 @@ class Preferences:
 _controller = None
 
 
+def save_snapshot_document(name, include_children=True):
+    if _controller is None:
+        return None
+    return _controller.save_snapshot_document(App.getDocument(name), include_children=include_children)
+
+
 def refresh():
     from . import toolbars
     if toolbars._controller:

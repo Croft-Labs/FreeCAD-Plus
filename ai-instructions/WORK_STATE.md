@@ -1,3 +1,16 @@
+## Development verification · December 22, 2026 · Save a child from a read-only PLM assembly
+
+The Save command opens the checkout dialog for the changed child in the
+active assembly. The rebuilt FreeCAD GUI and source modules passed Cancel,
+Check Out & Save, and Check Out, Save & Check In in an isolated catalog.
+The test checked the working archive, successive draft contents and change
+notes, the unchanged source archive, and the original assembly pins.
+Ordinary File menu Save, toolbar Save, Ctrl+S, and Save As also passed.
+The working installation has not been updated.
+
+The read-only P51D-72-OML tab showed its close button. The working tab
+opened by Check Out reproduced the missing close button.
+
 ## Working installation · December 21, 2026 · Read-only checkout and spline checks
 
 The installed PLM controller now offers to close an unmodified read-only

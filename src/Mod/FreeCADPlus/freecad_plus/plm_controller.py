@@ -10,7 +10,7 @@ from PySide6 import QtCore as C, QtWidgets as W
 
 from . import document, editing, isolation, panel, plm_ui, plm_work
 from .plm_browser import Browser
-from .plm_dialogs import Changes, CheckIn, Compare, NewPart, Release, Revise, title
+from .plm_dialogs import Changes, CheckIn, Compare, NewPart, Release, Revise, SaveSnapshotEdit, title
 from .plm_thumbnail_queue import ThumbnailQueue
 
 
@@ -30,6 +30,7 @@ class Controller:
         self.previews = {}
         self.saved_documents = {}
         self.saved_graphs = {}
+        self.saved_edits = {}
         self.working_document = None
         self.thumbnail_queue = ThumbnailQueue(library, self.window)
         self.thumbnail_queue.updated.connect(self.thumbnails_updated)
@@ -597,6 +598,66 @@ class Controller:
             number = self.c.change_number(result["change_id"])
             self.changed(f"{number}    /    {title(result)}    /    Existing files unchanged.", warning, draft)
 
+    def save_snapshot_document(self, doc, *, include_children=True):
+        """Handle Save for a protected snapshot, including an edited child."""
+        source = Path(doc.FileName).resolve() if doc.FileName else None
+        matches = [(key, graph) for key, (graph, _) in self.saved_graphs.items() if source in graph]
+        if not matches:
+            return None
+        key, graph = matches[0]
+
+        def changed(candidate):
+            gui = Gui.getDocument(candidate.Name)
+            return candidate.HasPendingTransaction or (gui is not None and gui.Modified)
+
+        selected = doc
+        if include_children:
+            candidates = [child for child in doc.getDependentDocuments()
+                          if child != doc and child.FileName and Path(child.FileName).resolve() in graph
+                          and changed(child)]
+            try:
+                active = editing.context_path(doc, allow_native=True)[0].Document
+            except (ValueError, RuntimeError, AttributeError):
+                active = None
+            if active in candidates:
+                selected = active
+            elif len(candidates) == 1:
+                selected = candidates[0]
+            elif len(candidates) > 1:
+                W.QMessageBox.warning(self.window, "Save changes to a read-only component",
+                                      "More than one child is changed. Make the child you want to save "
+                                      "the active Edit component, then choose Save again.")
+                return False
+        if not changed(selected):
+            return True
+        source = Path(selected.FileName).resolve()
+        revision, previous = self.saved_edits.get(source, (graph[source], None))
+        row = self.c.revision(revision)
+        head = self.c.head(row["part_id"])["id"]
+
+        def submit(check_in, note):
+            nonlocal previous, revision
+            previous = self.library.save_snapshot_edit(selected, revision, head, previous=previous)
+            self.saved_edits[source] = (revision, previous)
+            gui = Gui.getDocument(selected.Name)
+            if gui is not None:
+                gui.Modified = False
+            path = previous[0]
+            if check_in:
+                try:
+                    result, warning = self.library.check_in(self.library.plan([path]),
+                                                            {row["part_id"]: note}, None, note)
+                except Exception as error:
+                    raise ValueError(f"Saved to the working checkout. Check-in failed: {error}") from error
+                revision = result[row["part_id"]]
+                self.saved_edits[source] = (revision, None)
+                self.changed(f"Checked in {row['part_number']} · {path.name}", warning, revision)
+            else:
+                self.changed(f"Saved {row['part_number']} to its checkout · {path}")
+
+        assembly = self.c.revision(key) if graph[source] != key else None
+        return SaveSnapshotEdit(self.window, row, assembly, submit).exec() == W.QDialog.Accepted
+
     def prepare_snapshot_open(self, graph, action):
         """Offer to close protected tabs whose files block this exact open."""
         requested = {path.name.casefold() for path in graph}
@@ -733,6 +794,8 @@ class Controller:
                 return
             self.saved_documents.pop(key, None)
             self.saved_graphs.pop(key, None)
+            for member in graph:
+                self.saved_edits.pop(member, None)
             try:
                 private.__exit__(None, None, None)
             finally:

@@ -285,6 +285,14 @@ a new folder. Existing destinations are refused.
 
 ## Step 5 · Checkout, check-in and change sets
 
+When saving an edited child from a read-only PLM assembly, the Save dialog
+identifies the child, its source revision, and the open assembly.
+**Check Out & Save** writes the live edits to the child's working checkout.
+**Check Out, Save & Check In** also records a new draft for the child, with
+an optional change note. The assembly's published pins still refer to the
+saved revisions. If check-in fails after the save, the working checkout
+holds the edits and remains available for retry.
+
 Two subassemblies can use the same excluded part from different
 reference folders when that part has no children. Check In verifies
 both saved files and keeps each relative path. Review shows one row for

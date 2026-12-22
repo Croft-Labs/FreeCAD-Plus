@@ -137,7 +137,7 @@ def check_launch(ui, output, progress, route):
     area = ui.main.findChild(W.QMdiArea)
     plus = ui.main.findChild(W.QToolButton, "newStartTabButton")
     assert area is not None and plus is not None
-    configured = route in ("launch-configured", "launch-checkout-readonly")
+    configured = route in ("launch-configured", "launch-checkout-readonly", "launch-save-snapshot")
     expected = "Croft PLM" if configured else "Start"
     step("inspect-startup-document-tab")
     deadline = C.QDeadlineTimer(9000)
@@ -202,6 +202,48 @@ def check_launch(ui, output, progress, route):
         ui.click(action(dialog, save_label))
 
     root = expected.get("project_root")
+    if route == "launch-save-snapshot":
+        # Create the assembly with a real GUI document so the snapshot has
+        # the native view providers needed by the Components dock on restore.
+        from freecad_plus import display, document, hierarchy, plm
+        import FreeCAD as App
+
+        child_row = catalog.ctrl.c.revision(expected["new"])
+        child = document.open_document(output / child_row["filename"])
+        parent = document.new_document("Snapshot assembly", split=True)
+        owner = document.validate(parent).Definitions[0]
+        parent_path = output / "Snapshot assembly.cadprt"
+        try:
+            document.save_document(parent, parent_path)
+            occurrence = hierarchy.add_child(owner, document.validate(child).Definitions[0])
+            display.set_state(owner, occurrence, part_type="Full Component")
+            document.save_document(parent)
+        finally:
+            App.closeDocument(parent.Name)
+            if child.Name in App.listDocuments():
+                App.closeDocument(child.Name)
+        part = child_row["part_id"]
+        batch = plm.prepare(catalog.ctrl.c, parent_path, pins={part: expected["new"]})
+        root = catalog.ctrl.c.check_in(batch, note="Disposable assembly")[batch[0].part_id]
+        expected["project_root"] = root
+        ui.click(tabs, tabs.tabRect(index))
+        navigate("All Components")
+        tree = catalog.tree
+        record = next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount())
+                      if tree.topLevelItem(i).data(0, C.Qt.UserRole)["id"] == root)
+        ui.click(tree.viewport(), tree.visualItemRect(record).intersected(tree.viewport().rect()))
+        ui.click(action(ui.main, "Open in FreeCAD"))
+        try:
+            verify_snapshot_save(ui, area, catalog.ctrl, expected, output, step)
+        except Exception:
+            ui.main.grab().save(str(output / "snapshot-save-failure.png"))
+            raise
+        finally:
+            for name in list(App.listDocuments()):
+                if name in App.listDocuments():
+                    App.closeDocument(name)
+            QtTest.QTest.qWait(100)
+        return
     if root:
         navigate("Projects")
         assert catalog.tree.topLevelItemCount() == 0
@@ -247,6 +289,7 @@ def check_launch(ui, output, progress, route):
     navigate("Recent Files")
     expected_order = [root, expected["new"]] if root else [expected["new"]]
     assert recent_ids() == expected_order, recent_ids()
+
     assert all(catalog.tree.topLevelItem(i).text(edited_column()) ==
                catalog.tree.topLevelItem(i).data(0, C.Qt.UserRole)["recorded_at"][:10]
                for i in range(catalog.tree.topLevelItemCount()))
@@ -271,6 +314,8 @@ def check_launch(ui, output, progress, route):
             assert Path(plm_controller.__file__).resolve().is_relative_to(Path(module_path))
         readonly = area.activeSubWindow()
         assert "Read-only" in readonly.windowTitle()
+        close = tabs.tabButton(tabs.currentIndex(), W.QTabBar.RightSide)
+        assert close is not None and close.isVisible()
         snapshot = Path(App.ActiveDocument.FileName).resolve()
         revision = record.data(0, C.Qt.UserRole)["id"]
         controller = catalog.ctrl
@@ -301,9 +346,126 @@ def check_launch(ui, output, progress, route):
         state = controller.c.checkouts()[part]
         assert state["revision_id"] == revision and Path(state["working_path"]).resolve() == working
         assert "Read-only" not in area.activeSubWindow().windowTitle()
+        working_tab = area.activeSubWindow()
+        step("close-working-copy-from-file-menu")
+        ui.menu("&File", "Std_CloseActiveWindow")
+        QtTest.QTest.qWait(180)
+        assert working_tab not in area.subWindowList()
         return
     step("verify-recent-order-after-reopen")
     index = next(i for i in range(tabs.count()) if tabs.tabText(i) == "Croft PLM")
     ui.click(tabs, tabs.tabRect(index))
     navigate("Recent Files")
     assert recent_ids() == expected_order, recent_ids()
+
+
+def verify_snapshot_save(ui, area, controller, expected, output, step):
+    from zipfile import ZipFile
+
+    import FreeCAD as App
+    from PySide6 import QtCore as C, QtTest, QtWidgets as W
+    from freecad_plus import document, panel, part_identity
+    from component_checks import item_for
+
+    QtTest.QTest.qWait(350)
+    readonly = area.activeSubWindow()
+    assert readonly.property("FreeCADPlusSavedRevision")
+    tabs = area.findChild(W.QTabBar, "mdiAreaTabBar")
+    index = tabs.currentIndex()
+    close = tabs.tabButton(index, W.QTabBar.RightSide)
+    assert close is not None and close.isVisible()
+    assembly = App.ActiveDocument
+    original = expected["new"]
+    part = controller.c.revision(original)["part_id"]
+    definition = next(document.validate(d).Definitions[0] for d in assembly.getDependentDocuments()
+                      if d != assembly and document.validate(d).Definitions[0].PlusPartId == part)
+    source = Path(definition.Document.FileName)
+    baseline = source.read_bytes()
+    pins = controller.c.placements(expected["project_root"])
+    dock = panel._panel
+    tab = dock.tabs.tabBar()
+    ui.click(tab, tab.tabRect(1))
+    QtTest.QTest.qWait(170)
+    tree = dock.trees[1]
+    top = tree.topLevelItem(0)
+    if top is not None and not top.isExpanded():
+        ui.click(tree.viewport(), tree.visualItemRect(top))
+        QtTest.QTest.keyClick(tree, C.Qt.Key_Right)
+        QtTest.QTest.qWait(150)
+
+    def rename(value):
+        row = item_for(tree, definition)
+        rect = tree.visualItemRect(row)
+
+        def choose(menu):
+            command = next(a for a in menu.actions() if a.text() == "Rename")
+            ui.click(menu, menu.actionGeometry(command))
+
+        def enter(dialog):
+            assert dialog.windowTitle() == "Rename Component", dialog.windowTitle()
+            field = dialog.findChild(W.QLineEdit)
+            ui.click(field)
+            QtTest.QTest.keyClick(field, C.Qt.Key_A, C.Qt.ControlModifier)
+            QtTest.QTest.keyClicks(field, value)
+            buttons = dialog.findChild(W.QDialogButtonBox)
+            ui.click(buttons.button(W.QDialogButtonBox.Ok))
+
+        ui.dialog_after(lambda: ui.dialog_after(
+            lambda: ui.context_menu(tree.viewport(), rect.center()), choose, popup=True), enter)
+        QtTest.QTest.qWait(150)
+        assert part_identity.name(definition) == value
+
+    def save(button, note="", shortcut=False):
+        def choose(dialog):
+            assert dialog.objectName() == "CroftSaveSnapshotEdit", dialog.windowTitle()
+            assert expected["number"] in " ".join(w.text() for w in dialog.findChildren(W.QLabel))
+            if note:
+                editor = dialog.findChild(W.QLineEdit)
+                ui.click(editor)
+                QtTest.QTest.keyClicks(editor, note)
+            if button == "Check Out && Save":
+                dialog.grab().save(str(output / "save-readonly-child.png"))
+            control = next(w for w in dialog.findChildren(W.QPushButton) if w.text() == button)
+            ui.click(control)
+            if dialog.isVisible():
+                raise AssertionError([w.text() for w in dialog.findChildren(W.QLabel) if w.isVisible()])
+
+        ui.dialog_after(lambda: ui.shortcut(C.Qt.Key_S, C.Qt.ControlModifier) if shortcut
+                        else ui.menu("&File", "Std_Save"), choose)
+
+    def saved_name(path, name):
+        with ZipFile(path) as archive:
+            assert name.encode("ascii") in archive.read("Document.xml")
+
+    step("edit-child-in-readonly-assembly")
+    rename("Snapshot Save Fixture First")
+    save("Cancel")
+    assert part not in controller.c.checkouts() and source.read_bytes() == baseline
+
+    step("checkout-and-save-live-edit")
+    save("Check Out && Save")
+    state = controller.c.checkouts()[part]
+    assert state["revision_id"] == original
+    working = Path(state["working_path"])
+    saved_name(working, "Snapshot Save Fixture First")
+    assert controller.c.head(part)["id"] == original
+
+    step("checkout-save-and-check-in-live-edit")
+    rename("Snapshot Save Fixture Second")
+    save("Check Out, Save && Check In", "Save from an open assembly", shortcut=True)
+    head = controller.c.head(part)
+    assert head["id"] != original and head["base_id"] == original and head["draft"]
+    assert head["note"] == "Save from an open assembly" and part not in controller.c.checkouts()
+    saved_name(working, "Snapshot Save Fixture Second")
+    assert source.read_bytes() == baseline
+    assert controller.c.placements(expected["project_root"]) == pins
+    assert readonly in area.subWindowList()
+
+    step("checkout-save-and-check-in-without-an-active-checkout")
+    rename("Snapshot Save Fixture Third")
+    save("Check Out, Save && Check In", "Check in directly")
+    newest = controller.c.head(part)
+    assert newest["base_id"] == head["id"] and newest["note"] == "Check in directly"
+    assert part not in controller.c.checkouts()
+    saved_name(controller.c.vault.blob(newest["sha256"]), "Snapshot Save Fixture Third")
+    assert source.read_bytes() == baseline and controller.c.placements(expected["project_root"]) == pins

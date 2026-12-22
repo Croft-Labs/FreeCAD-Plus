@@ -61,6 +61,16 @@ class Ui:
         finally:
             QtTest.QTest.mouseRelease(widget, button, modifiers, pos=end)
 
+    def context_menu(self, widget, point):
+        # QTest mouse events bypass the platform dispatch that normally adds
+        # a QContextMenuEvent for a right-click on a Qt view.
+        window = widget.window()
+        hit = window.childAt(widget.mapTo(window, point))
+        if not widget.rect().contains(point) or hit != widget:
+            raise AssertionError("Context-menu target is clipped or covered")
+        event = QtGui.QContextMenuEvent(QtGui.QContextMenuEvent.Mouse, point, widget.mapToGlobal(point))
+        QtWidgets.QApplication.sendEvent(widget, event)
+
     def menu(self, menu_id, action_id):
         bar = self.main.menuBar()
         entry = self.action(bar, menu_id)

@@ -466,6 +466,83 @@ class Library:
         self.bind(revision, path, edit_part)
         return path
 
+    def save_snapshot_edit(self, doc, revision, head, *, previous=None):
+        """Write the live owner into its checkout while its read-only tab stays open."""
+        from .assembly_bundle import relocated_part
+
+        if doc.Partial or doc.Restoring or doc.HasPendingTransaction or App.getActiveTransaction():
+            raise ValueError("Finish the current edit before saving this component.")
+        source = Path(doc.FileName).resolve(strict=True)
+        root = document.validate(doc)
+        row = self.catalog.revision(revision)
+        part = row["part_id"]
+        if root.Definitions[0].PlusPartId != part or str(doc.Uid) != row["document_uid"]:
+            raise ValueError("The live document does not match the selected PLM component.")
+        if self.catalog.head(part)["id"] != head:
+            raise ValueError("The component has a newer revision. Review its change history first.")
+        active = self.catalog.checkouts().get(part)
+        if previous is None:
+            if active:
+                raise ValueError("This component already has a checkout. Resume that working copy first.")
+            folder = self.folder()
+            path = self.catalog.checkout(revision, folder)
+            fingerprint = digest(path)
+        else:
+            path, fingerprint, token = previous
+            if (not active or active["id"] != token or active["revision_id"] != revision
+                    or active["expected_id"] != head or Path(active["working_path"]).resolve() != path):
+                raise ValueError("The checkout changed. Resume the working copy before saving.")
+            folder = path.parent
+        if any(other.FileName and Path(other.FileName).resolve() == path
+               for other in App.listDocuments().values()):
+            raise ValueError("The working copy is open separately. Close it before saving here.")
+        if not path.is_file() or digest(path) != fingerprint:
+            raise ValueError("The working copy changed on disk. Open it to review those changes.")
+
+        originals = self.graph(revision, source)
+        working = self.graph(revision, path)
+        links = {original: (path.parent / os.path.relpath(original, source.parent)).resolve()
+                 for original in originals}
+        if {target: originals[original] for original, target in links.items()} != working:
+            raise ValueError("The checkout could not preserve the original dependency paths.")
+        for target, key in working.items():
+            if target != path and digest(target) != self.catalog.revision(key)["sha256"]:
+                raise ValueError("A dependency in the working copy changed. Review it before saving.")
+
+        # Stage beside the destination so validation sees the same relative links
+        # as the final file. Save Copy keeps the live child's filename and links.
+        stage = path.with_name(f".checkout-save-{uuid4().hex}.cadprt")
+        acquired = None
+        try:
+            with tempfile.TemporaryDirectory(dir=folder) as temporary:
+                copy = Path(temporary) / path.name
+                doc.recompute()
+                doc.saveCopy(str(copy))
+                with relocated_part(copy, path, links, source_directory=source.parent) as relocated:
+                    shutil.copyfile(relocated, stage)
+                graph = external.archive_graph(stage, include_excluded=True)
+                header = graph[stage]
+                dependencies = graph.keys() - {stage}
+                if (header.get("part_id") != part or header["uid"] != row["document_uid"]
+                        or not dependencies <= working.keys() - {path}):
+                    raise ValueError("The saved edit could not preserve the component identity and dependencies.")
+                saved_hash = digest(stage)
+                if previous is None:
+                    self.bind(revision, path, expected_head=head)
+                    acquired = self.binding(path)["token"]
+                else:
+                    acquired = token
+                if digest(path) != fingerprint:
+                    raise ValueError("The working copy changed while saving.")
+                os.replace(stage, path)
+        except BaseException:
+            if previous is None and acquired is not None:
+                self.end_work(path)
+            raise
+        finally:
+            stage.unlink(missing_ok=True)
+        return path, saved_hash, acquired
+
     def placement_source(self, revision, owner):
         """Load an exact working graph for a link, without taking an edit checkout."""
         c = self.catalog
@@ -514,7 +591,7 @@ class Library:
             raise ValueError("The open files differ from this snapshot. Save your work and close them first.")
         return expected
 
-    def bind(self, revision, path, edit_part=None):
+    def bind(self, revision, path, edit_part=None, *, expected_head=None):
         c = self.catalog
         graph = self.verify_working(revision, path)
         editing = {revision}
@@ -529,6 +606,8 @@ class Library:
         for filename, rid in graph.items():
             part = c.revision(rid)["part_id"]
             head = c.head(part)["id"]
+            if rid == revision and expected_head is not None:
+                head = expected_head
             if rid in editing:
                 entries.append((filename, rid, head))
             pending[str(filename)] = dict(part=part, revision=rid, expected=head, edit=False)

@@ -86,6 +86,12 @@ Use `--plm-startup configured --fixture <cadprt> --plm-checkout-readonly`
 to open the disposable draft read-only and verify both responses to the
 checkout prompt. Confirming opens the same revision as a writable checkout.
 
+Use `--plm-startup configured --fixture <cadprt> --plm-save-snapshot` to
+open a disposable assembly read-only, edit the child, and verify Cancel,
+Check Out & Save, and Check Out, Save & Check In. The check verifies the
+child's saved content, the revision created by check-in, and the assembly's
+original pins.
+
 Use `--task-footer` to open Extrude in a short window. It checks that Done,
 Apply, and Cancel stay visible during scrolling and sit below the fields when
 the sections fit. It closes the task with Cancel.

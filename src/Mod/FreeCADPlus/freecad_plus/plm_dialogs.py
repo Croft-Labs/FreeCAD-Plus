@@ -289,6 +289,48 @@ class CheckIn(Form):
                                      title=self.change.text().strip(), reason=self.reason.text().strip())
 
 
+class SaveSnapshotEdit(W.QDialog):
+    def __init__(self, parent, row, assembly, submit):
+        super().__init__(parent)
+        self.setObjectName("CroftSaveSnapshotEdit")
+        self.setWindowTitle("Save changes to a read-only component")
+        self.setMinimumWidth(610)
+        layout = W.QVBoxLayout(self)
+        layout.addWidget(heading(row["part_name"], 22))
+        layout.addWidget(hint(f"{row['part_number']}  ·  {row['label']}  ·  Read-only"))
+        if assembly:
+            layout.addWidget(hint(f"Open in {assembly['part_name']} ({assembly['part_number']})"))
+        layout.addWidget(hint("Check out this component to save the edits already open in FreeCAD."))
+        layout.addWidget(hint(f"Check In creates a new draft revision for {row['part_name']}."))
+        self.note = W.QLineEdit()
+        self.note.setAccessibleName("Change note for check-in")
+        self.note.setPlaceholderText("Optional")
+        layout.addWidget(W.QLabel("Change note for check-in"))
+        layout.addWidget(self.note)
+        self.error = hint("")
+        self.error.hide()
+        layout.addWidget(self.error)
+        actions = W.QHBoxLayout()
+        actions.addWidget(button("Cancel", self.reject))
+        actions.addStretch()
+        actions.addWidget(button("Check Out, Save && Check In", lambda: self.save(submit, True)))
+        actions.addWidget(button("Check Out && Save", lambda: self.save(submit, False), True))
+        layout.addLayout(actions)
+
+    def save(self, submit, check_in):
+        self.error.hide()
+        try:
+            submit(check_in, self.note.text().strip())
+        except Exception as error:
+            from . import diagnostics
+            diagnostics.report(error, event="plm_save_snapshot_failed",
+                               context={"action": "Check In" if check_in else "Check Out and Save"})
+            self.error.setText(str(error))
+            self.error.show()
+        else:
+            self.accept()
+
+
 class Release(Form):
     def __init__(self, controller, drafts, focus=None):
         super().__init__(controller, "Release revisions", "Freeze the exact checked-in snapshots.", 1010, 704)

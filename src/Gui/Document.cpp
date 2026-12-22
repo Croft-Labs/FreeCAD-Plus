@@ -41,6 +41,7 @@
 #include <QTimer>
 #include <QThread>
 #include <QStatusBar>
+#include <optional>
 #include <Inventor/actions/SoSearchAction.h>
 #include <Inventor/nodes/SoSeparator.h>
 
@@ -1673,9 +1674,47 @@ static void saveAssemblyBundle(App::Document* doc, const QString& filename, bool
     );
 }
 
+static std::optional<bool> savePlmSnapshot(App::Document* doc, bool includeChildren)
+{
+    if (!App::isComponentDocument(*doc)) {
+        return std::nullopt;
+    }
+    Base::PyGILStateLocker lock;
+    // PLM registers its module on startup. Ordinary native Save must still
+    // work in deployments without the Python workbench.
+    PyObject* loaded = PyDict_GetItemString(PyImport_GetModuleDict(), "freecad_plus.plm_ui");
+    if (!loaded || !PyObject_HasAttrString(loaded, "save_snapshot_document")) {
+        return std::nullopt;
+    }
+    try {
+        Py::Module module(loaded);
+        auto result = module.callMemberFunction(
+            "save_snapshot_document",
+            Py::TupleN(Py::String(doc->getName()), Py::Boolean(includeChildren))
+        );
+        if (result.isNone()) {
+            return std::nullopt;
+        }
+        return result.isTrue();
+    }
+    catch (const Py::Exception&) {
+        Base::PyException error;
+        error.reportException();
+        QMessageBox::warning(
+            getMainWindow(),
+            QObject::tr("Saving document failed"),
+            QString::fromUtf8(error.what())
+        );
+        return false;
+    }
+}
+
 /// Save the document
 bool Document::save()
 {
+    if (auto result = savePlmSnapshot(getDocument(), true)) {
+        return *result;
+    }
     const QString bundle = assemblyBundlePath(getDocument());
     if (!bundle.isEmpty()) {
         try {
@@ -1755,6 +1794,12 @@ bool Document::save()
             Gui::WaitCursor wc;
             // save all documents
             for (auto doc : docs) {
+                if (auto result = savePlmSnapshot(doc, false)) {
+                    if (!*result) {
+                        return false;
+                    }
+                    continue;
+                }
                 // Changed 'mustExecute' status may be triggered by saving external document
                 if (!dmap[doc] && doc->mustExecute()) {
                     App::AutoTransaction trans("Recompute");
@@ -1938,6 +1983,12 @@ void Document::saveAll()
         }
         auto gdoc = Application::Instance->getDocument(doc);
         if (!gdoc) {
+            continue;
+        }
+        if (auto result = savePlmSnapshot(doc, false)) {
+            if (!*result) {
+                break;
+            }
             continue;
         }
         if (!assemblyBundlePath(doc).isEmpty()) {

@@ -338,6 +338,8 @@ def main():
                         help="Saved CAD archive for a disposable configured PLM catalog")
     parser.add_argument("--plm-checkout-readonly", action="store_true",
                         help="Check Out a disposable revision after opening it read-only")
+    parser.add_argument("--plm-save-snapshot", action="store_true",
+                        help="Save an edited child from a disposable read-only assembly")
     parser.add_argument("--p51-first-project", action="store_true",
                         help="Create the first project around a disposable assembly containing the P-51 fixture")
     parser.add_argument("--hidden", action="store_true", help="Run Windows GUI input on a private desktop")
@@ -370,6 +372,8 @@ def main():
             parser.error("--p51-first-project requires --plm-startup configured and a saved P-51 --fixture")
         if args.plm_checkout_readonly and args.plm_startup != "configured":
             parser.error("--plm-checkout-readonly requires --plm-startup configured and --fixture")
+        if args.plm_save_snapshot and args.plm_startup != "configured":
+            parser.error("--plm-save-snapshot requires --plm-startup configured and --fixture")
         if not (0 < args.step_timeout <= args.timeout <= 300):
             parser.error("Timeouts must satisfy 0 < step timeout <= total timeout <= 300 seconds")
         if args.p51_copy_of is not None and (
@@ -424,6 +428,8 @@ def main():
                 "launch-" + args.plm_startup,)
             if args.plm_checkout_readonly:
                 args.routes = ("file-menu-smoke", "launch-checkout-readonly")
+            if args.plm_save_snapshot:
+                args.routes = ("file-menu-smoke", "launch-save-snapshot")
         elif args.p51_copy_of is not None:
             args.routes = ("p51-bspline",) if args.p51_splines else ("p51-driving-horizontal-dimension",)
         with local_run_lock(root):

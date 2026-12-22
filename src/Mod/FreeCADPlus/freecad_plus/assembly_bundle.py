@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Self-contained assembly archives with isolated native document workspaces."""
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 import json
 import os
@@ -65,9 +66,9 @@ def _unpack(archive, folder):
     return path, graph
 
 
-def _archive_part(source, graph, archive):
-    """Keep the native streams and convert absolute file links to bundle-relative paths."""
-    member = graph[source].as_posix()
+@contextmanager
+def relocated_part(source, destination, links, *, source_directory=None):
+    """Yield an archive whose XLinks resolve within the destination graph."""
     with ZipFile(source) as saved:
         xml = ElementTree.fromstring(saved.read("Document.xml"))
         changed = False
@@ -75,15 +76,15 @@ def _archive_part(source, graph, archive):
             raw = link.get("file")
             if not raw:
                 continue
-            referenced = (source.parent / raw).resolve()
-            if referenced not in graph:
+            referenced = ((source_directory or source.parent) / raw).resolve()
+            if referenced not in links:
                 raise ValueError("An assembly link points to a file outside the saved graph")
-            relative = os.path.relpath(graph[referenced], graph[source].parent).replace("\\", "/")
+            relative = os.path.relpath(links[referenced], destination.parent).replace("\\", "/")
             if relative != raw:
                 link.set("file", relative)
                 changed = True
         if not changed:
-            archive.write(source, member)
+            yield source
             return
         with TemporaryDirectory(prefix="PlusAssemblyPart-") as temporary:
             staged = Path(temporary) / "Document.cadprt"
@@ -92,7 +93,14 @@ def _archive_part(source, graph, archive):
                     data = (ElementTree.tostring(xml, encoding="utf-8", xml_declaration=True)
                             if item.filename == "Document.xml" else saved.read(item))
                     output.writestr(item, data)
-            archive.write(staged, member)
+            yield staged
+
+
+def _archive_part(source, graph, archive):
+    """Keep native streams and write bundle-relative links."""
+    member = graph[source]
+    with relocated_part(source, member, graph) as relocated:
+        archive.write(relocated, member.as_posix())
 
 
 def pack(filename, destination, *, within=None, expected=None):
