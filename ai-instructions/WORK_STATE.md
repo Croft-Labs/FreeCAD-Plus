@@ -1,4 +1,4 @@
-## Development verification · December 22, 2026 · Save a child from a read-only PLM assembly
+## Working installation · December 22, 2026 · Save a child from a read-only PLM assembly
 
 The Save command opens the checkout dialog for the changed child in the
 active assembly. The rebuilt FreeCAD GUI and source modules passed Cancel,
@@ -6,10 +6,13 @@ Check Out & Save, and Check Out, Save & Check In in an isolated catalog.
 The test checked the working archive, successive draft contents and change
 notes, the unchanged source archive, and the original assembly pins.
 Ordinary File menu Save, toolbar Save, Ctrl+S, and Save As also passed.
-The working installation has not been updated.
+The working installation received the verified GUI library and five Python
+modules. The previous files and installed SHA-256 hashes are recorded in
+`rollback/plm-save-tab-close-20261222-152612/installation.json`.
 
-The read-only P51D-72-OML tab showed its close button. The working tab
-opened by Check Out reproduced the missing close button.
+The native document area now keeps tabs closable when a checkout opens a
+working document. The harness opened P51D-72-OML read-only, checked out the
+same revision, and clicked the restored close button on the working tab.
 
 ## Working installation · December 21, 2026 · Read-only checkout and spline checks
 

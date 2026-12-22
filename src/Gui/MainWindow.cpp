@@ -501,11 +501,11 @@ MainWindow::MainWindow(QWidget* parent, Qt::WindowFlags f)
     d->mdiArea = new QMdiArea();
     // Movable tabs
     d->mdiArea->setTabsMovable(true);
+    d->mdiArea->setTabsClosable(true);
     d->mdiArea->setTabPosition(QTabWidget::North);
     d->mdiArea->setViewMode(QMdiArea::TabbedView);
     auto tab = d->mdiArea->findChild<QTabBar*>();
     if (tab) {
-        tab->setTabsClosable(true);
         // The tabs might be very wide
         tab->setExpanding(false);
         tab->setObjectName(QStringLiteral("mdiAreaTabBar"));

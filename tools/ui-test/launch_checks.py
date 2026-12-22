@@ -347,8 +347,11 @@ def check_launch(ui, output, progress, route):
         assert state["revision_id"] == revision and Path(state["working_path"]).resolve() == working
         assert "Read-only" not in area.activeSubWindow().windowTitle()
         working_tab = area.activeSubWindow()
-        step("close-working-copy-from-file-menu")
-        ui.menu("&File", "Std_CloseActiveWindow")
+        step("close-working-copy-from-tab")
+        close = tabs.tabButton(tabs.currentIndex(), W.QTabBar.RightSide)
+        assert close is not None and close.isVisible(), working_tab.windowTitle()
+        tabs.grab().save(str(output / "checkout-working-tab.png"))
+        ui.click(close)
         QtTest.QTest.qWait(180)
         assert working_tab not in area.subWindowList()
         return
