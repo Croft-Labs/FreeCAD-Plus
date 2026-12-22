@@ -4,7 +4,12 @@ The shared Plus task layouts place Done, Apply, and Cancel below their
 scrollable fields. The isolated Windows UI harness loaded the source overlay
 and verified the File menu smoke check and Extrude footer. It scrolled the
 overflowing fields, collapsed the sections to check the compact layout, and
-closed Extrude with Cancel. The working installation has not been updated.
+closed Extrude with Cancel.
+
+The working installation now has the six task-panel modules from `cf225de7e1`.
+The previous files and SHA-256 manifest are in `rollback/task-panel-footer-cf225de7e1`.
+The private desktop harness passed the File menu and Extrude footer checks
+against the installed application without a source overlay.
 
 ## Live repair · December 21, 2026 · P-51 project opening
 
