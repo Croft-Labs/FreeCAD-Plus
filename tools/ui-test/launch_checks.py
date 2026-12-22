@@ -137,7 +137,8 @@ def check_launch(ui, output, progress, route):
     area = ui.main.findChild(W.QMdiArea)
     plus = ui.main.findChild(W.QToolButton, "newStartTabButton")
     assert area is not None and plus is not None
-    expected = "Croft PLM" if route == "launch-configured" else "Start"
+    configured = route in ("launch-configured", "launch-checkout-readonly")
+    expected = "Croft PLM" if configured else "Start"
     step("inspect-startup-document-tab")
     deadline = C.QDeadlineTimer(9000)
     while not deadline.hasExpired():
@@ -153,7 +154,7 @@ def check_launch(ui, output, progress, route):
         QtTest.QTest.qWait(140)
         assert area.activeSubWindow().windowTitle() == "Start"
         assert len(area.subWindowList()) == 1 + count
-    if route != "launch-configured":
+    if not configured:
         return
 
     tabs = next(bar for bar in area.findChildren(W.QTabBar)
@@ -262,6 +263,45 @@ def check_launch(ui, output, progress, route):
     ui.click(open_button)
     QtTest.QTest.qWait(400)
     assert area.activeSubWindow().windowTitle() != "Croft PLM"
+    if route == "launch-checkout-readonly":
+        import FreeCAD as App
+        from freecad_plus import plm_controller
+
+        if module_path := os.environ.get("PLUS_TEST_MODULE_PATH"):
+            assert Path(plm_controller.__file__).resolve().is_relative_to(Path(module_path))
+        readonly = area.activeSubWindow()
+        assert "Read-only" in readonly.windowTitle()
+        snapshot = Path(App.ActiveDocument.FileName).resolve()
+        revision = record.data(0, C.Qt.UserRole)["id"]
+        controller = catalog.ctrl
+        part = controller.c.revision(revision)["part_id"]
+        index = next(i for i in range(tabs.count()) if tabs.tabText(i) == "Croft PLM")
+        ui.click(tabs, tabs.tabRect(index))
+        navigate("All Components")
+        record = next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount())
+                      if tree.topLevelItem(i).data(0, C.Qt.UserRole)["id"] == revision)
+        ui.click(tree.viewport(), tree.visualItemRect(record).intersected(tree.viewport().rect()))
+
+        def answer(dialog, yes):
+            assert isinstance(dialog, W.QMessageBox)
+            assert "Close these read-only tabs" in dialog.text(), dialog.text()
+            dialog.grab().save(str(output / "checkout-readonly-prompt.png"))
+            ui.click(dialog.button(W.QMessageBox.Yes if yes else W.QMessageBox.No))
+
+        step("decline-closing-readonly-tab")
+        ui.dialog_after(lambda: ui.click(action(ui.main, "Check Out")), lambda dialog: answer(dialog, False))
+        assert readonly in area.subWindowList()
+        assert part not in controller.c.checkouts()
+        step("confirm-checkout-after-readonly-open")
+        ui.dialog_after(lambda: ui.click(action(ui.main, "Check Out")), lambda dialog: answer(dialog, True))
+        QtTest.QTest.qWait(300)
+        assert readonly not in area.subWindowList()
+        working = Path(App.ActiveDocument.FileName).resolve()
+        assert working != snapshot and working.is_file()
+        state = controller.c.checkouts()[part]
+        assert state["revision_id"] == revision and Path(state["working_path"]).resolve() == working
+        assert "Read-only" not in area.activeSubWindow().windowTitle()
+        return
     step("verify-recent-order-after-reopen")
     index = next(i for i in range(tabs.count()) if tabs.tabText(i) == "Croft PLM")
     ui.click(tabs, tabs.tabRect(index))

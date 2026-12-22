@@ -79,6 +79,12 @@ A through L on the drawing, which skips I, before checking in a live draft.
 
 Use `--spline-toolbar` to verify that the Sketch ribbon shows one enabled
 **Create B-spline** button and opens a blank spline task in a disposable sketch.
+Use `--spline-creation` to place, drag, and delete draft entries in both modes,
+verify the finished geometry, and cancel a draft.
+
+Use `--plm-startup configured --fixture <cadprt> --plm-checkout-readonly`
+to open the disposable draft read-only and verify both responses to the
+checkout prompt. Confirming opens the same revision as a writable checkout.
 
 Use `--task-footer` to open Extrude in a short window. It checks that Done,
 Apply, and Cancel stay visible during scrolling and sit below the fields when

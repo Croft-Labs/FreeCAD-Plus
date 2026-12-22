@@ -330,10 +330,14 @@ def main():
                         help="Check the verified station sections into the confirmed live revision")
     parser.add_argument("--spline-toolbar", action="store_true",
                         help="Verify that the Sketch ribbon opens the new B-spline task")
+    parser.add_argument("--spline-creation", action="store_true",
+                        help="Create and edit B-spline drafts in both sketch modes")
     parser.add_argument("--plm-startup", choices=("configured", "unconfigured", "unavailable"),
                         help="Test Croft PLM/Start startup and the document-tab plus button")
     parser.add_argument("--fixture", type=Path, metavar="CADPRT",
                         help="Saved CAD archive for a disposable configured PLM catalog")
+    parser.add_argument("--plm-checkout-readonly", action="store_true",
+                        help="Check Out a disposable revision after opening it read-only")
     parser.add_argument("--p51-first-project", action="store_true",
                         help="Create the first project around a disposable assembly containing the P-51 fixture")
     parser.add_argument("--hidden", action="store_true", help="Run Windows GUI input on a private desktop")
@@ -364,6 +368,8 @@ def main():
             parser.error("--module-path requires an existing directory")
         if args.p51_first_project and args.plm_startup != "configured":
             parser.error("--p51-first-project requires --plm-startup configured and a saved P-51 --fixture")
+        if args.plm_checkout_readonly and args.plm_startup != "configured":
+            parser.error("--plm-checkout-readonly requires --plm-startup configured and --fixture")
         if not (0 < args.step_timeout <= args.timeout <= 300):
             parser.error("Timeouts must satisfy 0 < step timeout <= total timeout <= 300 seconds")
         if args.p51_copy_of is not None and (
@@ -406,6 +412,8 @@ def main():
             args.routes = ("file-menu-smoke", "task-footer")
         elif args.spline_toolbar:
             args.routes = ("file-menu-smoke", "spline-toolbar")
+        elif args.spline_creation:
+            args.routes = ("file-menu-smoke", "spline-creation")
         elif args.p51_plm_profile:
             route = ("p51-plm-sections" if args.p51_section_plan else
                      "p51-plm-upper" if args.smooth_p51_upper else
@@ -414,6 +422,8 @@ def main():
         elif args.plm_startup:
             args.routes = ("file-menu-smoke", "launch-" + args.plm_startup) if args.p51_first_project else (
                 "launch-" + args.plm_startup,)
+            if args.plm_checkout_readonly:
+                args.routes = ("file-menu-smoke", "launch-checkout-readonly")
         elif args.p51_copy_of is not None:
             args.routes = ("p51-bspline",) if args.p51_splines else ("p51-driving-horizontal-dimension",)
         with local_run_lock(root):

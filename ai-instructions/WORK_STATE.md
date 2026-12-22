@@ -1,3 +1,19 @@
+## Working installation · December 21, 2026 · Read-only checkout and spline checks
+
+The installed PLM controller now offers to close an unmodified read-only
+revision that blocks Check Out. The private desktop harness declined the
+prompt and confirmed the tab stayed open with no checkout. Accepting it
+closed that tab and opened a writable checkout of the same revision.
+Both responses passed on the candidate and installed modules.
+The three previous files and their manifest are under
+`rollback/plm-checkout-readonly-0dda5f1683`.
+
+The installed Sketcher passed B-spline creation in Control poles and Through
+points modes in a disposable sketch. The harness placed five entries,
+dragged one, deleted an interior entry, checked the finished geometry
+against the four remaining positions, and confirmed Escape canceled a draft.
+No Sketcher files were changed.
+
 ## Development verification · December 21, 2026 · Task panel completion buttons
 
 The shared Plus task layouts place Done, Apply, and Cancel below their

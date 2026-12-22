@@ -258,12 +258,17 @@ def run(output, routes, stall, p51):
                 elif route == "spline-toolbar":
                     from p51_checks import check_spline_toolbar
                     check_spline_toolbar(ui)
+                elif route == "spline-creation":
+                    from p51_checks import check_spline_creation
+                    check_spline_creation(ui, output, progress)
                 elif p51:
                     from p51_checks import check_horizontal_dimension
                     check_horizontal_dimension(ui, output, progress)
                 else:
                     check_save(ui, output / route, route)
             except Exception as error:
+                if route == "launch-checkout-readonly":
+                    ui.main.grab().save(str(output / (route + "-failure.png")))
                 check.update(status="fail", error=traceback.format_exc())
                 progress(output, "action_failed", action=route, error_type=type(error).__name__)
             else:

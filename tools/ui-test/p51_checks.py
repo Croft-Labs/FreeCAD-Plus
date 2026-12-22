@@ -787,3 +787,102 @@ def check_spline_toolbar(ui):
         assert sketch.GeometryCount == 0
     finally:
         App.closeDocument(doc.Name)
+
+
+def check_spline_creation(ui, output, progress):
+    from freecad_plus import editing
+    from shiboken6 import isValid
+
+    progress(output, "step", action="prepare-blank-sketch")
+    prefs = App.ParamGet("User parameter:BaseApp/Preferences/General")
+    prefs.SetInt("ToolbarUIMode", 0)
+    prefs.SetInt("TaskPanelUIMode", 1)
+    ui_modes.apply_modes()
+    doc = document.new_document("Disposable B-spline creation")
+    try:
+        owner, = document.validate(doc).Definitions
+        sketch = owner.newObject("Sketcher::SketchObject", "SplineFixture")
+        doc.recompute()
+        editing.edit_feature(doc, sketch)
+        QtTest.QTest.qWait(350)
+        gui_doc = Gui.activeDocument()
+        view = gui_doc.activeView()
+        viewport = view.graphicsView().viewport()
+
+        def widget(kind, name):
+            return next(w for w in ui.main.findChildren(kind, name) if isValid(w) and w.isVisible())
+
+        def position(x, y):
+            return QtCore.QPoint(round(x * viewport.width()), round(y * viewport.height()))
+
+        def project(point):
+            x, y = view.getPointOnViewport(gui_doc.EditingTransform.multVec(point))
+            scale = viewport.devicePixelRatioF()
+            return QtCore.QPoint(round(x / scale), round((viewport.height() * scale - y - 1) / scale))
+
+        def pick(point):
+            move = QtGui.QMouseEvent(
+                QtCore.QEvent.MouseMove, QtCore.QPointF(point),
+                QtCore.QPointF(viewport.mapToGlobal(point)),
+                QtCore.Qt.NoButton, QtCore.Qt.NoButton, QtCore.Qt.NoModifier,
+            )
+            QtWidgets.QApplication.sendEvent(viewport, move)
+            ui.click(viewport, QtCore.QRect(point, QtCore.QSize(1, 1)))
+            QtTest.QTest.qWait(50)
+
+        for mode, slug in (("Control poles", "control-poles"), ("Through points", "through-points")):
+            progress(output, "step", action="draw-" + slug)
+            initial = sketch.GeometryCount
+            ui.toolbar("Sketcher_CreateBSpline")
+            QtTest.QTest.qWait(80)
+            points = widget(QtWidgets.QListWidget, "BSplineCreationPoints")
+            finish = widget(QtWidgets.QPushButton, "BSplineFinish")
+            task = ui.main.findChild(QtWidgets.QDockWidget, "Tasks")
+            modes = {w.text(): w for w in task.findChildren(QtWidgets.QAbstractButton)
+                     if isValid(w) and w.isVisible() and w.isCheckable()}
+            assert mode in modes, (mode, tuple(modes))
+            mode_button = modes[mode]
+            if not mode_button.isChecked():
+                ui.click(mode_button)
+            assert mode_button.isChecked() and not finish.isEnabled()
+            picks = [position(x, y) for x, y in ((.21, .53), (.35, .37), (.49, .54), (.63, .36), (.77, .53))]
+            for point in picks:
+                pick(point)
+            assert points.count() == len(picks), (mode, points.count())
+            assert sketch.GeometryCount == initial, "Draft picks committed sketch geometry"
+            moved = picks[2] + QtCore.QPoint(0, 28)
+            ui.drag(viewport, picks[2], moved)
+            assert points.currentRow() == 2, f"{mode}: dragging did not target the third entry"
+            ui.click(points.viewport(), points.visualItemRect(points.item(1)))
+            QtTest.QTest.keyClick(points, QtCore.Qt.Key_Delete)
+            assert points.count() == 4, f"{mode}: Delete did not remove an interior entry"
+            ui.main.grab().save(str(output / (slug + ".png")))
+            ui.click(finish)
+            QtTest.QTest.qWait(160)
+            curves = [curve for curve in sketch.Geometry if curve.TypeId == "Part::GeomBSplineCurve"]
+            expected = 1 if slug == "control-poles" else 2
+            assert len(curves) == expected, (mode, len(curves))
+            curve = curves[-1]
+            saved = (curve.getPoles() if slug == "control-poles"
+                     else [curve.value(knot) for knot in curve.getKnots()])
+            assert len(saved) == 4
+            tolerance = 9
+            for actual, expected_point in zip(saved, (picks[0], moved, picks[3], picks[4]), strict=True):
+                projected = project(actual)
+                assert (projected - expected_point).manhattanLength() <= tolerance, (
+                    mode, projected, expected_point,
+                )
+        progress(output, "step", action="cancel-b-spline-draft")
+        before = sketch.GeometryCount
+        ui.toolbar("Sketcher_CreateBSpline")
+        pick(position(.24, .72))
+        pick(position(.62, .74))
+        ui.shortcut(QtCore.Qt.Key_Escape, QtCore.Qt.NoModifier)
+        assert sketch.GeometryCount == before
+        assert not any(isValid(w) and w.isVisible() for w in ui.main.findChildren(
+            QtWidgets.QListWidget, "BSplineCreationPoints"))
+    except Exception:
+        ui.main.grab().save(str(output / "spline-creation-failure.png"))
+        raise
+    finally:
+        App.closeDocument(doc.Name)
