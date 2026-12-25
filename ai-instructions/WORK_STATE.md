@@ -1,4 +1,4 @@
-## Source verification | December 25, 2026 | History groups and PLM status badges
+## Working installation | December 25, 2026 | History groups and PLM status badges
 
 The Components panel has a shared Group History Items task with red dependency
 blockers. The document stores groups in feature order and saves them in the
@@ -9,7 +9,9 @@ Assembly and Parts badge the exact attached PLM revision. The default left dock
 allocates two-thirds of its height to Components and one-third to Properties.
 The hidden harness checked the grouping task, saved group metadata, focus and
 scrolling, the native image outline, and PLM revision states on disposable
-fixtures. The working-installation update waits for the open owner session to close.
+fixtures in the working installation. All eight installed modules match
+`df972c39ac`. The backup and SHA-256 record are in
+`rollback/history-groups-20261225-112937/installation.json`.
 
 ## Working installation | December 25, 2026 | PLM project actions and saved child edits
 
