@@ -1,3 +1,12 @@
+## Working installation | December 25, 2026 | Drag multiple History groups
+
+Ctrl-click selects several History group headers. Dragging a selected header
+moves the groups together in their existing order. The installed-app harness
+verified selection toggling, a move of nonadjacent expanded and collapsed
+groups, dependency rejection and single-step Undo. Both modules and rollback
+copies passed the hash check. The backup is in
+`rollback/history-multi-group-drag-20261225-150712/installation.json`.
+
 ## Working installation | December 25, 2026 | Drag whole History groups
 
 A History group header moves its complete feature block to a top-level

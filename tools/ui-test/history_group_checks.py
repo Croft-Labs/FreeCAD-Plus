@@ -445,6 +445,50 @@ def check_history_groups(ui, output, progress):
         undo_drop()
         assert group_state() == (ordered, original_groups)
 
+        step('move-several-history-groups-and-undo')
+        nearby = tuple(ordered[5:7])
+        history_groups.create(owner, 'Nearby sketches', nearby)
+        dock.refresh()
+        nearby_group = item_for(nearby[0]).parent()
+        menu_for(nearby_group, ('Edit Group…', 'Show', 'Collapse', 'Ungroup History Items'), 'Collapse')
+        assert not nearby_group.isExpanded()
+
+        def click_header(item, modifiers=QtCore.Qt.NoModifier):
+            tree.scrollToItem(item)
+            rect = tree.visualItemRect(item)
+            column = tree.columnViewportPosition(0) + tree.columnWidth(0) // 2
+            ui.click(tree.viewport(), QtCore.QRect(column, rect.center().y(), 1, 1), modifiers=modifiers)
+
+        click_header(nearby_group)
+        click_header(group, QtCore.Qt.ControlModifier)
+        assert set(tree.selectedItems()) == {group, nearby_group}
+        click_header(group, QtCore.Qt.ControlModifier)
+        assert tuple(tree.selectedItems()) == (nearby_group,)
+        click_header(group, QtCore.Qt.ControlModifier)
+        before_batch = group_state()
+        undo = doc.UndoCount
+        # Start on the later header even though the earlier group must move first.
+        drag_row(nearby_group, item_for(solid), 'top')
+        moved = [*members, *nearby, *ordered[3:5], *ordered[7:]]
+        assert group_state() == (moved, before_batch[1]) and doc.UndoCount == undo + 1
+        assert set(tree.selectedItems()) == {group, nearby_group}
+        assert group.isExpanded() and not nearby_group.isExpanded()
+        assert all(item_for(obj).parent() == group for obj in members)
+        assert all(item_for(obj).parent() == nearby_group and not obj.Visibility for obj in nearby)
+        assert_sketch_visibility((False, True, True))
+
+        step('reject-dependency-breaking-history-group-batch')
+        drag_row(group, item_for(solid), 'bottom')
+        assert solid.Label in dock.message.text() and 'depends on' in dock.message.text(), dock.message.text()
+        assert group_state() == (moved, before_batch[1]) and doc.UndoCount == undo + 1
+        assert set(tree.selectedItems()) == {group, nearby_group}
+        undo_drop()
+        assert group_state() == before_batch and doc.UndoCount == undo
+        assert set(tree.selectedItems()) == {group, nearby_group}
+        assert group.isExpanded() and not nearby_group.isExpanded()
+        undo_drop()
+        assert group_state() == (ordered, original_groups)
+
         step('edit-hidden-history-group-from-menu')
         ordered = document.history(doc, owner)
         solid = doc.getObject('SupportBody')

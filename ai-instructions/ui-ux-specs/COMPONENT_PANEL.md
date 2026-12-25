@@ -54,6 +54,13 @@ The same dependency checks apply, including to one-item groups. One Undo
 restores the prior position. The owner approved the header drag in chat after
 the interactive preview `3cf52504c541`.
 
+Ctrl-click group headers to select several groups, then drag any selected
+header to move them together. Nonadjacent groups move in their existing
+History order. Each retains its members, expansion and visibility. A blocked
+drop explains the dependency and leaves the groups in place. One Undo
+restores all their previous positions. The owner approved this workflow in
+chat after the interactive preview `8603e36bd5c5`.
+
 Selecting a feature in the viewport reveals its History row and expands any
 group containing it. A sketch edge keeps its native highlight and reveals its
 parent sketch. Selecting a reference image from either the viewport or History

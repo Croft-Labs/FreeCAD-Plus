@@ -116,7 +116,7 @@ class HistoryDrag:
     selected: tuple
     sequence: tuple
     groups: tuple
-    source_group: tuple | None = None
+    source_groups: tuple = ()
 
 
 def _history_group_ref(row):
@@ -486,7 +486,7 @@ class HistoryTree(QtWidgets.QTreeWidget):
         super().drawRow(painter, option, index)
 
     def startDrag(self, actions):
-        items = self.selectedItems()
+        items = [item for item in self.selectedItems() if item.data(0, _ROLE).kind != 'feature_group']
         if not items:
             return
         if any(not item.flags() & QtCore.Qt.ItemIsDragEnabled for item in items):
@@ -510,8 +510,12 @@ class HistoryTree(QtWidgets.QTreeWidget):
         if (event.button() == QtCore.Qt.LeftButton and row is not None and row.kind == 'feature_group'
                 and self.columnAt(point.x()) in (0, self.NICKNAME)
                 and point.x() >= self.visualRect(self.indexFromItem(item, 0)).left()):
-            # A presentation-only header has no corresponding native selection.
-            self._group_press = point, row
+            # Capture the selected headers before Qt handles the press.
+            headers = (row,)
+            if item.isSelected():
+                headers = tuple(entry.data(0, _ROLE) for entry in self.selectedItems()
+                                if entry.data(0, _ROLE).kind == 'feature_group')
+            self._group_press = point, headers
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
@@ -519,11 +523,11 @@ class HistoryTree(QtWidgets.QTreeWidget):
             self._finish_drag()
         self.drag_point = event.position().toPoint()
         if self._group_press is not None:
-            origin, row = self._group_press
+            origin, headers = self._group_press
             if (self.drag_point - origin).manhattanLength() < QtWidgets.QApplication.startDragDistance():
                 return
             self._group_press = None
-            self._begin_drag((row,))
+            self._begin_drag(headers)
         elif self.payload is None:
             super().mouseMoveEvent(event)  # Qt owns the drag threshold and multiselection gesture.
         if self.payload is not None:
@@ -575,7 +579,7 @@ class HistoryTree(QtWidgets.QTreeWidget):
 
     def _drop_blocked(self, position, group):
         payload = self.payload
-        if (group is None and payload.source_group is None
+        if (group is None and not payload.source_groups
                 and not any(ref in members for ref in payload.selected for _, members in payload.groups)):
             return False  # Ordinary reorder keeps its existing drop and clamping behavior.
         key = position, group
@@ -585,12 +589,13 @@ class HistoryTree(QtWidgets.QTreeWidget):
                     order = tuple(lookup(ref) for ref in payload.sequence)
                     selected = {lookup(ref) for ref in payload.selected}
                     groups = tuple(_resolve_history_group(record) for record in payload.groups)
+                    sources = tuple(_resolve_history_group(record) for record in payload.source_groups)
                     deps = document._history_dependencies(lookup(payload.owner), order)
-                    self._drop_model = order, selected, deps, groups
-                order, selected, deps, groups = self._drop_model
+                    self._drop_model = order, selected, deps, groups, sources
+                order, selected, deps, groups, sources = self._drop_model
                 destination = _resolve_history_group(group) if group is not None else None
-                source = _resolve_history_group(payload.source_group) if payload.source_group is not None else None
-                document.history_reorder_plan(order, selected, position, deps, groups, destination, whole_group=source)
+                document.history_reorder_plan(order, selected, position, deps, groups, destination,
+                                              whole_groups=sources)
             except (ValueError, RuntimeError, ReferenceError):
                 self._drop_checks[key] = True
             else:
@@ -611,7 +616,7 @@ class HistoryTree(QtWidgets.QTreeWidget):
         if self.payload is not None and self.viewport().rect().contains(self.drag_point):
             try:
                 position, group, guide = self._drop_target(
-                    self.drag_point, self.payload.sequence, whole_group=self.payload.source_group is not None)
+                    self.drag_point, self.payload.sequence, whole_group=bool(self.payload.source_groups))
             except (ValueError, RuntimeError, ReferenceError):
                 return  # A document change can invalidate the target during a drag.
             color = (QtGui.QColor('#db6974') if self._drop_blocked(position, group)
@@ -645,7 +650,7 @@ class HistoryTree(QtWidgets.QTreeWidget):
         if not self.viewport().rect().contains(point):
             return
         try:
-            position, group, _ = self._drop_target(point, payload.sequence, whole_group=payload.source_group is not None)
+            position, group, _ = self._drop_target(point, payload.sequence, whole_group=bool(payload.source_groups))
             message = self.panel.move_history(payload, position, group)
             if message:
                 QtCore.QTimer.singleShot(0,lambda: QtWidgets.QMessageBox.information(self.panel,'History order',message)
@@ -1672,6 +1677,10 @@ class ComponentPanel(QtWidgets.QDockWidget):
     def _reconcile(self, index, rows, plm=lambda part: ("", None, "")):
         tree, previous, current = self.trees[index], self._maps[index], {}
         current_item = tree.currentItem()
+        selected_headers = {}
+        if index == 2:
+            selected_headers = {key: item.data(0, _ROLE).selection for key, item in previous.items()
+                                if key[0] == 'feature_group' and item.isSelected()}
         def sync(parent, entries, coordinate_branch=False):
             if index < 2:
                 entries = component_columns.ordered(tree.header(), entries, lookup)
@@ -1773,6 +1782,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
                          and not obj.isDerivedFrom('Measure::MeasureBase'))):
                     flags |= QtCore.Qt.ItemIsDragEnabled
                 item.setFlags(flags)
+                if row.kind == 'feature_group':
+                    item.setSelected(row.key in selected_headers and selected_headers[row.key] == row.selection)
                 if index == 1:
                     from .assembly_visibility import refresh_item
                     refresh_item(self, item, row)
@@ -1898,18 +1909,22 @@ class ComponentPanel(QtWidgets.QDockWidget):
         if owner is None:raise ValueError('Edit a component before reordering History.')
         ordered=document.history(owner.Document,owner)
         rows = (rows,) if isinstance(rows, Row) else rows
-        source_group = _history_group_ref(rows[0]) if len(rows) == 1 and rows[0].kind == 'feature_group' else None
-        features = set(source_group[1]) if source_group is not None else {row.ref for row in rows if row.kind == 'history'}
+        source_groups = tuple(_history_group_ref(row) for row in rows if row.kind == 'feature_group')
+        if source_groups and len(source_groups) != len(rows):
+            raise ValueError('Drag group headers or individual History features.')
+        features = ({ref for _, members in source_groups for ref in members} if source_groups else
+                    {row.ref for row in rows if row.kind == 'history'})
         sequence = tuple(identity(obj) for obj in ordered)
-        if not features or (source_group is None and len(features) != len(rows)) or features.difference(sequence):
+        if not features or (not source_groups and len(features) != len(rows)) or features.difference(sequence):
             raise ValueError('Select modeling features to reorder.')
         selected = tuple(ref for ref in sequence if ref in features)
         from .history_groups import groups
         records = tuple((name, tuple(identity(obj) for obj in members)) for name, members in groups(owner, ordered))
-        if source_group is not None and source_group not in records:
-            raise ValueError('The History group changed. Drag the group again.')
+        if set(source_groups).difference(records):
+            raise ValueError('The History groups changed. Select and drag them again.')
+        source_groups = tuple(sorted(source_groups, key=lambda record: sequence.index(record[1][0])))
         return HistoryDrag(current, identity(owner), tuple(identity(obj) for obj in path),
-                           selected, sequence, records, source_group)
+                           selected, sequence, records, source_groups)
 
     def _group_history_items(self):
         from .history_group_task import show
@@ -1932,22 +1947,23 @@ class ComponentPanel(QtWidgets.QDockWidget):
 
     def move_history(self, payload, position, group=None):
         features = tuple(lookup(ref) for ref in payload.selected)
-        key = ('history', payload.selected[0])
-        source = None
-        if payload.source_group is not None:
-            key = ('feature_group', payload.source_group[1][0])
-            header = self._maps[2].get(key)
-            if header is None:
-                raise ValueError('The History group changed. Drag the group again.')
-            rows = (header.data(0, _ROLE),)
-            source = _resolve_history_group(payload.source_group)
+        if payload.source_groups:
+            keys = tuple(('feature_group', members[0]) for _, members in payload.source_groups)
+            headers = [self._maps[2].get(key) for key in keys]
+            if any(header is None for header in headers):
+                raise ValueError('The History groups changed. Select and drag them again.')
+            rows = tuple(header.data(0, _ROLE) for header in headers)
+            sources = tuple(_resolve_history_group(record) for record in payload.source_groups)
+            key = keys[0]
         else:
             rows = tuple(Row(('history', ref), 'history', obj.Label, ref) for ref, obj in zip(payload.selected, features))
+            sources = ()
+            key = rows[0].key
         if self.prepare_history_move(rows) != payload:
             raise ValueError('History changed during the drag; try again.')
         destination = _resolve_history_group(group) if group is not None else None
         message = document.reorder_history_features(
-            payload.binding[0], lookup(payload.owner), features, position, destination=destination, whole_group=source)
+            payload.binding[0], lookup(payload.owner), features, position, destination=destination, whole_groups=sources)
         self.refresh()
         tree = self.trees[2]
         item = self._maps[2].get(key)
@@ -2594,6 +2610,11 @@ class ComponentPanel(QtWidgets.QDockWidget):
             for item in items.values():
                 row = item.data(0, _ROLE)
                 if not row.ref:
+                    continue
+                if index == 2 and row.kind == 'feature_group':
+                    # History headers are local selection, without native geometry picks.
+                    if show_history:
+                        item.setSelected(False)
                     continue
                 selection = row.selection or (row.ref[0], row.ref[2], '')
                 chosen = (row.kind not in ('history_group', 'measurement_group', 'feature_group',

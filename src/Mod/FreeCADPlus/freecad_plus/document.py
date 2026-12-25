@@ -321,7 +321,7 @@ _KEEP_HISTORY_GROUPS = object()
 
 
 def reorder_history_features(doc, definition, features, position, *, destination=_KEEP_HISTORY_GROUPS,
-                             whole_group=None):
+                             whole_groups=()):
     """Apply one History drop. A destination of None places rows outside groups."""
     from . import modeling
     from . import history_groups
@@ -335,13 +335,13 @@ def reorder_history_features(doc, definition, features, position, *, destination
     existing = history_groups.groups(definition, ordered)
     result, updated, message = history_reorder_plan(
         ordered, selected, position, _history_dependencies(definition, ordered), existing, destination,
-        whole_group=whole_group)
+        whole_groups=whole_groups)
     if result == ordered and updated == existing:
         return message
 
     label = 'Move History items' if updated != existing else 'Reorder feature History'
-    if whole_group is not None:
-        label = 'Move History group'
+    if whole_groups:
+        label = 'Move History group' if len(whole_groups) == 1 else 'Move History groups'
     with transaction(definition.Document, label):
         if result != ordered:
             if 'PlusHistoryOrder' not in definition.PropertiesList:
@@ -356,18 +356,18 @@ def reorder_history_features(doc, definition, features, position, *, destination
     return message
 
 
-def history_reorder_plan(ordered, selected, position, dependencies, existing, destination, *, whole_group=None):
+def history_reorder_plan(ordered, selected, position, dependencies, existing, destination, *, whole_groups=()):
     """Plan the displayed drop without changing the document."""
     if not selected or selected.difference(ordered):
         raise ValueError('Only modeling features can be reordered.')
     if not isinstance(position, int) or not 0 <= position <= len(ordered):
         raise ValueError('Invalid History insertion position.')
-    if whole_group is not None:
-        if whole_group not in existing or selected != set(whole_group[1]):
-            raise ValueError('The History group changed. Drag the group again.')
+    if whole_groups:
+        if set(whole_groups).difference(existing) or selected != {obj for _, members in whole_groups for obj in members}:
+            raise ValueError('The History groups changed. Select and drag them again.')
         if destination is not None and destination is not _KEEP_HISTORY_GROUPS:
-            raise ValueError('Drop a whole History group at a top-level insertion line.')
-    edit_membership = whole_group is None and destination is not _KEEP_HISTORY_GROUPS and (
+            raise ValueError('Drop whole History groups at a top-level insertion line.')
+    edit_membership = not whole_groups and destination is not _KEEP_HISTORY_GROUPS and (
         destination is not None or any(selected.intersection(members) for _, members in existing))
     if edit_membership and destination is not None:
         if destination not in existing:
@@ -379,7 +379,7 @@ def history_reorder_plan(ordered, selected, position, dependencies, existing, de
     remaining = [obj for obj in ordered if obj not in selected]
     requested = sum(obj not in selected for obj in ordered[:position])
     actual, message = requested, ''
-    if len(moving) == 1 and not edit_membership and whole_group is None:
+    if len(moving) == 1 and not edit_membership and not whole_groups:
         feature = moving[0]
         inputs = _history_ancestors(dependencies, feature)
         consumers = {obj for obj in remaining if feature in _history_ancestors(dependencies, obj)}
