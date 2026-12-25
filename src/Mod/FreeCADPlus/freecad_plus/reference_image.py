@@ -3,6 +3,7 @@
 from . import result_names
 import json
 import math
+from functools import lru_cache
 from pathlib import Path
 import FreeCAD as App
 from PySide6 import QtGui
@@ -55,6 +56,38 @@ def read_image(filename):
     if image.isNull() or image.width()<1 or image.height()<1:
         raise ValueError('Choose a readable image file')
     return image
+
+
+def visible_bounds(filename):
+    """Return the displayed raster's alpha bounds in bottom-left UV coordinates."""
+    path = Path(filename)
+    try:
+        stamp = path.stat()
+    except OSError:
+        return None
+    return _visible_bounds(str(path), stamp.st_mtime_ns, stamp.st_size)
+
+
+@lru_cache(maxsize=32)
+def _visible_bounds(filename, modified, size):
+    image = read_image(filename)
+    if not image.hasAlphaChannel():
+        return 0., 0., 1., 1.
+    alpha = image.convertToFormat(QtGui.QImage.Format_Alpha8)
+    width, height, stride = alpha.width(), alpha.height(), alpha.bytesPerLine()
+    data = alpha.constBits()
+    left, top, right, bottom = width, height, 0, 0
+    for y in range(height):
+        row = bytes(data[y * stride:y * stride + width])
+        end = len(row.rstrip(b'\0'))
+        if end:
+            left = min(left, width - len(row.lstrip(b'\0')))
+            top = min(top, y)
+            right = max(right, end)
+            bottom = y + 1
+    if right == 0:
+        return None
+    return left / width, 1. - bottom / height, right / width, 1. - top / height
 
 
 def local_placement(width,height,state,attached):

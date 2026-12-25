@@ -688,6 +688,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
         self._history_drop_error = None
         from .history_selection import ImageOutline
         self._image_outline = ImageOutline()
+        self._image_hover = None
         self._feature_scope = None
         self._sketch_drawing = None
         self._sketch_exit_fit = None
@@ -1249,6 +1250,27 @@ class ComponentPanel(QtWidgets.QDockWidget):
     setSelection = removeSelection
     clearSelection = removeSelection
 
+    def setPreselection(self, doc, name, sub):
+        current = self._current()
+        self._image_hover = (current, (doc, name, sub)) if current is not None else None
+        self._update_image_outline(current)
+
+    def removePreselection(self, *args):
+        if self._image_hover is not None:
+            self._image_hover = None
+            self._update_image_outline(self._current())
+
+    def _update_image_outline(self, current, picks=None):
+        if (self._closed or self._recovery or current is None or current != self._binding
+                or Gui.getMainWindow().property('ModelPanelUIMode') == 'Classic'):
+            self._image_outline.clear()
+            return
+        if picks is None:
+            from .history_selection import resolved_picks
+            picks = resolved_picks(self._selection_refs())
+        hover = self._image_hover[1] if self._image_hover and self._image_hover[0] == current else None
+        self._image_outline.update(current[1], picks, preselection=hover)
+
     def _current(self):
         doc = App.ActiveDocument
         if (doc is None or App.isRestoring() or doc.Restoring
@@ -1333,6 +1355,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
             self._timer.start(50)
             return
         current = self._current()
+        if self._image_hover and self._image_hover[0] != current:
+            self._image_hover = None
         self._sync_feature_scope(current)
         drawing = None
         if current:
@@ -2583,23 +2607,23 @@ class ComponentPanel(QtWidgets.QDockWidget):
         if task is not None and row.kind == 'history' and item.isSelected():
             task.pick((row.ref,))
 
+    @staticmethod
+    def _selection_refs():
+        return {(entry.DocumentName, entry.ObjectName, sub)
+                for entry in Gui.Selection.getSelectionEx('', 0)
+                for sub in entry.SubElementNames or ('',)}
+
     def _sync_selection(self, reveal=False, show_history=False):
         if not self._binding or self._recovery:
             self._image_outline.clear()
             return
         if self._closed or self._selecting or self._updating:
             return
-        selected = set()
-        for entry in Gui.Selection.getSelectionEx('', 0):
-            for sub in entry.SubElementNames or ('',):
-                selected.add((entry.DocumentName, entry.ObjectName, sub))
+        selected = self._selection_refs()
         from .history_selection import matches, resolved_picks
         picks = tuple(resolved_picks(selected))
         current = self._current()
-        if current == self._binding and Gui.getMainWindow().property('ModelPanelUIMode') != 'Classic':
-            self._image_outline.update(current[1], picks)
-        else:
-            self._image_outline.clear()
+        self._update_image_outline(current, picks)
         parts, occurrences = component_selection(selected,
             [item.data(0, _ROLE) for item in self._maps[0].values()],
             [item.data(0, _ROLE) for item in self._maps[1].values()])

@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""Resolve native subelement picks and draw selected reference image borders."""
+"""Resolve native subelement picks and highlight the visible reference image bounds."""
 import FreeCAD as App
 from pivy import coin
 
 from . import diagnostics, reference_image
+from .appearance_highlight import preferences
 
 
 def resolved_picks(selected):
@@ -42,6 +43,8 @@ class ImageOutline:
     def __init__(self):
         self.view = self.scene = self.node = None
         self.frames = ()
+        self.hover_frame = None
+        self.colors = ()
 
     def clear(self):
         if self.scene is not None and self.node is not None:
@@ -51,23 +54,53 @@ class ImageOutline:
                 pass  # A view can be destroyed before its document observer runs.
         self.view = self.scene = self.node = None
         self.frames = ()
+        self.hover_frame = None
+        self.colors = ()
 
-    def update(self, view, picks):
-        frames = []
+    @staticmethod
+    def _frame(pick):
+        (_, _, sub), base, obj = pick
+        if not reference_image.is_image(obj) or not obj.Visibility:
+            return None
+        bounds = reference_image.visible_bounds(str(obj.ImageFile))
+        if bounds is None:
+            return None
+        placement = base.getSubObject(sub, 3) if sub else obj.getGlobalPlacement()
+        if placement is None:
+            return None
+        left, bottom, right, top = bounds
+        width, height = obj.XSize.Value, obj.YSize.Value
+        points = [(left, bottom), (right, bottom), (right, top), (left, top), (left, bottom)]
+        return tuple(tuple(placement.multVec(App.Vector((x - .5) * width, (y - .5) * height, 0)))
+                     for x, y in points)
+
+    @staticmethod
+    def _lines(frames, packed):
+        node = coin.SoSeparator()
+        material = coin.SoMaterial()
+        material.diffuseColor = tuple((packed >> shift & 255) / 255. for shift in (24, 16, 8))
+        node.addChild(material)
+        coords = coin.SoCoordinate3()
+        coords.point.setValues(0, len(frames) * 5, [point for frame in frames for point in frame])
+        node.addChild(coords)
+        lines = coin.SoLineSet()
+        lines.numVertices.setValues(0, len(frames), [5] * len(frames))
+        node.addChild(lines)
+        return node
+
+    def update(self, view, picks, preselection=None):
         try:
-            for (_, _, sub), base, obj in picks:
-                if not reference_image.is_image(obj) or not obj.Visibility:
-                    continue
-                placement = base.getSubObject(sub, 3) if sub else obj.getGlobalPlacement()
-                if placement is None:
-                    continue
-                width, height = obj.XSize.Value / 2, obj.YSize.Value / 2
-                points = [(-width, -height), (width, -height), (width, height), (-width, height), (-width, -height)]
-                frames.append(tuple(tuple(placement.multVec(App.Vector(x, y, 0))) for x, y in points))
-            if self.view == view and self.frames == tuple(frames):
+            selection, color, preselect, hover_color = preferences()
+            frames = tuple(frame for pick in picks if (frame := self._frame(pick)) is not None) if selection else ()
+            hover = next(resolved_picks((preselection,)), None) if preselect and preselection else None
+            hover_frame = self._frame(hover) if hover is not None else None
+            if hover_frame in frames:
+                hover_frame = None
+            colors = color, hover_color
+            if self.view == view and (self.frames, self.hover_frame, self.colors) == (frames, hover_frame, colors):
                 return
             self.clear()
-            if not frames:
+            if not frames and hover_frame is None:
                 return
             node = coin.SoAnnotation()
             node.setName('PlusReferenceImageSelection')
@@ -78,22 +111,17 @@ class ImageOutline:
             light = coin.SoLightModel()
             light.model = coin.SoLightModel.BASE_COLOR
             node.addChild(light)
-            material = coin.SoMaterial()
-            material.diffuseColor = (1., .55, .17)
-            material.transparency = 0.
-            node.addChild(material)
             draw = coin.SoDrawStyle()
             draw.lineWidth = 3.
             node.addChild(draw)
-            coords = coin.SoCoordinate3()
-            coords.point.setValues(0, len(frames) * 5, [point for frame in frames for point in frame])
-            node.addChild(coords)
-            lines = coin.SoLineSet()
-            lines.numVertices.setValues(0, len(frames), [5] * len(frames))
-            node.addChild(lines)
+            if frames:
+                node.addChild(self._lines(frames, color))
+            if hover_frame is not None:
+                node.addChild(self._lines((hover_frame,), hover_color))
             scene = view.getSceneGraph()
             scene.addChild(node)
-            self.view, self.scene, self.node, self.frames = view, scene, node, tuple(frames)
+            self.view, self.scene, self.node = view, scene, node
+            self.frames, self.hover_frame, self.colors = frames, hover_frame, colors
         except (RuntimeError, ValueError, ReferenceError, AttributeError, TypeError) as error:
             self.clear()
             diagnostics.report(error, event='plus_reference_image_outline_error')

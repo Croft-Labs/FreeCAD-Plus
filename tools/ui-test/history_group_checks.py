@@ -36,8 +36,11 @@ def check_history_groups(ui, output, progress):
         station = owner.newObject('Sketcher::SketchObject', 'StationLayout')
         station.addGeometry(Part.LineSegment(App.Vector(-14, 0, 0), App.Vector(-6, 0, 0)), False)
         doc.recompute()
-        image = QtGui.QImage(64, 32, QtGui.QImage.Format_RGB32)
-        image.fill(QtGui.QColor('#91a7bc'))
+        image = QtGui.QImage(64, 32, QtGui.QImage.Format_RGBA8888)
+        image.fill(QtCore.Qt.transparent)
+        painter = QtGui.QPainter(image)
+        painter.fillRect(16, 8, 32, 16, QtGui.QColor('#91a7bc'))
+        painter.end()
         filename = str(output / 'history-reference.png')
         assert image.save(filename)
         images = [reference_image.save(doc, filename, None, 24, 12,
@@ -219,10 +222,27 @@ def check_history_groups(ui, output, progress):
         ui.main.grab().save(str(output / 'history-sketch-selection.png'))
 
         step('viewport-and-history-image-selection')
+        prefs = App.ParamGet('User parameter:BaseApp/Preferences/View')
+        prefs.SetUnsigned('SelectionColor', 0xE63084FF)
+        prefs.SetUnsigned('HighlightColor', 0x139DFAFF)
+        route = item_for(images[0]).data(0, panel._ROLE).selection
+        parent = App.getDocument(route[0]).getObject(route[1])
+        Gui.Selection.setPreselection(parent, route[2])
+        QtTest.QTest.qWait(100)
+        outline = dock._image_outline
+        assert outline.hover_frame is not None and not outline.frames
+        branch = outline.node.getChild(outline.node.getNumChildren() - 1)
+        r, g, b = branch.getChild(0).diffuseColor[0].getValue()
+        assert r < .1 and .59 < g < .64 and b > .96, (r, g, b)
+        Gui.Selection.clearPreselection()
+        assert outline.hover_frame is None
         pick(images[0].getGlobalPlacement().Base, images[0])
         assert item_for(images[0]).isSelected()
         assert dock._image_outline.node is not None
         first = dock._image_outline.frames
+        frame, = first
+        assert abs((App.Vector(*frame[1]) - App.Vector(*frame[0])).Length - 12.) < .001
+        assert abs((App.Vector(*frame[2]) - App.Vector(*frame[1])).Length - 6.) < .001
         rect = tree.visualItemRect(item_for(images[1])).intersected(tree.viewport().rect())
         ui.click(tree.viewport(), QtCore.QRect(tree.columnViewportPosition(0) + tree.columnWidth(0) // 2,
                                                rect.center().y(), 1, 1))
@@ -235,8 +255,14 @@ def check_history_groups(ui, output, progress):
         pixels = QtGui.QImage(capture).convertToFormat(QtGui.QImage.Format_RGBA8888)
         assert not pixels.isNull()
         data = pixels.constBits()
-        orange = sum(r > 210 and 80 < g < 190 and b < 90 for r, g, b in zip(data[0::4], data[1::4], data[2::4]))
-        assert orange > 75, f'Expected an orange image outline, found {orange} orange pixels'
+        selected_color = sum(r > 205 and g < 75 and 105 < b < 160
+                             for r, g, b in zip(data[0::4], data[1::4], data[2::4]))
+        assert selected_color > 75, f'Expected the configured selection outline, found {selected_color} pixels'
+        prefs.SetBool('EnableSelection', False)
+        dock.refresh()
+        assert not outline.frames
+        prefs.SetBool('EnableSelection', True)
+        dock.refresh()
 
         step('group-reference-images')
         rect = tree.visualItemRect(item_for(images[0]))

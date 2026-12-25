@@ -63,8 +63,10 @@ chat after the interactive preview `8603e36bd5c5`.
 
 Selecting a feature in the viewport reveals its History row and expands any
 group containing it. A sketch edge keeps its native highlight and reveals its
-parent sketch. Selecting a reference image from either the viewport or History
-adds an orange border in the active view.
+parent sketch. The reference image border follows its visible pixels, including
+when the source has transparent margins. Selection from the viewport or History
+uses the configured Selection color. Viewport hover uses the configured
+Preselection color.
 
 Assembly and Parts use badges on component icons for checked out, draft and
 released revisions. The checkout tooltip identifies who holds the checkout.

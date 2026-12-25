@@ -1,3 +1,18 @@
+## Working installation | December 25, 2026 | Reference image outlines
+
+History and viewport selection outline the alpha bounds of embedded reference
+images. Selection and hover use the General Selection preferences. The
+installed-app harness checked padded PNG bounds, custom colors, viewport
+and History picks, and disabling the selection highlight. The three runtime
+modules and backup copies passed the hash check. The module backup is in
+`rollback/reference-image-outlines-20261225-151930/installation.json`.
+
+The two station images in the owner's active checkout were saved at their
+source pixel proportions using their entered widths. A disposable native
+open verified the repaired dimensions and placements before the saved
+checkout was replaced. The exact original file is backed up locally under
+`rollback/reference-station-images-20261225-151806/`.
+
 ## Working installation | December 25, 2026 | Drag multiple History groups
 
 Ctrl-click selects several History group headers. Dragging a selected header
