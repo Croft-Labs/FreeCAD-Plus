@@ -1,10 +1,12 @@
-## Source verification | December 25, 2026 | Components tab focus
+## Working installation | December 25, 2026 | Components tab focus
 
 The isolated PLM harness reproduced an unintended switch to Croft PLM after
 clicking the active component's History header and moving to Assembly.
 The Components tab focus guard now covers all three tabs. The regression
 check passed for clicks on both the part number and part name, followed by
-the ordinary PLM checkout and check-in workflow.
+the ordinary PLM checkout and check-in workflow in the installed application.
+The installed module matches `cd86be84f5`. The backup and SHA-256 record are in
+`rollback/components-tab-focus-20261225-113836/installation.json`.
 
 ## Working installation | December 25, 2026 | History groups and PLM status badges
 
