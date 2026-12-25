@@ -328,15 +328,8 @@ def reorder_history(doc, definition, feature, position):
     if not isinstance(position,int) or not 0 <= position <= len(ordered):
         raise ValueError('Invalid History insertion position.')
     dependencies = _history_dependencies(definition, ordered)
-    def ancestors(obj):
-        found=set();pending=list(dependencies[obj])
-        while pending:
-            source=pending.pop()
-            if source not in found:
-                found.add(source);pending.extend(dependencies[source])
-        return found
-    inputs=ancestors(feature)
-    consumers={obj for obj in ordered if feature in ancestors(obj)}
+    inputs=_history_ancestors(dependencies, feature)
+    consumers={obj for obj in ordered if feature in _history_ancestors(dependencies, obj)}
     old=ordered.index(feature);remaining=[obj for obj in ordered if obj != feature]
     requested=position-(position>old)
     lower=max((i+1 for i,obj in enumerate(remaining) if obj in inputs),default=0)
@@ -352,6 +345,12 @@ def reorder_history(doc, definition, feature, position):
                  f'It has been placed immediately after "{blocker.Label}".')
     result=remaining[:actual]+[feature]+remaining[actual:]
     if result != ordered:
+        from .history_groups import groups
+        positions = {obj: index for index, obj in enumerate(result)}
+        for name, members in groups(definition, ordered):
+            locations = [positions[obj] for obj in members]
+            if max(locations) - min(locations) + 1 != len(locations):
+                raise ValueError(f'Ungroup "{name}" before moving a feature into or out of it.')
         with transaction(definition.Document,'Reorder feature History'):
             if 'PlusHistoryOrder' not in definition.PropertiesList:
                 definition.addProperty('App::PropertyStringList','PlusHistoryOrder','History')
@@ -386,6 +385,16 @@ def _history_inputs(definition, nodes, objects):
 
 def _history_dependencies(definition, nodes):
     return {obj: _history_inputs(definition, nodes, obj.OutList) for obj in nodes}
+
+
+def _history_ancestors(dependencies, obj):
+    found, pending = set(), list(dependencies[obj])
+    while pending:
+        source = pending.pop()
+        if source not in found:
+            found.add(source)
+            pending.extend(dependencies[source])
+    return found
 
 
 def require_predecessors(definition, consumer, inputs):

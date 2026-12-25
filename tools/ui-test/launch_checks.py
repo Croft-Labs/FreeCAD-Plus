@@ -205,11 +205,20 @@ def check_launch(ui, output, progress, route):
     if route == "launch-save-snapshot":
         # Create the assembly with a real GUI document so the snapshot has
         # the native view providers needed by the Components dock on restore.
-        from freecad_plus import display, document, hierarchy, plm
+        from freecad_plus import display, document, hierarchy, part_identity, plm
         import FreeCAD as App
 
         child_row = catalog.ctrl.c.revision(expected["new"])
         child = document.open_document(output / child_row["filename"])
+        released = document.new_document("Released fixture", split=True)
+        released_part = document.validate(released).Definitions[0]
+        part_identity.set_name(released_part, "Released fixture")
+        released_file = output / "Released fixture.cadprt"
+        document.save_document(released, released_file)
+        released_id = released_part.PlusPartId
+        frozen = catalog.ctrl.c.check_in(plm.prepare(catalog.ctrl.c, released_file))[released_id]
+        live = catalog.ctrl.c.release([frozen])[frozen]
+        expected["released_part"] = released_id
         parent = document.new_document("Snapshot assembly", split=True)
         owner = document.validate(parent).Definitions[0]
         parent_path = output / "Snapshot assembly.cadprt"
@@ -217,13 +226,17 @@ def check_launch(ui, output, progress, route):
             document.save_document(parent, parent_path)
             occurrence = hierarchy.add_child(owner, document.validate(child).Definitions[0])
             display.set_state(owner, occurrence, part_type="Full Component")
+            occurrence = hierarchy.add_child(owner, released_part)
+            display.set_state(owner, occurrence, part_type="Full Component")
             document.save_document(parent)
         finally:
             App.closeDocument(parent.Name)
             if child.Name in App.listDocuments():
                 App.closeDocument(child.Name)
+            if released.Name in App.listDocuments():
+                App.closeDocument(released.Name)
         part = child_row["part_id"]
-        batch = plm.prepare(catalog.ctrl.c, parent_path, pins={part: expected["new"]})
+        batch = plm.prepare(catalog.ctrl.c, parent_path, pins={part: expected["new"], released_id: live})
         root = catalog.ctrl.c.check_in(batch, note="Disposable assembly")[batch[0].part_id]
         expected["project_root"] = root
         ui.click(tabs, tabs.tabRect(index))
@@ -521,10 +534,25 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
     ui.click(tab, tab.tabRect(0))
     QtTest.QTest.qWait(200)
     parts = dock.trees[0]
-    assert "Checked out" in item_for(parts, definition).text(1)
+    checked = item_for(parts, definition)
+    assert "Checked out by you" in checked.toolTip(0)
+    assert "Checked out" not in checked.text(1)
+    assert not checked.icon(0).isNull()
+    released = next(document.validate(d).Definitions[0] for d in assembly.getDependentDocuments()
+                    if d != assembly and document.validate(d).Definitions[0].PlusPartId == expected["released_part"])
+    draft = document.validate(assembly).Definitions[0]
+    assert item_for(parts, released).toolTip(0) == "Released"
+    assert item_for(parts, draft).toolTip(0) == "Draft"
+    assert dock.plm_legend.isVisible()
     ui.main.grab().save(str(output / "parts-checkout.png"))
     assert area.activeSubWindow() is readonly
     ui.click(tab, tab.tabRect(1))
+    QtTest.QTest.qWait(150)
+    assert "Checked out by you" in item_for(tree, definition).toolTip(0)
+    assert "Released" in item_for(tree, released).toolTip(0)
+    assert "Draft" in item_for(tree, draft).toolTip(0)
+    assert dock.plm_legend.isVisible()
+    ui.main.grab().save(str(output / "assembly-status-icons.png"))
 
     step("reopen-project-with-child-checkout")
     def discard_fixture_changes():

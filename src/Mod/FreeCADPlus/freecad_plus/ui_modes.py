@@ -125,6 +125,8 @@ def apply_modes():
             window.addDockWidget(QtCore.Qt.LeftDockWidgetArea, properties)
             window.splitDockWidget(dock, properties, QtCore.Qt.Vertical)
             properties.show()
+            height = dock.height() + properties.height()
+            window.resizeDocks([dock, properties], [2 * height // 3, height // 3], QtCore.Qt.Vertical)
     _property_dock = properties
     _model_mode = model
     dock.schedule()

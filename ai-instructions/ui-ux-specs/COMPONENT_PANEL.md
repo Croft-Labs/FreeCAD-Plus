@@ -1,3 +1,24 @@
+## History groups and PLM status badges · December 25, 2026
+
+**Group History Items** opens the shared Tasks panel for the edited component.
+Select consecutive items in feature order, including related sketches or
+reference images. A selection that would cross an intervening dependency
+marks the affected item in red and explains which feature blocks it. Create
+Group is available once the selection fits one consecutive span. Grouping is
+undoable presentation metadata saved in the component file. Right-click the
+group to ungroup its members in place.
+
+Selecting a feature in the viewport reveals its History row and expands any
+group containing it. A sketch edge keeps its native highlight and reveals its
+parent sketch. Selecting a reference image from either the viewport or History
+adds an orange border in the active view.
+
+Assembly and Parts use badges on component icons for checked out, draft and
+released revisions. The checkout tooltip identifies who holds the checkout.
+Assembly constraints retain their distinct icon. The standard Plus dock layout
+starts with two-thirds of the left dock height for Components and one-third
+for Properties.
+
 ## Self-contained assembly bundles
 
 Choose **FreeCAD Plus assembly bundle (.cadassy)** in **Save As** to

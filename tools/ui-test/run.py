@@ -409,7 +409,7 @@ def main():
         if args.controlled_stall:
             args.routes = ()
         elif args.components_batch:
-            args.routes = ("file-menu-smoke", "assembly-batch", "history-batch")
+            args.routes = ("file-menu-smoke", "assembly-batch", "history-batch", "history-groups")
         elif args.smoke:
             args.routes = ("file-menu-smoke",)
         elif args.task_footer:

@@ -23,6 +23,7 @@ from . import component_columns, part_identity
 _ROLE = QtCore.Qt.UserRole
 _ACTIVE = _ROLE + 1
 _EDITED = _ROLE + 2
+_PLM_STATUS = _ROLE + 12
 _panel = None
 
 
@@ -205,11 +206,24 @@ def projection(doc, active=None, active_path=(), assembly_root=None, assembly_pa
     from .measurements import is_measurement
     history = []
     counts = {}
-    for obj in document.history(history_doc, active):
+    ordered = document.history(history_doc, active)
+    for obj in ordered:
         row = history_row(obj)
         if active is not None and not is_measurement(obj):
             row = replace(row, technical=automatic_name(obj, counts))
         history.append(row)
+    if active is not None and getattr(active, 'PlusHistoryGroups', ()):
+        from .history_groups import groups
+        by_ref = {row.ref: row for row in history}
+        presentation = {}
+        for name, members in groups(active, ordered):
+            children = tuple(by_ref[identity(obj)] for obj in members)
+            first = children[0]
+            presentation[first.ref] = replace(first, key=('feature_group', first.ref), kind='feature_group',
+                                               label=name, technical='', children=children,
+                                               visible=aggregate_visibility(row.visible for row in children))
+            presentation.update({row.ref: None for row in children[1:]})
+        history = [row for row in (presentation.get(row.ref, row) for row in history) if row is not None]
     measures = [row for row in history if is_measurement(lookup(row.ref))]
     if len(measures) > 1:
         position = history.index(measures[0])
@@ -266,8 +280,8 @@ def aggregate_visibility(states):
 
 def history_targets(definition, row):
     obj = lookup(row.ref)
-    if row.kind == 'measurement_group':
-        return tuple(lookup(child.ref) for child in row.children)
+    if row.kind in ('measurement_group', 'feature_group'):
+        return tuple(dict.fromkeys(obj for child in row.children for obj in history_targets(definition, child)))
     if row.kind == 'history':
         if 'ExtrudeSolids' in obj.PropertiesList:
             from .extrude_outputs import others
@@ -292,7 +306,7 @@ def history_row_visible(definition, row):
 
 
 def history_eye_action(row, shown):
-    if row.kind in ('history_group', 'measurement_group'):
+    if row.kind in ('history_group', 'measurement_group', 'feature_group'):
         return (('Hide all ' if shown is True else 'Show all ') + row.label
                 + (' (partially visible)' if shown == 'mixed' else ''))
     return ('Hide ' if shown else 'Show ') + row.label
@@ -467,7 +481,9 @@ class HistoryTree(QtWidgets.QTreeWidget):
         if target is not None and event.position().y()>self.visualItemRect(target).center().y():index+=1
         try:
             # Component identity and coordinate rows are outside the feature list.
-            position=sum(self.topLevelItem(i).data(0,_ROLE).kind == 'history' for i in range(index))
+            preceding = [self.topLevelItem(i).data(0, _ROLE) for i in range(index)]
+            position = sum(len(row.children) if row.kind == 'feature_group' else row.kind == 'history'
+                           for row in preceding)
             message=self.panel.move_history(self.payload,position)
             event.acceptProposedAction()
             if message:
@@ -492,6 +508,9 @@ class ComponentPanel(QtWidgets.QDockWidget):
         self._press = None
         self._clipboard = ()
         self._history_eyes = False
+        self._history_group_task = None
+        from .history_selection import ImageOutline
+        self._image_outline = ImageOutline()
         self._feature_scope = None
         self._sketch_drawing = None
         self._sketch_exit_fit = None
@@ -531,8 +550,19 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 layout.addWidget(tree)
                 assembly_ui.add_tools(self, page, tree)
                 self.tabs.addTab(page, 'Assembly')
+            elif label == 'History':
+                page = QtWidgets.QWidget()
+                layout = QtWidgets.QVBoxLayout(page)
+                layout.setContentsMargins(0, 0, 0, 0)
+                layout.setSpacing(4)
+                self.group_history = QtWidgets.QPushButton('Group History Items…')
+                self.group_history.setObjectName('PlusGroupHistoryItems')
+                self.group_history.clicked.connect(self._group_history_items)
+                layout.addWidget(self.group_history, alignment=QtCore.Qt.AlignRight)
+                layout.addWidget(tree)
+                self.tabs.addTab(page, 'History')
             else:
-                self.tabs.addTab(tree, 'Parts' if label == 'Models' else label)
+                self.tabs.addTab(tree, 'Parts')
             if label != 'History':
                 component_columns.configure(self, tree, label == 'Part Tree')
             self.trees.append(tree)
@@ -543,6 +573,10 @@ class ComponentPanel(QtWidgets.QDockWidget):
         layout = QtWidgets.QVBoxLayout(content)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.tabs)
+        self.plm_legend = component_columns.status_legend(content)
+        layout.addWidget(self.plm_legend)
+        self.plm_legend.hide()
+        self.tabs.currentChanged.connect(self._update_plm_legend)
         from .collection_panel import Files
         self.files = Files(self, layout)
         layout.addWidget(self.message)
@@ -602,7 +636,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
         for selected in rows:
             _, selected_obj = self._checked(selected)
             route = document.owned_path(definition, selected_obj)
-            if selected.kind not in ('history', 'history_group', 'measurement_group') or not route:
+            if selected.kind not in ('history', 'history_group', 'measurement_group', 'feature_group') or not route:
                 raise ValueError('Choose items in the edited component History')
             sub = hierarchy.subname(path) + ''.join(member.Name + '.' for member in route)
             expected = ((doc.Name, document.validate(doc).Name, sub) if path
@@ -748,7 +782,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     if feature_picker_active():
                         if event.type() == QtCore.QEvent.MouseButtonPress:
                             row = item.data(0, _ROLE)
-                            if row.kind not in ('history_group','measurement_group'):
+                            if row.kind not in ('history_group', 'measurement_group', 'feature_group'):
                                 try:
                                     _, obj = self._checked(row)
                                     with pick_intent(bool(event.modifiers() & QtCore.Qt.ShiftModifier)):
@@ -983,16 +1017,20 @@ class ComponentPanel(QtWidgets.QDockWidget):
         self._states = [(bound, state) for bound, state in self._states if bound[0] != owner]
         if self._binding and self._binding[0] == owner:
             self._binding = None
+            self._image_outline.clear()
         self._press = None
         self.schedule()
 
     def addSelection(self, *args):
-        self._sync_selection(reveal=True)
+        self._sync_selection(reveal=True, show_history=True)
         self.layers.selection_changed()
 
-    removeSelection = addSelection
-    setSelection = addSelection
-    clearSelection = addSelection
+    def removeSelection(self, *args):
+        self._sync_selection()
+        self.layers.selection_changed()
+
+    setSelection = removeSelection
+    clearSelection = removeSelection
 
     def _current(self):
         doc = App.ActiveDocument
@@ -1094,17 +1132,22 @@ class ComponentPanel(QtWidgets.QDockWidget):
         checkouts = controller.c.checkouts() if controller else {}
 
         @cache
-        def revision(part):
+        def plm_status(part):
             if controller is None:
-                return ""
+                return "", None, ""
             row = controller.document_revision(getattr(part, "PlusPartId", None), part.Document.FileName)
             if not row:
-                return ""
+                return "", None, ""
             work = checkouts.get(row["part_id"])
             if work and work["revision_id"] == row["id"]:
                 owner = "by you" if work["actor_id"] == controller.c.actor else "by another member"
-                return row["label"] + " | Checked out " + owner
-            return row["label"]
+                return row["label"], "checkout", "Checked out " + owner
+            status = controller.c.status(row["id"])
+            if status == "in_work":
+                return row["label"], "draft", "Draft"
+            if status == "released":
+                return row["label"], "released", "Released"
+            return row["label"], "other", status.replace("_", " ").capitalize()
 
         try:
             if current is None:
@@ -1140,11 +1183,12 @@ class ComponentPanel(QtWidgets.QDockWidget):
                         definitions = document.validate(doc).Definitions
                         if len(definitions) == 1:
                             tab_part = definitions[0]
-                    label = (component_columns.caption(part_identity.number(tab_part), revision(tab_part))
+                    label = (component_columns.caption(part_identity.number(tab_part), plm_status(tab_part)[0])
                              if tab_part else doc.Label)
                     if window.property('FreeCADPlusSavedRevision'):
                         owned = tab_part and checkouts.get(getattr(tab_part, "PlusPartId", None))
-                        if not owned or owned["actor_id"] != controller.c.actor:
+                        if (not owned or plm_status(tab_part)[1] != "checkout"
+                                or owned["actor_id"] != controller.c.actor):
                             label += " | Read-only"
                         window.widget().setWindowTitle(label + ' [*]')
                         window.setWindowTitle(label + ' [*]')
@@ -1162,7 +1206,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
             fill = QtGui.QColor((color >> 24) & 255, (color >> 16) & 255, (color >> 8) & 255, color & 255)
             target = tuple(identity(o) for o in path)
             for index, entries in enumerate(rows):
-                self._reconcile(index, entries, revision)
+                self._reconcile(index, entries, plm_status)
                 for item in self._maps[index].values():
                     row = item.data(0, _ROLE)
                     is_active = bool(active and row.ref == identity(active) and row.kind in ('model', 'member', 'occurrence', 'unused', 'history_component', 'assembly'))
@@ -1195,7 +1239,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
                         direct = row.kind == 'unused' or row.path == target or (row.path[:-1] == target)
                         part_type, shown = display.state(obj)
                         effective, visible = display.resolved(obj, direct=direct)
-                        item.setToolTip(0, 'Part Type: ' + effective + (' (saved: ' + part_type + ')' if effective != part_type else '')
+                        info = item.data(0, _PLM_STATUS)
+                        item.setToolTip(0, (info + '\n' if info else '') + 'Part Type: ' + effective + (' (saved: ' + part_type + ')' if effective != part_type else '')
                                         + '\nVisibility: ' + ('Shown' if shown else 'Hidden')
                                         + ('\nExcluded cannot be shown or used as geometry.' if effective == 'Excluded' else '')
                                         + ('\nClone the whole object before using this geometry.' if part_type == 'Reference' else ''))
@@ -1225,6 +1270,10 @@ class ComponentPanel(QtWidgets.QDockWidget):
         finally:
             self._updating = False
             self.setUpdatesEnabled(True)
+        self.group_history.setEnabled(self._history_eyes and not self._recovery)
+        self._update_plm_legend()
+        if self._history_group_task is not None:
+            self._history_group_task.update()
         self._sync_selection()
 
     def _assembly_context(self, binding, active=None, active_path=()):
@@ -1403,7 +1452,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     state['fade_pending'] = False
                     view.setComponentFade()
 
-    def _reconcile(self, index, rows, revision=lambda part: ""):
+    def _reconcile(self, index, rows, plm=lambda part: ("", None, "")):
         tree, previous, current = self.trees[index], self._maps[index], {}
         current_item = tree.currentItem()
         def sync(parent, entries, coordinate_branch=False):
@@ -1427,22 +1476,33 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     from .collection_panel import configure_item
                     configure_item(tree, item, row)
                     if row.kind == 'member' and row.ref:
-                        item.setText(1, component_columns.caption(row.number, revision(lookup(row.ref))))
+                        label, status, info = plm(lookup(row.ref))
+                        item.setText(1, component_columns.caption(row.number, label))
+                        item.setIcon(0, component_columns.status_icon(item.icon(0), status))
+                        if info:
+                            item.setToolTip(0, info + '\n' + item.toolTip(0))
+                        item.setData(0, _PLM_STATUS, info)
+                        item.setData(0, QtCore.Qt.AccessibleDescriptionRole, info)
                     current[row.key] = item
                     sync(item, row.children)
                     item.setExpanded(expanded if not fresh else True)
                     continue
                 obj = lookup(row.ref)
+                status = None
                 if index < 2:
                     value = ''
+                    info = ''
                     if row.kind in component_columns.PART_ROWS:
-                        label = revision(obj)
+                        label, status, info = plm(obj)
                         if row.kind == 'instance_group':
-                            labels = {revision(lookup(child.ref)) for child in row.children}
-                            label = next(iter(labels)) if len(labels) == 1 else ''
+                            states = {plm(lookup(child.ref)) for child in row.children}
+                            label, status, info = next(iter(states)) if len(states) == 1 else ('', None, '')
                         value = component_columns.caption(part_identity.number(obj), label)
                     item.setText(1, value)
                     item.setToolTip(1, value)
+                    item.setToolTip(0, info)
+                    item.setData(0, _PLM_STATUS, info)
+                    item.setData(0, QtCore.Qt.AccessibleDescriptionRole, info)
                 if row.kind == 'recovery':
                     item.setIcon(0, QtGui.QIcon())
                     item.setIcon(1, QtGui.QIcon())
@@ -1453,7 +1513,12 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     sync(item, row.children)
                     item.setExpanded(expanded if not fresh else True)
                     continue
-                item.setIcon(0, QtGui.QIcon(':/icons/freecad-plus.svg') if row.kind in ('file', 'import') else obj.ViewObject.Icon)
+                icon = QtGui.QIcon(':/icons/freecad-plus.svg') if row.kind in ('file', 'import') else obj.ViewObject.Icon
+                item.setIcon(0, component_columns.status_icon(icon, status))
+                if row.kind == 'feature_group':
+                    item.setIcon(0, tree.style().standardIcon(QtWidgets.QStyle.SP_DirIcon))
+                    item.setText(HistoryTree.NICKNAME, '')
+                    item.setToolTip(0, row.label + '\nRight-click to ungroup')
                 if index == 2 and row.technical:
                     from .history_operations import presentation, nickname
                     text, icon = presentation(obj, row.technical, item.icon(0))
@@ -1470,7 +1535,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 flags = QtCore.Qt.ItemIsEnabled | QtCore.Qt.ItemIsSelectable
                 if index == 2 and row.kind == 'history_component':
                     item.setIcon(1, QtGui.QIcon())
-                    value = component_columns.caption(row.number, revision(obj))
+                    value = component_columns.caption(row.number, plm(obj)[0])
                     item.setText(0, value)
                     item.setText(HistoryTree.NICKNAME, row.label)
                     item.setToolTip(0, value + '\nActive component - right-click to rename')
@@ -1486,7 +1551,9 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     item.setIcon(1, QtGui.QIcon())
                     flags |= QtCore.Qt.ItemIsUserCheckable
                     item.setCheckState(0, QtCore.Qt.Checked if row.visible else QtCore.Qt.Unchecked)
-                if index == 2 and self._history_eyes and not coordinate_branch and row.kind == 'history' and not obj.isDerivedFrom('Measure::MeasureBase'):
+                if (index == 2 and self._history_eyes and not coordinate_branch and row.kind == 'history'
+                        and (parent.data(0, _ROLE) is None or parent.data(0, _ROLE).kind != 'feature_group')
+                        and not obj.isDerivedFrom('Measure::MeasureBase')):
                     flags |= QtCore.Qt.ItemIsDragEnabled
                 item.setFlags(flags)
                 if index == 1:
@@ -1494,7 +1561,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     refresh_item(self, item, row)
                 if row.kind == 'instance_group':
                     item.setChildIndicatorPolicy(QtWidgets.QTreeWidgetItem.DontShowIndicator)
-                    item.setToolTip(0, 'Right-click for Expand instances or component actions')
+                    item.setToolTip(0, (info + '\n' if info else '') + 'Right-click for Expand instances or component actions')
                 else:
                     item.setChildIndicatorPolicy(QtWidgets.QTreeWidgetItem.DontShowIndicatorWhenChildless)
                 current[row.key] = item
@@ -1616,6 +1683,36 @@ class ComponentPanel(QtWidgets.QDockWidget):
         if row.kind!='history' or lookup(row.ref) not in ordered:
             raise ValueError('The fundamental coordinate system cannot be reordered.')
         return (current,identity(owner),tuple(identity(o) for o in path),row.ref,tuple(identity(o) for o in ordered))
+
+    def _group_history_items(self):
+        from .history_group_task import show
+        try:
+            show(self)
+        except (ValueError, RuntimeError, ReferenceError) as error:
+            self._message(str(error))
+
+    def _update_plm_legend(self, *args):
+        index = self.tabs.currentIndex()
+        self.plm_legend.setVisible(index in (0, 1) and any(
+            item.data(0, _PLM_STATUS) for item in self._maps[index].values()))
+
+    def _group_menu(self, tree, point, row):
+        menu = QtWidgets.QMenu(self)
+        ungroup = menu.addAction('Ungroup History Items')
+        try:
+            if menu.exec_(tree.viewport().mapToGlobal(point)) == ungroup:
+                self._clipboard_guard()
+                doc, _ = self._checked(row)
+                owner, _ = self._context(doc, self._binding[1])
+                if owner is None:
+                    raise ValueError('Edit the component before ungrouping its History items.')
+                from .history_groups import ungroup
+                ungroup(owner, tuple(lookup(child.ref) for child in row.children))
+                self.refresh()
+        except (ValueError, RuntimeError, ReferenceError) as error:
+            self._message(str(error))
+        finally:
+            menu.deleteLater()
 
     def move_history(self,payload,position):
         binding,owner_ref,path_refs,feature_ref,expected=payload
@@ -2018,6 +2115,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
             return
         item = tree.itemAt(point)
         row = item.data(0, _ROLE) if item else None
+        if tree == self.trees[2] and row is not None and row.kind == 'feature_group':
+            return self._group_menu(tree, point, row)
         if tree == self.trees[0]:
             if row and row.kind in ('collection', 'member', 'offline'):
                 return self.files.folder_menu(tree, point, row)
@@ -2215,7 +2314,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
             selections = []
             for item in tree.selectedItems():
                 row = item.data(0, _ROLE)
-                if not row.ref or row.kind in ('history_group', 'measurement_group', 'history_component', 'constraints', 'instance_group'):
+                if not row.ref or row.kind in ('history_group', 'measurement_group', 'feature_group',
+                                               'history_component', 'constraints', 'instance_group'):
                     continue
                 _, obj = self._checked(row)
                 selections.append(row.selection or (obj.Document.Name, obj.Name, ''))
@@ -2226,14 +2326,28 @@ class ComponentPanel(QtWidgets.QDockWidget):
             self._message(str(error))
         finally:
             self._selecting = False
+        if tree == self.trees[2]:
+            self._sync_selection()
+        else:
+            self._image_outline.clear()
 
-    def _sync_selection(self, reveal=False):
-        if self._closed or self._selecting or self._updating or not self._binding or self._recovery:
+    def _sync_selection(self, reveal=False, show_history=False):
+        if not self._binding or self._recovery:
+            self._image_outline.clear()
+            return
+        if self._closed or self._selecting or self._updating:
             return
         selected = set()
         for entry in Gui.Selection.getSelectionEx('', 0):
             for sub in entry.SubElementNames or ('',):
                 selected.add((entry.DocumentName, entry.ObjectName, sub))
+        from .history_selection import matches, resolved_picks
+        picks = tuple(resolved_picks(selected))
+        current = self._current()
+        if current == self._binding and Gui.getMainWindow().property('ModelPanelUIMode') != 'Classic':
+            self._image_outline.update(current[1], picks)
+        else:
+            self._image_outline.clear()
         parts, occurrences = component_selection(selected,
             [item.data(0, _ROLE) for item in self._maps[0].values()],
             [item.data(0, _ROLE) for item in self._maps[1].values()])
@@ -2245,8 +2359,11 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 if not row.ref:
                     continue
                 selection = row.selection or (row.ref[0], row.ref[2], '')
-                chosen = (row.kind not in ('history_group', 'measurement_group', 'history_component', 'constraints', 'instance_group')
+                chosen = (row.kind not in ('history_group', 'measurement_group', 'feature_group',
+                                           'history_component', 'constraints', 'instance_group')
                           and selection in selected)
+                if index == 2 and row.kind == 'history' and not chosen:
+                    chosen = matches(selection, row.ref, picks)
                 if index == 0 and row.kind == 'model':chosen = row.ref in parts
                 if index == 1 and row.kind in ('assembly', 'occurrence'):chosen = row.key in occurrences
                 if index == 1 and row.kind == 'instance_group':
@@ -2255,7 +2372,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     chosen = contains(row.children)
                 newly_selected = chosen and not item.isSelected()
                 item.setSelected(chosen)
-                if index < 2 and chosen and (reveal or newly_selected):
+                if chosen and (reveal or newly_selected):
                     visible_item = item
                     parent = item.parent()
                     while parent is not None:
@@ -2266,7 +2383,10 @@ class ComponentPanel(QtWidgets.QDockWidget):
                         else:visible_item = parent
                         parent = parent.parent()
                     if reveal_item is None:reveal_item = visible_item
-            if reveal_item is not None:tree.scrollToItem(reveal_item)
+            if reveal_item is not None:
+                if index == 2 and show_history and current == self._binding and self._history_eyes:
+                    self.tabs.setCurrentIndex(2)
+                tree.scrollToItem(reveal_item)
             del blocker
 
     def _visibility_changed(self, item, column):
@@ -2303,6 +2423,9 @@ class ComponentPanel(QtWidgets.QDockWidget):
             appearance_task._active.reject()
         if self._closed:
             return
+        if self._history_group_task is not None:
+            self._history_group_task.reject()
+        self._image_outline.clear()
         self._sketch_exit_fit = None
         self._restore_sketch_coordinates()
         self._restore_feature_tab()

@@ -246,6 +246,9 @@ def run(output, routes, stall, p51):
                 elif route in ("assembly-batch", "history-batch"):
                     from component_checks import check_batch
                     check_batch(ui, output, progress, route)
+                elif route == "history-groups":
+                    from history_group_checks import check_history_groups
+                    check_history_groups(ui, output, progress)
                 elif route.startswith("launch-"):
                     from launch_checks import check_launch
                     check_launch(ui, output, progress, route)

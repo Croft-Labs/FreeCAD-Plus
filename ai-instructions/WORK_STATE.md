@@ -1,3 +1,16 @@
+## Source verification | December 25, 2026 | History groups and PLM status badges
+
+The Components panel has a shared Group History Items task with red dependency
+blockers. The document stores groups in feature order and saves them in the
+component archive. Viewport selection reveals the corresponding History feature.
+Selecting an image from either surface outlines it in orange.
+
+Assembly and Parts badge the exact attached PLM revision. The default left dock
+allocates two-thirds of its height to Components and one-third to Properties.
+The hidden harness checked the grouping task, saved group metadata, focus and
+scrolling, the native image outline, and PLM revision states on disposable
+fixtures. The working-installation update waits for the open owner session to close.
+
 ## Working installation | December 25, 2026 | PLM project actions and saved child edits
 
 The Projects list opens the assembly and exposes top-level file actions.

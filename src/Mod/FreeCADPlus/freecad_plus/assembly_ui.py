@@ -48,12 +48,13 @@ def attach(panel, tree):
     if root is None:
         root=QtWidgets.QTreeWidgetItem(tree,['Choose active assembly',''])
         root.setFlags(QtCore.Qt.ItemIsEnabled);panel._assembly_empty=root
-    root.setToolTip(0,root.text(0))
+    from .panel import _ROLE, _PLM_STATUS
+    status = root.data(0, _PLM_STATUS)
+    root.setToolTip(0, root.text(0) + ('\n' + status if status else ''))
     from .assembly_visibility import keep_root_open
     keep_root_open(root)
     panel.assembly_tools.setEnabled(panel._binding is not None)
     panel.assembly_button.setText('Active assembly: '+root.text(0)+'...' if panel._maps[1] else 'Choose active assembly...')
-    from .panel import _ROLE
     owner = root.data(0, _ROLE)
     direct = []
     if owner:

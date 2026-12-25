@@ -1,3 +1,10 @@
+## December 25, 2026 | Components panel
+
+- [x] Create dependency-checked History groups, reveal viewport picks in
+  History, outline selected reference images, show PLM status badges, and
+  default to a two-thirds Components and one-third Properties split.
+  See the [Components panel specification](ui-ux-specs/COMPONENT_PANEL.md).
+
 ## December 25, 2026 | PLM projects
 
 - [x] Open and manage the top-level file from Projects, identify the active

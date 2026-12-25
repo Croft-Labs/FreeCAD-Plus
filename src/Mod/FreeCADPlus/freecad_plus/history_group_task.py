@@ -1,0 +1,181 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+"""Shared Tasks panel for creating history groups."""
+import FreeCAD as App
+import FreeCADGui as Gui
+from PySide6 import QtCore, QtGui, QtWidgets
+from shiboken6 import isValid
+
+from . import diagnostics, document, history_groups, panel, reference_image
+from .task_panel.controls import CompletionButtons, Section, SectionErrors, add_task_footer
+from .task_panel.lifecycle import Issue, TaskController
+from .task_status import TaskStatus
+
+
+class BlockedRow(QtWidgets.QStyledItemDelegate):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.blocked_style = QtWidgets.QStyleFactory.create('Fusion')
+        self.blocked_style.setParent(self)
+
+    def paint(self, painter, option, index):
+        if not index.data(QtCore.Qt.AccessibleDescriptionRole):
+            return super().paint(painter, option, index)
+        row = QtWidgets.QStyleOptionViewItem(option)
+        self.initStyleOption(row, index)
+        row.text += '  ·  Blocked'
+        row.palette.setColor(QtGui.QPalette.Highlight, QtGui.QColor('#542b31'))
+        row.palette.setColor(QtGui.QPalette.HighlightedText, QtGui.QColor('#ffd0d0'))
+        row.palette.setColor(QtGui.QPalette.Text, QtGui.QColor('#ffd0d0'))
+        # The application skin overrides selected list colors. Use Qt's base
+        # item renderer for the warning row so focus cannot hide its status.
+        self.blocked_style.drawControl(QtWidgets.QStyle.CE_ItemViewItem, row, painter)
+
+
+class Task:
+    def __init__(self, dock, owner, items, selected):
+        self.dock, self.binding = dock, dock._binding
+        self.owner_ref = panel.identity(owner)
+        self.rows = {}
+        self.blockers = {}
+        self.form = QtWidgets.QWidget()
+        self.form.setWindowTitle('Group History Items')
+        self.form.setObjectName('PlusHistoryGroupTask')
+        layout = QtWidgets.QVBoxLayout(self.form)
+        self.name = QtWidgets.QLineEdit('Reference images' if selected and all(
+            reference_image.is_image(obj) for obj in selected) else 'History group')
+        self.name.setAccessibleName('Group name')
+        self.name.setMaxLength(64)
+        fields = QtWidgets.QFormLayout()
+        fields.addRow('Group name', self.name)
+        layout.addLayout(fields)
+        instructions = QtWidgets.QLabel('Select items within one reorderable range. History keeps the existing feature order.')
+        instructions.setWordWrap(True)
+        layout.addWidget(instructions)
+        section = Section('Items in history order')
+        self.list = QtWidgets.QListWidget()
+        self.list.setAccessibleName('Items in history order')
+        self.list.setItemDelegate(BlockedRow(self.list))
+        self.list.setMinimumHeight(132)
+        for obj in items:
+            item = QtWidgets.QListWidgetItem(obj.Label)
+            item.setIcon(obj.ViewObject.Icon)
+            item.setFlags(item.flags() | QtCore.Qt.ItemIsUserCheckable)
+            item.setCheckState(QtCore.Qt.Checked if obj in selected else QtCore.Qt.Unchecked)
+            self.rows[panel.identity(obj)] = item
+            self.list.addItem(item)
+        section.body.addWidget(self.list)
+        layout.addWidget(section)
+        status = TaskStatus()
+        layout.addWidget(status)
+        self.errors = SectionErrors(status, operation=self)
+        self.controller = TaskController(self, report=self.report, changed=self.action_state)
+        self.completion = CompletionButtons()
+        self.completion.apply.hide()
+        self.completion.done.setText('Create Group')
+        self.completion.done.setAccessibleName('Create Group')
+        self.completion.bind(self.controller)
+        add_task_footer(self.form, self.completion)
+        self.name.textChanged.connect(self.update)
+        self.list.itemChanged.connect(self.update)
+        self.update()
+
+    def getStandardButtons(self):
+        return 0
+
+    def accept(self):
+        return self.controller.done()
+
+    def reject(self):
+        return self.controller.cancel()
+
+    def owner(self):
+        if self.dock._closed or self.dock._current() != self.binding:
+            raise ValueError('The active view changed. Reopen Group History Items.')
+        owner = panel.lookup(self.owner_ref)
+        if self.dock._context(*self.binding)[0] != owner:
+            raise ValueError('The edited component changed. Reopen Group History Items.')
+        if owner.Document.HasPendingTransaction or App.getActiveTransaction():
+            raise ValueError('Finish the current operation before grouping History.')
+        return owner
+
+    def selected(self):
+        return [panel.lookup(ref) for ref, row in self.rows.items() if row.checkState() == QtCore.Qt.Checked]
+
+    def validate(self):
+        self.blockers = {}
+        owner = self.owner()
+        ordered = document.history(owner.Document, owner)
+        blockers = history_groups.validate(owner, ordered, self.selected())
+        self.blockers = {panel.identity(obj): message for obj, message in blockers.items() if obj is not None}
+        issues = [Issue(message, pending=obj is None) for obj, message in blockers.items()]
+        if not self.name.text().strip():
+            issues.append(Issue('Enter a group name.', pending=True))
+        return tuple(issues)
+
+    def report(self, issues):
+        blocker = QtCore.QSignalBlocker(self.list)
+        for ref, row in self.rows.items():
+            message = self.blockers.get(ref)
+            row.setBackground(QtGui.QBrush(QtGui.QColor('#542b31')) if message else QtGui.QBrush())
+            row.setForeground(QtGui.QBrush(QtGui.QColor('#ffd0d0')) if message else QtGui.QBrush())
+            row.setToolTip(message or '')
+            row.setData(QtCore.Qt.AccessibleDescriptionRole, message or '')
+        del blocker
+        self.errors.present(issues)
+
+    def update(self, *args):
+        self.controller.validate()
+        self.action_state()
+
+    def action_state(self):
+        if self.controller.closed or not isValid(self.completion.done):
+            return
+        self.completion.set_state(valid=not any(i.blocking for i in self.controller.issues),
+                                  pending=True, busy=self.controller.busy, closed=self.controller.closed)
+
+    def has_pending(self):
+        return True
+
+    def flush(self):
+        pass
+
+    def commit(self):
+        history_groups.create(self.owner(), self.name.text(), self.selected())
+        return True
+
+    def reset_after_apply(self):
+        pass
+
+    def discard_pending(self):
+        pass
+
+    def close(self):
+        self.detach()
+        Gui.Control.closeDialog()
+        self.dock.schedule()
+
+    def detach(self, *args):
+        if self.dock._history_group_task is self:
+            self.dock._history_group_task = None
+
+
+def show(dock):
+    dock._clipboard_guard()
+    if Gui.Control.activeDialog():
+        raise ValueError('Finish the current task before grouping History.')
+    if dock._binding is None or dock._current() != dock._binding:
+        raise ValueError('Select the active component again before grouping History.')
+    owner, _ = dock._context(*dock._binding)
+    if owner is None:
+        raise ValueError('Edit a component before grouping History.')
+    ordered = document.history(owner.Document, owner)
+    items = history_groups.candidates(owner, ordered)
+    if len(items) < 2:
+        raise ValueError('This component needs at least two ungrouped History items.')
+    rows = [item.data(0, panel._ROLE) for item in dock.trees[2].selectedItems()]
+    selected = [panel.lookup(row.ref) for row in rows if row.kind == 'history']
+    task = Task(dock, owner, items, set(selected).intersection(items))
+    task.form.destroyed.connect(task.detach)
+    diagnostics.breadcrumb('Open Group History Items', task)
+    Gui.Control.showDialog(task)
+    dock._history_group_task = task
