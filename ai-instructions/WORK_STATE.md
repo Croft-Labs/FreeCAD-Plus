@@ -1,3 +1,13 @@
+## Working installation | December 25, 2026 | Drag whole History groups
+
+A History group header moves its complete feature block to a top-level
+insertion line. The native order is stored as one undoable edit. The isolated
+installed-app harness verified expanded and collapsed groups, unchanged
+membership and visibility, dependency rejection for multi-item and one-item
+groups, and single-step Undo. Both modules and rollback copies passed the
+hash check. The backup is in
+`rollback/history-group-header-drag-20261225-150204/installation.json`.
+
 ## Working installation | December 25, 2026 | Drag History group members
 
 History drops can move selected features into or out of an existing group.

@@ -47,6 +47,13 @@ and keep the order and membership. One Undo restores the previous order,
 membership and any visibility changes made by the drop. The owner approved
 this workflow in chat after the interactive preview `be616d955222`.
 
+Drag the group header to move its whole block, whether expanded or
+collapsed. Drop at a top-level insertion line or at the outer boundary of
+another group. The group retains its membership, member order and visibility.
+The same dependency checks apply, including to one-item groups. One Undo
+restores the prior position. The owner approved the header drag in chat after
+the interactive preview `3cf52504c541`.
+
 Selecting a feature in the viewport reveals its History row and expands any
 group containing it. A sketch edge keeps its native highlight and reveals its
 parent sketch. Selecting a reference image from either the viewport or History

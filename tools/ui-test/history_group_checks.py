@@ -322,13 +322,18 @@ def check_history_groups(ui, output, progress):
         click_eye(item_for(sketches[0]).parent())
         assert_sketch_visibility((False, True, True))
 
-        def drag_to(obj, target, edge):
-            tree.scrollToItem(item_for(obj))
+        def drag_row(source, target, edge):
+            tree.scrollToItem(target)
+            tree.scrollToItem(source)
             rect = tree.visualItemRect(target)
             y = {'top': rect.top() + 1, 'center': rect.center().y(), 'bottom': rect.bottom() - 2}[edge]
-            end = QtCore.QPoint(tree.columnViewportPosition(0) + tree.columnWidth(0) // 2, y)
-            ui.drag(tree.viewport(), point(obj), end)
+            column = tree.columnViewportPosition(0) + tree.columnWidth(0) // 2
+            start = QtCore.QPoint(column, tree.visualItemRect(source).center().y())
+            ui.drag(tree.viewport(), start, QtCore.QPoint(column, y))
             QtTest.QTest.qWait(120)
+
+        def drag_to(obj, target, edge):
+            drag_row(item_for(obj), target, edge)
 
         def group_state():
             order = document.history(doc, owner)
@@ -395,6 +400,50 @@ def check_history_groups(ui, output, progress):
         assert item_for(station).parent() is None and doc.UndoCount == undo + 1
         undo_drop()
         assert group_state() == (ordered, original_groups) and doc.UndoCount == undo
+
+        step('move-whole-history-group-by-header')
+        group = item_for(members[0]).parent()
+        undo = doc.UndoCount
+        drag_to(independent, group, 'top')
+        preceding = [independent, *ordered[:5], *ordered[6:]]
+        assert group_state() == (preceding, original_groups)
+        moved = [*ordered[:3], independent, *ordered[3:5], *ordered[6:]]
+        baseline = doc.UndoCount
+        drag_row(group, item_for(independent), 'top')
+        assert group_state() == (moved, original_groups) and doc.UndoCount == baseline + 1
+        assert all(item_for(obj).parent() == group for obj in members)
+        assert group.isExpanded()
+        assert_sketch_visibility((False, True, True))
+        drag_row(group, item_for(solid), 'bottom')
+        assert solid.Label in dock.message.text() and 'depends on' in dock.message.text(), dock.message.text()
+        assert group_state() == (moved, original_groups) and doc.UndoCount == baseline + 1
+        undo_drop()
+        assert group_state() == (preceding, original_groups) and doc.UndoCount == baseline
+
+        step('move-collapsed-history-group-by-header')
+        menu_for(group, ('Edit Group…', 'Hide', 'Collapse', 'Ungroup History Items'), 'Collapse')
+        assert not group.isExpanded()
+        drag_row(group, item_for(independent), 'top')
+        assert group_state() == (moved, original_groups) and doc.UndoCount == baseline + 1
+        assert not group.isExpanded()
+        undo_drop()
+        assert group_state() == (preceding, original_groups) and doc.UndoCount == baseline
+        assert not group.isExpanded()
+        menu_for(group, ('Edit Group…', 'Hide', 'Expand', 'Ungroup History Items'), 'Expand')
+        undo_drop()
+        assert group_state() == (ordered, original_groups) and doc.UndoCount == undo
+
+        step('reject-singleton-header-drop-at-another-group')
+        history_groups.create(owner, 'Trim sketch', (dependent,))
+        dock.refresh()
+        trim_group = item_for(dependent).parent()
+        singleton = group_state()
+        undo = doc.UndoCount
+        drag_row(trim_group, group, 'bottom')
+        assert solid.Label in dock.message.text() and 'depends on' in dock.message.text(), dock.message.text()
+        assert group_state() == singleton and doc.UndoCount == undo
+        undo_drop()
+        assert group_state() == (ordered, original_groups)
 
         step('edit-hidden-history-group-from-menu')
         ordered = document.history(doc, owner)
