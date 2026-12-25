@@ -9,6 +9,45 @@ from .measurements import is_measurement
 
 
 PROPERTY = 'PlusHistoryGroups'
+VISIBILITY = 'PlusHistoryGroupVisibility'
+
+
+def visibility_snapshot(owner):
+    try:
+        records = json.loads(getattr(owner, VISIBILITY, '{}'))
+        return {key: targets for key, targets in records.items() if isinstance(targets, list)}
+    except (ValueError, TypeError, AttributeError):
+        return {}
+
+
+def save_visibility(owner, snapshot):
+    if VISIBILITY not in owner.PropertiesList:
+        if not snapshot:
+            return
+        owner.addProperty('App::PropertyString', VISIBILITY, 'History', '', 8)
+        owner.setEditorMode(VISIBILITY, 2)
+    setattr(owner, VISIBILITY, json.dumps(snapshot))
+
+
+def visibility_targets(snapshot, members, shown, is_visible):
+    """Update the remembered visibility and return the targets for this toggle."""
+    targets_by_key = {document._history_key(member): targets for member, targets in members.items()}
+    all_targets = tuple(obj for targets in members.values() for obj in targets)
+    if shown:
+        if not snapshot.keys() & targets_by_key.keys():
+            return all_targets
+        remembered = set()
+        for key in targets_by_key:
+            remembered.update(snapshot.pop(key, ()))
+        return tuple(obj for obj in all_targets if document._history_key(obj) in remembered)
+
+    visible = {key: [document._history_key(obj) for obj in targets if is_visible(obj)]
+               for key, targets in targets_by_key.items()}
+    if any(visible.values()):
+        # Keep empty entries too, so a remaining hidden member stays hidden
+        # when the only previously visible member has been deleted.
+        snapshot.update(visible)
+    return all_targets
 
 
 def groups(owner, ordered):
@@ -83,6 +122,10 @@ def save(owner, values, label):
             owner.setEditorMode(PROPERTY, 2)
         setattr(owner, PROPERTY, [json.dumps([name, [document._history_key(obj) for obj in members]])
                                   for name, members in values])
+        snapshot = visibility_snapshot(owner)
+        grouped = {document._history_key(obj) for _, members in values for obj in members}
+        if snapshot.keys() - grouped:
+            save_visibility(owner, {key: targets for key, targets in snapshot.items() if key in grouped})
 
 
 def create(owner, name, selected):

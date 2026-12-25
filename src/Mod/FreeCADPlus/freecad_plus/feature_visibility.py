@@ -92,6 +92,7 @@ class Session:
         restored = read(feature, owner)
         self.desired.update(restored)
         self.choices = {obj for obj, shown in restored.items() if not shown}
+        self.history_group_visibility = None
         self.busy = False
         self.closed = False
         self.entered = not native
@@ -248,10 +249,15 @@ def end(task):
         session.close()
 
 
+def session_for(owner):
+    return _active if _active is not None and _active.owner == owner else None
+
+
 def toggle(owner, routes, shown):
-    if _active is None or _active.owner != owner:
+    session = session_for(owner)
+    if session is None:
         return False
-    _active.toggle(routes, shown)
+    session.toggle(routes, shown)
     return True
 
 

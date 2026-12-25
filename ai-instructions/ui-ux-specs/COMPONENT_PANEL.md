@@ -11,6 +11,10 @@ Group is available once at least one item is picked and the selection fits
 one consecutive span. Grouping is undoable presentation metadata saved in
 the component file. Right-click the group to ungroup its members in place.
 
+Click the eye on a fully or partially visible History group to hide it. The
+group remembers its visible items, including across save and reopen. Showing
+the group restores those items and leaves the other items hidden.
+
 Ctrl-click or Shift-click to select multiple ungrouped History features.
 Drag a selected row to move them as one block in their existing relative
 order. If the move would reverse a dependency, keep the order and identify

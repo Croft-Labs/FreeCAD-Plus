@@ -15,6 +15,7 @@ def check_history_groups(ui, output, progress):
         progress(output, 'action_started', action=action)
 
     doc = document.new_document('Disposable History groups')
+    doc_name = doc.Name
     try:
         root = document.validate(doc)
         owner = root.Definitions[0]
@@ -66,6 +67,7 @@ def check_history_groups(ui, output, progress):
             return QtCore.QPoint(x, rect.bottom() - 2 if bottom else rect.center().y())
 
         def click_row(obj, modifiers=QtCore.Qt.NoModifier):
+            tree.scrollToItem(item_for(obj))
             ui.click(tree.viewport(), QtCore.QRect(point(obj), QtCore.QSize(1, 1)), modifiers=modifiers)
 
         def task():
@@ -100,10 +102,10 @@ def check_history_groups(ui, output, progress):
         form, listing, create = task()
         assert listing.count() == 1 and create.isEnabled()
         short = listing.height()
-        click_row(sketches[2])
-        QtTest.QTest.keyClick(tree, QtCore.Qt.Key_A, QtCore.Qt.ControlModifier)
+        for obj in ordered[1:]:
+            click_row(obj)
         QtTest.QTest.qWait(200)
-        assert listing.count() == len(ordered)
+        assert listing.count() == len(ordered), (listing.count(), len(ordered))
         assert listing.height() > short * 3, (
             short, listing.height(), listing.minimumHeight(), listing.maximumHeight(), listing._fit_limit,
             listing._fit_host.metaObject().className(), listing._fit_host.height(),
@@ -158,6 +160,16 @@ def check_history_groups(ui, output, progress):
         QtTest.QTest.qWait(250)
         assert history_groups.groups(owner, ordered) == (('History group', tuple(ordered[:3])),)
         assert document.history(doc, owner) == ordered
+
+        def click_eye(item):
+            tree.scrollToItem(item)
+            QtTest.QTest.qWait(60)
+            eye_x = tree.columnViewportPosition(1) + tree.columnWidth(1) // 2
+            row_y = tree.visualItemRect(item).center().y()
+            ui.click(tree.viewport(), QtCore.QRect(eye_x, row_y, 1, 1))
+
+        def assert_sketch_visibility(expected):
+            assert tuple(panel.history_visible(owner, sketch) for sketch in sketches) == expected
 
         def pick(world, obj):
             viewport = view.graphicsView().viewport()
@@ -239,17 +251,53 @@ def check_history_groups(ui, output, progress):
         assert history_groups.groups(owner, ordered)[-1] == ('Single sketch', (station,))
         assert item_for(station).parent().text(0) == 'Single sketch'
 
+        step('restore-mixed-history-group-visibility')
+        group = item_for(sketches[0]).parent()
+        assert_sketch_visibility((True, True, True))
+        click_eye(item_for(sketches[1]))
+        assert_sketch_visibility((True, False, True))
+        assert group.toolTip(1).startswith('Hide ')
+        click_eye(group)
+        assert_sketch_visibility((False, False, False))
+        assert group.toolTip(1).startswith('Show ')
+        click_eye(group)
+        assert_sketch_visibility((True, False, True))
+        click_eye(item_for(sketches[0]))
+        click_eye(item_for(sketches[1]))
+        click_eye(group)
+        assert_sketch_visibility((False, False, False))
+        click_eye(group)
+        assert_sketch_visibility((False, True, True))
+
         step('save-history-groups')
+        names = tuple(sketch.Name for sketch in sketches)
+        click_eye(item_for(sketches[0]).parent())
+        assert_sketch_visibility((False, False, False))
         ui.menu('&File', 'Std_Save')
         with ZipFile(fixture) as archive:
             xml = archive.read('Document.xml')
             assert all(value in xml for value in (b'PlusHistoryGroups', b'History group', b'Reference images',
-                                                  b'Single sketch'))
+                                                  b'Single sketch', b'PlusHistoryGroupVisibility'))
         assert document.history(doc, owner) == ordered
+
+        step('reopen-hidden-history-group')
+        App.closeDocument(doc_name)
+        doc = document.open_document(fixture)
+        doc_name = doc.Name
+        root = document.validate(doc)
+        owner = root.Definitions[0]
+        sketches = [doc.getObject(name) for name in names]
+        editing.edit((root.Group[0],))
+        QtTest.QTest.qWait(250)
+        ui.click(tabs, tabs.tabRect(2))
+        assert_sketch_visibility((False, False, False))
+        click_eye(item_for(sketches[0]).parent())
+        assert_sketch_visibility((False, True, True))
     except Exception:
         ui.main.grab().save(str(output / 'history-group-failure.png'))
         raise
     finally:
         if panel._panel._history_group_task is not None:
             panel._panel._history_group_task.reject()
-        App.closeDocument(doc.Name)
+        if doc_name in App.listDocuments():
+            App.closeDocument(doc_name)

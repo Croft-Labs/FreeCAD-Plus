@@ -1,3 +1,12 @@
+## Working installation | December 25, 2026 | History group visibility
+
+Hiding a History group records its visible members in the component file.
+Showing the group restores that set, including after reopening the file.
+The installed-app harness checked two different visibility sets and restored
+the last set after save and reopen. All three updated modules and their
+rollback copies passed the hash check. The backup is in
+`rollback/history-group-visibility-20261225-141803/installation.json`.
+
 ## Working installation | December 25, 2026 | History picker and batch reorder
 
 Group History Items collects only picked features, supports single-item groups,

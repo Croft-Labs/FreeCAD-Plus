@@ -219,9 +219,9 @@ def projection(doc, active=None, active_path=(), assembly_root=None, assembly_pa
         for name, members in groups(active, ordered):
             children = tuple(by_ref[identity(obj)] for obj in members)
             first = children[0]
-            presentation[first.ref] = replace(first, key=('feature_group', first.ref), kind='feature_group',
-                                               label=name, technical='', children=children,
-                                               visible=aggregate_visibility(row.visible for row in children))
+            group = replace(first, key=('feature_group', first.ref), kind='feature_group',
+                            label=name, technical='', children=children)
+            presentation[first.ref] = replace(group, visible=history_row_visible(active, group))
             presentation.update({row.ref: None for row in children[1:]})
         history = [row for row in (presentation.get(row.ref, row) for row in history) if row is not None]
     measures = [row for row in history if is_measurement(lookup(row.ref))]
@@ -278,9 +278,19 @@ def aggregate_visibility(states):
     return True if all(s is True for s in states) else False if all(s is False for s in states) else 'mixed'
 
 
+def history_group_members(definition, row):
+    drawing = _panel._sketch_drawing if _panel is not None else None
+    edited = drawing.sketch if drawing is not None and drawing.definition == definition else None
+    return {lookup(child.ref): tuple(obj for obj in history_targets(definition, child) if obj != edited)
+            for child in row.children}
+
+
 def history_targets(definition, row):
     obj = lookup(row.ref)
-    if row.kind in ('measurement_group', 'feature_group'):
+    if row.kind == 'feature_group':
+        return tuple(dict.fromkeys(obj for targets in history_group_members(definition, row).values()
+                                  for obj in targets))
+    if row.kind == 'measurement_group':
         return tuple(dict.fromkeys(obj for child in row.children for obj in history_targets(definition, child)))
     if row.kind == 'history':
         if 'ExtrudeSolids' in obj.PropertiesList:
@@ -306,7 +316,10 @@ def history_row_visible(definition, row):
 
 
 def history_eye_action(row, shown):
-    if row.kind in ('history_group', 'measurement_group', 'feature_group'):
+    if row.kind == 'feature_group':
+        return (('Show ' if shown is False else 'Hide ') + row.label
+                + (' (partially visible)' if shown == 'mixed' else ''))
+    if row.kind in ('history_group', 'measurement_group'):
         return (('Hide all ' if shown is True else 'Show all ') + row.label
                 + (' (partially visible)' if shown == 'mixed' else ''))
     return ('Hide ' if shown else 'Show ') + row.label
@@ -664,7 +677,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
     def toggle_history_rows(self, row, rows):
         doc, obj = self._checked(row)
         definition, path = self._context(doc, self._binding[1])
-        from . import sketch_task, plane_task, extrude_task
+        from . import sketch_task, plane_task, extrude_task, feature_visibility, history_groups
         placement = sketch_task._active or plane_task._active
         extrude = extrude_task._active
         if placement is not None:
@@ -680,6 +693,15 @@ class ComponentPanel(QtWidgets.QDockWidget):
             raise ValueError('Use History for the component being edited')
         if placement is None and extrude is None and native is None and not Gui.Control.activeDialog():
             self._clipboard_guard()
+        state = history_row_visible(definition, row)
+        shown = state is False if row.kind == 'feature_group' else state is not True
+        session = feature_visibility.session_for(definition)
+        snapshot = {}
+        if any(selected.kind == 'feature_group' for selected in rows):
+            snapshot = session.history_group_visibility if session is not None else None
+            if snapshot is None:
+                snapshot = history_groups.visibility_snapshot(definition)
+        updated_snapshot = dict(snapshot)
         targets = {}
         for selected in rows:
             _, selected_obj = self._checked(selected)
@@ -691,21 +713,40 @@ class ComponentPanel(QtWidgets.QDockWidget):
                         else (definition.Document.Name, definition.Name, sub))
             if selected.kind != 'measurement_group' and selected.selection != expected:
                 raise ValueError('The edited component changed; select the items again')
-            targets.update(dict.fromkeys(history_targets(definition, selected)))
+            if selected.kind == 'feature_group':
+                members_targets = history_groups.visibility_targets(
+                    updated_snapshot, history_group_members(definition, selected), shown,
+                    lambda target: history_visible(definition, target))
+            else:
+                members_targets = history_targets(definition, selected)
+            targets.update(dict.fromkeys(members_targets))
         routes = tuple(document.owned_path(definition, target) for target in targets)
         if any(not target_route for target_route in routes):
             raise ValueError('The edited component changed; select the item again')
-        shown = history_row_visible(definition, row) is not True
         label = row.label if len(rows) == 1 else 'selected History items'
+        action = ('Show ' if shown else 'Hide ') + label
+
         def change():
+            if placement is not None:
+                placement.origin_visibility.toggle_many(routes, shown, label)
+                return
+            if extrude is not None:
+                extrude.presentation.toggle_many(routes, shown, label)
+                extrude.refresh_visibility()
+                return
+            if self._sketch_drawing is not None:
+                self._sketch_drawing.toggle_many(routes, shown, label)
+                return
             for target_route in routes:
                 if shown:
                     # Reveal native containers, never the definition/catalog or another occurrence.
                     for member in target_route[:-1]:
                         member.Visibility = True
                 target_route[-1].Visibility = shown
-        from . import feature_visibility
-        if feature_visibility.toggle(definition, routes, shown):
+        if session is not None:
+            session.toggle(routes, shown)
+            if updated_snapshot != snapshot:
+                session.history_group_visibility = updated_snapshot
             if extrude is not None:
                 extrude.refresh_visibility()
             if self._sketch_drawing is not None:
@@ -715,16 +756,13 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     for member in (target_route if shown else target_route[-1:]):
                         drawing.masked.pop(member, None)
                 drawing.apply()
-        elif placement is not None:
-            placement.origin_visibility.toggle_many(routes, shown, label)
-        elif extrude is not None:
-            extrude.presentation.toggle_many(routes, shown, label)
-            extrude.refresh_visibility()
-        elif self._sketch_drawing is not None:
-            self._sketch_drawing.toggle_many(routes, shown, label)
-        else:
-            with document.visibility_transaction(obj.Document, ('Show ' if shown else 'Hide ') + label):
+        elif updated_snapshot != snapshot or (routes and not (placement or extrude or self._sketch_drawing)):
+            with document.visibility_transaction(obj.Document, action):
                 change()
+                if updated_snapshot != snapshot:
+                    history_groups.save_visibility(definition, updated_snapshot)
+        else:
+            change()
         self._refresh_history_eyes(definition)
         self.refresh()
 
