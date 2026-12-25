@@ -22,6 +22,8 @@ def check_history_groups(ui, output, progress):
         sketches = [owner.newObject('Sketcher::SketchObject', name) for name in ('Nose', 'Canopy', 'Tail')]
         solid = owner.newObject('Part::Box', 'SupportBody')
         solid.Label = 'Fuselage body'
+        solid.addProperty('App::PropertyLink', 'ProfileForOrder')
+        solid.ProfileForOrder = sketches[0]
         solid.Placement.Base = App.Vector(24, 0, 0)
         dependent = owner.newObject('Sketcher::SketchObject', 'IntakeTrim')
         dependent.addProperty('App::PropertyLink', 'ParentSurface')
@@ -57,25 +59,82 @@ def check_history_groups(ui, output, progress):
         def item_for(obj):
             return dock._maps[2][('history', panel.identity(obj))]
 
+        x = tree.columnViewportPosition(0) + tree.columnWidth(0) // 2
+
+        def point(obj, bottom=False):
+            rect = tree.visualItemRect(item_for(obj))
+            return QtCore.QPoint(x, rect.bottom() - 2 if bottom else rect.center().y())
+
+        def click_row(obj, modifiers=QtCore.Qt.NoModifier):
+            ui.click(tree.viewport(), QtCore.QRect(point(obj), QtCore.QSize(1, 1)), modifiers=modifiers)
+
         def task():
             form = ui.main.findChild(QtWidgets.QWidget, 'PlusHistoryGroupTask')
             assert form is not None and form.isVisible(), dock.message.text()
             return form, form.findChild(QtWidgets.QListWidget), next(
                 button for button in form.findChildren(QtWidgets.QPushButton) if button.text() == 'Create Group')
 
-        def change_check(listing, label):
+        def select_pick(listing, label):
             item, = listing.findItems(label, QtCore.Qt.MatchExactly)
             rect = listing.visualItemRect(item).intersected(listing.viewport().rect())
             ui.click(listing.viewport(), rect)
-            QtTest.QTest.keyClick(listing, QtCore.Qt.Key_Space)
             return item
 
-        step('blocked-history-group')
+        step('reorder-selected-history-features')
+        click_row(sketches[0])
+        click_row(sketches[1], QtCore.Qt.ControlModifier)
+        assert all(item_for(obj).isSelected() for obj in sketches[:2])
+        ui.drag(tree.viewport(), point(sketches[0]), point(sketches[2], bottom=True))
+        reordered = [sketches[2], *sketches[:2], *ordered[3:]]
+        assert document.history(doc, owner) == reordered
+        assert all(item_for(obj).isSelected() for obj in sketches[:2])
+        ui.drag(tree.viewport(), point(sketches[0]), point(solid, bottom=True))
+        assert document.history(doc, owner) == reordered
+        assert 'depends on' in dock.message.text() and solid.Label in dock.message.text()
+        ordered = reordered
+
+        step('fit-history-picker-to-task-window')
+        click_row(sketches[2])
         ui.click(dock.group_history)
         QtTest.QTest.qWait(250)
         form, listing, create = task()
-        for obj in (*sketches, dependent):
-            blocked = change_check(listing, obj.Label)
+        assert listing.count() == 1 and create.isEnabled()
+        short = listing.height()
+        click_row(sketches[2])
+        QtTest.QTest.keyClick(tree, QtCore.Qt.Key_A, QtCore.Qt.ControlModifier)
+        QtTest.QTest.qWait(200)
+        assert listing.count() == len(ordered)
+        assert listing.height() > short * 3, (
+            short, listing.height(), listing.minimumHeight(), listing.maximumHeight(), listing._fit_limit,
+            listing._fit_host.metaObject().className(), listing._fit_host.height(),
+            form.height(), form.sizeHint().height(), form.layout().totalHeightForWidth(form.width()),
+            form.mapTo(listing._fit_host, QtCore.QPoint()).y())
+        assert listing.verticalScrollBar().maximum() > 0
+        assert listing.visualItemRect(listing.item(0)).height() * listing.count() > listing.height()
+        full = listing.height()
+        QtTest.QTest.qWait(250)
+        assert abs(listing.height() - full) <= 2, (full, listing.height(), listing._fit_limit)
+        dock_bottom = listing._fit_host.contentsRect().bottom()
+        footer_bottom = create.mapTo(listing._fit_host, QtCore.QPoint(0, create.height())).y()
+        assert 0 <= dock_bottom - footer_bottom <= 80, (dock_bottom, footer_bottom)
+        ui.main.grab().save(str(output / 'history-group-list-fit.png'))
+        cancel = next(b for b in form.findChildren(QtWidgets.QPushButton) if b.text() == 'Cancel')
+        ui.click(cancel)
+        QtTest.QTest.qWait(150)
+        QtTest.QTest.keyClick(tree, QtCore.Qt.Key_Home)
+
+        step('blocked-history-group')
+        click_row(sketches[0])
+        ui.click(dock.group_history)
+        QtTest.QTest.qWait(250)
+        form, listing, create = task()
+        assert listing.count() == 1 and listing.item(0).text() == sketches[0].Label
+        for obj in (sketches[1], sketches[2], dependent):
+            click_row(obj)
+        QtTest.QTest.qWait(200)
+        assert [listing.item(i).text() for i in range(listing.count())] == [
+            obj.Label for obj in (*ordered[:3], dependent)]
+        blocked = select_pick(listing, dependent.Label)
         assert 'depends on Fuselage body' in blocked.toolTip(), blocked.toolTip()
         assert blocked.background().color().red() > blocked.background().color().green()
         assert not create.isEnabled()
@@ -86,11 +145,18 @@ def check_history_groups(ui, output, progress):
                                   round(row_rect.center().y() * scale))
         assert color.red() > color.green() and color.red() > color.blue(), color.name()
         ui.main.grab().save(str(output / 'history-group-blocked.png'))
-        change_check(listing, dependent.Label)
+        QtTest.QTest.keyClick(listing, QtCore.Qt.Key_Delete)
+        assert listing.count() == 3
+        QtTest.QTest.qWait(100)
+        select_pick(listing, sketches[0].Label)
+        remove = next(b for b in form.findChildren(QtWidgets.QPushButton) if b.text() == 'Remove')
+        ui.click(remove)
+        assert listing.count() == 2 and not create.isEnabled()
+        click_row(sketches[0])
         assert create.isEnabled()
         ui.click(create)
         QtTest.QTest.qWait(250)
-        assert history_groups.groups(owner, ordered) == (('History group', tuple(sketches)),)
+        assert history_groups.groups(owner, ordered) == (('History group', tuple(ordered[:3])),)
         assert document.history(doc, owner) == ordered
 
         def pick(world, obj):
@@ -157,11 +223,28 @@ def check_history_groups(ui, output, progress):
         assert item_for(images[0]).parent().isExpanded()
         assert item_for(images[0]).isSelected()
 
+        step('group-single-history-item')
+        ui.click(dock.group_history)
+        QtTest.QTest.qWait(200)
+        form, listing, create = task()
+        assert listing.count() == 0
+        pick(App.Vector(-10, 0, 0), station)
+        assert listing.count() == 1 and create.isEnabled()
+        name = form.findChild(QtWidgets.QLineEdit)
+        ui.click(name)
+        QtTest.QTest.keyClick(name, QtCore.Qt.Key_A, QtCore.Qt.ControlModifier)
+        QtTest.QTest.keyClicks(name, 'Single sketch')
+        ui.click(create)
+        QtTest.QTest.qWait(200)
+        assert history_groups.groups(owner, ordered)[-1] == ('Single sketch', (station,))
+        assert item_for(station).parent().text(0) == 'Single sketch'
+
         step('save-history-groups')
         ui.menu('&File', 'Std_Save')
         with ZipFile(fixture) as archive:
             xml = archive.read('Document.xml')
-            assert all(value in xml for value in (b'PlusHistoryGroups', b'History group', b'Reference images'))
+            assert all(value in xml for value in (b'PlusHistoryGroups', b'History group', b'Reference images',
+                                                  b'Single sketch'))
         assert document.history(doc, owner) == ordered
     except Exception:
         ui.main.grab().save(str(output / 'history-group-failure.png'))

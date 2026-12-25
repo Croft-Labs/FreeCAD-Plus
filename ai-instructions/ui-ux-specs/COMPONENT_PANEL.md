@@ -1,12 +1,20 @@
 ## History groups and PLM status badges · December 25, 2026
 
 **Group History Items** opens the shared Tasks panel for the edited component.
-Select consecutive items in feature order, including related sketches or
-reference images. A selection that would cross an intervening dependency
+Pick one item or consecutive items from History or the viewport, including
+related sketches or reference images. Only picked items appear in the list.
+Use Delete or **Remove** to take selected rows out of that list. It grows to
+show the picked items and scrolls when there is no more room in the Tasks dock.
+A selection that would cross an intervening dependency
 marks the affected item in red and explains which feature blocks it. Create
-Group is available once the selection fits one consecutive span. Grouping is
-undoable presentation metadata saved in the component file. Right-click the
-group to ungroup its members in place.
+Group is available once at least one item is picked and the selection fits
+one consecutive span. Grouping is undoable presentation metadata saved in
+the component file. Right-click the group to ungroup its members in place.
+
+Ctrl-click or Shift-click to select multiple ungrouped History features.
+Drag a selected row to move them as one block in their existing relative
+order. If the move would reverse a dependency, keep the order and identify
+the blocking dependency.
 
 Selecting a feature in the viewport reveals its History row and expands any
 group containing it. A sketch edge keeps its native highlight and reveals its

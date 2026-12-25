@@ -1,3 +1,16 @@
+## Working installation | December 25, 2026 | History picker and batch reorder
+
+Group History Items collects only picked features, supports single-item groups,
+and reuses the shared Delete, Remove and Clear picker actions. The list fits
+within the Tasks dock and scrolls internally. Multiple ungrouped features move
+together in History. A dependency-blocked drop leaves their order unchanged.
+
+The isolated installed-app harness checked History and viewport picking,
+removing entries, a long list with visible completion buttons, saving a
+single-item group, and allowed and blocked batch drags. The six runtime
+modules and their rollback copies passed the hash check. The backup is in
+`rollback/history-picker-and-reorder-20261225-134857/installation.json`.
+
 ## Working installation | December 25, 2026 | Components tab focus
 
 The isolated PLM harness reproduced an unintended switch to Croft PLM after

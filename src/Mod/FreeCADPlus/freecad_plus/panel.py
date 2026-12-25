@@ -390,16 +390,18 @@ class _Delegate(QtWidgets.QStyledItemDelegate):
 
 
 class HistoryTree(QtWidgets.QTreeWidget):
-    """Same-tree, single-feature insertion; native ownership is never dragged."""
-    mime_type = 'application/x-freecad-plus-history'
+    """Insert selected features together in the same History tree."""
     NICKNAME = 3  # Keep the eye and optional layer at their existing logical indices.
 
     def __init__(self, panel):
         super().__init__()
-        self.panel=panel;self.payload=None
-        self.setDragEnabled(True);self.setAcceptDrops(True);self.setDropIndicatorShown(True)
-        self.setDragDropMode(QtWidgets.QAbstractItemView.InternalMove)
-        self.setDefaultDropAction(QtCore.Qt.MoveAction)
+        self.panel = panel
+        self.payload = None
+        self.drag_point = QtCore.QPoint()
+        self.setDragDropMode(QtWidgets.QAbstractItemView.DragOnly)
+        self._drag_scroll = QtCore.QTimer(self)
+        self._drag_scroll.setInterval(60)
+        self._drag_scroll.timeout.connect(self._scroll_drag)
         self.setHeaderLabels(['Feature name', '', 'Layer', 'Nickname'])
         header = self.header()
         header.setStretchLastSection(False)
@@ -446,53 +448,98 @@ class HistoryTree(QtWidgets.QTreeWidget):
             return
         super().drawRow(painter, option, index)
 
-    def mimeTypes(self):return [self.mime_type]
-
     def startDrag(self, actions):
-        items=self.selectedItems()
-        if len(items)!=1:return
-        item=items[0]
-        if item.parent() is not None or not item.flags() & QtCore.Qt.ItemIsDragEnabled:return
+        items = self.selectedItems()
+        if not items:
+            return
         try:
-            self.payload=self.panel.prepare_history_move(item.data(0,_ROLE))
-            mime=QtCore.QMimeData();mime.setData(self.mime_type,b'feature')
-            drag=QtGui.QDrag(self);drag.setMimeData(mime)
-            drag.setPixmap(self.viewport().grab(self.visualItemRect(item)))
-            drag.exec_(QtCore.Qt.MoveAction)
-        except (ValueError,RuntimeError,ReferenceError) as error:self.panel._message(str(error))
-        finally:self.payload=None
+            if any(item.parent() is not None or not item.flags() & QtCore.Qt.ItemIsDragEnabled for item in items):
+                raise ValueError('Select ungrouped modeling features to reorder together.')
+            self.payload = self.panel.prepare_history_move(tuple(item.data(0, _ROLE) for item in items))
+            self._drag_scroll.start()
+        except (ValueError, RuntimeError, ReferenceError) as error:
+            self.panel._message(str(error))
 
-    def accepts_move(self,event):
-        return event.source() is self and self.payload is not None and event.mimeData().hasFormat(self.mime_type)
+    def mouseMoveEvent(self, event):
+        if self.payload is not None and not event.buttons() & QtCore.Qt.LeftButton:
+            self._finish_drag()
+        self.drag_point = event.position().toPoint()
+        if self.payload is None:
+            super().mouseMoveEvent(event)  # Qt owns the drag threshold and multiselection gesture.
+        if self.payload is not None:
+            self.viewport().update()
+            event.accept()
 
-    def dragEnterEvent(self,event):
-        if self.accepts_move(event):super().dragEnterEvent(event)
-        else:event.ignore()
+    def _drop_slot(self, point):
+        target = self.itemAt(point)
+        if target is None:
+            return self.topLevelItemCount(), point.y()
+        while target.parent() is not None:
+            target = target.parent()
+        rect = self.visualItemRect(target)
+        index = self.indexOfTopLevelItem(target)
+        if point.y() > rect.center().y():
+            last = target
+            while last.isExpanded() and last.childCount():
+                last = last.child(last.childCount() - 1)
+            return index + 1, self.visualItemRect(last).bottom()
+        return index, rect.top()
 
-    def dragMoveEvent(self,event):
-        if self.accepts_move(event):super().dragMoveEvent(event)
-        else:event.ignore()
+    def _scroll_drag(self):
+        height = self.viewport().height()
+        y = self.drag_point.y()
+        direction = -1 if y < 20 else 1 if y >= height - 20 else 0
+        if direction:
+            bar = self.verticalScrollBar()
+            bar.setValue(bar.value() + direction * bar.singleStep())
+            self.viewport().update()
 
-    def dropEvent(self,event):
-        if not self.accepts_move(event):event.ignore();return
-        target=self.itemAt(event.position().toPoint())
-        while target is not None and target.parent() is not None:target=target.parent()
-        index=self.indexOfTopLevelItem(target) if target is not None else self.topLevelItemCount()
-        if target is not None and event.position().y()>self.visualItemRect(target).center().y():index+=1
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if self.payload is not None and self.viewport().rect().contains(self.drag_point):
+            _, y = self._drop_slot(self.drag_point)
+            painter = QtGui.QPainter(self.viewport())
+            painter.setPen(QtGui.QPen(self.palette().highlight().color(), 2))
+            painter.drawLine(0, y, self.viewport().width(), y)
+            painter.end()
+
+    def _finish_drag(self):
+        self.payload = None
+        self._drag_scroll.stop()
+        self.setState(QtWidgets.QAbstractItemView.NoState)
+        self.viewport().update()
+
+    def mouseReleaseEvent(self, event):
+        payload = self.payload
+        if payload is None or event.button() != QtCore.Qt.LeftButton:
+            return super().mouseReleaseEvent(event)
+        self._finish_drag()
+        event.accept()
+        point = event.position().toPoint()
+        if not self.viewport().rect().contains(point):
+            return
+        index, _ = self._drop_slot(point)
         try:
-            # Component identity and coordinate rows are outside the feature list.
-            preceding = [self.topLevelItem(i).data(0, _ROLE) for i in range(index)]
-            position = sum(len(row.children) if row.kind == 'feature_group' else row.kind == 'history'
-                           for row in preceding)
-            message=self.panel.move_history(self.payload,position)
-            event.acceptProposedAction()
+            sequence = payload[-1]
+            following = (self.topLevelItem(i).data(0, _ROLE).ref for i in range(index, self.topLevelItemCount()))
+            position = next((sequence.index(ref) for ref in following if ref in sequence), len(sequence))
+            message = self.panel.move_history(payload, position)
             if message:
                 QtCore.QTimer.singleShot(0,lambda: QtWidgets.QMessageBox.information(self.panel,'History order',message)
                                          if not self.panel._closed else None)
         except (ValueError,RuntimeError,ReferenceError) as error:
-            event.ignore();self.panel._message(str(error))
-        finally:
-            self.setState(QtWidgets.QAbstractItemView.NoState);self.viewport().update()
+            self.panel._message(str(error))
+
+    def keyPressEvent(self, event):
+        if self.payload is not None and event.key() == QtCore.Qt.Key_Escape:
+            self._finish_drag()
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+    def hideEvent(self, event):
+        self._finish_drag()
+        super().hideEvent(event)
 
 
 class ComponentPanel(QtWidgets.QDockWidget):
@@ -551,6 +598,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 assembly_ui.add_tools(self, page, tree)
                 self.tabs.addTab(page, 'Assembly')
             elif label == 'History':
+                tree.itemClicked.connect(self._pick_history_row)
                 page = QtWidgets.QWidget()
                 layout = QtWidgets.QVBoxLayout(page)
                 layout.setContentsMargins(0, 0, 0, 0)
@@ -1683,16 +1731,20 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     member.Visibility = True
         self.refresh()
 
-    def prepare_history_move(self, row):
+    def prepare_history_move(self, rows):
         current=self._current()
         if current is None or current!=self._binding:raise ValueError('The view changed; drag the feature again.')
         if Gui.Control.activeDialog():raise ValueError('Finish the current feature task before reordering History.')
         doc,view=current;owner,path=self._context(doc,view)
         if owner is None:raise ValueError('Edit a component before reordering History.')
         ordered=document.history(owner.Document,owner)
-        if row.kind!='history' or lookup(row.ref) not in ordered:
-            raise ValueError('The fundamental coordinate system cannot be reordered.')
-        return (current,identity(owner),tuple(identity(o) for o in path),row.ref,tuple(identity(o) for o in ordered))
+        rows = (rows,) if isinstance(rows, Row) else rows
+        features = {row.ref for row in rows if row.kind == 'history'}
+        sequence = tuple(identity(obj) for obj in ordered)
+        if not features or len(features) != len(rows) or features.difference(sequence):
+            raise ValueError('Select modeling features to reorder.')
+        selected = tuple(ref for ref in sequence if ref in features)
+        return current, identity(owner), tuple(identity(obj) for obj in path), selected, sequence
 
     def _group_history_items(self):
         from .history_group_task import show
@@ -1724,17 +1776,19 @@ class ComponentPanel(QtWidgets.QDockWidget):
         finally:
             menu.deleteLater()
 
-    def move_history(self,payload,position):
-        binding,owner_ref,path_refs,feature_ref,expected=payload
-        feature=lookup(feature_ref)
-        row=Row(('history',feature_ref),'history',feature.Label,feature_ref)
-        if self.prepare_history_move(row)!=payload:
+    def move_history(self, payload, position):
+        binding, owner_ref, _, refs, _ = payload
+        features = tuple(lookup(ref) for ref in refs)
+        rows = tuple(Row(('history', ref), 'history', obj.Label, ref) for ref, obj in zip(refs, features))
+        if self.prepare_history_move(rows) != payload:
             raise ValueError('History changed during the drag; try again.')
-        message=document.reorder_history(binding[0],lookup(owner_ref),feature,position)
+        message = document.reorder_history_features(binding[0], lookup(owner_ref), features, position)
         self.refresh()
-        tree=self.trees[2];item=self._maps[2].get(row.key)
+        tree = self.trees[2]
+        item = self._maps[2].get(rows[0].key)
         if item is not None:
-            tree.setCurrentItem(item);tree.scrollToItem(item)
+            tree.setCurrentItem(item, 0, QtCore.QItemSelectionModel.NoUpdate)
+            tree.scrollToItem(item)
         return message
 
     def _message(self, text):
@@ -2319,11 +2373,14 @@ class ComponentPanel(QtWidgets.QDockWidget):
     def _selection_changed(self, tree):
         if self._updating or self._selecting or self._closed or self._recovery:
             return
+        rows = [item.data(0, _ROLE) for item in tree.selectedItems()]
+        group_task = self._history_group_task
+        if group_task is not None and tree is self.trees[2]:
+            group_task.pick(row.ref for row in rows if row.kind == 'history')
         self._selecting = True
         try:
             selections = []
-            for item in tree.selectedItems():
-                row = item.data(0, _ROLE)
+            for row in rows:
                 if not row.ref or row.kind in ('history_group', 'measurement_group', 'feature_group',
                                                'history_component', 'constraints', 'instance_group'):
                     continue
@@ -2340,6 +2397,12 @@ class ComponentPanel(QtWidgets.QDockWidget):
             self._sync_selection()
         else:
             self._image_outline.clear()
+
+    def _pick_history_row(self, item, column):
+        task = self._history_group_task
+        row = item.data(0, _ROLE)
+        if task is not None and row.kind == 'history' and item.isSelected():
+            task.pick((row.ref,))
 
     def _sync_selection(self, reveal=False, show_history=False):
         if not self._binding or self._recovery:
@@ -2364,6 +2427,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
         for index, (tree, items) in enumerate(zip(self.trees, self._maps)):
             blocker = QtCore.QSignalBlocker(tree)
             reveal_item = None
+            history_refs = []
             for item in items.values():
                 row = item.data(0, _ROLE)
                 if not row.ref:
@@ -2382,6 +2446,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     chosen = contains(row.children)
                 newly_selected = chosen and not item.isSelected()
                 item.setSelected(chosen)
+                if index == 2 and chosen and row.kind == 'history':
+                    history_refs.append(row.ref)
                 if chosen and (reveal or newly_selected):
                     visible_item = item
                     parent = item.parent()
@@ -2398,6 +2464,9 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     self.tabs.setCurrentIndex(2)
                 tree.scrollToItem(reveal_item)
             del blocker
+            if (index == 2 and show_history and current == self._binding
+                    and self._history_group_task is not None):
+                self._history_group_task.pick(history_refs)
 
     def _visibility_changed(self, item, column):
         if self._updating or self._closed or self._history_eyes or column != 0:

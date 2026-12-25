@@ -6,8 +6,9 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from shiboken6 import isValid
 
 from . import diagnostics, document, history_groups, panel, reference_image
-from .task_panel.controls import CompletionButtons, Section, SectionErrors, add_task_footer
+from .task_panel.controls import CompletionButtons, GeometryField, Section, SectionErrors
 from .task_panel.lifecycle import Issue, TaskController
+from .task_panel.references import ReferenceCollector
 from .task_status import TaskStatus
 
 
@@ -35,7 +36,7 @@ class Task:
     def __init__(self, dock, owner, items, selected):
         self.dock, self.binding = dock, dock._binding
         self.owner_ref = panel.identity(owner)
-        self.rows = {}
+        self.items = {panel.identity(obj): (obj.Label, obj.ViewObject.Icon) for obj in items}
         self.blockers = {}
         self.form = QtWidgets.QWidget()
         self.form.setWindowTitle('Group History Items')
@@ -48,22 +49,19 @@ class Task:
         fields = QtWidgets.QFormLayout()
         fields.addRow('Group name', self.name)
         layout.addLayout(fields)
-        instructions = QtWidgets.QLabel('Select items within one reorderable range. History keeps the existing feature order.')
+        instructions = QtWidgets.QLabel(
+            'Pick one item or a consecutive set in History. The group keeps their feature order.')
         instructions.setWordWrap(True)
         layout.addWidget(instructions)
         section = Section('Items in history order')
-        self.list = QtWidgets.QListWidget()
-        self.list.setAccessibleName('Items in history order')
+        collector = ReferenceCollector(key=lambda ref: ref)
+        collector.replace(ref for ref in self.items if panel.lookup(ref) in selected)
+        self.picker = GeometryField('Items in history order', collector, fit_contents=True,
+                                    describe=lambda ref: self.items[ref][0])
+        self.picker.layout().itemAt(0).widget().hide()
+        self.list = self.picker.field
         self.list.setItemDelegate(BlockedRow(self.list))
-        self.list.setMinimumHeight(132)
-        for obj in items:
-            item = QtWidgets.QListWidgetItem(obj.Label)
-            item.setIcon(obj.ViewObject.Icon)
-            item.setFlags(item.flags() | QtCore.Qt.ItemIsUserCheckable)
-            item.setCheckState(QtCore.Qt.Checked if obj in selected else QtCore.Qt.Unchecked)
-            self.rows[panel.identity(obj)] = item
-            self.list.addItem(item)
-        section.body.addWidget(self.list)
+        section.body.addWidget(self.picker)
         layout.addWidget(section)
         status = TaskStatus()
         layout.addWidget(status)
@@ -74,9 +72,10 @@ class Task:
         self.completion.done.setText('Create Group')
         self.completion.done.setAccessibleName('Create Group')
         self.completion.bind(self.controller)
-        add_task_footer(self.form, self.completion)
+        layout.addWidget(self.completion)
+        layout.addStretch()
         self.name.textChanged.connect(self.update)
-        self.list.itemChanged.connect(self.update)
+        self.picker.changed.connect(self.update)
         self.update()
 
     def getStandardButtons(self):
@@ -99,7 +98,18 @@ class Task:
         return owner
 
     def selected(self):
-        return [panel.lookup(ref) for ref, row in self.rows.items() if row.checkState() == QtCore.Qt.Checked]
+        return [panel.lookup(ref) for ref in self.picker.collector.references]
+
+    def pick(self, refs):
+        collector = self.picker.collector
+        chosen = set(collector.references).union(refs)
+        ordered = tuple(ref for ref in self.items if ref in chosen)
+        if (ordered == collector.references or self.controller.busy or self.controller.closed
+                or self.dock._current() != self.binding):
+            return
+        collector.replace(ordered)
+        self.picker.refresh()
+        self.update()
 
     def validate(self):
         self.blockers = {}
@@ -114,13 +124,16 @@ class Task:
 
     def report(self, issues):
         blocker = QtCore.QSignalBlocker(self.list)
-        for ref, row in self.rows.items():
+        for index, ref in enumerate(self.picker.collector.references):
+            row = self.list.item(index)
             message = self.blockers.get(ref)
+            row.setIcon(self.items[ref][1])
             row.setBackground(QtGui.QBrush(QtGui.QColor('#542b31')) if message else QtGui.QBrush())
             row.setForeground(QtGui.QBrush(QtGui.QColor('#ffd0d0')) if message else QtGui.QBrush())
-            row.setToolTip(message or '')
+            row.setToolTip(message or row.text())
             row.setData(QtCore.Qt.AccessibleDescriptionRole, message or '')
         del blocker
+        self.list.resize_rows()
         self.errors.present(issues)
 
     def update(self, *args):
@@ -170,8 +183,8 @@ def show(dock):
         raise ValueError('Edit a component before grouping History.')
     ordered = document.history(owner.Document, owner)
     items = history_groups.candidates(owner, ordered)
-    if len(items) < 2:
-        raise ValueError('This component needs at least two ungrouped History items.')
+    if not items:
+        raise ValueError('This component has no ungrouped History items.')
     rows = [item.data(0, panel._ROLE) for item in dock.trees[2].selectedItems()]
     selected = [panel.lookup(row.ref) for row in rows if row.kind == 'history']
     task = Task(dock, owner, items, set(selected).intersection(items))
@@ -179,3 +192,4 @@ def show(dock):
     diagnostics.breadcrumb('Open Group History Items', task)
     Gui.Control.showDialog(task)
     dock._history_group_task = task
+    task.list.fit_in_task(task.form)

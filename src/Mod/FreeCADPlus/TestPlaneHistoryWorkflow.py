@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import unittest
 import FreeCAD as App,FreeCADGui as Gui,Part
-from PySide6 import QtCore,QtGui,QtWidgets,QtTest
+from PySide6 import QtCore,QtWidgets,QtTest
 from freecad_plus import document,planes,plane_task,sketch_task,sketch_placement,extrusion,panel,editing,external,hierarchy
 from TestComponentPlanes import TestComponentPlanes
 from TestComponentModeling import messages
@@ -267,7 +267,7 @@ class TestPlaneHistoryWorkflow(unittest.TestCase):
         self.assertNotIn('PlusHistoryOrder',self.owner.PropertiesList)
         source.undo();self.assertEqual(document.history(self.doc,owner),[first,second])
 
-    def test_panel_real_drop_path_popup_fixed_frame_and_stale_payload(self):
+    def test_panel_reorder_stale_payload_and_fixed_frame(self):
         p,s,f,i=self.chain();widget=panel.show_panel();widget.tabs.setCurrentIndex(2);widget.refresh();QtTest.QTest.qWait(100)
         tree=widget.trees[2]
         def row(obj):return widget._maps[2][('history',panel.identity(obj))]
@@ -277,28 +277,14 @@ class TestPlaneHistoryWorkflow(unittest.TestCase):
         payload=widget.prepare_history_move(row(i).data(0,panel._ROLE))
         document.reorder_history(self.doc,self.owner,i,1)
         with self.assertRaisesRegex(ValueError,'changed'):widget.move_history(payload,0)
-        widget.refresh();tree.payload=widget.prepare_history_move(row(p).data(0,panel._ROLE))
-        mime=QtCore.QMimeData();mime.setData(tree.mime_type,b'feature')
-        class Drop(QtGui.QDropEvent):
-            def source(self):return tree
-        event=Drop(QtCore.QPointF(tree.visualItemRect(row(f)).bottomLeft()+QtCore.QPoint(80,-1)),
-                   QtCore.Qt.MoveAction,mime,QtCore.Qt.LeftButton,QtCore.Qt.NoModifier)
-        messages=[];timer=QtCore.QTimer()
-        def close_popup():
-            for box in Gui.getMainWindow().findChildren(QtWidgets.QMessageBox):
-                if box.isVisible():
-                    messages.append(box.text());self.assertEqual(document.history(self.doc,self.owner),[i,p,s,f]);box.accept()
-        timer.timeout.connect(close_popup);timer.start(20)
-        try:tree.dropEvent(event);QtTest.QTest.qWait(140)
-        finally:timer.stop();tree.payload=None
-        self.assertTrue(event.isAccepted());self.assertTrue(messages);self.assertIn(s.Label,messages[0])
+        widget.refresh()
+        payload = widget.prepare_history_move(row(p).data(0, panel._ROLE))
+        self.assertIn(s.Label, widget.move_history(payload, 4))
+        self.assertEqual(document.history(self.doc, self.owner), [i, p, s, f])
         self.assertEqual(tree.topLevelItem(0).text(0),self.owner.Label)
         self.assertEqual(tree.topLevelItem(1).text(0),'Coordinate System')
-        # Dropping onto the component heading means the first feature position.
-        tree.payload=widget.prepare_history_move(row(i).data(0,panel._ROLE))
-        event=Drop(QtCore.QPointF(8,tree.visualItemRect(tree.topLevelItem(0)).center().y()),
-                   QtCore.Qt.MoveAction,mime,QtCore.Qt.LeftButton,QtCore.Qt.NoModifier)
-        try:tree.dropEvent(event)
-        finally:tree.payload=None
-        self.assertTrue(event.isAccepted())
+        payload = widget.prepare_history_move(row(i).data(0, panel._ROLE))
+        slot, _ = tree._drop_slot(tree.visualItemRect(tree.topLevelItem(0)).center())
+        self.assertEqual(slot, 0)
+        widget.move_history(payload, slot)
         self.assertEqual(document.history(self.doc,self.owner),[i,p,s,f])

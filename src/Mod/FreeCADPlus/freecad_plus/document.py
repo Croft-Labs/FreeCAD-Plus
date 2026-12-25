@@ -313,49 +313,62 @@ def _history_key(obj):
 
 
 def reorder_history(doc, definition, feature, position):
-    """Move one visible feature, clamped between all inputs and consumers.
+    """Move one visible feature, clamped between its inputs and consumers."""
+    return reorder_history_features(doc, definition, (feature,), position)
 
-    Position is an insertion slot in the original feature-only sequence. The
-    coordinate frame is structural and never participates in this sequence.
-    """
+
+def reorder_history_features(doc, definition, features, position):
+    """Insert selected features at a slot in the original History sequence."""
     from . import modeling
     active, _ = modeling._context(doc)
-    if active != definition:raise ValueError('The edited component changed; drag the feature again.')
+    if active != definition:
+        raise ValueError('The edited component changed; drag the features again.')
     if definition.Document.HasPendingTransaction or App.getActiveTransaction():
         raise ValueError('Finish the current operation before reordering History.')
     ordered = history(definition.Document, definition)
-    if feature not in ordered:raise ValueError('Only modeling features can be reordered.')
-    if not isinstance(position,int) or not 0 <= position <= len(ordered):
+    selected = set(features)
+    if not selected or selected.difference(ordered):
+        raise ValueError('Only modeling features can be reordered.')
+    if not isinstance(position, int) or not 0 <= position <= len(ordered):
         raise ValueError('Invalid History insertion position.')
     dependencies = _history_dependencies(definition, ordered)
-    inputs=_history_ancestors(dependencies, feature)
-    consumers={obj for obj in ordered if feature in _history_ancestors(dependencies, obj)}
-    old=ordered.index(feature);remaining=[obj for obj in ordered if obj != feature]
-    requested=position-(position>old)
-    lower=max((i+1 for i,obj in enumerate(remaining) if obj in inputs),default=0)
-    upper=min((i for i,obj in enumerate(remaining) if obj in consumers),default=len(remaining))
-    actual=max(lower,min(requested,upper));message=''
-    if requested>upper:
-        blocker=remaining[upper]
-        message=(f'"{feature.Label}" cannot be moved after "{blocker.Label}" because that feature depends on it.\n\n'
-                 f'It has been placed immediately before "{blocker.Label}".')
-    elif requested<lower:
-        blocker=remaining[lower-1]
-        message=(f'"{feature.Label}" cannot be moved before "{blocker.Label}" because it depends on that feature.\n\n'
-                 f'It has been placed immediately after "{blocker.Label}".')
-    result=remaining[:actual]+[feature]+remaining[actual:]
-    if result != ordered:
-        from .history_groups import groups
-        positions = {obj: index for index, obj in enumerate(result)}
-        for name, members in groups(definition, ordered):
-            locations = [positions[obj] for obj in members]
-            if max(locations) - min(locations) + 1 != len(locations):
-                raise ValueError(f'Ungroup "{name}" before moving a feature into or out of it.')
-        with transaction(definition.Document,'Reorder feature History'):
-            if 'PlusHistoryOrder' not in definition.PropertiesList:
-                definition.addProperty('App::PropertyStringList','PlusHistoryOrder','History')
-                definition.setEditorMode('PlusHistoryOrder',2)
-            definition.PlusHistoryOrder=[_history_key(obj) for obj in result]
+    moving = [obj for obj in ordered if obj in selected]
+    remaining = [obj for obj in ordered if obj not in selected]
+    requested = sum(obj not in selected for obj in ordered[:position])
+    actual, message = requested, ''
+    if len(moving) == 1:
+        feature = moving[0]
+        inputs = _history_ancestors(dependencies, feature)
+        consumers = {obj for obj in remaining if feature in _history_ancestors(dependencies, obj)}
+        lower = max((i + 1 for i, obj in enumerate(remaining) if obj in inputs), default=0)
+        upper = min((i for i, obj in enumerate(remaining) if obj in consumers), default=len(remaining))
+        actual = max(lower, min(requested, upper))
+        if requested > upper:
+            blocker = remaining[upper]
+            message = (f'"{feature.Label}" cannot be moved after "{blocker.Label}" because that feature depends on it.\n\n'
+                       f'It has been placed immediately before "{blocker.Label}".')
+        elif requested < lower:
+            blocker = remaining[lower - 1]
+            message = (f'"{feature.Label}" cannot be moved before "{blocker.Label}" because it depends on that feature.\n\n'
+                       f'It has been placed immediately after "{blocker.Label}".')
+    result = remaining[:actual] + moving + remaining[actual:]
+    if result == ordered:
+        return message
+    positions = {obj: index for index, obj in enumerate(result)}
+    for obj, sources in dependencies.items():
+        for source in sources:
+            if positions[source] > positions[obj]:
+                raise ValueError(f'"{obj.Label}" depends on "{source.Label}" and must stay after it.')
+    from .history_groups import groups
+    for name, members in groups(definition, ordered):
+        locations = [positions[obj] for obj in members]
+        if max(locations) - min(locations) + 1 != len(locations):
+            raise ValueError(f'Ungroup "{name}" before moving a feature into or out of it.')
+    with transaction(definition.Document, 'Reorder feature History'):
+        if 'PlusHistoryOrder' not in definition.PropertiesList:
+            definition.addProperty('App::PropertyStringList', 'PlusHistoryOrder', 'History')
+            definition.setEditorMode('PlusHistoryOrder', 2)
+        definition.PlusHistoryOrder = [_history_key(obj) for obj in result]
     return message
 
 

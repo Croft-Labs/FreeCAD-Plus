@@ -25,7 +25,7 @@ def groups(owner, ordered):
             members = set(by_key[key] for key in keys if key in by_key)
         except (TypeError, ValueError):
             continue
-        if len(members) < 2 or used.intersection(members):
+        if not members or used.intersection(members):
             continue
         members = tuple(sorted(members, key=positions.__getitem__))
         if positions[members[-1]] - positions[members[0]] + 1 != len(members):
@@ -46,8 +46,8 @@ def validate(owner, ordered, selected):
     span = [obj for obj in ordered if obj in selected]
     if len(span) != len(selected) or selected.difference(candidates(owner, ordered)):
         return {None: 'History changed. Select ungrouped items again.'}
-    if len(span) < 2:
-        return {None: 'Select at least two History items.'}
+    if not span:
+        return {None: 'Select at least one History item.'}
     first, last = ordered.index(span[0]), ordered.index(span[-1])
     gaps = [(i, obj) for i, obj in enumerate(ordered[first:last + 1], first) if obj not in selected]
     if not gaps:

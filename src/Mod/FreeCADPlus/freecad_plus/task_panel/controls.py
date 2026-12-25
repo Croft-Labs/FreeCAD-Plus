@@ -306,7 +306,7 @@ class GeometryField(QtWidgets.QWidget):
     activated = QtCore.Signal()
     changed = QtCore.Signal()
 
-    def __init__(self, title, collector, *, describe=str, parent=None):
+    def __init__(self, title, collector, *, describe=str, parent=None, fit_contents=False):
         super().__init__(parent)
         self.collector = collector
         self.describe = describe
@@ -314,7 +314,7 @@ class GeometryField(QtWidgets.QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(QtWidgets.QLabel(title))
         if collector.multiple:
-            self.field = SelectionList()
+            self.field = SelectionList(fit_contents=fit_contents)
             self.field.setSelectionMode(QtWidgets.QAbstractItemView.ExtendedSelection)
             self.field.viewport().installEventFilter(self)
         else:
