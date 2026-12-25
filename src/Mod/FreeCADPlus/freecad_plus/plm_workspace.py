@@ -1215,9 +1215,19 @@ class CatalogTab(W.QWidget):
         if row and row.get("entry") == "project":
             controls.addWidget(heading(row["name"]))
             if row["root_id"] and self.w.item(row["root_id"])["kind"] == "Assembly":
-                action("View Project", lambda: self.go("Project", row["id"]), True)
-                action("Restore Project" if row["archived"] else "Archive Project",
-                       lambda: self.archive_project(row), writable=True)
+                root = row["root_id"]
+                action("Open Project", lambda: self.ctrl.open_project(root), True)
+                action("View Project", lambda: self.go("Project", row["id"]))
+                action("View Project BOM", lambda: self.show_bom(root))
+                action("Related Files", lambda: self.go("Related files", row["id"]))
+                if row["archived"]:
+                    action("Restore Project", lambda: self.archive_project(row), writable=True)
+                else:
+                    action("Edit Serial Ranges", lambda: self.edit_serial_ranges(row), writable=True)
+                    action("Set Top-level Component", lambda: self.edit_project(row), writable=True)
+                    action("Archive Project", lambda: self.archive_project(row), writable=True)
+                controls.addWidget(heading("Top-level file", 14))
+                self.component_actions(controls, action, self.w.item(root), project=True)
             else:
                 controls.addWidget(hint("This grouping has no top-level CAD component. Its files remain in the catalog."))
                 action("Copy Membership to Collection", lambda: self.copy_group(row), True, writable=True)
@@ -1240,7 +1250,8 @@ class CatalogTab(W.QWidget):
             controls.addWidget(heading("Project", 14))
             root = self.configuration.currentData(C.Qt.UserRole + 1) if view == "Project" else project["root_id"]
             if root:
-                action("Open Top-level Component", lambda: self.ctrl.open_saved_document(root))
+                action("Open Top-level Component", lambda: self.ctrl.open_project(root))
+                action("Edit Top-level Part Number...", lambda: self.ctrl.edit_part_number(root), writable=True)
             if view != "Project" or self.mode != "Bill of Materials":
                 action("View Project BOM", lambda: self.show_bom(project["root_id"]))
             if view == "Project":
@@ -1263,13 +1274,42 @@ class CatalogTab(W.QWidget):
         self.details.setWidget(panel)
         panel.setAutoFillBackground(False)
 
-    def component_actions(self, controls, action, row):
+    def component_actions(self, controls, action, row, *, project=False):
         key = row["id"]
         revisions = self.c.history(row["part_id"])
         controls.addWidget(heading(row["part_name"], 19))
         checkout = self.c.checkouts().get(row["part_id"])
         status = self.c.status(key)
         controls.addWidget(hint(f"{row['part_number']} · {row['label']} · {state(self.c, row)}"))
+        owns = bool(checkout and checkout["actor_id"] == self.c.actor and checkout["revision_id"] == key)
+        head = self.c.head(row["part_id"])
+        draft = bool(not checkout and status == "in_work" and head and key == head["id"])
+        if checkout:
+            if checkout["actor_id"] != self.c.actor:
+                controls.addWidget(hint("A different catalog member has this component checked out."))
+            elif checkout["revision_id"] != key:
+                controls.addWidget(hint("Another revision is checked out. Select it to resume or check in."))
+        if draft or owns:
+            action("Edit Part Number...", lambda: self.ctrl.edit_part_number(key), writable=True)
+        lifecycle = W.QGridLayout()
+        for i, (label, command, available) in enumerate((
+            ("Revise", "Revise", not checkout and status == "released"),
+            ("Check Out", "Check Out", draft),
+            ("Check In", "Check In", owns),
+            ("Release", "Release", draft),
+        )):
+            control = button(label, lambda name=command: self.safe(
+                lambda: self.execute(name, key), operation=name))
+            if project:
+                control.setToolTip(f"{label} top-level file: {row['part_number']} {row['label']}")
+            control.setEnabled(not self.c.read_only and available)
+            lifecycle.addWidget(control, i // 2, i % 2)
+        controls.addLayout(lifecycle)
+        if owns:
+            action("Open Working Copy", lambda: self.execute("Check Out", key), writable=True)
+            action("End Checkout", lambda: self.execute("Abandon", key), writable=True)
+        elif draft:
+            action("Abandon Draft", lambda: self.execute("Abandon", key), writable=True)
         pending = self.ctrl.thumbnail_queue.pending(key) if row.get("sha256") else False
         photo = W.QLabel("Generating thumbnail…" if pending else "No saved thumbnail")
         photo.setAccessibleName("Saved revision image")
@@ -1283,37 +1323,13 @@ class CatalogTab(W.QWidget):
             self.apply_thumbnail(photo, pixmap)
         elif row.get("sha256") and not pending:
             action("Generate Thumbnail", lambda: self.generate_thumbnail(row))
-        action("Open in FreeCAD", lambda: self.ctrl.open_saved_document(key), True)
+        if not project:
+            action("Open in FreeCAD", lambda: self.ctrl.open_saved_document(key), True)
         if self.view != "Open":
             action("Quick Preview", lambda: self.open_revision(key))
         project_root = self.project(self.route[1])["root_id"] if self.view == "Project" else None
-        if row["kind"] == "Assembly" and key != project_root and self.route != ("Assembly", key):
+        if not project and row["kind"] == "Assembly" and key != project_root and self.route != ("Assembly", key):
             action("View Component BOM", lambda: self.show_bom(key))
-        owns = bool(checkout and checkout["actor_id"] == self.c.actor and checkout["revision_id"] == key)
-        head = self.c.head(row["part_id"])
-        draft = bool(not checkout and status == "in_work" and head and key == head["id"])
-        if checkout:
-            if checkout["actor_id"] != self.c.actor:
-                controls.addWidget(hint("A different catalog member has this component checked out."))
-            elif checkout["revision_id"] != key:
-                controls.addWidget(hint("Another revision is checked out. Select it to resume or check in."))
-        lifecycle = W.QGridLayout()
-        for i, (label, command, available) in enumerate((
-            ("Revise", "Revise", not checkout and status == "released"),
-            ("Check Out", "Check Out", draft),
-            ("Check In", "Check In", owns),
-            ("Release", "Release", draft),
-        )):
-            control = button(label, lambda name=command: self.safe(
-                lambda: self.execute(name, key), operation=name))
-            control.setEnabled(not self.c.read_only and available)
-            lifecycle.addWidget(control, i // 2, i % 2)
-        controls.addLayout(lifecycle)
-        if owns:
-            action("Open Working Copy", lambda: self.execute("Check Out", key), writable=True)
-            action("End Checkout", lambda: self.execute("Abandon", key), writable=True)
-        elif draft:
-            action("Abandon Draft", lambda: self.execute("Abandon", key), writable=True)
         if len(revisions) > 1:
             action("Compare Revisions", lambda: self.compare(key))
 

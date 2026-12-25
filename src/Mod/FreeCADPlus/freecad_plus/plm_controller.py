@@ -238,6 +238,8 @@ class Controller:
             key = binding["revision"]
         else:
             key = next((graph[path] for graph, _ in self.saved_graphs.values() if path in graph), None)
+            if path in self.saved_edits:
+                key = self.saved_edits[path][0]
         if key:
             row = self.c.revision(key)
             if row["part_id"] == part_id:
@@ -474,6 +476,8 @@ class Controller:
     def check_in(self, row, component, browser):
         if browser and row:
             active = self.c.checkouts().get(row["part_id"])
+            if active and active["actor_id"] != self.c.actor:
+                raise ValueError("Another catalog member owns this checkout.")
             if active and active["revision_id"] == row["id"]:
                 return self.submit([active["working_path"]], related=True)
             paths = [p for p, item in self.library.files.items()
@@ -490,6 +494,22 @@ class Controller:
             doc = panel.lookup(component.ref).Document if component else App.ActiveDocument
             if not doc.FileName:
                 raise ValueError("Save the working part before checking in.")
+            source = Path(doc.FileName).resolve()
+            if not component and hasattr(doc, "File"):
+                try:
+                    target = editing.context_path(doc, allow_native=True)[0].Document
+                except (AttributeError, RuntimeError, ValueError):
+                    target = None
+                if target and target.FileName and Path(target.FileName).resolve() in self.saved_edits:
+                    source = Path(target.FileName).resolve()
+            if source in self.saved_edits:
+                revision, saved = self.saved_edits[source]
+                if not saved:
+                    raise ValueError("Save this component to a checkout before checking it in.")
+                work = self.c.checkouts().get(self.c.revision(revision)["part_id"])
+                if not work or work["id"] != saved[2] or work["actor_id"] != self.c.actor:
+                    raise ValueError("The checkout changed. Reopen the project before checking in.")
+                return self.submit([saved[0]], related=True)
             return self.submit([doc.FileName], related=True)
         active = self.c.checkouts()
         if active:
@@ -501,6 +521,12 @@ class Controller:
         form = CheckIn(self, plan)
         if form.exec():
             result, warning = form.result_data
+            for source, (base, saved) in list(self.saved_edits.items()):
+                if saved is None:
+                    continue
+                part = self.c.revision(base)["part_id"]
+                if part in result and plan.tokens.get(part) == saved[2]:
+                    self.saved_edits[source] = (result[part], None)
             changed = [rid for part, rid in result.items() if plan[part].expected_head != rid]
             if changed:
                 self.thumbnail_queue.enqueue(changed)
@@ -655,6 +681,9 @@ class Controller:
             else:
                 self.changed(f"Saved {row['part_number']} to its checkout · {path}")
 
+        if previous is not None or row["part_id"] in self.c.checkouts():
+            submit(False, "")
+            return True
         assembly = self.c.revision(key) if graph[source] != key else None
         return SaveSnapshotEdit(self.window, row, assembly, submit).exec() == W.QDialog.Accepted
 
@@ -705,6 +734,8 @@ class Controller:
             raise ValueError("Choose a revision that was not abandoned.")
         self.library.sync_work()
         current = self.c.checkouts().get(row["part_id"])
+        if current and current["actor_id"] != self.c.actor:
+            raise ValueError("Another catalog member has this file checked out.")
         if current and current["revision_id"] != key:
             raise ValueError("Another revision is checked out. Resume or end that checkout first.")
         active = [current["working_path"]] if current else []
@@ -712,6 +743,10 @@ class Controller:
             raise ValueError("Working file missing. Restore the file or end this checkout with Abandon.")
         existing = next((d for d in App.listDocuments().values() if d.FileName and
                          Path(d.FileName).name.casefold() == row["filename"].casefold()), None)
+        if active and not child and existing and Path(existing.FileName).resolve() == Path(active[0]).resolve():
+            from .collection_panel import _visible
+            _visible(existing)
+            return existing
         if active and not child:
             path, ok = W.QInputDialog.getItem(self.window, "Check Out",
                                                "Resume a working copy", active, 0, False)
@@ -757,7 +792,35 @@ class Controller:
             self.changed(f"Working copy    /    {path}")
         return doc
 
-    def open_saved_document(self, key):
+    def edit_part_number(self, key):
+        from . import part_identity
+
+        row = self.c.revision(key)
+        checkout = self.c.checkouts().get(row["part_id"])
+        if checkout and (checkout["actor_id"] != self.c.actor or checkout["revision_id"] != key):
+            raise ValueError("This revision is not available for editing.")
+        if not checkout and (self.c.status(key) != "in_work" or self.c.head(row["part_id"])["id"] != key):
+            raise ValueError("Revise the top-level file before changing a frozen part number.")
+        value, ok = W.QInputDialog.getText(self.window, "Edit Part Number",
+            "Part number for " + row["part_name"] + " (Save, then Check In to record)",
+            text=row["part_number"])
+        if not ok or value.strip() == row["part_number"]:
+            return
+        reserved = self.c.by_number(value.strip()) if value.strip() else None
+        if not value.strip() or (reserved and reserved["part_id"] != row["part_id"]):
+            raise ValueError("Enter an available part number.")
+        doc = self.working_copy(key)
+        if doc is not None:
+            part = document.validate(doc).Definitions[0]
+            if part.PlusPartId != row["part_id"]:
+                raise ValueError("The working document has changed.")
+            part_identity.renumber(part, value.strip())
+            self.changed("Part number edited. Save the working copy, then Check In to record it.")
+
+    def open_project(self, key):
+        self.open_saved_document(key, resume=True)
+
+    def open_saved_document(self, key, *, resume=False):
         """Open a protected local copy of the pinned .cadprt and its dependency files."""
         area = self.window.findChild(W.QMdiArea)
         if area is None:
@@ -775,6 +838,7 @@ class Controller:
             if not self.prepare_snapshot_open(graph, "Open in FreeCAD"):
                 temp.cleanup()
                 return
+            edits = self.library.resume_snapshot(graph) if resume else {}
             for filename in graph:
                 filename.chmod(S_IREAD)
         except BaseException:
@@ -807,6 +871,7 @@ class Controller:
                 raise ValueError("FreeCAD did not create a native document tab for this revision.")
             self.saved_documents[key] = sub
             self.saved_graphs[key] = (graph, cleanup)
+            self.saved_edits.update(edits)
             sub.setProperty("FreeCADPlusSavedRevision", True)
             sub.setWindowTitle(f"{revision['part_number']} · {revision['label']} · Read-only")
             sub.setToolTip("Saved .cadprt revision · Read-only")

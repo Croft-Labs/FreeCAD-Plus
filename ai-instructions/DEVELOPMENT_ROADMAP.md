@@ -1,3 +1,9 @@
+## December 25, 2026 | PLM projects
+
+- [x] Open and manage the top-level file from Projects, identify the active
+  component, and resume child working copies through Save and separate Check In.
+  See the [verified working installation](WORK_STATE.md) and [project workflow](CROFT_PLM.md).
+
 ## December 17, 2026 · Croft PLM navigation
 
 - [x] Implement the December 21 [approved Last Edited and Recent Files behavior](ui-ux-specs/COMPONENT_PANEL.md#croft-plm-document-navigation--december-17-2026).

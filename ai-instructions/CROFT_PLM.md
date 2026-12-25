@@ -1,5 +1,21 @@
 # Croft PLM in FreeCAD Plus
 
+## Project actions and child working copies
+
+Select a project and use **Open Project** to open its CAD assembly. **View
+Project** shows the project structure. The top-level file section identifies
+the part and revision targeted by Check Out, Check In and Release. To change
+its part number, select **Edit Part Number...** on the project or component.
+This edits the working file. Save it, then check it in to record the number.
+Revise released files before editing them.
+
+In Parts, the checkout marker identifies your checkout or another member's.
+The document tab follows the active part. In a protected project, the first
+save of an unowned edit offers checkout. Subsequent saves write your working
+file. Open Project restores saved edits from your own matching checkout.
+Check In records a draft. Release approves that draft. Existing assemblies
+keep their pinned revisions until explicitly updated.
+
 ## Croft PLM document workspace · December 17, 2026
 
 The FreeCAD workspace uses one document with an in-workspace Back

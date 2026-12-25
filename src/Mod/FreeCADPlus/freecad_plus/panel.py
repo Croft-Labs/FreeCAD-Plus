@@ -498,6 +498,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
         self.refresh_count = 0
         self.tabs = QtWidgets.QTabWidget()
         self.tabs.setTabBar(ComponentTabBar())
+        self.tabs.tabBar().installEventFilter(self)
         self.tabs.tabBar().setExpanding(False)
         self.tabs.setStyleSheet('QTabWidget::tab-bar { alignment: left; }')
         self.trees = []
@@ -674,6 +675,18 @@ class ComponentPanel(QtWidgets.QDockWidget):
             self._message(str(error))
 
     def eventFilter(self, watched, event):
+        if (watched is self.tabs.tabBar() and event.type() == QtCore.QEvent.MouseButtonPress
+                and watched.tabAt(event.position().toPoint()) == 0):
+            area = self._document_area()
+            model = area.activeSubWindow() if area else None
+            from . import plm_ui
+            workspace = getattr(plm_ui._controller, "workspace", None)
+            if workspace is not None and model and model is not workspace:
+                def keep_document():
+                    if (not self._closed and isValid(area) and isValid(model)
+                            and area.activeSubWindow() is workspace and self.tabs.currentIndex() == 0):
+                        area.setActiveSubWindow(model)
+                QtCore.QTimer.singleShot(0, keep_document)
         if (self.trees and watched in (self.trees[0], self.trees[0].viewport())
                 and event.type() in (QtCore.QEvent.ShortcutOverride, QtCore.QEvent.KeyPress)
                 and event.key() == QtCore.Qt.Key_Delete):
@@ -1021,8 +1034,9 @@ class ComponentPanel(QtWidgets.QDockWidget):
         if area is not None and 'window' not in state and binding == self._current():
             # Dock removal/layout changes can temporarily clear activeSubWindow
             # while the native document still owns a valid active view.
+            from . import plm_ui
             window = area.activeSubWindow()
-            if window is not None:
+            if window is not None and window is not getattr(plm_ui._controller, "workspace", None):
                 state['window'] = window
                 # Obtain the viewport through Qt's live child tree. The native
                 # graphicsView wrapper may outlive its C++ widget during closure.
@@ -1076,14 +1090,21 @@ class ComponentPanel(QtWidgets.QDockWidget):
         self._recovery = False
         self.recovery_actions.hide()
         from . import plm_ui
+        controller = plm_ui._controller
+        checkouts = controller.c.checkouts() if controller else {}
 
         @cache
         def revision(part):
-            controller = plm_ui._controller
             if controller is None:
                 return ""
             row = controller.document_revision(getattr(part, "PlusPartId", None), part.Document.FileName)
-            return row["label"] if row else ""
+            if not row:
+                return ""
+            work = checkouts.get(row["part_id"])
+            if work and work["revision_id"] == row["id"]:
+                owner = "by you" if work["actor_id"] == controller.c.actor else "by another member"
+                return row["label"] + " | Checked out " + owner
+            return row["label"]
 
         try:
             if current is None:
@@ -1112,15 +1133,23 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 owner, owner_path = self._assembly_context(current, active, path)
                 from .assembly_ui import state as instance_state
                 rows = projection(doc, active, path, owner, owner_path, instance_state(self))
-                if 'window' in state and not state['window'].property('FreeCADPlusSavedRevision'):
-                    root = document.validate(doc)
+                window = state.get('window')
+                if window is not None and window.widget() is not None:
                     tab_part = active
-                    if not state.get('component_window') and len(root.Definitions) == 1:
-                        tab_part = root.Definitions[0]
-                    if tab_part or state.get('component_window'):
-                        label = (component_columns.caption(part_identity.number(tab_part), revision(tab_part))
-                                 if tab_part else doc.Label)
-                        state['window'].widget().setWindowTitle(label + ' [*]')
+                    if not tab_part and not state.get('component_window'):
+                        definitions = document.validate(doc).Definitions
+                        if len(definitions) == 1:
+                            tab_part = definitions[0]
+                    label = (component_columns.caption(part_identity.number(tab_part), revision(tab_part))
+                             if tab_part else doc.Label)
+                    if window.property('FreeCADPlusSavedRevision'):
+                        owned = tab_part and checkouts.get(getattr(tab_part, "PlusPartId", None))
+                        if not owned or owned["actor_id"] != controller.c.actor:
+                            label += " | Read-only"
+                        window.widget().setWindowTitle(label + ' [*]')
+                        window.setWindowTitle(label + ' [*]')
+                    else:
+                        window.widget().setWindowTitle(label + ' [*]')
                 if active and path:
                     self._state(current)['last'][identity(active)] = tuple(identity(o) for o in path)
             rows = (self.files.rows(rows[0]), rows[1], rows[2])

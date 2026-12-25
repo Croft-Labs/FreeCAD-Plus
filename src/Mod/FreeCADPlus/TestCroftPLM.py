@@ -51,12 +51,18 @@ class TestCroftPLM(unittest.TestCase):
         from croft_plm.workspace import Workspace
         from freecad_plus.plm_catalog import recent_files
 
+        from unittest.mock import patch
+
         catalog = self.service
         snap = self.part()
-        original = self.save(snap)
-        release = self.release(original)
-        other = self.save(self.part("OTHER", "Other"))
-        tip = self.save(self.edit(snap, b"new edit"))
+        # Catalog writes can share one Windows clock tick. Give each change
+        # a distinct edit time so both order assertions test the intended dates.
+        with patch("croft_plm.engine._now", side_effect=[
+                f"2026-12-{day:02d}T12:00:00+00:00" for day in range(1, 5)]):
+            original = self.save(snap)
+            release = self.release(original)
+            other = self.save(self.part("OTHER", "Other"))
+            tip = self.save(self.edit(snap, b"new edit"))
         workspace = Workspace(catalog)
         opened = [other, original, release]
         self.assertEqual([row["id"] for row in recent_files(workspace, opened)], [tip, other])

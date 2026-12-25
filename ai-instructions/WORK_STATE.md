@@ -1,3 +1,20 @@
+## Working installation | December 25, 2026 | PLM project actions and saved child edits
+
+The Projects list opens the assembly and exposes top-level file actions.
+Open Project resumes matching owned checkouts in the private assembly copy.
+Parts displays checkout ownership and the document tab follows the edit context.
+
+The hidden UI harness passed the checkout and save workflow on the source
+overlay, the installation-specific overlay and the working installation in
+disposable profiles. It checked repeated Save, close and reopen, another Save,
+separate Check In, direct checkout/save/check-in, unchanged assembly pins,
+the active child tab, Parts focus, and renumbering the top-level working copy.
+The four installed Python files preserve local differences outside these changes.
+The backup and SHA-256 record are in
+`rollback/plm-project-actions-20261225-101415/installation.json`.
+The catalog suite passed twice after assigning distinct fixture times to the
+recent-file ordering test. No native rebuild was required.
+
 ## Working installation · December 22, 2026 · Save a child from a read-only PLM assembly
 
 The Save command opens the checkout dialog for the changed child in the

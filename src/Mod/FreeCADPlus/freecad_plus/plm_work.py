@@ -466,6 +466,34 @@ class Library:
         self.bind(revision, path, edit_part)
         return path
 
+    def resume_snapshot(self, graph):
+        """Overlay owned edits only on a private project copy, never the vault."""
+        active = self.catalog.checkouts()
+        edits = {}
+        for source, revision in graph.items():
+            row = self.catalog.revision(revision)
+            work = active.get(row["part_id"])
+            if not work or work["actor_id"] != self.catalog.actor or work["revision_id"] != revision:
+                continue
+            path = Path(work["working_path"]).resolve(strict=True)
+            if any(d.FileName and Path(d.FileName).resolve() == path for d in App.listDocuments().values()):
+                raise ValueError(f"Close the separate working copy of {row['part_number']} before resuming here.")
+            before = digest(path)
+            files = external.archive_graph(path, include_excluded=True)
+            expected = self.graph(revision, path)
+            header = files[path]
+            if (header.get("part_id") != row["part_id"] or header["uid"] != row["document_uid"]
+                    or not files.keys() <= expected.keys()):
+                raise ValueError("Review the working copy identity and links before opening this project.")
+            if before != row["sha256"]:
+                if path.name != source.name:
+                    raise ValueError("Resume the renamed checkout separately.")
+                shutil.copyfile(path, source)
+                if digest(source) != before:
+                    raise ValueError("The checkout changed while opening the project.")
+            edits[source] = (revision, (path, before, work["id"]))
+        return edits
+
     def save_snapshot_edit(self, doc, revision, head, *, previous=None):
         """Write the live owner into its checkout while its read-only tab stays open."""
         from .assembly_bundle import relocated_part
@@ -481,9 +509,12 @@ class Library:
         if self.catalog.head(part)["id"] != head:
             raise ValueError("The component has a newer revision. Review its change history first.")
         active = self.catalog.checkouts().get(part)
+        if previous is None and active:
+            if (active["actor_id"] != self.catalog.actor or active["revision_id"] != revision
+                    or digest(Path(active["working_path"])) != row["sha256"]):
+                raise ValueError("Resume the latest working copy before saving these edits.")
+            previous = (Path(active["working_path"]).resolve(), row["sha256"], active["id"])
         if previous is None:
-            if active:
-                raise ValueError("This component already has a checkout. Resume that working copy first.")
             folder = self.folder()
             path = self.catalog.checkout(revision, folder)
             fingerprint = digest(path)

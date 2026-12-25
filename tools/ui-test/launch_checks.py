@@ -228,13 +228,68 @@ def check_launch(ui, output, progress, route):
         expected["project_root"] = root
         ui.click(tabs, tabs.tabRect(index))
         navigate("All Components")
-        tree = catalog.tree
-        record = next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount())
-                      if tree.topLevelItem(i).data(0, C.Qt.UserRole)["id"] == root)
-        ui.click(tree.viewport(), tree.visualItemRect(record).intersected(tree.viewport().rect()))
-        ui.click(action(ui.main, "Open in FreeCAD"))
+        navigate("Projects")
+        ui.dialog_after(lambda: ui.click(action(catalog, "New Project")),
+                        lambda dialog: type_and_save(dialog, "Project name", "Fixture", "Save Project", root))
+
+        def select_project():
+            if catalog.title.text() != "Projects":
+                navigate("Projects")
+            tree = catalog.tree
+            project = tree.topLevelItem(0)
+            ui.click(tree.viewport(), tree.visualItemRect(project).intersected(tree.viewport().rect()))
+            for label in ("View Project", "Check Out", "Edit Part Number...", "Release"):
+                action(ui.main, label)
+            assert ui.main.grab().save(str(output / "project-actions.png"))
+
+        def open_project():
+            select_project()
+            ui.click(action(ui.main, "Open Project"))
+            QtTest.QTest.qWait(400)
+
+        def check_in_child():
+            current = next(i for i in range(tabs.count()) if tabs.tabText(i) == "Croft PLM")
+            ui.click(tabs, tabs.tabRect(current))
+            navigate("All Components")
+            tree = catalog.tree
+            child = next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount())
+                         if tree.topLevelItem(i).data(0, C.Qt.UserRole)["id"] == expected["new"])
+            ui.click(tree.viewport(), tree.visualItemRect(child).intersected(tree.viewport().rect()))
+
+            def commit(dialog):
+                fields = [edit for edit in dialog.findChildren(W.QLineEdit) if edit.isVisible()]
+                for field in fields:
+                    ui.click(field)
+                    QtTest.QTest.keyClicks(field, "Record saved edits")
+                ui.click(action(dialog, "Check In (1)"))
+
+            ui.dialog_after(lambda: ui.click(action(ui.main, "Check In")), commit)
+            QtTest.QTest.qWait(250)
+
+        def edit_root_number():
+            from freecad_plus import part_identity
+            select_project()
+            number = "TOP-TEST-72"
+
+            def enter(dialog):
+                editor = dialog.findChild(W.QLineEdit)
+                ui.click(editor)
+                QtTest.QTest.keyClick(editor, C.Qt.Key_A, C.Qt.ControlModifier)
+                QtTest.QTest.keyClicks(editor, number)
+                QtTest.QTest.keyClick(editor, C.Qt.Key_Return)
+
+            ui.dialog_after(lambda: ui.click(action(ui.main, "Edit Part Number...")), enter)
+            QtTest.QTest.qWait(350)
+            top = catalog.ctrl.c.revision(root)
+            checkout = catalog.ctrl.c.checkouts()[top["part_id"]]
+            assert checkout["revision_id"] == root
+            assert Path(App.ActiveDocument.FileName).resolve() == Path(checkout["working_path"]).resolve()
+            assert part_identity.number(document.validate(App.ActiveDocument).Definitions[0]) == number
+            assert catalog.ctrl.c.revision(root)["part_number"] == top["part_number"]
+
+        open_project()
         try:
-            verify_snapshot_save(ui, area, catalog.ctrl, expected, output, step)
+            verify_snapshot_save(ui, area, catalog.ctrl, expected, output, step, open_project, check_in_child, edit_root_number)
         except Exception:
             ui.main.grab().save(str(output / "snapshot-save-failure.png"))
             raise
@@ -362,7 +417,7 @@ def check_launch(ui, output, progress, route):
     assert recent_ids() == expected_order, recent_ids()
 
 
-def verify_snapshot_save(ui, area, controller, expected, output, step):
+def verify_snapshot_save(ui, area, controller, expected, output, step, open_project, check_in_child, edit_root_number):
     from zipfile import ZipFile
 
     import FreeCAD as App
@@ -418,7 +473,7 @@ def verify_snapshot_save(ui, area, controller, expected, output, step):
         QtTest.QTest.qWait(150)
         assert part_identity.name(definition) == value
 
-    def save(button, note="", shortcut=False):
+    def save(button, note=""):
         def choose(dialog):
             assert dialog.objectName() == "CroftSaveSnapshotEdit", dialog.windowTitle()
             assert expected["number"] in " ".join(w.text() for w in dialog.findChildren(W.QLabel))
@@ -433,8 +488,7 @@ def verify_snapshot_save(ui, area, controller, expected, output, step):
             if dialog.isVisible():
                 raise AssertionError([w.text() for w in dialog.findChildren(W.QLabel) if w.isVisible()])
 
-        ui.dialog_after(lambda: ui.shortcut(C.Qt.Key_S, C.Qt.ControlModifier) if shortcut
-                        else ui.menu("&File", "Std_Save"), choose)
+        ui.dialog_after(lambda: ui.menu("&File", "Std_Save"), choose)
 
     def saved_name(path, name):
         with ZipFile(path) as archive:
@@ -453,17 +507,94 @@ def verify_snapshot_save(ui, area, controller, expected, output, step):
     saved_name(working, "Snapshot Save Fixture First")
     assert controller.c.head(part)["id"] == original
 
-    step("checkout-save-and-check-in-live-edit")
-    rename("Snapshot Save Fixture Second")
-    save("Check Out, Save && Check In", "Save from an open assembly", shortcut=True)
+    step("repeat-save-without-check-in")
+    rename("Snapshot Save Fixture Repeated")
+    ui.shortcut(C.Qt.Key_S, C.Qt.ControlModifier)
+    QtTest.QTest.qWait(200)
+    saved_name(working, "Snapshot Save Fixture Repeated")
+    assert controller.c.checkouts()[part]["id"] == state["id"]
+    assert controller.c.head(part)["id"] == original
+    assert source.read_bytes() == baseline and controller.c.placements(expected["project_root"]) == pins
+    assert area.activeSubWindow() is readonly
+    if top:
+        ui.click(tree.viewport(), tree.visualItemRect(top).intersected(tree.viewport().rect()))
+    ui.click(tab, tab.tabRect(0))
+    QtTest.QTest.qWait(200)
+    parts = dock.trees[0]
+    assert "Checked out" in item_for(parts, definition).text(1)
+    ui.main.grab().save(str(output / "parts-checkout.png"))
+    assert area.activeSubWindow() is readonly
+    ui.click(tab, tab.tabRect(1))
+
+    step("reopen-project-with-child-checkout")
+    def discard_fixture_changes():
+        dialog = W.QApplication.activeModalWidget()
+        if dialog:
+            dialog.grab().save(str(output / "close-dialog.png"))
+            discard = dialog.button(W.QMessageBox.Discard) if isinstance(dialog, W.QMessageBox) else None
+            if discard:
+                ui.click(discard)
+            else:
+                QtTest.QTest.keyClick(dialog, C.Qt.Key_Escape)
+
+    C.QTimer.singleShot(400, discard_fixture_changes)
+    ui.click(close)
+    QtTest.QTest.qWait(500)
+    open_project()
+    readonly = area.activeSubWindow()
+    assembly = App.ActiveDocument
+    definition = next(document.validate(d).Definitions[0] for d in assembly.getDependentDocuments()
+                      if d != assembly and document.validate(d).Definitions[0].PlusPartId == part)
+    source = Path(definition.Document.FileName)
+    assert part_identity.name(definition) == "Snapshot Save Fixture Repeated"
+    assert controller.c.checkouts()[part]["id"] == state["id"]
+    assert controller.c.head(part)["id"] == original
+    assert controller.c.placements(expected["project_root"]) == pins
+
+    step("save-resumed-child")
+    ui.click(tab, tab.tabRect(1))
+    QtTest.QTest.qWait(250)
+    tree = dock.trees[1]
+    top = tree.topLevelItem(0)
+    if top and not top.isExpanded():
+        ui.click(tree.viewport(), tree.visualItemRect(top))
+        QtTest.QTest.keyClick(tree, C.Qt.Key_Right)
+        QtTest.QTest.qWait(150)
+    rename("Snapshot Save Fixture Resumed")
+    ui.shortcut(C.Qt.Key_S, C.Qt.ControlModifier)
+    QtTest.QTest.qWait(300)
+    saved_name(working, "Snapshot Save Fixture Resumed")
+    assert controller.c.checkouts()[part]["id"] == state["id"]
+    assert controller.c.head(part)["id"] == original
+    assert controller.c.placements(expected["project_root"]) == pins
+
+    step("verify-active-child-tab")
+    child = item_for(tree, definition)
+    def edit_in_assembly(menu):
+        edit = next(a for a in menu.actions() if a.text() == "Edit within assembly")
+        ui.click(menu, menu.actionGeometry(edit))
+
+    ui.dialog_after(lambda: ui.context_menu(tree.viewport(), tree.visualItemRect(child).center()),
+                    edit_in_assembly, popup=True)
+    QtTest.QTest.qWait(350)
+    assert expected["number"] in tabs.tabText(tabs.currentIndex()), (
+        tabs.tabText(tabs.currentIndex()), area.activeSubWindow().windowTitle(),
+        area.activeSubWindow().widget().windowTitle())
+    assert controller.c.revision(original)["label"] in tabs.tabText(tabs.currentIndex())
+    ui.main.grab().save(str(output / "active-child.png"))
+
+    step("check-in-saved-child-separately")
+    check_in_child()
     head = controller.c.head(part)
     assert head["id"] != original and head["base_id"] == original and head["draft"]
-    assert head["note"] == "Save from an open assembly" and part not in controller.c.checkouts()
-    saved_name(working, "Snapshot Save Fixture Second")
-    assert source.read_bytes() == baseline
+    assert part not in controller.c.checkouts()
+    saved_name(controller.c.vault.blob(head["sha256"]), "Snapshot Save Fixture Resumed")
     assert controller.c.placements(expected["project_root"]) == pins
-    assert readonly in area.subWindowList()
 
+    current = next(i for i in range(tabs.count()) if expected["number"] in tabs.tabText(i))
+    ui.click(tabs, tabs.tabRect(current))
+    QtTest.QTest.qWait(300)
+    baseline = source.read_bytes()
     step("checkout-save-and-check-in-without-an-active-checkout")
     rename("Snapshot Save Fixture Third")
     save("Check Out, Save && Check In", "Check in directly")
@@ -472,3 +603,10 @@ def verify_snapshot_save(ui, area, controller, expected, output, step):
     assert part not in controller.c.checkouts()
     saved_name(controller.c.vault.blob(newest["sha256"]), "Snapshot Save Fixture Third")
     assert source.read_bytes() == baseline and controller.c.placements(expected["project_root"]) == pins
+
+    step("edit-top-level-part-number")
+    close = tabs.tabButton(tabs.currentIndex(), W.QTabBar.RightSide)
+    C.QTimer.singleShot(400, discard_fixture_changes)
+    ui.click(close)
+    QtTest.QTest.qWait(550)
+    edit_root_number()
