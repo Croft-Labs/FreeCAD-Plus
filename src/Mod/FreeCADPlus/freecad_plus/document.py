@@ -317,9 +317,13 @@ def reorder_history(doc, definition, feature, position):
     return reorder_history_features(doc, definition, (feature,), position)
 
 
-def reorder_history_features(doc, definition, features, position):
-    """Insert selected features at a slot in the original History sequence."""
+_KEEP_HISTORY_GROUPS = object()
+
+
+def reorder_history_features(doc, definition, features, position, *, destination=_KEEP_HISTORY_GROUPS):
+    """Apply one History drop. A destination of None places rows outside groups."""
     from . import modeling
+    from . import history_groups
     active, _ = modeling._context(doc)
     if active != definition:
         raise ValueError('The edited component changed; drag the features again.')
@@ -327,16 +331,46 @@ def reorder_history_features(doc, definition, features, position):
         raise ValueError('Finish the current operation before reordering History.')
     ordered = history(definition.Document, definition)
     selected = set(features)
+    existing = history_groups.groups(definition, ordered)
+    result, updated, message = history_reorder_plan(
+        ordered, selected, position, _history_dependencies(definition, ordered), existing, destination)
+    if result == ordered and updated == existing:
+        return message
+
+    label = 'Move History items' if updated != existing else 'Reorder feature History'
+    with transaction(definition.Document, label):
+        if result != ordered:
+            if 'PlusHistoryOrder' not in definition.PropertiesList:
+                definition.addProperty('App::PropertyStringList', 'PlusHistoryOrder', 'History')
+                definition.setEditorMode('PlusHistoryOrder', 2)
+            definition.PlusHistoryOrder = [_history_key(obj) for obj in result]
+        if updated != existing:
+            previous = destination[1] if destination is not _KEEP_HISTORY_GROUPS and destination is not None else ()
+            replacement = tuple(obj for obj in result if obj in selected or obj in previous) if previous else ()
+            detached = selected.difference(previous) if destination is not _KEEP_HISTORY_GROUPS else ()
+            history_groups.store(definition, updated, previous=previous, replacement=replacement, detached=detached)
+    return message
+
+
+def history_reorder_plan(ordered, selected, position, dependencies, existing, destination):
+    """Plan the displayed drop without changing the document."""
     if not selected or selected.difference(ordered):
         raise ValueError('Only modeling features can be reordered.')
     if not isinstance(position, int) or not 0 <= position <= len(ordered):
         raise ValueError('Invalid History insertion position.')
-    dependencies = _history_dependencies(definition, ordered)
+    edit_membership = destination is not _KEEP_HISTORY_GROUPS and (
+        destination is not None or any(selected.intersection(members) for _, members in existing))
+    if edit_membership and destination is not None:
+        if destination not in existing:
+            raise ValueError('The destination History group changed. Try the drop again.')
+        from .measurements import is_measurement
+        if any(is_measurement(obj) for obj in selected):
+            raise ValueError('Measurements cannot be moved into a History group.')
     moving = [obj for obj in ordered if obj in selected]
     remaining = [obj for obj in ordered if obj not in selected]
     requested = sum(obj not in selected for obj in ordered[:position])
     actual, message = requested, ''
-    if len(moving) == 1:
+    if len(moving) == 1 and not edit_membership:
         feature = moving[0]
         inputs = _history_ancestors(dependencies, feature)
         consumers = {obj for obj in remaining if feature in _history_ancestors(dependencies, obj)}
@@ -352,24 +386,25 @@ def reorder_history_features(doc, definition, features, position):
             message = (f'"{feature.Label}" cannot be moved before "{blocker.Label}" because it depends on that feature.\n\n'
                        f'It has been placed immediately after "{blocker.Label}".')
     result = remaining[:actual] + moving + remaining[actual:]
-    if result == ordered:
-        return message
     positions = {obj: index for index, obj in enumerate(result)}
     for obj, sources in dependencies.items():
         for source in sources:
             if positions[source] > positions[obj]:
                 raise ValueError(f'"{obj.Label}" depends on "{source.Label}" and must stay after it.')
-    from .history_groups import groups
-    for name, members in groups(definition, ordered):
-        locations = [positions[obj] for obj in members]
-        if max(locations) - min(locations) + 1 != len(locations):
-            raise ValueError(f'Ungroup "{name}" before moving a feature into or out of it.')
-    with transaction(definition.Document, 'Reorder feature History'):
-        if 'PlusHistoryOrder' not in definition.PropertiesList:
-            definition.addProperty('App::PropertyStringList', 'PlusHistoryOrder', 'History')
-            definition.setEditorMode('PlusHistoryOrder', 2)
-        definition.PlusHistoryOrder = [_history_key(obj) for obj in result]
-    return message
+    updated = []
+    for record in existing:
+        name, members = record
+        members = set(members)
+        if edit_membership:
+            members.difference_update(selected)
+            if record == destination:
+                members.update(selected)
+        if members:
+            ordered_members = tuple(sorted(members, key=positions.__getitem__))
+            if positions[ordered_members[-1]] - positions[ordered_members[0]] + 1 != len(members):
+                raise ValueError(f'The drop would split the "{name}" History group.')
+            updated.append((name, ordered_members))
+    return result, tuple(updated), message
 
 
 def _history_inputs(definition, nodes, objects):

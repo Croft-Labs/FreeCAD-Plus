@@ -37,10 +37,15 @@ selected batch lists the actions that apply to the whole selection.
 The owner approved group editing and the History menus in chat on
 December 25, 2026, after the interactive preview `318591f0169b`.
 
-Ctrl-click or Shift-click to select multiple ungrouped History features.
-Drag a selected row to move them as one block in their existing relative
-order. If the move would reverse a dependency, keep the order and identify
-the blocking dependency.
+Ctrl-click or Shift-click to select multiple History features. Drag a
+selected row to move them as one block in their existing relative order.
+Drop on a group header to append to the group, or use the indented line
+between its members to choose a position. Use a top-level insertion line
+to move members out. A group disappears when its last member leaves.
+If the drop would reverse a dependency or split a group, show the blocker
+and keep the order and membership. One Undo restores the previous order,
+membership and any visibility changes made by the drop. The owner approved
+this workflow in chat after the interactive preview `be616d955222`.
 
 Selecting a feature in the viewport reveals its History row and expands any
 group containing it. A sketch edge keeps its native highlight and reveals its

@@ -322,6 +322,80 @@ def check_history_groups(ui, output, progress):
         click_eye(item_for(sketches[0]).parent())
         assert_sketch_visibility((False, True, True))
 
+        def drag_to(obj, target, edge):
+            tree.scrollToItem(item_for(obj))
+            rect = tree.visualItemRect(target)
+            y = {'top': rect.top() + 1, 'center': rect.center().y(), 'bottom': rect.bottom() - 2}[edge]
+            end = QtCore.QPoint(tree.columnViewportPosition(0) + tree.columnWidth(0) // 2, y)
+            ui.drag(tree.viewport(), point(obj), end)
+            QtTest.QTest.qWait(120)
+
+        def group_state():
+            order = document.history(doc, owner)
+            return order, history_groups.groups(owner, order)
+
+        def undo_drop():
+            ui.menu('&Edit', 'Std_Undo')
+            QtTest.QTest.qWait(170)
+
+        step('drop-into-history-group-and-undo')
+        ordered, original_groups = group_state()
+        members = original_groups[0][1]
+        group = item_for(members[0]).parent()
+        solid = doc.getObject('SupportBody')
+        dependent = doc.getObject('IntakeTrim')
+        independent = ordered[5]
+        undo = doc.UndoCount
+        drag_to(dependent, group, 'center')
+        assert dependent.Label in dock.message.text() and solid.Label in dock.message.text(), dock.message.text()
+        assert group_state() == (ordered, original_groups) and doc.UndoCount == undo
+        drag_to(independent, item_for(members[-1]), 'top')
+        moved = [*ordered[:2], independent, *ordered[2:5], *ordered[6:]]
+        assert group_state()[0] == moved
+        assert group_state()[1][0][1] == tuple(moved[:4])
+        assert item_for(independent).parent() == item_for(members[0]).parent()
+        assert doc.UndoCount == undo + 1
+        undo_drop()
+        assert group_state() == (ordered, original_groups) and doc.UndoCount == undo
+
+        step('drop-history-members-out-as-one-block')
+        click_row(members[1])
+        click_row(members[2], QtCore.Qt.ControlModifier)
+        assert item_for(members[1]).isSelected() and item_for(members[2]).isSelected()
+        drag_to(members[1], item_for(members[0]).parent(), 'top')
+        moved = [members[1], members[2], members[0], *ordered[3:]]
+        assert group_state() == (moved, ((original_groups[0][0], (members[0],)), *original_groups[1:]))
+        assert all(item_for(obj).parent() is None and item_for(obj).isSelected() for obj in members[1:])
+        assert doc.UndoCount == undo + 1
+        undo_drop()
+        assert group_state() == (ordered, original_groups) and doc.UndoCount == undo
+
+        step('add-to-hidden-history-group-without-reordering')
+        group = item_for(members[0]).parent()
+        click_eye(group)
+        snapshot = history_groups.visibility_snapshot(owner)
+        click_row(solid)
+        undo = doc.UndoCount
+        drag_to(solid, group, 'center')
+        assert group_state()[0] == ordered
+        assert group_state()[1][0][1] == (*members, solid)
+        assert not solid.Visibility and doc.UndoCount == undo + 1
+        undo_drop()
+        assert group_state() == (ordered, original_groups) and doc.UndoCount == undo
+        assert solid.Visibility and history_groups.visibility_snapshot(owner) == snapshot
+        click_eye(item_for(members[0]).parent())
+        assert_sketch_visibility((False, True, True))
+
+        step('drop-last-history-member-out')
+        station = doc.getObject('StationLayout')
+        click_row(station)
+        undo = doc.UndoCount
+        drag_to(station, item_for(station).parent(), 'top')
+        assert group_state() == (ordered, original_groups[:-1])
+        assert item_for(station).parent() is None and doc.UndoCount == undo + 1
+        undo_drop()
+        assert group_state() == (ordered, original_groups) and doc.UndoCount == undo
+
         step('edit-hidden-history-group-from-menu')
         ordered = document.history(doc, owner)
         solid = doc.getObject('SupportBody')

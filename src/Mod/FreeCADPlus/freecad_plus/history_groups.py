@@ -148,19 +148,26 @@ def save(owner, values, label, *, previous=(), replacement=()):
     if owner.Document.HasPendingTransaction or App.getActiveTransaction():
         raise ValueError('Finish the current operation first.')
     with document.transaction(owner.Document, label):
-        if PROPERTY not in owner.PropertiesList:
-            owner.addProperty('App::PropertyStringList', PROPERTY, 'History')
-            owner.setEditorMode(PROPERTY, 2)
-        setattr(owner, PROPERTY, [json.dumps([name, [document._history_key(obj) for obj in members]])
-                                  for name, members in values])
-        snapshot = visibility_snapshot(owner)
-        updated = dict(snapshot)
-        if previous and set(replacement).difference(previous):
-            _extend_hidden_group(owner, updated, previous, replacement)
-        grouped = {document._history_key(obj) for _, members in values for obj in members}
-        updated = {key: targets for key, targets in updated.items() if key in grouped}
-        if updated != snapshot:
-            save_visibility(owner, updated)
+        store(owner, values, previous=previous, replacement=replacement)
+
+
+def store(owner, values, *, previous=(), replacement=(), detached=()):
+    """Write group metadata and visibility in the caller's transaction."""
+    if PROPERTY not in owner.PropertiesList:
+        owner.addProperty('App::PropertyStringList', PROPERTY, 'History')
+        owner.setEditorMode(PROPERTY, 2)
+    setattr(owner, PROPERTY, [json.dumps([name, [document._history_key(obj) for obj in members]])
+                              for name, members in values])
+    snapshot = visibility_snapshot(owner)
+    updated = dict(snapshot)
+    for obj in detached:
+        updated.pop(document._history_key(obj), None)
+    if previous and set(replacement).difference(previous):
+        _extend_hidden_group(owner, updated, previous, replacement)
+    grouped = {document._history_key(obj) for _, members in values for obj in members}
+    updated = {key: targets for key, targets in updated.items() if key in grouped}
+    if updated != snapshot:
+        save_visibility(owner, updated)
 
 
 def write(owner, name, selected, group=None):

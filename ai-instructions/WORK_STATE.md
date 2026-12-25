@@ -1,3 +1,13 @@
+## Working installation | December 25, 2026 | Drag History group members
+
+History drops can move selected features into or out of an existing group.
+The native feature order, group membership and visibility are committed as one
+undoable change. A blocked drop keeps the model intact and shows the reason.
+The installed-app harness verified dependency rejection, multi-item drops,
+hidden-group visibility, removal of an empty group and single-step Undo.
+The three updated modules and their rollback copies passed the hash check.
+The backup is in `rollback/history-group-drag-20261225-144911/installation.json`.
+
 ## Working installation | December 25, 2026 | History group editor and menus
 
 Edit Group reuses the Tasks picker to rename a group and change its members.
