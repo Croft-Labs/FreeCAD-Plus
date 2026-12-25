@@ -708,19 +708,29 @@ class ComponentPanel(QtWidgets.QDockWidget):
         except (ValueError, RuntimeError, ReferenceError) as error:
             self._message(str(error))
 
+    def _keep_document_on_tab_switch(self, index):
+        from . import plm_ui
+        area = self._document_area()
+        model = area.activeSubWindow() if area else None
+        workspace = getattr(plm_ui._controller, "workspace", None)
+        if model is None or workspace is None or model is workspace:
+            return
+
+        def keep_document():
+            # Changing a dock page can restore the MDI area's previous focus.
+            # Preserve the document only for the Components tab just clicked.
+            if (not self._closed and isValid(area) and isValid(model)
+                    and area.activeSubWindow() is workspace and self.tabs.currentIndex() == index):
+                area.setActiveSubWindow(model)
+
+        QtCore.QTimer.singleShot(0, self, keep_document)
+
     def eventFilter(self, watched, event):
         if (watched is self.tabs.tabBar() and event.type() == QtCore.QEvent.MouseButtonPress
-                and watched.tabAt(event.position().toPoint()) == 0):
-            area = self._document_area()
-            model = area.activeSubWindow() if area else None
-            from . import plm_ui
-            workspace = getattr(plm_ui._controller, "workspace", None)
-            if workspace is not None and model and model is not workspace:
-                def keep_document():
-                    if (not self._closed and isValid(area) and isValid(model)
-                            and area.activeSubWindow() is workspace and self.tabs.currentIndex() == 0):
-                        area.setActiveSubWindow(model)
-                QtCore.QTimer.singleShot(0, keep_document)
+                and event.button() == QtCore.Qt.LeftButton):
+            index = watched.tabAt(event.position().toPoint())
+            if index >= 0:
+                self._keep_document_on_tab_switch(index)
         if (self.trees and watched in (self.trees[0], self.trees[0].viewport())
                 and event.type() in (QtCore.QEvent.ShortcutOverride, QtCore.QEvent.KeyPress)
                 and event.key() == QtCore.Qt.Key_Delete):

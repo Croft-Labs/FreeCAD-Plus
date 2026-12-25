@@ -1,3 +1,11 @@
+## Source verification | December 25, 2026 | Components tab focus
+
+The isolated PLM harness reproduced an unintended switch to Croft PLM after
+clicking the active component's History header and moving to Assembly.
+The Components tab focus guard now covers all three tabs. The regression
+check passed for clicks on both the part number and part name, followed by
+the ordinary PLM checkout and check-in workflow.
+
 ## Working installation | December 25, 2026 | History groups and PLM status badges
 
 The Components panel has a shared Group History Items task with red dependency

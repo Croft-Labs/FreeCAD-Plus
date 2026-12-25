@@ -611,6 +611,22 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
     assert controller.c.revision(original)["label"] in tabs.tabText(tabs.currentIndex())
     ui.main.grab().save(str(output / "active-child.png"))
 
+    step("keep-document-after-history-component-header")
+    history = dock.trees[2]
+    for column in (0, panel.HistoryTree.NICKNAME):
+        ui.click(tab, tab.tabRect(2))
+        QtTest.QTest.qWait(150)
+        header = history.topLevelItem(0)
+        assert header.data(0, panel._ROLE).kind == "history_component"
+        rect = history.visualRect(history.indexFromItem(header, column)).intersected(history.viewport().rect())
+        ui.click(history.viewport(), rect)
+        QtTest.QTest.qWait(150)
+        assert area.activeSubWindow() is readonly, "History component header activated another document tab"
+        ui.click(tab, tab.tabRect(1))
+        QtTest.QTest.qWait(200)
+        assert dock.tabs.currentIndex() == 1
+        assert area.activeSubWindow() is readonly, "History to Assembly activated another document tab"
+
     step("check-in-saved-child-separately")
     check_in_child()
     head = controller.c.head(part)
