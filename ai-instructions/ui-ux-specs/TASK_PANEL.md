@@ -2829,6 +2829,15 @@ reopen its populated task. History offers Hide/Show and Delete, with native Undo
 Images follow their attached planes after recompute and reopen. A missing plane
 can be replaced in the image task without making the Components panel disappear.
 
+The owner approved **Crop** on December 25, 2026. Its collapsible section shows
+four draggable edges in the viewport and Left, Right, Top, and Bottom margins
+in source pixels. Each direction must retain
+at least one pixel. **Trim transparent margins** fits the edges to the source's
+nontransparent pixels. **Reset crop** restores the entire embedded original.
+The retained pixels keep their model position and scale, including for rotated
+or attached images. The saved plane uses the cropped bounds. Done and Apply
+commit the crop in one native Undo step, and Cancel discards the draft.
+
 ### Linear-dimension entry across workflows — November 28, 2026
 
 Owner requires linear dimensions throughout Plus workflows to accept explicit

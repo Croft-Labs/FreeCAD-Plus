@@ -1,3 +1,14 @@
+## Working installation | December 25, 2026 | Reference image crop
+
+The Reference Image task has four viewport handles, pixel margins, automatic
+transparent-margin trim, and reset from the embedded original. Saving stores the
+cropped raster at its original pixel scale and model position. The private
+desktop harness passed on the source overlay and the working installation. It
+checked all four handles, invalid margins, Cancel, Undo, Redo, reopening, and the
+retained corners of a flipped plane attachment. The five runtime modules and
+backup copies passed the hash check. The backup is in
+`rollback/reference-image-crop-20261225-153008/installation.json`.
+
 ## Working installation | December 25, 2026 | Reference image outlines
 
 History and viewport selection outline the alpha bounds of embedded reference

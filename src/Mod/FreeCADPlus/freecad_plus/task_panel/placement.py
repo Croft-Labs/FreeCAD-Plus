@@ -19,7 +19,12 @@ def offset_summary(fields):
 
 def plane_point(view, event, placement):
     """Project a viewport click onto the current plane, in world coordinates."""
-    x, y = event.getPosition().getValue()
+    return viewport_plane_point(view, event.getPosition().getValue(), placement)
+
+
+def viewport_plane_point(view, position, placement):
+    """Project bottom-left device-pixel coordinates onto a world plane."""
+    x, y = position
     origin = view.getPoint(int(x), int(y))
     camera = view.getCameraNode()
     direction = view.getCameraOrientation().multVec(App.Vector(0, 0, -1))

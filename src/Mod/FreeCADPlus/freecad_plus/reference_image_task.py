@@ -11,10 +11,19 @@ from PySide6 import QtCore, QtWidgets, QtGui
 from pivy import coin
 from . import document, editing, modeling, panel, reference_image as images
 from .reference_image_ui import Form
-from .task_panel.placement import offset_summary, plane_point
+from .task_panel.placement import offset_summary, plane_point, viewport_plane_point
 from .quantity_fields import units, restore_units
 
 _active=None
+
+
+def image_points(points, width, height):
+    return tuple(((u - .5) * width, (v - .5) * height, 0.) for u, v in points)
+
+
+def rectangle_points(bounds):
+    left, bottom, right, top = bounds
+    return ((left, bottom), (right, bottom), (right, top), (left, top))
 
 
 class ImageTask(QtCore.QObject):
@@ -25,12 +34,15 @@ class ImageTask(QtCore.QObject):
         if feature and (not images.is_image(feature) or feature not in self.owner.Group):
             raise ValueError('Edit an image owned by the active component')
         self.view=Gui.activeDocument().activeView();self.scene=self.view.getSceneGraph()
+        self.viewport=self.view.graphicsView().viewport()
         self.context=(self.doc,self.view,panel.identity(self.owner),tuple(panel.identity(o) for o in self.path))
         self.feature=feature;self.feature_id=panel.identity(feature) if feature else None
         self.revision=self.feature_revision() if feature else None
         self.closed=False;self.busy=True;self.overlay=None;self.pick_mode=None;self.points=[]
         self.anchor=[.5,.5];self.filename='';self.image=None;self.old_placement=None
         self.frame_pending = False
+        self.crop_fit_pending = False
+        self.crop_drag = None
         self.temp=tempfile.TemporaryDirectory(prefix='freecad-plus-image-')
         self.texture=None;self.mask=None
         self.form=Form(self.owner)
@@ -45,6 +57,10 @@ class ImageTask(QtCore.QObject):
         self.form.known.committed.connect(self.calibrate)
         self.form.custom.toggled.connect(self.change_anchor_mode)
         self.form.calibrate.toggled.connect(self.stop_pick)
+        self.form.trim_crop.clicked.connect(self.trim_crop)
+        self.form.reset_crop.clicked.connect(lambda: self.set_crop(images.FULL_IMAGE))
+        for field in self.form.margins:
+            field.valueChanged.connect(self.schedule)
         for field in [self.form.width,self.form.height,*self.form.positions,self.form.angle,*self.form.rotations]:
             field.valueChanged.connect(self.schedule)
         for field in (self.form.alpha,self.form.flip,self.form.aspect,self.form.preview):
@@ -61,7 +77,12 @@ class ImageTask(QtCore.QObject):
         if self.mdi:self.mdi.subWindowActivated.connect(self.schedule)
         self.busy=False
         from .task_panel.remaining import image
-        self.offsets = image(self).sections['Offsets and rotation']
+        sections = image(self).sections
+        self.crop_section = sections['Crop']
+        self.crop_section.header.setChecked(False)
+        self.crop_section.header.toggled.connect(self.change_crop_mode)
+        self.viewport.installEventFilter(self)
+        self.offsets = sections['Offsets and rotation']
         self.offsets.header.setChecked(False)
         self.offsets.summary.show()
         self.offsets.header.toggled.connect(self.offsets.summary.setHidden)
@@ -81,7 +102,7 @@ class ImageTask(QtCore.QObject):
 
     def feature_revision(self):
         o=self.feature
-        return (o.ImageSettings,str(o.ImageFile),o.XSize.Value,o.YSize.Value,o.ViewObject.Transparency,
+        return (o.ImageSettings,str(o.ImageFile),images.source_file(o),o.XSize.Value,o.YSize.Value,o.ViewObject.Transparency,
                 str(o.AttachmentSupport),str(o.AttachmentOffset),str(o.MapMode))
 
     def populate_planes(self):
@@ -104,15 +125,22 @@ class ImageTask(QtCore.QObject):
 
     def state(self):
         free=self.support() is None
-        return dict(anchor=list(self.anchor),custom=self.form.custom.isChecked(),
+        state = dict(anchor=list(self.anchor),custom=self.form.custom.isChecked(),
                     position=[f.value() for f in self.form.positions],
                     rotation=[f.value() for f in self.form.rotations] if free else [0.,0.,self.form.angle.value()],
                     flip=self.form.flip.isChecked(),aspect=self.form.aspect.isChecked(),
                     units=units(self.length_fields()),calibration_distance=self.form.known.value())
+        margins = self.margins()
+        if margins != images.FULL_IMAGE:
+            state['crop'] = list(margins)
+        return state
 
     def load(self,feature):
         state=images.settings(feature)
-        self.set_file(str(feature.ImageFile),resize=False)
+        self.set_file(images.source_file(feature),resize=False)
+        if 'crop' in state and tuple(state['source_pixels']) != (self.image.width(), self.image.height()):
+            raise ValueError('The embedded original image has different pixel dimensions.')
+        self.set_crop(state.get('crop', images.FULL_IMAGE))
         self.form.file.setText(feature.ImageName)
         support=feature.AttachmentSupport[0][0] if feature.MapMode!='Deactivated' and feature.AttachmentSupport else None
         wanted=panel.identity(support) if support else None
@@ -123,7 +151,9 @@ class ImageTask(QtCore.QObject):
         self.form.plane.setCurrentIndex(index)
         if index<0:raise ValueError('The attached plane is unavailable')
         self.form.aspect.setChecked(False)
-        self.form.width.setValue(feature.XSize.Value);self.form.height.setValue(feature.YSize.Value)
+        width, height = (images.source_dimensions(feature, state) if 'crop' in state
+                         else (feature.XSize.Value, feature.YSize.Value))
+        self.form.width.setValue(width);self.form.height.setValue(height)
         self.form.aspect.setChecked(state['aspect']);self.form.flip.setChecked(state['flip'])
         for f,v in zip(self.form.positions,state['position']):f.setValue(v)
         for f,v in zip(self.form.rotations,state['rotation']):f.setValue(v)
@@ -150,6 +180,10 @@ class ImageTask(QtCore.QObject):
         self.filename=str(filename);self.image=image
         self.form.file.setText(Path(filename).name);self.form.file.setToolTip(str(filename))
         self.form.ratio=image.width()/image.height()
+        self.form.crop_group.setEnabled(True)
+        for field, extent in zip(self.form.margins, (image.width(), image.width(), image.height(), image.height())):
+            field.setMaximum(extent - 1)
+        self.set_crop(images.FULL_IMAGE)
         if resize:
             self.form.aspect.setChecked(False)
             self.form.width.setValue(100);self.form.height.setValue(100/self.form.ratio)
@@ -167,6 +201,102 @@ class ImageTask(QtCore.QObject):
         if filename:
             try:self.check();self.set_file(filename)
             except (ValueError,RuntimeError) as error:self.form.status.setError(str(error))
+
+    def margins(self):
+        return tuple(field.value() for field in self.form.margins)
+
+    def set_crop(self, margins):
+        for field, value in zip(self.form.margins, margins):
+            blocker = QtCore.QSignalBlocker(field)
+            field.setValue(value)
+            del blocker
+        self.schedule()
+
+    def trim_crop(self):
+        if self.image is None:
+            return
+        rect = images.alpha_rectangle(self.image)
+        if rect is None:
+            self.form.crop_status.setError('The source image is fully transparent.')
+            self.form.crop_status.show()
+            return
+        x, y, w, h = rect.getRect()
+        self.set_crop((x, self.image.width() - x - w, y, self.image.height() - y - h))
+
+    def crop_rectangle(self):
+        return images.crop_rectangle(self.margins(), self.image.width(), self.image.height())
+
+    def change_crop_mode(self, expanded):
+        self.stop_pick()
+        self.crop_fit_pending = expanded
+        self.schedule()
+
+    @staticmethod
+    def crop_handles(bounds):
+        left, bottom, right, top = bounds
+        center_x, center_y = (left + right) / 2, (bottom + top) / 2
+        return ((left, center_y), (right, center_y), (center_x, top), (center_x, bottom))
+
+    def hit_crop_handle(self, position, ratio):
+        bounds = images.crop_bounds(self.crop_rectangle(), self.image.width(), self.image.height())
+        width, height = self.form.width.value(), self.form.height.value()
+        placement = self.world_placement()
+        x, y = position
+        limit = 10 * ratio
+        nearest, best = None, limit * limit
+        for index, point in enumerate(image_points(self.crop_handles(bounds), width, height)):
+            px, py = self.view.getPointOnViewport(placement.multVec(App.Vector(*point)))
+            distance = (px - x) ** 2 + (py - y) ** 2
+            if distance < best:
+                nearest, best = index, distance
+        return nearest
+
+    def eventFilter(self, watched, event):
+        if self.closed or watched != self.viewport:
+            return False
+        event_type = event.type()
+        move, release = QtCore.QEvent.MouseMove, QtCore.QEvent.MouseButtonRelease
+        press = (QtCore.QEvent.MouseButtonPress, QtCore.QEvent.MouseButtonDblClick)
+        if event_type not in (*press, move, release):
+            return False
+        if not (self.image and self.form.preview.isChecked() and self.crop_section.header.isChecked()):
+            return False
+        if event_type == move:
+            if not event.buttons() & QtCore.Qt.LeftButton:
+                self.crop_drag = None
+                return False
+        elif event.button() != QtCore.Qt.LeftButton:
+            return False
+        pos = event.position()
+        ratio = self.viewport.devicePixelRatioF()
+        position = round(pos.x() * ratio), round((self.viewport.height() - pos.y()) * ratio) - 1
+        try:
+            if event_type in press:
+                self.crop_drag = self.hit_crop_handle(position, ratio)
+                if self.crop_drag is not None:
+                    self.check()
+                    return True
+            elif self.crop_drag is not None:
+                self.drag_crop(position)
+                if event_type == release:
+                    self.crop_drag = None
+                return True
+        except (ValueError, RuntimeError, ReferenceError) as error:
+            self.crop_drag = None
+            self.form.status.setError(str(error))
+        return False
+
+    def drag_crop(self, position):
+        self.check()
+        placement = self.world_placement()
+        point = placement.inverse().multVec(viewport_plane_point(self.view, position, placement))
+        u = point.x / self.form.width.value() + .5
+        v = point.y / self.form.height.value() + .5
+        index = self.crop_drag
+        extent = self.image.width() if index < 2 else self.image.height()
+        margin = round((u, 1. - u, 1. - v, v)[index] * extent)
+        limit = extent - self.margins()[index ^ 1] - 1
+        self.form.margins[index].setValue(max(0, min(limit, margin)))
 
     def anchor_label(self):
         self.form.picker.show_point(self.anchor)
@@ -195,12 +325,14 @@ class ImageTask(QtCore.QObject):
 
     def stop_pick(self,*args):
         self.pick_mode=None
+        self.crop_drag=None
 
     def start_pick(self,mode):
         try:
             self.check()
             if not self.image:raise ValueError('Choose an image first')
             if not self.form.preview.isChecked():raise ValueError('Enable Show preview before picking image points')
+            self.crop_section.header.setChecked(False)
             self.pick_mode=mode
             if mode=='calibration':self.points=[];self.form.points.clear()
             self.form.status.setText('Click the anchor point on the image.' if mode=='anchor' else 'Click two image points, then enter their known distance.')
@@ -210,18 +342,21 @@ class ImageTask(QtCore.QObject):
         self.check()
         p=self.world_placement().inverse().multVec(world)
         uv=[p.x/self.form.width.value()+.5,p.y/self.form.height.value()+.5]
-        if any(v<0 or v>1 for v in uv):raise ValueError('Pick a point inside the image')
+        left, bottom, right, top = images.crop_bounds(self.crop_rectangle(), self.image.width(), self.image.height())
+        if not left <= uv[0] <= right or not bottom <= uv[1] <= top:
+            raise ValueError('Pick a point inside the retained image.')
         if self.pick_mode=='anchor':self.set_anchor(uv);self.pick_mode=None
         elif self.pick_mode=='calibration':
             self.points.append(uv);self.form.points.addItem(f'Point {len(self.points)}: {uv[0]*100:.2f}%, {uv[1]*100:.2f}%')
             if len(self.points)==2:self.pick_mode=None;self.calibrate()
 
     def click(self,callback):
-        if self.closed or not self.pick_mode:return
+        if self.closed or self.pick_mode is None:return
         event=callback.getEvent()
-        if event.getState()!=coin.SoButtonEvent.DOWN or event.getButton()!=coin.SoMouseButtonEvent.BUTTON1:return
-        callback.setHandled()
+        if event.getButton()!=coin.SoMouseButtonEvent.BUTTON1:return
+        if event.getState()!=coin.SoButtonEvent.DOWN:return
         try:
+            callback.setHandled()
             self.check()
             self.pick_world(plane_point(self.view, event, self.world_placement()))
         except (ValueError,RuntimeError,ReferenceError) as error:self.form.status.setError(str(error))
@@ -242,7 +377,17 @@ class ImageTask(QtCore.QObject):
         local=images.placement(self.owner,self.support(),self.form.width.value(),self.form.height.value(),self.state())
         return editing.world_placement(self.doc,self.path).multiply(local)
 
-    def frame_image(self, placement):
+    def crop_source_fits(self, placement, width, height):
+        viewport = self.view.graphicsView().viewport()
+        ratio = viewport.devicePixelRatioF()
+        pad = 12 * ratio
+        for point in image_points(rectangle_points((0., 0., 1., 1.)), width, height):
+            x, y = self.view.getPointOnViewport(placement.multVec(App.Vector(*point)))
+            if not (pad <= x <= viewport.width() * ratio - pad and pad <= y <= viewport.height() * ratio - pad):
+                return False
+        return True
+
+    def frame_image(self, placement, padding=1.12):
         """Face the plane and fit only the image, retaining the projection mode."""
         camera = self.view.getCameraNode()
         viewport = self.view.graphicsView().viewport()
@@ -261,7 +406,7 @@ class ImageTask(QtCore.QObject):
         height = abs(x.y) + abs(y.y)
         aspect = viewport.width() / viewport.height()
         # Coin's adjusted camera keeps its nominal span along the shorter axis.
-        span = max(width / max(1., aspect), height * min(1., aspect)) * 1.12
+        span = max(width / max(1., aspect), height * min(1., aspect)) * padding
         if isinstance(camera, coin.SoPerspectiveCamera):
             distance = span / (2 * math.tan(camera.heightAngle.getValue() / 2))
         elif isinstance(camera, coin.SoOrthographicCamera):
@@ -294,6 +439,45 @@ class ImageTask(QtCore.QObject):
             marker.addChild(pixels)
         return marker
 
+    def crop_overlay(self, bounds, width, height):
+        left, bottom, right, top = bounds
+        overlay = coin.SoAnnotation()
+        overlay.addChild(coin.SoTexture2())
+        shade = coin.SoMaterial()
+        shade.diffuseColor = (.06, .08, .12)
+        shade.transparency = .48
+        overlay.addChild(shade)
+        bands = ((0., 0., left, 1.), (right, 0., 1., 1.),
+                 (left, 0., right, bottom), (left, top, right, 1.))
+        points = [point for band in bands if band[0] < band[2] and band[1] < band[3]
+                  for point in rectangle_points(band)]
+        if points:
+            coords = coin.SoCoordinate3()
+            coords.point.setValues(0, len(points), image_points(points, width, height))
+            overlay.addChild(coords)
+            faces = coin.SoFaceSet()
+            faces.numVertices.setValues(0, len(points) // 4, [4] * (len(points) // 4))
+            overlay.addChild(faces)
+        color = coin.SoMaterial()
+        color.diffuseColor = (.23, .67, 1.)
+        color.transparency = 0.
+        overlay.addChild(color)
+        corners = rectangle_points(bounds)
+        coords = coin.SoCoordinate3()
+        coords.point.setValues(0, 5, image_points((*corners, corners[0]), width, height))
+        overlay.addChild(coords)
+        line = coin.SoLineSet()
+        line.numVertices.setValue(5)
+        overlay.addChild(line)
+        markers = coin.SoCoordinate3()
+        markers.point.setValues(0, 4, image_points(self.crop_handles(bounds), width, height))
+        overlay.addChild(markers)
+        handles = coin.SoMarkerSet()
+        handles.markerIndex.setValues(0, 4, [coin.SoMarkerSet.SQUARE_FILLED_9_9] * 4)
+        handles.numPoints = 4
+        overlay.addChild(handles)
+        return overlay
+
     def clear_preview(self):
         if self.overlay:
             self.scene.removeChild(self.overlay);self.overlay=None
@@ -306,11 +490,33 @@ class ImageTask(QtCore.QObject):
             self.offset_summary()
             ready=bool(self.filename)
             self.form.done.setEnabled(ready);self.form.apply.setEnabled(ready)
-            if not ready:self.form.status.setText('Choose an image.');return
+            if not ready:
+                self.form.crop_kept.clear()
+                self.form.crop_status.hide()
+                self.form.status.setText('Choose an image.')
+                return
+            try:
+                retained = self.crop_rectangle()
+            except ValueError as error:
+                self.form.done.setEnabled(False)
+                self.form.apply.setEnabled(False)
+                self.form.crop_kept.clear()
+                self.form.crop_status.setError(str(error))
+                self.form.crop_status.show()
+                return
+            self.form.crop_status.hide()
+            self.form.crop_kept.setText(f'{retained.width()} × {retained.height()} px retained')
+            bounds = images.crop_bounds(retained, self.image.width(), self.image.height())
+            cropping = self.crop_section.header.isChecked()
             placement=self.world_placement()
             self.form.status.setText('Ready. One Undo step.')
             if not self.form.preview.isChecked():return
-            if self.frame_pending:
+            w, h = self.form.width.value(), self.form.height.value()
+            if cropping and (self.crop_fit_pending or self.frame_pending):
+                if self.frame_pending or not self.crop_source_fits(placement, w, h):
+                    self.frame_image(placement, padding=1.3)
+                self.crop_fit_pending = False
+            elif self.frame_pending:
                 self.frame_image(placement)
             root=coin.SoSeparator();pick=coin.SoPickStyle();pick.style=coin.SoPickStyle.UNPICKABLE;root.addChild(pick)
             transform=coin.SoTransform();transform.translation=tuple(placement.Base);transform.rotation=tuple(placement.Rotation.Q);root.addChild(transform)
@@ -318,11 +524,16 @@ class ImageTask(QtCore.QObject):
             light=coin.SoLightModel();light.model=coin.SoLightModel.BASE_COLOR;root.addChild(light)
             material=coin.SoMaterial();material.diffuseColor=(1,1,1);material.transparency=self.form.alpha.value()/100.;root.addChild(material)
             root.addChild(self.texture)
-            coords=coin.SoCoordinate3();w=self.form.width.value()/2;h=self.form.height.value()/2
-            coords.point.setValues(0,4,[(-w,-h,0),(w,-h,0),(w,h,0),(-w,h,0)]);root.addChild(coords)
-            uv=coin.SoTextureCoordinate2();uv.point.setValues(0,4,[(0,0),(1,0),(1,1),(0,1)]);root.addChild(uv)
+            points = rectangle_points((0., 0., 1., 1.) if cropping else bounds)
+            coords=coin.SoCoordinate3();coords.point.setValues(0,4,image_points(points,w,h));root.addChild(coords)
+            uv=coin.SoTextureCoordinate2();uv.point.setValues(0,4,points);root.addChild(uv)
             face=coin.SoFaceSet();face.numVertices=4;root.addChild(face)
-            root.addChild(self.anchor_marker(2*w, 2*h))
+            if cropping:
+                root.addChild(self.crop_overlay(bounds, w, h))
+            else:
+                left, bottom, right, top = bounds
+                if left <= self.anchor[0] <= right and bottom <= self.anchor[1] <= top:
+                    root.addChild(self.anchor_marker(w, h))
             self.scene.addChild(root);self.overlay=root
             if self.mask:self.mask[0].whichChild=-1
         except (ValueError,RuntimeError,ReferenceError,TypeError) as error:
@@ -349,6 +560,11 @@ class ImageTask(QtCore.QObject):
         for field in self.length_fields().values():
             if not field.hasAcceptableInput():raise ValueError('Enter a valid length, such as 0.25 in.')
             field.interpretText()
+        for field in self.form.margins:
+            if not field.hasAcceptableInput():
+                raise ValueError('Enter a whole number of pixels for each crop margin.')
+            field.interpretText()
+        self.crop_rectangle()
         self.busy=True
         try:
             result=images.save(self.doc,self.filename,self.support(),self.form.width.value(),self.form.height.value(),self.state(),self.form.alpha.value(),self.feature,result_name=self.names.value())
@@ -362,6 +578,9 @@ class ImageTask(QtCore.QObject):
             self.result=self.commit();self.clear_preview();self.stop_pick();self.busy=True
             self.feature=None;self.feature_id=None;self.revision=None;self.filename='';self.image=None;self.texture=None
             self.anchor=[.5,.5];self.points=[];self.form.points.clear();self.form.file.clear();self.form.file.setToolTip('')
+            self.set_crop(images.FULL_IMAGE)
+            self.crop_section.header.setChecked(False)
+            self.form.crop_group.setEnabled(False)
             self.populate_planes();self.form.aspect.setChecked(False);self.form.ratio=1
             for key, field in self.length_fields().items():
                 field.setSuffix('deg' if key in ('rx', 'ry', 'rz', 'angle') else 'mm')
@@ -386,6 +605,7 @@ class ImageTask(QtCore.QObject):
         if self.closed:return True
         self.closed=True;self.timer.stop();self.clear_preview();self.restore_mask()
         self.view.removeEventCallbackPivy(coin.SoMouseButtonEvent.getClassTypeId(),self.callback)
+        self.viewport.removeEventFilter(self)
         App.removeDocumentObserver(self);editing.remove_context_observer(self.schedule)
         if self.mdi:
             try:self.mdi.subWindowActivated.disconnect(self.schedule)

@@ -309,6 +309,8 @@ def main():
                         help="Check the Extrude action row while its fields scroll")
     parser.add_argument("--components-batch", action="store_true",
                         help="Check batch visibility and deletion in Assembly and History")
+    parser.add_argument("--reference-crop", action="store_true",
+                        help="Check reference image cropping, Undo and reopening")
     parser.add_argument("--controlled-stall", action="store_true", help="Exercise cancellation")
     parser.add_argument("--p51-copy-of", type=Path, metavar="CADPRT",
                         help="Dimension the fuselage sketch in a disposable copy of the P-51 working model")
@@ -410,6 +412,8 @@ def main():
             args.routes = ()
         elif args.components_batch:
             args.routes = ("file-menu-smoke", "assembly-batch", "history-batch", "history-groups")
+        elif args.reference_crop:
+            args.routes = ("file-menu-smoke", "reference-crop")
         elif args.smoke:
             args.routes = ("file-menu-smoke",)
         elif args.task_footer:

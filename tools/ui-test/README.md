@@ -18,6 +18,11 @@ visibility and deletion in the Assembly and History tabs. The run checks
 mixed visibility, retained selection, cancellation, and confirmed deletion
 using disposable components. It captures both confirmation dialogs.
 
+Pass `--reference-crop` to exercise all four viewport crop handles, pixel
+margins, automatic trim, Cancel, Undo, Redo, and Reset after reopening a
+disposable part. The check compares the original and retained pixels in model
+coordinates, including on a flipped attachment.
+
 For the P-51 modeling check, pass the current `P51D-72-OML - Wingspan Reference.cadprt`
 checkout to `--p51-copy-of`. The harness copies it before opening FreeCAD, displays
 its own pointer, and targets a construction line in the fuselage side-contour sketch.

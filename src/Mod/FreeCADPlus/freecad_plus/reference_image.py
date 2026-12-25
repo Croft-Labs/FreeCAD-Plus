@@ -3,11 +3,15 @@
 from . import result_names
 import json
 import math
+import tempfile
 from functools import lru_cache
 from pathlib import Path
 import FreeCAD as App
-from PySide6 import QtGui
+from PySide6 import QtCore, QtGui
 from . import document, modeling, planes
+
+
+FULL_IMAGE = (0, 0, 0, 0)
 
 
 def is_image(obj):
@@ -47,7 +51,10 @@ def settings(feature):
     if feature.PlusImageVersion!=1: raise ValueError('Unsupported reference image version')
     try:
         from .quantity_links import recipe
-        return checked_state(recipe(feature,json.loads(feature.ImageSettings)))
+        state = checked_state(recipe(feature,json.loads(feature.ImageSettings)))
+        if 'crop' in state:
+            crop_rectangle(state['crop'], *state['source_pixels'])
+        return state
     except (TypeError,KeyError,json.JSONDecodeError) as error:raise ValueError('Invalid reference image settings') from error
 
 
@@ -56,6 +63,25 @@ def read_image(filename):
     if image.isNull() or image.width()<1 or image.height()<1:
         raise ValueError('Choose a readable image file')
     return image
+
+
+def source_file(feature):
+    return str(getattr(feature, 'OriginalImageFile', '') or feature.ImageFile)
+
+
+def crop_rectangle(margins, width, height):
+    if (not isinstance(margins, (tuple, list)) or len(margins) != 4
+            or any(type(value) is not int or value < 0 for value in margins)):
+        raise ValueError('Enter nonnegative crop margins in pixels.')
+    left, right, top, bottom = margins
+    if left + right >= width or top + bottom >= height:
+        raise ValueError('Leave at least one pixel in each direction.')
+    return QtCore.QRect(left, top, width - left - right, height - top - bottom)
+
+
+def crop_bounds(rectangle, width, height):
+    left, top, kept_width, kept_height = rectangle.getRect()
+    return left / width, 1. - (top + kept_height) / height, (left + kept_width) / width, 1. - top / height
 
 
 def visible_bounds(filename):
@@ -71,8 +97,14 @@ def visible_bounds(filename):
 @lru_cache(maxsize=32)
 def _visible_bounds(filename, modified, size):
     image = read_image(filename)
+    rect = alpha_rectangle(image)
+    return crop_bounds(rect, image.width(), image.height()) if rect is not None else None
+
+
+def alpha_rectangle(image):
+    """Find the smallest source-pixel rectangle containing nontransparent pixels."""
     if not image.hasAlphaChannel():
-        return 0., 0., 1., 1.
+        return image.rect()
     alpha = image.convertToFormat(QtGui.QImage.Format_Alpha8)
     width, height, stride = alpha.width(), alpha.height(), alpha.bytesPerLine()
     data = alpha.constBits()
@@ -87,7 +119,7 @@ def _visible_bounds(filename, modified, size):
             bottom = y + 1
     if right == 0:
         return None
-    return left / width, 1. - bottom / height, right / width, 1. - top / height
+    return QtCore.QRect(left, top, right - left, bottom - top)
 
 
 def local_placement(width,height,state,attached):
@@ -99,6 +131,28 @@ def local_placement(width,height,state,attached):
     if attached and state['flip']:rotation=rotation.multiply(App.Rotation(App.Vector(1,0,0),180))
     anchor=App.Vector((state['anchor'][0]-.5)*width,(state['anchor'][1]-.5)*height,0)
     return App.Placement(App.Vector(*state['position'])-rotation.multVec(anchor),rotation)
+
+
+def plane_geometry(width, height, state, attached):
+    """Return native size and placement of the retained rectangle."""
+    full = local_placement(width, height, state, attached)
+    if 'crop' not in state:
+        return width, height, full
+    pixels = state['source_pixels']
+    rect = crop_rectangle(state['crop'], *pixels)
+    x, y, kept_width, kept_height = rect.getRect()
+    width_per_pixel, height_per_pixel = width / pixels[0], height / pixels[1]
+    center = App.Vector((x + (kept_width - pixels[0]) / 2) * width_per_pixel,
+                        ((pixels[1] - kept_height) / 2 - y) * height_per_pixel, 0)
+    return (kept_width * width_per_pixel, kept_height * height_per_pixel,
+            App.Placement(full.multVec(center), full.Rotation))
+
+
+def source_dimensions(feature, state):
+    """Dimensions of the full calibrated source, before cropping."""
+    if 'calibration_scale' in state:
+        return tuple(state['calibration_distance'] * scale for scale in state['calibration_scale'])
+    return state.get('width', feature.XSize.Value), state.get('height', feature.YSize.Value)
 
 
 def support_placement(owner,support):
@@ -119,7 +173,9 @@ def anchor_position(placement,width,height,anchor):
 
 def structural_check(owner,feature):
     if not is_image(feature):raise ValueError('Use the Reference image task to add images to a component')
-    settings(feature)
+    state = settings(feature)
+    if 'crop' in state and not getattr(feature, 'OriginalImageFile', ''):
+        raise ValueError('The embedded original reference image is missing.')
     if not feature.hasExtension('Part::AttachExtension'):
         raise ValueError('Reference image attachment data is missing')
     refs=feature.AttachmentSupport
@@ -133,14 +189,50 @@ def structural_check(owner,feature):
         if refs and any(refs[0][1]):raise ValueError('Reference images attach to whole planes')
 
 
+def _store_raster(feature, filename, image, rectangle, cropped, new_source):
+    if cropped:
+        if 'OriginalImageFile' not in feature.PropertiesList:
+            feature.addProperty('App::PropertyFileIncluded', 'OriginalImageFile', 'Reference image')
+            feature.setEditorMode('OriginalImageFile', 2)
+        if not feature.OriginalImageFile or new_source:
+            suffix = Path(filename).suffix
+            feature.OriginalImageFile = (str(filename), f'{feature.Name}-source{suffix}')
+        with tempfile.TemporaryDirectory(prefix='freecad-plus-crop-') as folder:
+            path = Path(folder) / 'crop.png'
+            if not image.copy(rectangle).save(str(path), 'PNG'):
+                raise ValueError('Could not prepare the cropped reference image.')
+            feature.ImageFile = (str(path), f'{feature.Name}-crop.png')
+    else:
+        if new_source:
+            feature.ImageFile = str(filename)
+        else:
+            feature.ImageFile = (str(filename), Path(feature.ImageName).name or Path(filename).name)
+        if 'OriginalImageFile' in feature.PropertiesList:
+            feature.removeProperty('OriginalImageFile')
+    if new_source:
+        feature.ImageName = Path(filename).name
+
+
 def save(doc,filename,support,width,height,state,transparency=0,feature=None,result_name=None):
     owner,path=modeling._context(doc)
     root=document.validate(owner.Document)
-    read_image(filename);state=checked_state(state)
+    image=read_image(filename);state=checked_state(state)
     if not isinstance(transparency,int) or not 0<=transparency<=100:raise ValueError('Transparency must be between 0 and 100')
     placement(owner,support,width,height,state)
     if feature is not None and (not is_image(feature) or feature not in owner.Group):
         raise ValueError('Edit an image owned by this component')
+    margins = tuple(state.get('crop', FULL_IMAGE))
+    pixels = image.width(), image.height()
+    rectangle = crop_rectangle(margins, *pixels)
+    cropped = margins != FULL_IMAGE
+    if cropped:
+        state.update(crop=list(margins), source_pixels=list(pixels), width=width, height=height)
+    else:
+        state.pop('crop', None)
+        state.pop('source_pixels', None)
+    previous_crop = tuple(json.loads(feature.ImageSettings).get('crop', FULL_IMAGE)) if feature is not None else FULL_IMAGE
+    new_source = feature is None or str(filename) != source_file(feature)
+    display_width, display_height, local = plane_geometry(width, height, state, support is not None)
     document.require_predecessors(owner,feature,[(support,'')] if support else [])
     with document.transaction(owner.Document,'Edit reference image' if feature else 'Create reference image'):
         root.PlusSchema=max(root.PlusSchema,9)
@@ -152,13 +244,12 @@ def save(doc,filename,support,width,height,state,transparency=0,feature=None,res
             feature.addProperty('App::PropertyString','ImageSettings','Reference image')
             feature.addProperty('App::PropertyString','ImageName','Reference image')
         result_names.assign(feature,result_name)
-        if str(feature.ImageFile)!=str(filename):
-            feature.ImageFile=str(filename);feature.ImageName=Path(filename).name
-        feature.XSize=width;feature.YSize=height
+        if new_source or margins != previous_crop:
+            _store_raster(feature, filename, image, rectangle, cropped, new_source)
+        feature.XSize=display_width;feature.YSize=display_height
         feature.ImageSettings=json.dumps(state,sort_keys=True)
         feature.MapMode='Deactivated'
         feature.AttachmentSupport=[(support,[''])] if support else []
-        local=local_placement(width,height,state,support is not None)
         feature.AttachmentOffset=local
         if support:
             feature.MapMode='ObjectXY';feature.positionBySupport()

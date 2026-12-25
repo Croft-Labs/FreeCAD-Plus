@@ -203,11 +203,9 @@ class ImageReferences:
         from . import reference_image
         try:
             self.busy=True;state=recipe(obj,json.loads(obj.ImageSettings))
-            width=state.get('width',obj.XSize.Value);height=state.get('height',obj.YSize.Value)
-            if 'calibration_scale' in state:
-                width,height=[state['calibration_distance']*scale for scale in state['calibration_scale']]
-            obj.XSize=width;obj.YSize=height
-            local=reference_image.local_placement(width,height,state,obj.MapMode!='Deactivated')
+            width,height=reference_image.source_dimensions(obj,state)
+            shown_width,shown_height,local=reference_image.plane_geometry(width,height,state,obj.MapMode!='Deactivated')
+            obj.XSize=shown_width;obj.YSize=shown_height
             obj.AttachmentOffset=local
             if obj.MapMode=='Deactivated':obj.Placement=local
             else:obj.positionBySupport()

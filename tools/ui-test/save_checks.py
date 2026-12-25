@@ -249,6 +249,9 @@ def run(output, routes, stall, p51):
                 elif route == "history-groups":
                     from history_group_checks import check_history_groups
                     check_history_groups(ui, output, progress)
+                elif route == "reference-crop":
+                    from reference_crop_checks import check_reference_crop
+                    check_reference_crop(ui, output, progress)
                 elif route.startswith("launch-"):
                     from launch_checks import check_launch
                     check_launch(ui, output, progress, route)
