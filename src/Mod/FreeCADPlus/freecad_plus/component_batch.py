@@ -72,8 +72,7 @@ def history_plan(dock, rows):
         _, obj = dock._checked(row)
         if obj not in order or obj.Document != owner.Document:
             raise ValueError('Select features from the active component History')
-        if (obj.TypeId == 'Part::Compound' or panel._solid_transform(obj)
-                or panel._union_output(obj) or extrude_outputs.others(obj)):
+        if history_result_needs_review(obj):
             raise ValueError('Delete generated results individually to review their related outputs')
         route = document.owned_path(owner, obj)
         if not route:
@@ -87,7 +86,17 @@ def history_plan(dock, rows):
     return owner, tuple(obj for obj in reversed(order) if obj in targets)
 
 
+def history_result_needs_review(obj):
+    return (obj.TypeId == 'Part::Compound' or panel._solid_transform(obj)
+            or panel._union_output(obj) or bool(extrude_outputs.others(obj)))
+
+
 def remove_history(dock, rows):
+    if len(rows) == 1 and rows[0].kind == 'history':
+        _, obj = dock._checked(rows[0])
+        if history_result_needs_review(obj):
+            instance_remove.guard(dock)
+            return dock._remove_history_result(rows[0])
     owner, features = history_plan(dock, rows)
     labels = [feature.Label for feature in reversed(features)]
     if not confirm(dock, 'Delete selected features?',

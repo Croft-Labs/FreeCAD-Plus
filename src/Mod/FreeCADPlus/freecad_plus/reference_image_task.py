@@ -424,19 +424,3 @@ class Command:
 
 
 def install():Gui.addCommand('Plus_ReferenceImage',Command())
-
-
-def history_menu(widget,tree,point,row):
-    doc,obj=widget._checked(row);binding=widget._binding
-    menu=QtWidgets.QMenu(widget)
-    edit=menu.addAction('Edit reference image…');visibility=menu.addAction('Hide' if obj.Visibility else 'Show')
-    menu.addSeparator();delete=menu.addAction('Delete')
-    chosen=menu.exec_(tree.viewport().mapToGlobal(point));menu.deleteLater()
-    if not chosen:return
-    if widget._current()!=binding:raise ValueError('The active file changed; reopen the menu')
-    widget._checked(row)
-    if chosen==edit:show(obj)
-    elif chosen==visibility:widget.toggle_history_visibility(row)
-    elif chosen==delete:
-        if Gui.Control.activeDialog():raise ValueError('Finish the current task before deleting the image')
-        images.remove(doc,obj);widget.refresh()

@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""Shared Tasks panel for creating history groups."""
+"""Shared Tasks panel for creating and editing History groups."""
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtCore, QtGui, QtWidgets
 from shiboken6 import isValid
 
-from . import diagnostics, document, history_groups, panel, reference_image
+from . import diagnostics, document, history_groups, measurements, panel, reference_image
 from .task_panel.controls import CompletionButtons, GeometryField, Section, SectionErrors
 from .task_panel.lifecycle import Issue, TaskController
 from .task_panel.references import ReferenceCollector
@@ -33,17 +33,22 @@ class BlockedRow(QtWidgets.QStyledItemDelegate):
 
 
 class Task:
-    def __init__(self, dock, owner, items, selected):
+    def __init__(self, dock, owner, items, selected, group=None):
         self.dock, self.binding = dock, dock._binding
         self.owner_ref = panel.identity(owner)
+        self.group = group
         self.items = {panel.identity(obj): (obj.Label, obj.ViewObject.Icon) for obj in items}
         self.blockers = {}
         self.form = QtWidgets.QWidget()
-        self.form.setWindowTitle('Group History Items')
+        self.form.setWindowTitle('Group History Items' if group is None else 'Edit History Group')
         self.form.setObjectName('PlusHistoryGroupTask')
         layout = QtWidgets.QVBoxLayout(self.form)
-        self.name = QtWidgets.QLineEdit('Reference images' if selected and all(
-            reference_image.is_image(obj) for obj in selected) else 'History group')
+        if group is not None:
+            name = group[0]
+        else:
+            name = 'Reference images' if selected and all(
+                reference_image.is_image(obj) for obj in selected) else 'History group'
+        self.name = QtWidgets.QLineEdit(name)
         self.name.setAccessibleName('Group name')
         self.name.setMaxLength(64)
         fields = QtWidgets.QFormLayout()
@@ -69,8 +74,9 @@ class Task:
         self.controller = TaskController(self, report=self.report, changed=self.action_state)
         self.completion = CompletionButtons()
         self.completion.apply.hide()
-        self.completion.done.setText('Create Group')
-        self.completion.done.setAccessibleName('Create Group')
+        action = 'Create Group' if group is None else 'Save Group'
+        self.completion.done.setText(action)
+        self.completion.done.setAccessibleName(action)
         self.completion.bind(self.controller)
         layout.addWidget(self.completion)
         layout.addStretch()
@@ -115,7 +121,7 @@ class Task:
         self.blockers = {}
         owner = self.owner()
         ordered = document.history(owner.Document, owner)
-        blockers = history_groups.validate(owner, ordered, self.selected())
+        blockers = history_groups.validate(owner, ordered, self.selected(), self.group)
         self.blockers = {panel.identity(obj): message for obj, message in blockers.items() if obj is not None}
         issues = [Issue(message, pending=obj is None) for obj, message in blockers.items()]
         if not self.name.text().strip():
@@ -153,7 +159,7 @@ class Task:
         pass
 
     def commit(self):
-        history_groups.create(self.owner(), self.name.text(), self.selected())
+        history_groups.write(self.owner(), self.name.text(), self.selected(), self.group)
         return True
 
     def reset_after_apply(self):
@@ -172,7 +178,7 @@ class Task:
             self.dock._history_group_task = None
 
 
-def show(dock):
+def show(dock, *, rows=None, group=None):
     dock._clipboard_guard()
     if Gui.Control.activeDialog():
         raise ValueError('Finish the current task before grouping History.')
@@ -182,14 +188,21 @@ def show(dock):
     if owner is None:
         raise ValueError('Edit a component before grouping History.')
     ordered = document.history(owner.Document, owner)
-    items = history_groups.candidates(owner, ordered)
-    if not items:
-        raise ValueError('This component has no ungrouped History items.')
-    rows = [item.data(0, panel._ROLE) for item in dock.trees[2].selectedItems()]
-    selected = [panel.lookup(row.ref) for row in rows if row.kind == 'history']
-    task = Task(dock, owner, items, set(selected).intersection(items))
+    if group is None:
+        items = history_groups.candidates(owner, ordered)
+        if not items:
+            raise ValueError('This component has no ungrouped History items.')
+        if rows is None:
+            rows = [item.data(0, panel._ROLE) for item in dock.trees[2].selectedItems()]
+        selected = {panel.lookup(row.ref) for row in rows if row.kind == 'history'}.intersection(items)
+    else:
+        if group not in history_groups.groups(owner, ordered):
+            raise ValueError('The History group changed. Reopen Edit Group.')
+        items = tuple(obj for obj in ordered if not measurements.is_measurement(obj))
+        selected = group[1]
+    task = Task(dock, owner, items, selected, group)
     task.form.destroyed.connect(task.detach)
-    diagnostics.breadcrumb('Open Group History Items', task)
+    diagnostics.breadcrumb('Open ' + task.form.windowTitle(), task)
     Gui.Control.showDialog(task)
     dock._history_group_task = task
     task.list.fit_in_task(task.form)

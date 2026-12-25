@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """History grouping and viewport selection via the disposable UI harness."""
+import json
+from xml.etree import ElementTree
 from zipfile import ZipFile
 
 import FreeCAD as App
@@ -7,7 +9,7 @@ import FreeCADGui as Gui
 import Part
 from PySide6 import QtCore, QtGui, QtTest, QtWidgets
 
-from freecad_plus import document, editing, history_groups, panel, reference_image
+from freecad_plus import document, editing, history_groups, measurements, panel, planes, reference_image
 
 
 def check_history_groups(ui, output, progress):
@@ -70,11 +72,11 @@ def check_history_groups(ui, output, progress):
             tree.scrollToItem(item_for(obj))
             ui.click(tree.viewport(), QtCore.QRect(point(obj), QtCore.QSize(1, 1)), modifiers=modifiers)
 
-        def task():
+        def task(action='Create Group'):
             form = ui.main.findChild(QtWidgets.QWidget, 'PlusHistoryGroupTask')
             assert form is not None and form.isVisible(), dock.message.text()
             return form, form.findChild(QtWidgets.QListWidget), next(
-                button for button in form.findChildren(QtWidgets.QPushButton) if button.text() == 'Create Group')
+                button for button in form.findChildren(QtWidgets.QPushButton) if button.text() == action)
 
         def select_pick(listing, label):
             item, = listing.findItems(label, QtCore.Qt.MatchExactly)
@@ -170,6 +172,32 @@ def check_history_groups(ui, output, progress):
 
         def assert_sketch_visibility(expected):
             assert tuple(panel.history_visible(owner, sketch) for sketch in sketches) == expected
+
+        def menu_for(item, expected, choose=None, keyboard=False):
+            tree.scrollToItem(item)
+            QtTest.QTest.qWait(60)
+            rect = tree.visualItemRect(item)
+            point = QtCore.QPoint(tree.columnViewportPosition(0) + tree.columnWidth(0) // 2, rect.center().y())
+
+            def trigger():
+                if keyboard:
+                    ui.click(tree.viewport(), QtCore.QRect(point, QtCore.QSize(1, 1)))
+                    QtTest.QTest.keyClick(tree, QtCore.Qt.Key_F10, QtCore.Qt.ShiftModifier)
+                else:
+                    ui.context_menu(tree.viewport(), point)
+
+            def interact(menu):
+                assert menu.objectName() == 'PlusHistoryContextMenu'
+                actions = {action.text(): action for action in menu.actions() if not action.isSeparator()}
+                assert tuple(actions) == expected, tuple(actions)
+                if choose is None:
+                    QtTest.QTest.keyClick(menu, QtCore.Qt.Key_Escape)
+                else:
+                    assert actions[choose].isEnabled(), choose
+                    ui.click(menu, menu.actionGeometry(actions[choose]))
+
+            ui.dialog_after(trigger, interact, popup=True)
+            QtTest.QTest.qWait(130)
 
         def pick(world, obj):
             viewport = view.graphicsView().viewport()
@@ -293,6 +321,98 @@ def check_history_groups(ui, output, progress):
         assert_sketch_visibility((False, False, False))
         click_eye(item_for(sketches[0]).parent())
         assert_sketch_visibility((False, True, True))
+
+        step('edit-hidden-history-group-from-menu')
+        ordered = document.history(doc, owner)
+        solid = doc.getObject('SupportBody')
+        dependent = doc.getObject('IntakeTrim')
+        img_obj = next(obj for obj in ordered if reference_image.is_image(obj))
+        group = item_for(sketches[0]).parent()
+        click_eye(group)
+        hidden_menu = ('Edit Group…', 'Show', 'Collapse', 'Ungroup History Items')
+        menu_for(group, hidden_menu, 'Edit Group…', keyboard=True)
+        form, listing, save = task('Save Group')
+        assert [listing.item(i).text() for i in range(listing.count())] == [obj.Label for obj in ordered[:3]]
+        click_row(dependent)
+        blocked = select_pick(listing, dependent.Label)
+        assert 'depends on Fuselage body' in blocked.toolTip() and not save.isEnabled()
+        QtTest.QTest.keyClick(listing, QtCore.Qt.Key_Delete)
+        click_row(img_obj)
+        occupied = select_pick(listing, img_obj.Label)
+        assert 'already belongs to Reference images' in occupied.toolTip() and not save.isEnabled()
+        QtTest.QTest.keyClick(listing, QtCore.Qt.Key_Delete)
+        click_row(solid)
+        assert save.isEnabled()
+        name = form.findChild(QtWidgets.QLineEdit)
+        ui.click(name)
+        QtTest.QTest.keyClick(name, QtCore.Qt.Key_A, QtCore.Qt.ControlModifier)
+        QtTest.QTest.keyClicks(name, 'Fuselage setup')
+        ui.click(save)
+        QtTest.QTest.qWait(250)
+        assert ('Fuselage setup', tuple(ordered[:4])) in history_groups.groups(owner, ordered)
+        assert document.history(doc, owner) == ordered
+        assert not solid.Visibility and item_for(solid).parent() == item_for(sketches[0]).parent()
+        menu_for(item_for(solid).parent(), hidden_menu, 'Show')
+        assert_sketch_visibility((False, True, True))
+        assert solid.Visibility
+        ui.menu('&File', 'Std_Save')
+        with ZipFile(fixture) as archive:
+            xml = ElementTree.fromstring(archive.read('Document.xml'))
+        records = xml.findall(".//Property[@name='PlusHistoryGroups']/StringList/String")
+        assert ['Fuselage setup', [document._history_key(obj) for obj in ordered[:4]]] in [
+            json.loads(record.attrib['value']) for record in records]
+
+        step('remove-history-group-members')
+        solid_menu = ('Edit Feature', 'Edit Nickname…', 'Appearance…', 'Hide', 'Edit Group…', 'Delete')
+        sketch_menu = ('Edit Sketch', 'Edit Nickname…', 'Show', 'Edit Group…', 'Delete')
+        menu_for(item_for(sketches[0]), sketch_menu)
+        for commit in (False, True):
+            menu_for(item_for(solid), solid_menu, 'Edit Group…')
+            form, listing, save = task('Save Group')
+            select_pick(listing, solid.Label)
+            remove = next(b for b in form.findChildren(QtWidgets.QPushButton) if b.text() == 'Remove')
+            ui.click(remove)
+            assert listing.count() == 3 and save.isEnabled()
+            done = save if commit else next(b for b in form.findChildren(QtWidgets.QPushButton)
+                                            if b.text() == 'Cancel')
+            ui.click(done)
+            QtTest.QTest.qWait(200)
+            assert ('Fuselage setup', tuple(ordered[:3 if commit else 4])) in history_groups.groups(owner, ordered)
+            assert (item_for(solid).parent() is None) == commit
+            assert document.history(doc, owner) == ordered
+
+        step('history-context-menus-by-type')
+        header = tree.topLevelItem(0)
+        menu_for(header, ('Rename', 'Copy Part Number', 'Appearance…'))
+        coordinate = tree.topLevelItem(1)
+        coord_state = 'Collapse' if coordinate.isExpanded() else 'Expand'
+        coordinate_row = coordinate.data(0, panel._ROLE)
+        coord_visibility = panel.history_row_visible(owner, coordinate_row)
+        menu_for(coordinate, (('Show' if coord_visibility is not True else 'Hide'), coord_state))
+        coordinate.setExpanded(True)
+        axes = next(coordinate.child(i) for i in range(coordinate.childCount()) if coordinate.child(i).text(0) == 'Axes')
+        axes.setExpanded(True)
+        x_axis = axes.child(0)
+        axis_state = panel.history_row_visible(owner, x_axis.data(0, panel._ROLE))
+        menu_for(x_axis, ('Hide' if axis_state else 'Show',))
+        xy = next(obj for obj in owner.Origin.OriginFeatures if obj.Role == 'XY_Plane')
+        datum = planes.save(doc, [(xy, '')], offset=10.)
+        datum.Visibility = True
+        first_measurement = measurements.save(doc, owner, [(solid, 'Edge1')], 'Length', 'mm')
+        measurements.save(doc, owner, [(solid, 'Edge2')], 'Length', 'mm')
+        QtTest.QTest.qWait(200)
+        menu_for(item_for(datum), ('Edit Feature', 'Edit Nickname…', 'Hide', 'Group History Items…', 'Delete'))
+        menu_for(item_for(first_measurement), ('Edit Measurement…', 'Hide', 'Delete Measurement'))
+        menu_for(item_for(first_measurement).parent(), ('Hide', 'Collapse'))
+        menu_for(item_for(img_obj), ('Edit Reference Image…', 'Hide', 'Edit Group…', 'Delete'))
+        click_row(dependent)
+        click_row(datum, QtCore.Qt.ControlModifier)
+        menu_for(item_for(datum), ('Hide', 'Group History Items…', 'Delete'))
+        group = item_for(sketches[0]).parent()
+        menu_for(group, ('Edit Group…', 'Hide', 'Collapse', 'Ungroup History Items'), 'Collapse')
+        assert not group.isExpanded()
+        menu_for(group, ('Edit Group…', 'Hide', 'Expand', 'Ungroup History Items'), 'Ungroup History Items')
+        assert item_for(sketches[0]).parent() is None and doc.getObject(sketches[0].Name) == sketches[0]
     except Exception:
         ui.main.grab().save(str(output / 'history-group-failure.png'))
         raise

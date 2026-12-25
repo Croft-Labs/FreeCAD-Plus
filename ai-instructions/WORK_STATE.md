@@ -1,3 +1,13 @@
+## Working installation | December 25, 2026 | History group editor and menus
+
+Edit Group reuses the Tasks picker to rename a group and change its members.
+History context menus share the existing edit, appearance, visibility and
+deletion commands. The hidden installed-app harness checked the row-specific
+menus, Shift+F10, save and cancel, blocked additions, archived membership,
+and visibility restoration after adding to a hidden group. The six installed
+modules and rollback copies passed the hash check. The backup is in
+`rollback/history-group-editor-and-menus-20261225-143401/installation.json`.
+
 ## Working installation | December 25, 2026 | History group visibility
 
 Hiding a History group records its visible members in the component file.

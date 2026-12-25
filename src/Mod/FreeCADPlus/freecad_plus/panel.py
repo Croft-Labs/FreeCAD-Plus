@@ -293,10 +293,8 @@ def history_targets(definition, row):
     if row.kind == 'measurement_group':
         return tuple(dict.fromkeys(obj for child in row.children for obj in history_targets(definition, child)))
     if row.kind == 'history':
-        if 'ExtrudeSolids' in obj.PropertiesList:
-            from .extrude_outputs import others
-            return (obj, *others(obj))
-        return (obj,)
+        from .history_groups import member_targets
+        return member_targets(obj)
     if (row.kind != 'history_group' or obj != definition.Origin
             or row.key != ('history-group', identity(obj), row.label)):
         raise ValueError('Choose an item in the edited component History')
@@ -315,9 +313,13 @@ def history_row_visible(definition, row):
     return aggregate_visibility(history_visible(definition, obj) for obj in targets)
 
 
+def history_will_show(row, state):
+    return state is False if row.kind == 'feature_group' else state is not True
+
+
 def history_eye_action(row, shown):
     if row.kind == 'feature_group':
-        return (('Show ' if shown is False else 'Hide ') + row.label
+        return (('Show ' if history_will_show(row, shown) else 'Hide ') + row.label
                 + (' (partially visible)' if shown == 'mixed' else ''))
     if row.kind in ('history_group', 'measurement_group'):
         return (('Hide all ' if shown is True else 'Show all ') + row.label
@@ -693,8 +695,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
             raise ValueError('Use History for the component being edited')
         if placement is None and extrude is None and native is None and not Gui.Control.activeDialog():
             self._clipboard_guard()
-        state = history_row_visible(definition, row)
-        shown = state is False if row.kind == 'feature_group' else state is not True
+        shown = history_will_show(row, history_row_visible(definition, row))
         session = feature_visibility.session_for(definition)
         snapshot = {}
         if any(selected.kind == 'feature_group' for selected in rows):
@@ -863,12 +864,13 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 tree = self.trees[2]
                 item = tree.itemAt(event.pos())
                 component_row = item is not None and item.data(0, _ROLE).kind == 'history_component'
-                if item and tree.columnAt(event.pos().x()) == 2:
-                    if event.type() == QtCore.QEvent.MouseButtonRelease and event.button() == QtCore.Qt.LeftButton:
+                if item and event.button() == QtCore.Qt.LeftButton and tree.columnAt(event.pos().x()) == 2:
+                    if event.type() == QtCore.QEvent.MouseButtonRelease:
                         self.layers.history_action(item)
                     return True
-                if item and not component_row and tree.columnAt(event.pos().x()) == 1:
-                    if event.type() in (QtCore.QEvent.MouseButtonPress, QtCore.QEvent.MouseButtonDblClick) and event.button() == QtCore.Qt.LeftButton:
+                if (item and not component_row and event.button() == QtCore.Qt.LeftButton
+                        and tree.columnAt(event.pos().x()) == 1):
+                    if event.type() in (QtCore.QEvent.MouseButtonPress, QtCore.QEvent.MouseButtonDblClick):
                         self._toggle_history_eye(item)
                     return True
                 if (item and not component_row and event.button() == QtCore.Qt.LeftButton
@@ -890,6 +892,16 @@ class ComponentPanel(QtWidgets.QDockWidget):
                                 except (ValueError, RuntimeError, ReferenceError) as error:
                                     self._message(str(error))
                         return True
+        if (len(self.trees) > 2 and watched == self.trees[2]
+                and event.type() in (QtCore.QEvent.ShortcutOverride, QtCore.QEvent.KeyPress)
+                and (event.key() == QtCore.Qt.Key_Menu or
+                     (event.key() == QtCore.Qt.Key_F10 and event.modifiers() == QtCore.Qt.ShiftModifier))):
+            event.accept()
+            item = watched.currentItem()
+            if item is not None and event.type() == QtCore.QEvent.KeyPress and not event.isAutoRepeat():
+                watched.scrollToItem(item)
+                self._menu(watched, watched.visualItemRect(item).center())
+            return True
         if self._history_eyes and watched == self.trees[2] and event.type() in (QtCore.QEvent.ShortcutOverride, QtCore.QEvent.KeyPress):
             if (event.key() == QtCore.Qt.Key_F2 and event.modifiers() == QtCore.Qt.NoModifier
                     and len(watched.selectedItems()) == 1 and not Gui.Control.activeDialog()):
@@ -901,19 +913,13 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     return True
             if (event.key() == QtCore.Qt.Key_Delete and event.modifiers() == QtCore.Qt.NoModifier
                     and not Gui.Control.activeDialog()):
-                from . import extrude_outputs
+                from .component_batch import remove_history
                 rows = [item.data(0, _ROLE) for item in watched.selectedItems()]
                 event.accept()
                 if event.type() != QtCore.QEvent.KeyPress or event.isAutoRepeat() or not rows:
                     return True
                 try:
-                    obj = lookup(rows[0].ref) if len(rows) == 1 and rows[0].kind == 'history' else None
-                    if obj is not None and (obj.TypeId == 'Part::Compound' or _solid_transform(obj)
-                                            or _union_output(obj) or extrude_outputs.others(obj)):
-                        self._remove_history_result(rows[0])
-                    else:
-                        from .component_batch import remove_history
-                        remove_history(self, rows)
+                    remove_history(self, rows)
                 except (ValueError, RuntimeError, ReferenceError, AttributeError, TypeError) as error:
                     self._message(str(error))
                 return True
@@ -1796,24 +1802,6 @@ class ComponentPanel(QtWidgets.QDockWidget):
         self.plm_legend.setVisible(index in (0, 1) and any(
             item.data(0, _PLM_STATUS) for item in self._maps[index].values()))
 
-    def _group_menu(self, tree, point, row):
-        menu = QtWidgets.QMenu(self)
-        ungroup = menu.addAction('Ungroup History Items')
-        try:
-            if menu.exec_(tree.viewport().mapToGlobal(point)) == ungroup:
-                self._clipboard_guard()
-                doc, _ = self._checked(row)
-                owner, _ = self._context(doc, self._binding[1])
-                if owner is None:
-                    raise ValueError('Edit the component before ungrouping its History items.')
-                from .history_groups import ungroup
-                ungroup(owner, tuple(lookup(child.ref) for child in row.children))
-                self.refresh()
-        except (ValueError, RuntimeError, ReferenceError) as error:
-            self._message(str(error))
-        finally:
-            menu.deleteLater()
-
     def move_history(self, payload, position):
         binding, owner_ref, _, refs, _ = payload
         features = tuple(lookup(ref) for ref in refs)
@@ -2217,18 +2205,19 @@ class ComponentPanel(QtWidgets.QDockWidget):
             return
         item = tree.itemAt(point)
         row = item.data(0, _ROLE) if item else None
-        if tree == self.trees[2] and row is not None and row.kind == 'feature_group':
-            return self._group_menu(tree, point, row)
+        if tree == self.trees[2]:
+            if row is not None:
+                from .history_appearance_ui import history_menu
+                try:
+                    history_menu(self, tree, point, item)
+                except (ValueError, RuntimeError, ReferenceError, OSError) as error:
+                    self._message(str(error))
+            return
         if tree == self.trees[0]:
             if row and row.kind in ('collection', 'member', 'offline'):
                 return self.files.folder_menu(tree, point, row)
             if row is None and self.files.host():
                 return self.files.menu.popup(tree.viewport().mapToGlobal(point))
-        if tree == self.trees[2] and row is not None and row.kind in ('history_component', 'history'):
-            from .history_appearance_ui import history_menu
-            try:history_menu(self, tree, point, row)
-            except (ValueError, RuntimeError, ReferenceError) as error:self._message(str(error))
-            return
         if row is not None and row.kind == 'constraint':
             from .fixed_parent import is_ground
             menu = QtWidgets.QMenu(self)
@@ -2252,19 +2241,16 @@ class ComponentPanel(QtWidgets.QDockWidget):
             from .assembly_ui import choose_member
             row = group.children[0]
         component_row = row is not None and row.kind in ('file', 'model', 'occurrence', 'unused', 'assembly')
-        history_component = row is not None and row.kind == 'history_component'
         if tree == self.trees[0] and row is not None and row.kind == 'import':
             from .file_actions_ui import subfile_menu
             return subfile_menu(self, tree, point, row)
         if tree == self.trees[0] and row is not None and row.kind == 'model':
             from .appearance_ui import parts_menu
             return parts_menu(self, tree, point, item, row)
-        if not component_row and not history_component and tree != self.trees[0]:
+        if not component_row and tree != self.trees[0]:
             return
         menu = QtWidgets.QMenu(self)
         actions = {}
-        if history_component:
-            actions[menu.addAction('Rename')] = self.rename_row
         if tree == self.trees[0]:
             from .file_actions_ui import run_action
             actions[menu.addAction('Create new part file\u2026')] = lambda row: run_action(self, 'create', row)
@@ -2513,14 +2499,23 @@ class ComponentPanel(QtWidgets.QDockWidget):
         if row.visible is None:
             return
         try:
-            doc, obj = self._checked(row)
-            with document.visibility_transaction(doc, 'Change origin visibility'):
-                obj.Visibility = item.checkState(0) == QtCore.Qt.Checked
-                root = document.validate(doc)
-                if obj.Visibility and obj != root.Origin:
-                    root.Origin.Visibility = True
+            self.set_file_origin_visibility((row,), item.checkState(0) == QtCore.Qt.Checked)
         except (ValueError, RuntimeError, ReferenceError) as error:
             self._message(str(error))
+
+    def set_file_origin_visibility(self, rows, shown):
+        doc, _ = self._checked(rows[0])
+        root = document.validate(doc)
+        origin = root.Origin
+        targets = tuple(self._checked(row)[1] for row in rows)
+        if self._context(*self._binding)[0] is not None or any(
+                obj != origin and obj not in origin.OriginFeatures for obj in targets):
+            raise ValueError('Select the file coordinate geometry again.')
+        with document.visibility_transaction(doc, 'Change origin visibility'):
+            for obj in targets:
+                obj.Visibility = shown
+            if shown:
+                origin.Visibility = True
         self.schedule()
 
     def closeEvent(self, event):

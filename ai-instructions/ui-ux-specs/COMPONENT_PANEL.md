@@ -9,11 +9,33 @@ A selection that would cross an intervening dependency
 marks the affected item in red and explains which feature blocks it. Create
 Group is available once at least one item is picked and the selection fits
 one consecutive span. Grouping is undoable presentation metadata saved in
-the component file. Right-click the group to ungroup its members in place.
+the component file.
+
+Right-click a History group or one of its members and choose **Edit Group…**.
+The shared Tasks picker starts with the current name and members. Pick more
+items in History or the viewport, or use Delete and **Remove** on the picker
+list. **Save Group** applies the name and membership as one undoable edit.
+Invalid picks remain red until the ordered span is valid. **Cancel** leaves
+the group as it was.
 
 Click the eye on a fully or partially visible History group to hide it. The
 group remembers its visible items, including across save and reopen. Showing
 the group restores those items and leaves the other items hidden.
+Adding an item while the group is hidden applies the group visibility to it
+and records its prior visibility for restoration.
+
+Right-click a History row or press Shift+F10 to open its context menu. The
+component header offers Rename, Copy Part Number and Appearance. Sketches,
+modeling features and user-created datums offer their applicable edit,
+nickname, visibility, grouping and Delete commands. Supported geometry also
+offers Appearance. Reference images and measurements retain their own edit
+commands. History group rows offer Edit Group, visibility, Expand or
+Collapse, and Ungroup. Coordinate and measurement folders offer visibility and
+Expand or Collapse. Built-in coordinate items offer visibility. A menu on a
+selected batch lists the actions that apply to the whole selection.
+
+The owner approved group editing and the History menus in chat on
+December 25, 2026, after the interactive preview `318591f0169b`.
 
 Ctrl-click or Shift-click to select multiple ungrouped History features.
 Drag a selected row to move them as one block in their existing relative

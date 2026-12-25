@@ -79,14 +79,21 @@ def candidates(owner, ordered):
     return tuple(obj for obj in ordered if obj not in grouped and not is_measurement(obj))
 
 
-def validate(owner, ordered, selected):
+def validate(owner, ordered, selected, group=None):
     """Return per-member blockers without applying a reorder."""
+    existing = groups(owner, ordered)
+    if group is not None and group not in existing:
+        return {None: 'The History group changed. Reopen Edit Group.'}
     selected = set(selected)
     span = [obj for obj in ordered if obj in selected]
-    if len(span) != len(selected) or selected.difference(candidates(owner, ordered)):
+    if len(span) != len(selected) or any(is_measurement(obj) for obj in span):
         return {None: 'History changed. Select ungrouped items again.'}
     if not span:
         return {None: 'Select at least one History item.'}
+    occupied = {obj: name for name, members in existing if (name, members) != group for obj in members}
+    conflicts = {obj: f'{obj.Label} already belongs to {occupied[obj]}.' for obj in span if obj in occupied}
+    if conflicts:
+        return conflicts
     first, last = ordered.index(span[0]), ordered.index(span[-1])
     gaps = [(i, obj) for i, obj in enumerate(ordered[first:last + 1], first) if obj not in selected]
     if not gaps:
@@ -113,7 +120,31 @@ def validate(owner, ordered, selected):
     return {span[-1]: 'Include the intervening History items to keep the group in feature order.'}
 
 
-def save(owner, values, label):
+def member_targets(feature):
+    from .extrude_outputs import others
+    return (feature, *others(feature))
+
+
+def _extend_hidden_group(owner, snapshot, previous, replacement):
+    if not any(document._history_key(obj) in snapshot for obj in previous):
+        return
+
+    def visible(obj):
+        route = document.owned_path(owner, obj)
+        return bool(route) and all(member.Visibility for member in route)
+
+    if any(visible(target) for member in previous for target in member_targets(member)):
+        return
+    for member in replacement:
+        if member in previous:
+            continue
+        targets = member_targets(member)
+        snapshot[document._history_key(member)] = [document._history_key(obj) for obj in targets if visible(obj)]
+        for target in targets:
+            target.Visibility = False
+
+
+def save(owner, values, label, *, previous=(), replacement=()):
     if owner.Document.HasPendingTransaction or App.getActiveTransaction():
         raise ValueError('Finish the current operation first.')
     with document.transaction(owner.Document, label):
@@ -123,21 +154,34 @@ def save(owner, values, label):
         setattr(owner, PROPERTY, [json.dumps([name, [document._history_key(obj) for obj in members]])
                                   for name, members in values])
         snapshot = visibility_snapshot(owner)
+        updated = dict(snapshot)
+        if previous and set(replacement).difference(previous):
+            _extend_hidden_group(owner, updated, previous, replacement)
         grouped = {document._history_key(obj) for _, members in values for obj in members}
-        if snapshot.keys() - grouped:
-            save_visibility(owner, {key: targets for key, targets in snapshot.items() if key in grouped})
+        updated = {key: targets for key, targets in updated.items() if key in grouped}
+        if updated != snapshot:
+            save_visibility(owner, updated)
 
 
-def create(owner, name, selected):
+def write(owner, name, selected, group=None):
     ordered = document.history(owner.Document, owner)
     name = name.strip()
     if not name:
         raise ValueError('Enter a group name.')
-    blockers = validate(owner, ordered, selected)
+    blockers = validate(owner, ordered, selected, group)
     if blockers:
         raise ValueError('\n'.join(blockers.values()))
-    return save(owner, (*groups(owner, ordered), (name, [obj for obj in ordered if obj in selected])),
-                'Group History items')
+    existing = groups(owner, ordered)
+    members = tuple(obj for obj in ordered if obj in selected)
+    if group is None:
+        save(owner, (*existing, (name, members)), 'Group History items')
+    elif (name, members) != group:
+        updated = tuple((name, members) if record == group else record for record in existing)
+        save(owner, updated, 'Edit History group', previous=group[1], replacement=members)
+
+
+def create(owner, name, selected):
+    write(owner, name, selected)
 
 
 def ungroup(owner, members):
