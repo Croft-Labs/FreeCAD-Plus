@@ -1,3 +1,17 @@
+## Working installation | December 26, 2026 | PLM child save prompt
+
+Saving a checkout copy now discounts the XLink timestamp touch on previously
+clean parents. Recompute runs before this check. Actual parent edits remain
+pending. The disposable PLM snapshot harness reproduced the parent prompt
+before the fix (e9994c1a). The source overlay (fef03427) and updated install
+(f44909a4) closed silently after child-only saves and prompted once for the
+renamed parent after child check-in. Assembly revision pins stayed intact.
+
+Only the snapshot copy change was applied to the installed plm_work.py,
+preserving its separate revision inspection code. Verified hashes and backup
+are in rollback/plm-child-save-20261226-112543/. The desktop shortcut still
+targets the working launcher and its directory.
+
 ## Working installation | December 26, 2026 | History columns and PLM badges
 
 History shows Nickname beside the icon, followed by Feature name. The active

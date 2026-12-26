@@ -464,8 +464,10 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
         QtTest.QTest.keyClick(tree, C.Qt.Key_Right)
         QtTest.QTest.qWait(150)
 
-    def rename(value):
-        row = item_for(tree, definition)
+    def rename(value, *, component=None):
+        if component is None:
+            component = definition
+        row = item_for(tree, component)
         rect = tree.visualItemRect(row)
 
         def choose(menu):
@@ -484,7 +486,7 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
         ui.dialog_after(lambda: ui.dialog_after(
             lambda: ui.context_menu(tree.viewport(), rect.center()), choose, popup=True), enter)
         QtTest.QTest.qWait(150)
-        assert part_identity.name(definition) == value
+        assert part_identity.name(component) == value
 
     def save(button, note=""):
         def choose(dialog):
@@ -589,9 +591,12 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
     check_history_header(definition, "Checked out by you")
 
     step("reopen-project-with-child-checkout")
+    prompts = []
+
     def discard_fixture_changes():
         dialog = W.QApplication.activeModalWidget()
         if dialog:
+            prompts.append(dialog.text() if isinstance(dialog, W.QMessageBox) else dialog.windowTitle())
             dialog.grab().save(str(output / "close-dialog.png"))
             discard = dialog.button(W.QMessageBox.Discard) if isinstance(dialog, W.QMessageBox) else None
             if discard:
@@ -602,6 +607,8 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
     C.QTimer.singleShot(400, discard_fixture_changes)
     ui.click(close)
     QtTest.QTest.qWait(500)
+    assert not prompts, prompts
+    assert readonly not in area.subWindowList()
     open_project()
     readonly = area.activeSubWindow()
     assembly = App.ActiveDocument
@@ -629,6 +636,10 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
     assert controller.c.checkouts()[part]["id"] == state["id"]
     assert controller.c.head(part)["id"] == original
     assert controller.c.placements(expected["project_root"]) == pins
+
+    import FreeCADGui as Gui
+    assert not Gui.getDocument(assembly.Name).Modified, "Saving the child dirtied its parent"
+    assert not Gui.getDocument(definition.Document.Name).Modified
 
     step("verify-active-child-tab")
     child = item_for(tree, definition)
@@ -673,6 +684,10 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
     ui.click(tabs, tabs.tabRect(current))
     QtTest.QTest.qWait(300)
     baseline = source.read_bytes()
+    step("edit-parent-before-saving-child")
+    owner = document.validate(assembly).Definitions[0]
+    rename("Modified parent fixture", component=owner)
+    assert Gui.getDocument(assembly.Name).Modified
     step("checkout-save-and-check-in-without-an-active-checkout")
     rename("Snapshot Save Fixture Third")
     save("Check Out, Save && Check In", "Check in directly")
@@ -682,9 +697,13 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
     saved_name(controller.c.vault.blob(newest["sha256"]), "Snapshot Save Fixture Third")
     assert source.read_bytes() == baseline and controller.c.placements(expected["project_root"]) == pins
 
+    assert Gui.getDocument(assembly.Name).Modified
+    assert not Gui.getDocument(definition.Document.Name).Modified
+    assembly_label = assembly.Label
     step("edit-top-level-part-number")
     close = tabs.tabButton(tabs.currentIndex(), W.QTabBar.RightSide)
     C.QTimer.singleShot(400, discard_fixture_changes)
     ui.click(close)
     QtTest.QTest.qWait(550)
+    assert len(prompts) == 1 and assembly_label in prompts[0], prompts
     edit_root_number()

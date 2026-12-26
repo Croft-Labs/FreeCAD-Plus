@@ -22,6 +22,49 @@ from . import document, external, file_contract, independent_files, naming, part
 _PENDING_FOLDER = re.compile(r"[0-9a-f]{16}(?:/parent)*")
 
 
+class _SnapshotSaveObserver:
+    """Recognize the XLink timestamp touch without dismissing other parent edits."""
+
+    def __init__(self, parents):
+        self.comments = {parent: parent.Comment for parent in parents}
+        self.touched = set()
+
+    def slotChangedDocument(self, doc, prop):
+        if prop == "Comment" and doc in self.comments and doc.Comment == self.comments[doc]:
+            self.touched.add(doc)
+        else:
+            self.comments.pop(doc, None)
+
+    def slotChangedObject(self, obj, prop):
+        self.comments.pop(obj.Document, None)
+
+    def slotCreatedObject(self, obj):
+        self.comments.pop(obj.Document, None)
+
+    slotDeletedObject = slotCreatedObject
+
+
+def _save_snapshot_copy(doc, copy):
+    # The checkout copy does not replace the linked file. PropertyXLink still
+    # touches every owner's Comment as if its on-disk dependency had changed.
+    if not App.GuiUp or not doc.InList:
+        doc.saveCopy(str(copy))
+        return
+
+    import FreeCADGui as Gui
+    clean = [parent for parent in doc.InList
+             if not parent.HasPendingTransaction and not Gui.getDocument(parent.Name).Modified]
+    observer = _SnapshotSaveObserver(clean)
+    App.addDocumentObserver(observer)
+    try:
+        doc.saveCopy(str(copy))
+    finally:
+        App.removeDocumentObserver(observer)
+    for parent in observer.touched.intersection(observer.comments):
+        if not parent.HasPendingTransaction:
+            Gui.getDocument(parent.Name).Modified = False
+
+
 def _publish_collection(package, target, count):
     """Allow short-lived Windows readers to finish without rebuilding a snapshot."""
     from . import diagnostics
@@ -548,7 +591,7 @@ class Library:
             with tempfile.TemporaryDirectory(dir=folder) as temporary:
                 copy = Path(temporary) / path.name
                 doc.recompute()
-                doc.saveCopy(str(copy))
+                _save_snapshot_copy(doc, copy)
                 with relocated_part(copy, path, links, source_directory=source.parent) as relocated:
                     shutil.copyfile(relocated, stage)
                 graph = external.archive_graph(stage, include_excluded=True)
