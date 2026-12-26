@@ -49,6 +49,7 @@
 #include <App/Document.h>
 #include <App/DocumentFormat.h>
 #include <App/DocumentObject.h>
+#include <App/PropertyLinks.h>
 #include <App/DocumentObjectGroup.h>
 #include <App/Transactions.h>
 #include <App/ElementNamingUtils.h>
@@ -66,6 +67,7 @@
 #include "Control.h"
 #include "FileDialog.h"
 #include "MainWindow.h"
+#include "SnapshotSave.h"
 #include "MDIView.h"
 #include "NotificationArea.h"
 #include "Selection.h"
@@ -1302,6 +1304,17 @@ void Document::slotTouchedObject(const App::DocumentObject& Obj)
                 return;
             }
         }
+        // Recomputing a containing assembly also visits its nested instances.
+        // Only the initiating document carries the Recomputing flag.
+        for (auto* owner : App::GetApplication().getDocuments()) {
+            if (!owner->testStatus(App::Document::Recomputing)) {
+                continue;
+            }
+            const auto graph = owner->getDependentDocuments(false);
+            if (std::find(graph.begin(), graph.end(), getDocument()) != graph.end()) {
+                return;
+            }
+        }
     }
     if (!isModified()) {
         FC_LOG(Obj.getFullName() << " touched");
@@ -1705,7 +1718,7 @@ static void saveAssemblyBundle(App::Document* doc, const QString& filename, bool
     );
 }
 
-static std::optional<bool> savePlmSnapshot(App::Document* doc, bool includeChildren)
+std::optional<bool> Gui::savePlmSnapshot(App::Document* doc, bool includeChildren)
 {
     if (!App::isComponentDocument(*doc)) {
         return std::nullopt;
@@ -2784,6 +2797,26 @@ bool Document::canClose(bool checkModify, bool checkLink)
         return true;
     }
 
+    // Closing a saved revision tears down its private, viewless documents
+    // along with the last tab. Confirm them before any teardown can run.
+    if (checkModify && checkLink && App::isComponentDocument(*getDocument())) {
+        QWidget* window = getActiveView();
+        while (window && !window->property("FreeCADPlusSavedRevision").toBool()) {
+            window = window->parentWidget();
+        }
+        if (window) {
+            for (auto* child : getDocument()->getDependentDocuments(true)) {
+                if (child == getDocument()) {
+                    continue;
+                }
+                auto* gui = Application::Instance->getDocument(child);
+                if (gui && gui->getMDIViews().empty() && !gui->canClose(true, false)) {
+                    return false;
+                }
+            }
+        }
+    }
+
     bool ok = true;
     if (checkModify && isModified() && !getDocument()->testStatus(App::Document::PartialDoc)) {
         int res = getMainWindow()->confirmSave(getDocument(), getActiveView());
@@ -2793,6 +2826,11 @@ bool Document::canClose(bool checkModify, bool checkLink)
                 break;
             case MainWindow::ConfirmSaveResult::SaveAll:
             case MainWindow::ConfirmSaveResult::Save:
+                if (auto result = savePlmSnapshot(getDocument(), false)) {
+                    // A cancelled checkout must leave the entire tab open.
+                    ok = *result;
+                    break;
+                }
                 ok = save();
                 if (!ok) {
                     const QString docName = QString::fromStdString(getDocument()->Label.getStrValue());

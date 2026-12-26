@@ -1,3 +1,28 @@
+## Working installation | December 26, 2026 | Nested assembly close prompts
+
+A saved PLM tab now asks about edited viewless dependencies before releasing
+its private documents. File > Close All and the tab both save the component
+named in the prompt. A cancelled checkout stops closure. Nested link/group
+recompute refreshes and transient Sketcher setup no longer trigger saves.
+No parent modified flag is reset to suppress a prompt.
+
+All 28 disposable harness cases passed in the development runtime. Tab
+657f/177a and Close All 2366/fc38 covered depths two and three, view only,
+child save only and every combination of parent renames. Exactly 32 prompts
+matched 32 named edits. No assembly file changed on child Save. The curve,
+checkout ID, placement pins and revision heads survived all reopen checks.
+In 9764 and abf3 we chose Discard on one prompt, cancelled the next and
+verified all three names and dirty flags survived. Cancelling checkout also
+preserved all three. Saving each prompted assembly wrote all three distinct
+names to their checkout archives and restored them on a fresh project open.
+
+Installed FreeCADGui.dll and feature_visibility.py with the session idle.
+Hashes and backups: rollback/nested-close-20261226-185337/installation.json.
+Verified the shortcut, batch launcher and working folder. The checked-in
+nested harness ran in the working installation with Close All at depth two
+(9aae) and the document tab at depth three (a9a5). Runs used hidden desktops,
+isolated PLM catalogs, resource limits and independent watchdogs.
+
 ## Working installation | December 26, 2026 | Save prompt after child sketch edits
 
 Reproduced the prompt before dragging a point and after saving a checked-out

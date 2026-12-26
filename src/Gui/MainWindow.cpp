@@ -88,6 +88,7 @@
 #include <TaskView/TaskView.h>
 
 #include "MainWindow.h"
+#include "SnapshotSave.h"
 #include "Action.h"
 #include "Assistant.h"
 #include "BitmapFactory.h"
@@ -1091,8 +1092,15 @@ bool MainWindow::closeAllDocuments(bool close)
             }
         }
 
-        if (save && !gdoc->save()) {
-            failedSaves++;
+        if (save) {
+            if (auto result = savePlmSnapshot(doc, false)) {
+                if (!*result) {
+                    return false;
+                }
+            }
+            else if (!gdoc->save()) {
+                failedSaves++;
+            }
         }
     }
 

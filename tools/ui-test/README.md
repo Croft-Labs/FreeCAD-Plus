@@ -108,6 +108,15 @@ also close silently. A real parent rename must survive the second child Save
 and prompt exactly once. The test discards only that fixture rename and
 rechecks the child, checkout, project pins and catalog revisions.
 
+For nested assemblies, set `PLUS_NESTED_DEPTH` to `2` or `3` with the same
+`--plm-child-sketch` command. Use `PLUS_NESTED_CLOSE=tab` for the document tab
+or `PLUS_NESTED_CLOSE=all` for File > Close All. Allow `--timeout 175` per run
+with the usual watchdog and resource limits. The four runs exercise 28 cases.
+Each depth covers sketch open/exit, child-only Save and every nonempty subset
+of assembly renames. The harness compares each named prompt with those edits,
+discards only disposable edits, and reopens the project to compare the child
+curve, checkout, assembly revisions and placement pins.
+
 Use `--task-footer` to open Extrude in a short window. It checks that Done,
 Apply, and Cancel stay visible during scrolling and sit below the fields when
 the sections fit. It closes the task with Cancel.

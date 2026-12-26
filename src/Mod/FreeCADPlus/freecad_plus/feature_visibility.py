@@ -99,6 +99,8 @@ class Session:
         self.committing = 0
         self.cancelled = False
         self.native_saved = False
+        self.initial_scene = dict(self.desired)
+        self.transient = []
         self.pending = set()
         App.addDocumentObserver(self)
         Gui.addDocumentObserver(self)
@@ -194,7 +196,14 @@ class Session:
         task_selection.end(self)
         App.removeDocumentObserver(self)
         Gui.removeDocumentObserver(self)
-        self.restore()
+        try:
+            self.restore()
+        finally:
+            for provider, prop in self.transient:
+                try:
+                    provider.setPropertyStatus(prop, '-NoModify')
+                except (ReferenceError, RuntimeError):
+                    pass  # The native edit may have deleted the sketch.
 
     def slotInEdit(self, view):
         native_enter(view.Object)
@@ -216,7 +225,8 @@ class Session:
         if (self.native and self.entered and not self.closed and not abort
                 and (not self.feature.isDerivedFrom('Sketcher::SketchObject') or not Gui.editDocument())
                 and self.feature.Document.HasPendingTransaction):
-            write(self.feature, self.desired)
+            if self.desired != self.initial_scene:
+                write(self.feature, self.desired)
             self.native_saved = True
 
     def slotStartSaveDocument(self, doc, *args):
@@ -271,6 +281,15 @@ def native_begin(owner, feature):
         inherited = dict(previous.desired)
         end(previous.token)
     _active = Session(feature, owner, feature, native=True)
+    if feature.isDerivedFrom('Sketcher::SketchObject'):
+        # Entering Sketcher reveals the sketch, sets up clipping and
+        # refreshes the solver's read-only result even without a geometry edit.
+        for provider, prop in ((feature.ViewObject, 'TempoVis'), (feature.ViewObject, 'SectionView'),
+                               (feature.ViewObject, 'Visibility'), (feature, 'Visibility'),
+                               (feature, 'FullyConstrained')):
+            if 'NoModify' not in provider.getPropertyStatus(prop):
+                provider.setPropertyStatus(prop, 'NoModify')
+                _active.transient.append((provider, prop))
     if inherited is not None:
         _active.desired.update(inherited)
 
@@ -310,7 +329,7 @@ def native_end(feature):
         return
     try:
         # Sketcher's Exit Sketch closes, rather than cancels, its native editor.
-        if not session.cancelled and not session.native_saved:
+        if not session.cancelled and not session.native_saved and session.desired != session.initial_scene:
             with document.visibility_transaction(feature.Document, 'Save editing visibility'):
                 write(feature, session.desired)
     finally:

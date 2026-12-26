@@ -295,6 +295,13 @@ def check_launch(ui, output, progress, route):
         QtTest.QTest.keyClicks(field, name)
         if revision is not None:
             choice = dialog.findChild(W.QComboBox)
+            if choice.currentData() != revision and expected.get("subassemblies"):
+                target = choice.findData(revision)
+                assert target >= 0, revision
+                search = next(d for d in dialog.findChildren(W.QLineEdit) if d.isVisible() and d != field)
+                ui.click(search)
+                QtTest.QTest.keyClicks(search, choice.itemText(target).split()[0])
+                QtTest.QTest.qWait(120)
             assert choice.currentData() == revision, choice.currentText()
         ui.click(action(dialog, save_label))
 
@@ -309,6 +316,28 @@ def check_launch(ui, output, progress, route):
             seed_through_component(catalog.ctrl.c, output, expected)
         child_row = catalog.ctrl.c.revision(expected["new"])
         child = document.open_document(output / child_row["filename"])
+        # Pin each disposable assembly to its immediate child, from the leaf up.
+        depth = int(os.environ.get("PLUS_NESTED_DEPTH", "1")) if route == "launch-child-sketch" else 1
+        assert depth in (1, 2, 3)
+        expected["subassemblies"] = []
+        active_revision = expected["new"]
+        intermediates = []
+        for level in reversed(range(1, depth)):
+            sub = document.new_document(f"Subassembly {level}", split=True)
+            owner = document.validate(sub).Definitions[0]
+            title = f"Level {level} assembly"
+            part_identity.set_name(owner, title)
+            path = output / f"Level{level}.cadprt"
+            document.save_document(sub, path)
+            previous = document.validate(child).Definitions[0]
+            link = hierarchy.add_child(owner, previous)
+            display.set_state(owner, link, part_type="Full Component")
+            document.save_document(sub)
+            batch = plm.prepare(catalog.ctrl.c, path, pins={previous.PlusPartId: active_revision})
+            active_revision = catalog.ctrl.c.check_in(batch, note=title)[owner.PlusPartId]
+            expected["subassemblies"].insert(0, active_revision)
+            intermediates.append(child.Name)
+            child = sub
         released = document.new_document("Released fixture", split=True)
         released_part = document.validate(released).Definitions[0]
         part_identity.set_name(released_part, "Released fixture")
@@ -335,7 +364,11 @@ def check_launch(ui, output, progress, route):
             if released.Name in App.listDocuments():
                 App.closeDocument(released.Name)
         part = child_row["part_id"]
-        batch = plm.prepare(catalog.ctrl.c, parent_path, pins={part: expected["new"], released_id: live})
+        for name in reversed(intermediates):
+            if name in App.listDocuments():
+                App.closeDocument(name)
+        immediate = catalog.ctrl.c.revision(active_revision)["part_id"]
+        batch = plm.prepare(catalog.ctrl.c, parent_path, pins={immediate: active_revision, released_id: live})
         root = catalog.ctrl.c.check_in(batch, note="Disposable assembly")[batch[0].part_id]
         expected["project_root"] = root
         ui.click(tabs, tabs.tabRect(index))
@@ -565,6 +598,24 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
         QtTest.QTest.keyClick(tree, C.Qt.Key_Right)
         QtTest.QTest.qWait(150)
 
+    levels = [expected["project_root"], *expected["subassemblies"]]
+    placements = {r: controller.c.placements(r) for r in levels}
+
+    def owners():
+        by_part = {part.PlusPartId: part for d in assembly.getDependentDocuments()
+                   for part in document.validate(d).Definitions}
+        return [by_part[controller.c.revision(r)["part_id"]] for r in levels]
+
+    def expand_chain():
+        for owner in owners()[1:]:
+            node = item_for(tree, owner)
+            if not node.isExpanded():
+                ui.click(tree.viewport(), tree.visualItemRect(node))
+                QtTest.QTest.keyClick(tree, C.Qt.Key_Right)
+                QtTest.QTest.qWait(220)
+
+    expand_chain()
+
     def rename(value, *, component=None):
         if component is None:
             component = definition
@@ -701,6 +752,9 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
             dialog.grab().save(str(output / "close-dialog.png"))
             discard = dialog.button(W.QMessageBox.Discard) if isinstance(dialog, W.QMessageBox) else None
             if discard:
+                for box in dialog.findChildren(W.QCheckBox):
+                    if box.isVisible() and box.isChecked() and box.text().replace("&", "") == "Apply to all":
+                        ui.click(box, C.QRect(2, 2, 12, box.height() - 4))
                 ui.click(discard)
             else:
                 QtTest.QTest.keyClick(dialog, C.Qt.Key_Escape)
@@ -730,6 +784,7 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
         ui.click(tree.viewport(), tree.visualItemRect(top))
         QtTest.QTest.keyClick(tree, C.Qt.Key_Right)
         QtTest.QTest.qWait(150)
+    expand_chain()
     rename("Snapshot Save Fixture Resumed")
     ui.shortcut(C.Qt.Key_S, C.Qt.ControlModifier)
     QtTest.QTest.qWait(300)
@@ -782,23 +837,25 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
             assert parent_part not in controller.c.checkouts()
             assert controller.c.head(parent_part)["id"] == expected["project_root"]
 
-        def close_snapshot(*, changed=False):
+        def close_snapshot(*, edited=()):
             prompts.clear()
-            title = assembly.Label
+            titles = [owners()[index].Document.Label for index in edited]
             button = tabs.tabButton(tabs.currentIndex(), W.QTabBar.RightSide)
             assert area.activeSubWindow() is readonly
             timer = C.QTimer()
             timer.timeout.connect(discard_fixture_changes)
             timer.start(150)
             try:
-                ui.click(button)
+                if os.environ.get("PLUS_NESTED_CLOSE", "tab") == "all":
+                    ui.menu("&File", "Std_CloseAllWindows")
+                else:
+                    ui.click(button)
                 QtTest.QTest.qWait(650)
             finally:
                 timer.stop()
-            if changed:
-                assert len(prompts) == 1 and title in prompts[0], prompts
-            else:
-                assert not prompts, prompts
+            assert len(prompts) == len(titles), (titles, prompts)
+            for title in titles:
+                assert sum(f"'{title}'" in prompt for prompt in prompts) == 1, prompts
             assert not App.listDocuments(), list(App.listDocuments())
             check_revisions()
 
@@ -818,6 +875,7 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
                 ui.click(tree.viewport(), tree.visualItemRect(first))
                 QtTest.QTest.keyClick(tree, C.Qt.Key_Right)
                 QtTest.QTest.qWait(170)
+            expand_chain()
             assert "Checked out by you" in item_for(tree, definition).toolTip(0)
             assert not Gui.getDocument(assembly.Name).Modified
             check_revisions()
@@ -851,6 +909,46 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
             for before, after in zip(poles, curve.getPoles(), strict=True):
                 assert (before - after).Length < 1e-10
 
+        if len(levels) > 1:
+            from itertools import combinations
+
+            def dirty_levels():
+                return [i for i, owner in enumerate(owners()) if Gui.getDocument(owner.Document.Name).Modified]
+
+            def verify_clean_graph():
+                for revision in levels:
+                    uid = controller.c.revision(revision)["part_id"]
+                    assert controller.c.head(uid)["id"] == revision and uid not in controller.c.checkouts()
+                    assert controller.c.placements(revision) == placements[revision]
+                assert not dirty_levels(), dirty_levels()
+
+            def exercise(case, edited, delta):
+                step("nested-close-" + case)
+                verify_clean_graph()
+                files = [Path(owner.Document.FileName) for owner in owners()]
+                baseline_files = [path.read_bytes() for path in files]
+                for index in edited:
+                    rename(f"Intentional assembly {index}", component=owners()[index])
+                assert dirty_levels() == list(edited)
+                before = working.read_bytes()
+                poles = edit_child(delta)
+                assert (working.read_bytes() != before) == (delta is not None)
+                assert dirty_levels() == list(edited)
+                assert [path.read_bytes() for path in files] == baseline_files
+                close_snapshot(edited=edited)
+                reopen_snapshot()
+                verify_child(poles)
+                verify_clean_graph()
+                assert all(not part_identity.name(o).startswith("Intentional assembly") for o in owners())
+
+            exercise("clean", (), 26)
+            exercise("view", (), None)
+            for size in range(1, len(levels) + 1):
+                for subset in combinations(range(len(levels)), size):
+                    exercise("".join(map(str, subset)), subset, 26 if subset in ((1,), (1, 2)) else -27)
+            close_snapshot()
+            return
+
         step("close-after-saving-only-the-child")
         before = working.read_bytes()
         poles = edit_child(31)
@@ -870,7 +968,7 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
         assert Gui.getDocument(assembly.Name).Modified
         poles = edit_child(-27)
         assert Gui.getDocument(assembly.Name).Modified
-        close_snapshot(changed=True)
+        close_snapshot(edited=[0])
         step("verify-child-after-discarding-parent-edit")
         reopen_snapshot()
         verify_child(poles)
