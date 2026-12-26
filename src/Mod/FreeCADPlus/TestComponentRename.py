@@ -146,7 +146,7 @@ class TestComponentRename(unittest.TestCase):
     def test_history_heading_context_menu_rename_undo_and_save(self):
         tree = self.widget.trees[2]; self.widget.tabs.setCurrentIndex(2); settle()
         heading = tree.topLevelItem(0)
-        self.assertEqual(heading.text(0), panel.part_identity.number(self.child))
+        self.assertEqual(heading.text(tree.FEATURE_NAME), panel.part_identity.number(self.child))
         self.assertEqual(heading.text(panel.HistoryTree.NICKNAME), self.child.Label)
         self.assertEqual(heading.data(0, panel._ROLE).kind, 'history_component')
         self.assertTrue(heading.font(0).bold()); self.assertTrue(heading.icon(1).isNull())

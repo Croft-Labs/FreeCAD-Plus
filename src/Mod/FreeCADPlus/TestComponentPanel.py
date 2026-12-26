@@ -368,7 +368,7 @@ class TestHistoryVisibility(unittest.TestCase):
         tree = self.widget.trees[2]
         self.assertEqual(self.widget.tabs.currentIndex(), 2)
         self.assertEqual(tree.topLevelItemCount(), 2)
-        self.assertEqual(tree.topLevelItem(0).text(0), part_identity.number(self.unused))
+        self.assertEqual(tree.topLevelItem(0).text(tree.FEATURE_NAME), part_identity.number(self.unused))
         self.assertEqual(tree.topLevelItem(0).text(panel.HistoryTree.NICKNAME), part_identity.name(self.unused))
         origin = tree.topLevelItem(1)
         self.assertEqual(origin.text(0), 'Coordinate System')

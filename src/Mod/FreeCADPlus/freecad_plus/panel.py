@@ -425,7 +425,8 @@ class _Delegate(QtWidgets.QStyledItemDelegate):
 
 class HistoryTree(QtWidgets.QTreeWidget):
     """Insert selected features together in the same History tree."""
-    NICKNAME = 3  # Keep the eye and optional layer at their existing logical indices.
+    # The leading tree column owns the icon, indentation and disclosure arrow.
+    NICKNAME, FEATURE_NAME = 0, 3
 
     def __init__(self, panel):
         super().__init__()
@@ -439,51 +440,69 @@ class HistoryTree(QtWidgets.QTreeWidget):
         self._drag_scroll = QtCore.QTimer(self)
         self._drag_scroll.setInterval(60)
         self._drag_scroll.timeout.connect(self._scroll_drag)
-        self.setHeaderLabels(['Feature name', '', 'Layer', 'Nickname'])
+        self.setHeaderLabels(['Nickname', '', 'Layer', 'Feature name'])
         header = self.header()
         header.setStretchLastSection(False)
         header.setMinimumSectionSize(28)
         header.setSectionResizeMode(1, QtWidgets.QHeaderView.Fixed)
-        header.setSectionResizeMode(self.NICKNAME, QtWidgets.QHeaderView.Stretch)
+        header.setSectionResizeMode(self.FEATURE_NAME, QtWidgets.QHeaderView.Stretch)
         self.setColumnWidth(1, 28)
-        self._feature_width = self.fontMetrics().horizontalAdvance('Extrude 01 (new body)') + 48
-        self._auto_width = self._feature_width
-        self.setColumnWidth(0, self._auto_width)
+        self._nickname_width = self.fontMetrics().horizontalAdvance('Extrude 01 (new body)') + 48
+        self._auto_width = self._nickname_width
+        self.setColumnWidth(self.NICKNAME, self._auto_width)
         header.moveSection(1, 0)
-        header.moveSection(self.NICKNAME, 2)
+        header.moveSection(self.FEATURE_NAME, 2)
         header.setSectionsMovable(False)
         self.setColumnHidden(2, True)
-        self.setTreePosition(0)
-        self.headerItem().setToolTip(0, 'Automatic name in component history order')
+        self.setTreePosition(self.NICKNAME)
+        self.headerItem().setToolTip(self.FEATURE_NAME, 'Automatic name in component history order')
         self.headerItem().setToolTip(self.NICKNAME, 'Double-click a nickname or press F2 to edit')
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        # Leave room for the part name in a narrow dock. Respect manual header drags.
-        if (self.columnWidth(0) == getattr(self, '_auto_width', None)
-                and not self.isColumnHidden(self.NICKNAME)):
-            self._auto_width = min(self._feature_width, max(85, self.viewport().width() // 2 - 10))
-            self.setColumnWidth(0, self._auto_width)
+        # Leave room for the automatic name in a narrow dock. Respect manual header drags.
+        if (self.columnWidth(self.NICKNAME) == getattr(self, '_auto_width', None)
+                and not self.isColumnHidden(self.FEATURE_NAME)):
+            self._auto_width = min(self._nickname_width, max(85, self.viewport().width() // 2 - 10))
+            self.setColumnWidth(self.NICKNAME, self._auto_width)
 
     def feature_columns(self, active):
         self.setHeaderHidden(not active)
         self.setColumnHidden(1, not active)
-        self.setColumnHidden(self.NICKNAME, not active)
+        self.setColumnHidden(self.FEATURE_NAME, not active)
 
     def drawRow(self, painter, option, index):
         row = index.siblingAtColumn(0).data(_ROLE)
         if row is not None and row.kind == 'history_component':
-            # Keep the icon at the left edge while aligning the name with Nickname.
+            # The active component uses the eye gutter for its badged icon.
             option = QtWidgets.QStyleOptionViewItem(option)
             option.rect.setLeft(self.columnViewportPosition(1))
-            split = self.columnViewportPosition(self.NICKNAME)
+            split = self.columnViewportPosition(self.FEATURE_NAME)
             option.rect.setRight(split - 1)
-            self.itemDelegate().paint(painter, option, index.siblingAtColumn(0))
-            option.rect.setLeft(split)
-            option.rect.setWidth(self.columnWidth(self.NICKNAME))
             self.itemDelegate().paint(painter, option, index.siblingAtColumn(self.NICKNAME))
+            option.rect.setLeft(split)
+            option.rect.setWidth(self.columnWidth(self.FEATURE_NAME))
+            self.itemDelegate().paint(painter, option, index.siblingAtColumn(self.FEATURE_NAME))
             return
         super().drawRow(painter, option, index)
+
+    def mouseDoubleClickEvent(self, event):
+        # The glyph still opens the feature even though it now shares the nickname cell.
+        point = event.position().toPoint()
+        index = self.indexAt(point)
+        row = index.data(_ROLE)
+        if (event.button() == QtCore.Qt.LeftButton and index.column() == self.NICKNAME
+                and row is not None and row.technical):
+            option = QtWidgets.QStyleOptionViewItem()
+            self.initViewItemOption(option)
+            option.rect = self.visualRect(index)
+            self.itemDelegate().initStyleOption(option, index)
+            icon = self.style().subElementRect(QtWidgets.QStyle.SE_ItemViewItemDecoration, option, self)
+            if icon.contains(point):
+                self.panel._edit_clicked(self.itemFromIndex(index), self.FEATURE_NAME)
+                event.accept()
+                return
+        super().mouseDoubleClickEvent(event)
 
     def startDrag(self, actions):
         items = [item for item in self.selectedItems() if item.data(0, _ROLE).kind != 'feature_group']
@@ -508,7 +527,7 @@ class HistoryTree(QtWidgets.QTreeWidget):
         item = self.itemAt(point)
         row = item.data(0, _ROLE) if item is not None else None
         if (event.button() == QtCore.Qt.LeftButton and row is not None and row.kind == 'feature_group'
-                and self.columnAt(point.x()) in (0, self.NICKNAME)
+                and self.columnAt(point.x()) in (self.NICKNAME, self.FEATURE_NAME)
                 and point.x() >= self.visualRect(self.indexFromItem(item, 0)).left()):
             # Capture the selected headers before Qt handles the press.
             headers = (row,)
@@ -990,7 +1009,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
                         self._toggle_history_eye(item)
                     return True
                 if (item and not component_row and event.button() == QtCore.Qt.LeftButton
-                        and tree.columnAt(event.pos().x()) in (0, HistoryTree.NICKNAME)
+                        and tree.columnAt(event.pos().x()) in (HistoryTree.NICKNAME, HistoryTree.FEATURE_NAME)
                         and event.pos().x() >= tree.visualItemRect(item).left()):
                     from .selection_list import feature_picker_active, pick_intent
                     if feature_picker_active():
@@ -1466,9 +1485,9 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     item.setForeground(0, QtGui.QBrush(QtGui.QColor(128, 128, 128))
                                        if dimmed else QtGui.QBrush())
                     if row.kind == 'history_component':
-                        item.setFont(HistoryTree.NICKNAME, font)
-                        item.setBackground(HistoryTree.NICKNAME, item.background(0))
-                        item.setData(HistoryTree.NICKNAME, _ACTIVE, is_active)
+                        item.setFont(HistoryTree.FEATURE_NAME, font)
+                        item.setBackground(HistoryTree.FEATURE_NAME, item.background(0))
+                        item.setData(HistoryTree.FEATURE_NAME, _ACTIVE, is_active)
                     if index < 2:
                         for role in (_ACTIVE, _EDITED):
                             item.setData(1, role, item.data(0, role))
@@ -1739,17 +1758,19 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     continue
                 obj = lookup(row.ref)
                 status = None
-                if index < 2:
+                if index < 2 or row.kind == 'history_component':
                     value = ''
                     info = ''
-                    if row.kind in component_columns.PART_ROWS:
+                    if row.kind == 'history_component' or row.kind in component_columns.PART_ROWS:
                         label, status, info = plm(obj)
                         if row.kind == 'instance_group':
                             states = {plm(lookup(child.ref)) for child in row.children}
                             label, status, info = next(iter(states)) if len(states) == 1 else ('', None, '')
-                        value = component_columns.caption(part_identity.number(obj), label)
-                    item.setText(1, value)
-                    item.setToolTip(1, value)
+                        number = row.number if row.kind == 'history_component' else part_identity.number(obj)
+                        value = component_columns.caption(number, label)
+                    number_column = HistoryTree.FEATURE_NAME if index == 2 else 1
+                    item.setText(number_column, value)
+                    item.setToolTip(number_column, value)
                     item.setToolTip(0, info)
                     item.setData(0, _PLM_STATUS, info)
                     item.setData(0, QtCore.Qt.AccessibleDescriptionRole, info)
@@ -1767,14 +1788,14 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 item.setIcon(0, component_columns.status_icon(icon, status))
                 if row.kind == 'feature_group':
                     item.setIcon(0, tree.style().standardIcon(QtWidgets.QStyle.SP_DirIcon))
-                    item.setText(HistoryTree.NICKNAME, '')
+                    item.setText(HistoryTree.FEATURE_NAME, '')
                     item.setToolTip(0, row.label + '\nDrag to move the group. Right-click to edit or ungroup.')
                 if index == 2 and row.technical:
                     from .history_operations import presentation, nickname
                     text, icon = presentation(obj, row.technical, item.icon(0))
                     alias = nickname(obj, text)
-                    item.setText(0, text)
-                    item.setToolTip(0, text)
+                    item.setText(HistoryTree.FEATURE_NAME, text)
+                    item.setToolTip(HistoryTree.FEATURE_NAME, text)
                     item.setIcon(0, icon)
                     item.setText(HistoryTree.NICKNAME, alias)
                     item.setToolTip(HistoryTree.NICKNAME, alias + '\nDouble-click or press F2 to edit')
@@ -1785,11 +1806,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 flags = QtCore.Qt.ItemIsEnabled | QtCore.Qt.ItemIsSelectable
                 if index == 2 and row.kind == 'history_component':
                     item.setIcon(1, QtGui.QIcon())
-                    value = component_columns.caption(row.number, plm(obj)[0])
-                    item.setText(0, value)
-                    item.setText(HistoryTree.NICKNAME, row.label)
-                    item.setToolTip(0, value + '\nActive component - right-click to rename')
-                    item.setToolTip(HistoryTree.NICKNAME, row.label)
+                    hint = row.label + '\nActive component - right-click to rename'
+                    item.setToolTip(0, (info + '\n' if info else '') + hint)
                 elif index == 2 and self._history_eyes:
                     shown = row.visible
                     item.setIcon(1, _eye_icon(shown, tree.palette().text().color()))
@@ -2296,7 +2314,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
             if (self._binding != binding or not row.technical or not item or not owner
                     or obj.Document != owner.Document or not document.owned_path(owner, obj)):
                 raise ValueError('Choose a feature in the active component.')
-            return obj, item.text(0), nickname(obj, item.text(0))
+            technical = item.text(HistoryTree.FEATURE_NAME)
+            return obj, technical, nickname(obj, technical)
 
         obj, technical, before = target()
         value, accepted = QtWidgets.QInputDialog.getText(

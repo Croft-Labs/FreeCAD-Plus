@@ -1,3 +1,20 @@
+## Working installation | December 26, 2026 | History columns and PLM badges
+
+History shows Nickname beside the icon, followed by Feature name. The active
+row shows the component name and current PLM badge on the left and the part
+number and revision on the right. The owner approved preview `95d3929b9d1c`.
+
+The isolated native harness passed with the source overlay and again using
+the installed panel. Checks covered nickname editing, F2, Undo, opening
+features from either the icon or automatic name, visibility, selection,
+group moves and both header cells retaining the active document. A disposable
+PLM assembly verified the icon, caption and checkout information against
+Assembly for Draft, Released and Checked out components.
+
+The previous panel and the installed source passed SHA-256 verification.
+The backup is in `rollback/history-nickname-status-20261226-105639/installation.json`.
+The update loads on launch. The running modeling session was left open.
+
 ## Working installation | December 25, 2026 | Reference image crop
 
 The Reference Image task has four viewport handles, pixel margins, automatic

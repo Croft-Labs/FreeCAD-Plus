@@ -554,6 +554,40 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
     assert dock.plm_legend.isVisible()
     ui.main.grab().save(str(output / "assembly-status-icons.png"))
 
+    step("history-component-lifecycle-icons")
+    history = dock.trees[2]
+
+    def check_history_header(component, status):
+        row = item_for(tree, component)
+        expected_icon = row.icon(0).pixmap(20, 20).toImage()
+        caption = row.text(1)
+
+        def edit_component(menu):
+            edit = next(a for a in menu.actions() if a.text() == "Edit within assembly")
+            ui.click(menu, menu.actionGeometry(edit))
+
+        ui.dialog_after(lambda: ui.context_menu(tree.viewport(), tree.visualItemRect(row).center()),
+                        edit_component, popup=True)
+        QtTest.QTest.qWait(230)
+        ui.click(tab, tab.tabRect(2))
+        QtTest.QTest.qWait(160)
+        header = history.topLevelItem(0)
+        assert header.data(0, panel._ROLE).kind == "history_component"
+        assert header.text(history.NICKNAME) == part_identity.name(component)
+        assert header.text(history.FEATURE_NAME) == caption, (header.text(history.FEATURE_NAME), caption)
+        assert header.data(0, panel._PLM_STATUS) == status, header.toolTip(0)
+        assert header.data(0, C.Qt.AccessibleDescriptionRole) == status
+        assert status in header.toolTip(0) and header.icon(1).isNull()
+        assert header.icon(history.NICKNAME).pixmap(20, 20).toImage() == expected_icon
+        assert area.activeSubWindow() is readonly
+        assert history.grab().save(str(output / ("history-" + status.split()[0].lower() + ".png")))
+        ui.click(tab, tab.tabRect(1))
+        QtTest.QTest.qWait(160)
+
+    check_history_header(draft, "Draft")
+    check_history_header(released, "Released")
+    check_history_header(definition, "Checked out by you")
+
     step("reopen-project-with-child-checkout")
     def discard_fixture_changes():
         dialog = W.QApplication.activeModalWidget()
@@ -613,7 +647,7 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
 
     step("keep-document-after-history-component-header")
     history = dock.trees[2]
-    for column in (0, panel.HistoryTree.NICKNAME):
+    for column in (history.NICKNAME, history.FEATURE_NAME):
         ui.click(tab, tab.tabRect(2))
         QtTest.QTest.qWait(150)
         header = history.topLevelItem(0)

@@ -68,8 +68,9 @@ when the source has transparent margins. Selection from the viewport or History
 uses the configured Selection color. Viewport hover uses the configured
 Preselection color.
 
-Assembly and Parts use badges on component icons for checked out, draft and
-released revisions. The checkout tooltip identifies who holds the checkout.
+Assembly, Parts and the active component at the top of History use the same
+Checked out, Draft and Released badges. The checkout tooltip identifies who
+holds the checkout. A component with no PLM revision uses its regular icon.
 Assembly constraints retain their distinct icon. The standard Plus dock layout
 starts with two-thirds of the left dock height for Components and one-third
 for Properties.
@@ -193,9 +194,9 @@ output Body. Retain the input geometry and restore available tips in one Undo.
 
 ## Component identity and release selection · December 15, 2026
 
-In History, show the active part number next to its icon under **Feature name**
-and the part name under **Nickname**. Keep the active shading, context menu
-and existing rename behavior across both fields.
+In History, show the active component icon and part name under **Nickname**
+and its part number and revision under **Feature name**. Keep the active
+shading, context menu and existing rename behavior across both fields.
 
 In Croft PLM, [Release revisions](../CROFT_PLM.md#release-selection) supports
 search, filters, bulk selection and review before release.
@@ -230,8 +231,8 @@ Cancel discards changes since Apply. Neither operation closes another edit.
 
 ## History feature names · December 15, 2026
 
-Show **Feature name** and **Nickname** as separate columns in the
-active component's History. Number each feature type in History order
+Show **Nickname** first with the feature icon and **Feature name** second in
+the active component's History. Number each feature type in History order
 starting at 01. Feature names such as `Sketch 01` and
 `Extrude 01 (new body)` are automatic and read-only. Keep the operation
 suffix and icon current when the feature changes.
@@ -241,7 +242,7 @@ a name. Show the descriptive part of existing labels such as
 `Sketch 01 - Terminal housing` as `Terminal housing`. Double-click the
 nickname or press F2 to edit it. Clearing the field restores automatic
 naming. Preserve nickname overrides through edits, reorder, save and
-reopen. Support Undo and Redo. Double-clicking the feature name still
+reopen. Support Undo and Redo. Double-clicking the icon or feature name still
 edits the feature. Keep the eye on the left, optional Layer on the
 right and the single active component heading across the row.
 

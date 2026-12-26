@@ -36,14 +36,16 @@ class TestHistoryNames(unittest.TestCase):
         tree.resize(380, 240)
         tree.feature_columns(True)
         header = tree.header()
-        self.assertEqual([header.logicalIndex(i) for i in range(4)], [1, 0, tree.NICKNAME, 2])
+        self.assertEqual([header.logicalIndex(i) for i in range(4)], [1, tree.NICKNAME, tree.FEATURE_NAME, 2])
+        self.assertEqual(tree.treePosition(), tree.NICKNAME)
         self.assertTrue(tree.isColumnHidden(2))
         self.assertEqual(tree.headerItem().text(tree.NICKNAME), 'Nickname')
-        self.assertEqual(tree.headerItem().text(0), 'Feature name')
+        self.assertEqual(tree.headerItem().text(tree.FEATURE_NAME), 'Feature name')
         self.assertFalse(tree.isHeaderHidden())
         tree.feature_columns(False)
         self.assertTrue(tree.isHeaderHidden())
-        self.assertTrue(tree.isColumnHidden(tree.NICKNAME))
+        self.assertFalse(tree.isColumnHidden(tree.NICKNAME))
+        self.assertTrue(tree.isColumnHidden(tree.FEATURE_NAME))
         tree.deleteLater()
         app.processEvents()
 
@@ -229,7 +231,7 @@ class TestHistoryOperations(unittest.TestCase):
         undo = self.doc.UndoCount
         native = [o.ViewObject.Icon.pixmap(32, 32).toImage() for o in features]
         for _ in range(3):self.panel.refresh()
-        self.assertEqual([self.item(o).text(0) for o in features],
+        self.assertEqual([self.item(o).text(panel.HistoryTree.FEATURE_NAME) for o in features],
                          ['Extrude 01 (new body)', 'Extrude 02 (add)', 'Extrude 03 (subtract)'])
         self.assertEqual([self.item(o).text(panel.HistoryTree.NICKNAME) for o in features],
                          ['extrude001', 'extrude002', 'extrude003'])
@@ -256,18 +258,18 @@ class TestHistoryOperations(unittest.TestCase):
         extrusion.save(self.doc, [(profile, '')], {'target': (first, '')},
                        {'length': 4., 'operation': 'Subtract', 'reverse': True}, feature)
         settle(); self.assertEqual(feature.ID, identity)
-        self.assertEqual(self.item(feature).text(0), 'Extrude 02 (subtract)')
+        self.assertEqual(self.item(feature).text(panel.HistoryTree.FEATURE_NAME), 'Extrude 02 (subtract)')
         self.assertEqual(self.doc.UndoCount, undo + 1)
-        self.doc.undo(); settle(); self.assertEqual(self.item(feature).text(0), 'Extrude 02 (add)')
+        self.doc.undo(); settle(); self.assertEqual(self.item(feature).text(panel.HistoryTree.FEATURE_NAME), 'Extrude 02 (add)')
         with document.transaction(self.doc, 'Rename feature'):feature.Label = 'Bore (revision A)'
-        settle(); self.assertEqual(self.item(feature).text(0), 'Extrude 02 (add)')
+        settle(); self.assertEqual(self.item(feature).text(panel.HistoryTree.FEATURE_NAME), 'Extrude 02 (add)')
         self.panel.refresh(); self.assertEqual(feature.Label, 'Bore (revision A)')
         self.assertEqual(self.item(feature).text(panel.HistoryTree.NICKNAME), 'Bore (revision A)')
 
     def test_editor_is_independent_undoable_and_resettable(self):
         profile = self.circle(5); self.panel.refresh(); settle()
         tree = self.panel.trees[2]; nick = tree.NICKNAME
-        self.assertEqual([tree.headerItem().text(i) for i in (0, nick)], ['Feature name', 'Nickname'])
+        self.assertEqual([tree.headerItem().text(i) for i in (nick, tree.FEATURE_NAME)], ['Nickname', 'Feature name'])
         self.assertFalse(tree.isHeaderHidden())
         original = profile.Name, profile.Label, profile.ID
         undo = self.doc.UndoCount
@@ -275,7 +277,7 @@ class TestHistoryOperations(unittest.TestCase):
             with patch.object(QtWidgets.QInputDialog, 'getText', return_value=('Terminal housing', accepted)):
                 tree.itemDoubleClicked.emit(self.item(profile), nick)
             settle()
-            self.assertEqual(self.item(profile).text(0), 'Sketch 01')
+            self.assertEqual(self.item(profile).text(tree.FEATURE_NAME), 'Sketch 01')
             self.assertEqual(self.item(profile).text(nick), 'Terminal housing' if accepted else 'Sketch 01')
             self.assertEqual(self.doc.UndoCount, undo + int(accepted))
         self.doc.undo(); settle()
@@ -291,7 +293,7 @@ class TestHistoryOperations(unittest.TestCase):
 
     def test_save_reopen_keeps_raw_labels_and_derived_presentation(self):
         features, _ = self.fixture(); names = [o.Name for o in features]
-        operations.set_nickname(features[0], 'Insulating housing', self.item(features[0]).text(0))
+        operations.set_nickname(features[0], 'Insulating housing', self.item(features[0]).text(panel.HistoryTree.FEATURE_NAME))
         expected = [(o.Label, o.ID, o.Shape.Volume) for o in features]
         path = Path(os.environ['PLUS_TEST_DIR']) / 'HistoryOperations.cadprt'
         document.save_document(self.doc, path); App.closeDocument(self.doc.Name)
@@ -299,7 +301,7 @@ class TestHistoryOperations(unittest.TestCase):
         self.panel = panel.show_panel(); self.panel.tabs.setCurrentIndex(2); self.panel.refresh(); settle()
         reopened = [self.doc.getObject(name) for name in names]
         self.assertEqual(expected, [(o.Label, o.ID, o.Shape.Volume) for o in reopened])
-        self.assertEqual([self.item(o).text(0) for o in reopened],
+        self.assertEqual([self.item(o).text(panel.HistoryTree.FEATURE_NAME) for o in reopened],
                          ['Extrude 01 (new body)', 'Extrude 02 (add)', 'Extrude 03 (subtract)'])
         self.assertEqual(self.item(reopened[0]).text(panel.HistoryTree.NICKNAME), 'Insulating housing')
         self.assertEqual(self.doc.UndoCount, 0)
@@ -344,7 +346,7 @@ class TestHistoryOperations(unittest.TestCase):
 
     def test_icon_cache_and_untouched_coordinate_and_sketch_rows(self):
         profile = self.circle(5); self.panel.refresh(); settle()
-        self.assertEqual(self.item(profile).text(0), 'Sketch 01')
+        self.assertEqual(self.item(profile).text(panel.HistoryTree.FEATURE_NAME), 'Sketch 01')
         self.assertEqual(self.item(profile).text(panel.HistoryTree.NICKNAME), 'Sketch 01')
         self.assertIsNone(operations.describe(profile))
         for obj in self.owner.Origin.OriginFeatures:self.assertIsNone(operations.describe(obj))

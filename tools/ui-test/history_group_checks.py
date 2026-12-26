@@ -9,7 +9,7 @@ import FreeCADGui as Gui
 import Part
 from PySide6 import QtCore, QtGui, QtTest, QtWidgets
 
-from freecad_plus import document, editing, history_groups, measurements, panel, planes, reference_image
+from freecad_plus import document, editing, history_groups, measurements, panel, part_identity, planes, reference_image
 
 
 def check_history_groups(ui, output, progress):
@@ -86,6 +86,43 @@ def check_history_groups(ui, output, progress):
             rect = listing.visualItemRect(item).intersected(listing.viewport().rect())
             ui.click(listing.viewport(), rect)
             return item
+
+        step('history-nickname-first-and-feature-name-second')
+        nick, feature = tree.NICKNAME, tree.FEATURE_NAME
+        assert [tree.header().logicalIndex(i) for i in range(4)] == [1, nick, feature, 2]
+        assert [tree.headerItem().text(i) for i in (nick, feature)] == ['Nickname', 'Feature name']
+        assert tree.treePosition() == nick and tree.isColumnHidden(2)
+        header = tree.topLevelItem(0)
+        assert header.text(nick) == part_identity.name(owner) and header.text(feature) == part_identity.number(owner)
+        assert not header.icon(nick).isNull() and header.icon(1).isNull()
+        assert not header.data(nick, panel._PLM_STATUS)
+        original = sketches[0].Name, sketches[0].Label
+        first = item_for(sketches[0])
+        assert first.text(feature) == 'Sketch 01' and not first.icon(nick).isNull()
+        assert first.icon(feature).isNull()
+
+        def change_nickname(dialog):
+            assert dialog.windowTitle() == 'Edit nickname', dialog.windowTitle()
+            field = dialog.findChild(QtWidgets.QLineEdit)
+            ui.click(field)
+            QtTest.QTest.keyClick(field, QtCore.Qt.Key_A, QtCore.Qt.ControlModifier)
+            QtTest.QTest.keyClicks(field, 'Guide profile')
+            ui.click(dialog.findChild(QtWidgets.QDialogButtonBox).button(QtWidgets.QDialogButtonBox.Ok))
+
+        click_row(sketches[0])
+        hit = QtCore.QRect(point(sketches[0]), QtCore.QSize(1, 1))
+        ui.dialog_after(lambda: ui.click(tree.viewport(), hit, double=True), change_nickname)
+        QtTest.QTest.qWait(180)
+        first = item_for(sketches[0])
+        assert (first.text(nick), first.text(feature)) == ('Guide profile', 'Sketch 01')
+        assert (sketches[0].Name, sketches[0].Label) == original
+        tree.grab().save(str(output / 'history-nickname-first.png'))
+        ui.dialog_after(lambda: QtTest.QTest.keyClick(tree, QtCore.Qt.Key_F2),
+                        lambda dialog: QtTest.QTest.keyClick(dialog, QtCore.Qt.Key_Escape))
+        assert item_for(sketches[0]).text(nick) == 'Guide profile'
+        ui.menu('&Edit', 'Std_Undo')
+        QtTest.QTest.qWait(150)
+        assert item_for(sketches[0]).text(nick) == item_for(sketches[0]).text(feature) == 'Sketch 01'
 
         step('reorder-selected-history-features')
         click_row(sketches[0])

@@ -47,7 +47,7 @@ def check_reference_crop(ui, output, progress):
             reveal(widget)
             ui.click(widget)
 
-        def open_crop():
+        def open_crop(target='menu'):
             QtTest.QTest.qWait(200)
             dock.refresh()
             ui.click(dock.tabs.tabBar(), dock.tabs.tabBar().tabRect(2))
@@ -62,7 +62,16 @@ def check_reference_crop(ui, output, progress):
                 action = next(item for item in menu.actions() if item.text() == 'Edit Reference Image…')
                 ui.click(menu, menu.actionGeometry(action))
 
-            ui.dialog_after(lambda: ui.context_menu(tree.viewport(), point), edit_image, popup=True)
+            if target == 'menu':
+                ui.dialog_after(lambda: ui.context_menu(tree.viewport(), point), edit_image, popup=True)
+            else:
+                cell = tree.visualRect(tree.indexFromItem(row, tree.FEATURE_NAME))
+                if target == 'icon':
+                    cell = tree.visualRect(tree.indexFromItem(row, tree.NICKNAME))
+                    cell.setWidth(tree.style().pixelMetric(QtWidgets.QStyle.PM_SmallIconSize))
+                hit = cell.intersected(tree.viewport().rect())
+                ui.click(tree.viewport(), hit)
+                ui.click(tree.viewport(), hit, double=True)
             QtTest.QTest.qWait(180)
             task = reference_image_task._active
             assert task and task.overlay, (dock.message.text(), task.form.status.text() if task else '')
@@ -149,7 +158,7 @@ def check_reference_crop(ui, output, progress):
         assert_full()
 
         step('save-crop-as-one-undo-step')
-        task = open_crop()
+        task = open_crop('feature')
         task.set_crop((21, 16, 10, 8))
         QtTest.QTest.qWait(100)
         click(task.shared_panel.completion.done)
@@ -177,7 +186,7 @@ def check_reference_crop(ui, output, progress):
         assert_crop((21, 16, 10, 8))
 
         step('reset-crop-from-reopened-embedded-source')
-        task = open_crop()
+        task = open_crop('icon')
         assert task.margins() == (21, 16, 10, 8)
         click(task.form.reset_crop)
         QtTest.QTest.qWait(130)

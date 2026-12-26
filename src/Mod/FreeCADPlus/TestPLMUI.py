@@ -282,7 +282,7 @@ class TestPLMUI(unittest.TestCase):
         child_caption = f"{child_row['part_number']} · {child_row['label']}"
         for index, kind, column, caption in ((0, "model", 1, parent_caption),
                                               (1, "assembly", 1, parent_caption),
-                                              (2, "history_component", 0, parent_caption)):
+                                              (2, "history_component", panel.HistoryTree.FEATURE_NAME, parent_caption)):
             self.assertIn(caption, [item.text(column) for item in widget._maps[index].values()
                                     if item.data(0, panel._ROLE).kind == kind])
         self.assertEqual([item.text(1) for item in widget._maps[1].values()
