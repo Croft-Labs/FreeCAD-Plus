@@ -1,3 +1,26 @@
+## Working installation | December 26, 2026 | Explicit spline editing
+
+A single pick selects a spline. Double-click and the Edit context action on
+the curve or Elements row open Tasks. Apply and Cancel exit the draft. Elements
+deletes the whole curve through the sketch view's native undo transaction.
+Through-point cubics use round-trip precision in replay, recompute on finish
+and recognize uniform weights after restore. Exposed control poles retain
+their editing mode. Re-curving a restored straight span restores movable handles.
+
+The incremental Sketcher build linked. The build-tree executable hit an
+access violation during Save in a disposable sketch. Its cause remains
+unresolved. The working installation reproduced the original 13-pole issue
+with the old modules (92f06775). With both updated modules the isolated native
+harness saved and reopened the same five-point draft, verified the knots and
+multiplicities, and measured a maximum pole difference of 5.56e-17 or less
+(747c31a7, Ctrl+S and 67c03560, File > Save). Both right-click Edit routes,
+curved span restoration and two straight spans meeting at a corner passed
+(98f031cf). The stock spline-creation route passed explicit editing, Elements
+deletion and Undo (acc19c1b). Disposable checks covered point edits, handles,
+line joins, modes, cancellation, Undo/Redo and both entry menus. No owner
+model was used. Module backups and hashes are in
+rollback/spline-explicit-edit-20261226-01/installation.json.
+
 ## Working installation | December 26, 2026 | PLM child save prompt
 
 Saving a checkout copy now discounts the XLink timestamp touch on previously

@@ -307,7 +307,7 @@ def check_through_spline_editor(ui, output, progress):
             )
             QtWidgets.QApplication.sendEvent(viewport, event)
 
-        step("drag-handle-with-tasks-closed")
+        step("single-click-selects-without-editing")
         position = span_at(1)
         hover(position)
         edge = f"Edge{before + 1}"
@@ -318,12 +318,14 @@ def check_through_spline_editor(ui, output, progress):
         assert control("BSplineCreationPoints", visible=False) is None
         QtTest.QTest.qWait(80)
         control("SketchCancelAction")
+        assert any(name.split(".")[-1] == edge for s in Gui.Selection.getSelectionEx()
+                   for name in s.SubElementNames)
         previous = geometry().getPoles()[4]
         anchor = geometry().getPoles()[3]
         square = project(previous)
         ui.drag(viewport, square, square + QtCore.QPoint(9, -17))
         control("SketchCancelAction")
-        assert (geometry().getPoles()[4] - previous).Length > 0.1
+        assert (geometry().getPoles()[4] - previous).Length < 1e-6
         assert (geometry().getPoles()[3] - anchor).Length < 1e-6
 
         step("double-click-open-tasks-and-drag-handle")
@@ -345,7 +347,7 @@ def check_through_spline_editor(ui, output, progress):
         pole = project(geometry().getPoles()[4])
         ui.drag(viewport, pole, pole + QtCore.QPoint(15, 18))
         assert points.currentRow() == 1
-        ui.click(control("BSplineCloseTasks"))
+        ui.click(control("BSplineFinish"))
         assert control("BSplineCreationPoints", visible=False) is None
         poles = geometry().getPoles()
         incoming, outgoing = poles[2] - poles[3], poles[4] - poles[3]
@@ -355,11 +357,16 @@ def check_through_spline_editor(ui, output, progress):
         step("straighten-segment-and-check-tangent-join")
         def straighten(span):
             position = span_at(span)
+            hover(position)
+            ui.click(viewport, hit(position), double=True)
+            control("BSplineCreationPoints", QtWidgets.QListWidget)
+
             def choose(menu):
                 action = next(a for a in menu.actions() if a.text() == "Make Segment Straight")
                 ui.click(menu, menu.actionGeometry(action))
             ui.dialog_after(lambda: ui.click(viewport, hit(position), button=QtCore.Qt.RightButton),
                             choose, popup=True)
+            ui.click(control("BSplineFinish"))
 
         straighten(1)
         position = span_at(1)
@@ -371,7 +378,7 @@ def check_through_spline_editor(ui, output, progress):
         assert [point_type.itemText(i) for i in range(point_type.count())] == [
             "Smooth/Straight Point", "Corner Point",
         ]
-        ui.click(control("BSplineCloseTasks"))
+        ui.click(control("BSplineFinish"))
         poles = geometry().getPoles()
         chord = poles[6] - poles[3]
         assert (poles[4] - poles[3] - chord / 3).Length < 1e-6
@@ -389,7 +396,7 @@ def check_through_spline_editor(ui, output, progress):
         assert point_type.currentText() == "Corner Point"
         pole = project(poles[2])
         ui.drag(viewport, pole, pole + QtCore.QPoint(12, 24))
-        ui.click(control("BSplineCloseTasks"))
+        ui.click(control("BSplineFinish"))
         poles = geometry().getPoles()
         chord = poles[6] - poles[3]
         assert (poles[3] - poles[2]).cross(chord).Length > .1
@@ -872,6 +879,47 @@ def check_spline_creation(ui, output, progress):
                 assert (projected - expected_point).manhattanLength() <= tolerance, (
                     mode, projected, expected_point,
                 )
+        progress(output, "step", action="select-and-explicitly-edit-through-spline")
+        assert not sketch.Shape.isNull(), "Finish left the sketch without pickable geometry"
+        edge = f"Edge{sketch.GeometryCount}"
+        knots = curve.getKnots()
+        location = project(curve.value((knots[1] + knots[2]) / 2))
+        original = curve.getPoles()
+        pick(location)
+        QtTest.QTest.qWait(QtWidgets.QApplication.doubleClickInterval() + 50)
+        assert any(name.split(".")[-1] == edge for s in Gui.Selection.getSelectionEx()
+                   for name in s.SubElementNames)
+        assert not any(isValid(w) and w.isVisible() for w in ui.main.findChildren(
+            QtWidgets.QListWidget, "BSplineCreationPoints"))
+        assert sketch.Geometry[-1].getPoles() == original
+        ui.click(viewport, QtCore.QRect(location, QtCore.QSize(1, 1)), double=True)
+        QtTest.QTest.qWait(150)
+        listing = widget(QtWidgets.QListWidget, "BSplineCreationPoints")
+        assert listing.count() == len(saved)
+        assert widget(QtWidgets.QPushButton, "BSplineFinish").text() == "Apply"
+        ui.click(widget(QtWidgets.QPushButton, "BSplineFinish"))
+        QtTest.QTest.qWait(150)
+        assert sketch.Geometry[-1].getPoles() == original
+        progress(output, "step", action="delete-through-spline-from-elements")
+        tree = widget(QtWidgets.QListWidget, "listWidgetElements")
+        def through_row():
+            return next(tree.item(i) for i in range(tree.count())
+                        if tree.item(i).data(QtCore.Qt.UserRole) == sketch.GeometryCount - 1)
+
+        def delete_curve(menu):
+            commands = {a.text().replace("&", ""): a for a in menu.actions()}
+            assert commands["Edit"].isEnabled() and commands["Delete"].isEnabled()
+            ui.click(menu, menu.actionGeometry(commands["Delete"]))
+
+        rect = visible_row(tree, through_row())
+        rect.setLeft(rect.center().x())
+        ui.dialog_after(lambda: ui.context_menu(tree.viewport(), rect.center()), delete_curve, popup=True)
+        QtTest.QTest.qWait(200)
+        assert sketch.GeometryCount == initial
+        assert len([g for g in sketch.Geometry if g.TypeId == "Part::GeomBSplineCurve"]) == 1
+        ui.shortcut(QtCore.Qt.Key_Z, QtCore.Qt.ControlModifier)
+        QtTest.QTest.qWait(200)
+        assert sketch.Geometry[-1].getPoles() == original
         progress(output, "step", action="cancel-b-spline-draft")
         before = sketch.GeometryCount
         ui.toolbar("Sketcher_CreateBSpline")

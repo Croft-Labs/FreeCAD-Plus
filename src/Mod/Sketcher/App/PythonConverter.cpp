@@ -206,6 +206,8 @@ template<typename T>
 std::string makeSplineInfoArrayString(const std::vector<T>& rInfoVec)
 {
     std::stringstream stream;
+    // Preserve tangent symmetry and straight spans across command replay.
+    stream.precision(std::numeric_limits<double>::max_digits10);
     if constexpr (std::is_same_v<T, Base::Vector3d>) {
         for (const auto& rInfo : rInfoVec) {
             stream << "App.Vector(" << rInfo.x << ", " << rInfo.y << "), ";

@@ -22,13 +22,13 @@ Cancel and Escape discard the draft. The standalone B-spline editing group
 is removed from the Plus ribbon. The Classic toolbar and Sketch menu commands
 remain available.
 
-Single-click an existing spline to edit its handles directly in the sketch.
-Double-click the spline or its Elements row to open dedicated **Edit B-spline**
-Tasks. The point list and sketch selection stay synchronized. **Close Tasks**
-applies the edits and leaves the handles available in the sketch. **Apply**
-finishes the operation. Sketcher constraints still govern which edits can be saved.
+Single-click an existing spline to select it. Double-click or choose **Edit**
+from the context menu on the curve or its Elements row to open **Edit B-spline**
+Tasks. Only this editing session displays points and handles. **Apply** commits
+the draft and **Cancel** discards it. Both exit editing. Delete on the Elements
+row removes the entire spline. Delete in the point list removes an interior point.
 
-**Show tangent handles** applies with Tasks open or closed and defaults to on.
+**Show tangent handles** defaults to on during editing.
 **Auto-adjust tangents** reshapes nearby tangents when a through point moves.
 Smooth Point keeps opposite handles equal in length. Straight Point keeps them
 collinear and allows different lengths. Corner Point lets them move independently.

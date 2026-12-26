@@ -97,7 +97,7 @@ namespace SketcherGui
 {
 GeometryCreationMode geometryCreationMode = GeometryCreationMode::Normal;
 
-bool ViewProviderSketch::editBSpline(int geoId, bool showPanel)
+bool ViewProviderSketch::editBSpline(int geoId)
 {
     if (!qApp->property("FreeCADPlusSplineCreation").toBool()
         || !isInEditMode() || sketchHandler || geoId < 0) {
@@ -109,7 +109,14 @@ bool ViewProviderSketch::editBSpline(int geoId, bool showPanel)
     if (!spline) {
         return false;
     }
-    activateHandler(std::make_unique<DrawSketchHandlerBSpline>(geoId, *spline, showPanel));
+    // A two-point through spline and a four-pole cubic have the same knot vector.
+    // Respect the control geometry of splines made by the control-pole tool.
+    const auto& constraints = getSketchObject()->Constraints.getValues();
+    const bool hasControlPoles = std::any_of(constraints.begin(), constraints.end(), [geoId](auto* c) {
+        return c->Type == Sketcher::InternalAlignment && c->AlignmentType == Sketcher::BSplineControlPoint
+            && c->Second == geoId;
+    });
+    activateHandler(std::make_unique<DrawSketchHandlerBSpline>(geoId, *spline, hasControlPoles));
     return true;
 }
 }

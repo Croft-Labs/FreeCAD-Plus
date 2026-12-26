@@ -1051,8 +1051,7 @@ bool ViewProviderSketch::mouseButtonPressed(int Button, bool pressed, const SbVe
     // Identify draft spline points and spans from the cursor projection before any
     // sketch point or grid snapping is applied.
     const bool pickSplineDraft = Mode == STATUS_SKETCH_UseHandler
-        && (sketchHandler->getToolName() == "DSH_BSplineCreation"
-            || sketchHandler->getToolName() == "DSH_BSplineHandles");
+        && sketchHandler->getToolName() == "DSH_BSplineCreation";
 
     if (pp && !pickSplineDraft) {
         const SoDetail* detail = pp->getDetail();
@@ -1163,12 +1162,6 @@ bool ViewProviderSketch::mouseButtonPressed(int Button, bool pressed, const SbVe
                     setSketchMode(STATUS_NONE);
                     return true;
                 case STATUS_SELECT_Edge:
-                    if (replaceSelection && !(modifiers & (Qt::AltModifier | Qt::MetaModifier))) {
-                        const auto hit = editCoinManager->detectPreselection(pp.get());
-                        if (hit.GeoIndex >= 0 && editBSpline(hit.GeoIndex, false)) {
-                            return true;
-                        }
-                    }
                     if (pp) {
                         // Base::Console().log("Select Point:%d\n",this->DragPoint);
                         std::stringstream ss;
@@ -1450,10 +1443,6 @@ bool ViewProviderSketch::editBSplineAt(const QWidget* receiver, const QPoint& po
         return false;
     }
     if (sketchHandler) {
-        if (sketchHandler->getToolName() == "DSH_BSplineHandles") {
-            sketchHandler->openSplinePanel();
-            return true;
-        }
         return false;
     }
     const auto local = viewport->mapFrom(receiver, position);
@@ -1670,6 +1659,11 @@ bool ViewProviderSketch::mouseMove(const SbVec2s& cursorPos, Gui::View3DInventor
         case STATUS_SELECT_Edge:
             if (!getSolvedSketch().hasConflicts() && preselection.isPreselectCurveValid()) {
                 int geoId = preselection.PreselectCurve;
+                if (geoId >= 0 && qApp->property("FreeCADPlusSplineCreation").toBool()
+                    && getSketchObject()->getGeometry(geoId)->is<Part::GeomBSplineCurve>()) {
+                    // A picked spline stays selection-only until its editor owns the draft.
+                    return true;
+                }
                 Sketcher::PointPos pos = Sketcher::PointPos::none;
 
                 initDragging(geoId, pos, viewer);
@@ -5000,6 +4994,7 @@ void ViewProviderSketch::generateContextMenu()
     int selectedPoints = 0;
     int selectedConstraints = 0;
     int selectedBsplines = 0;
+    int splineId = -1;
     int selectedBsplineKnots = 0;
     int selectedOrigin = 0;
     int selectedEndPoints = 0;
@@ -5030,6 +5025,7 @@ void ViewProviderSketch::generateContextMenu()
                         }
                         else if (geo->is<Part::GeomBSplineCurve>()) {
                             ++selectedBsplines;
+                            splineId = geoId;
                         }
                         else {
                             ++selectedConics;
@@ -5257,6 +5253,12 @@ void ViewProviderSketch::generateContextMenu()
     QMenu contextMenu(
         qobject_cast<Gui::View3DInventor*>(this->getActiveView())->getViewer()->getGLWidget());
     Gui::MenuManager::getInstance()->setupContextMenu(&menu, contextMenu);
+    if (qApp->property("FreeCADPlusSplineCreation").toBool() && splineId >= 0
+        && selectedEdges == 1 && selectedPoints == 0 && !sketchHandler) {
+        auto* edit = new QAction(tr("Edit"), &contextMenu);
+        QObject::connect(edit, &QAction::triggered, &contextMenu, [this, splineId] { editBSpline(splineId); });
+        contextMenu.insertAction(contextMenu.actions().value(0), edit);
+    }
     contextMenu.exec(QCursor::pos());
 }
 

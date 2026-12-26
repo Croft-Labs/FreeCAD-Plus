@@ -25,6 +25,8 @@
 
 #include <numeric>
 
+#include <algorithm>
+#include <functional>
 #include <QApplication>
 #include <QButtonGroup>
 #include <QCheckBox>
@@ -128,12 +130,9 @@ public:
 
         auto* completion = new QHBoxLayout;
         cancel = new QPushButton(tr("Cancel"), this);
-        closeTasks = new QPushButton(tr("Close Tasks"), this);
-        closeTasks->setObjectName(QStringLiteral("BSplineCloseTasks"));
         done = new QPushButton(tr("Finish B-spline"), this);
         done->setObjectName(QStringLiteral("BSplineFinish"));
         completion->addStretch();
-        completion->addWidget(closeTasks);
         completion->addWidget(cancel);
         completion->addWidget(done);
         static_cast<QVBoxLayout*>(layout())->addLayout(completion);
@@ -163,7 +162,6 @@ public:
     QPushButton* remove;
     QPushButton* cancel;
     QPushButton* done;
-    QPushButton* closeTasks;
     QComboBox* pointType;
     QCheckBox* showHandles;
     QCheckBox* autoTangents;
@@ -189,31 +187,25 @@ public:
         , useCreationPanel(qApp->property("FreeCADPlusSplineCreation").toBool())
     {}
 
-    DrawSketchHandlerBSpline(int index, const Part::GeomBSplineCurve& spline, bool showPanel = true)
+    DrawSketchHandlerBSpline(int index, const Part::GeomBSplineCurve& spline, bool hasControlPoles)
         : DrawSketchHandlerBSpline(ConstructionMethod::ControlPoints, spline.isPeriodic())
     {
         editIndex = index;
-        panelOpen = showPanel;
         originalSpline.reset(static_cast<Part::GeomBSplineCurve*>(spline.clone()));
         for (const auto& pole : spline.getPoles()) {
             points.emplace_back(pole.x, pole.y);
         }
-        if (!periodic && !spline.isRational() && spline.getDegree() == 3
-            && spline.countKnots() > 2) {
+        // Restore can retain a rational OCCT representation even for unit weights.
+        // Only uniform weights permit polynomial through-point editing.
+        const auto weights = spline.getWeights();
+        canUseThroughPoints = !periodic && spline.getDegree() <= 3
+            && std::adjacent_find(weights.begin(), weights.end(), std::not_equal_to<>()) == weights.end();
+        if (!hasControlPoles && canUseThroughPoints && spline.getDegree() == 3
+            && spline.countKnots() >= 2) {
             const auto mults = spline.getMultiplicities();
             if (std::all_of(mults.begin() + 1, mults.end() - 1, [](int m) { return m == 3; })) {
                 readThroughSpline(spline);
             }
-        }
-    }
-
-    void openSplinePanel() override
-    {
-        if (!panelOpen) {
-            ++insertionGeneration;
-            panelOpen = true;
-            signalToolChanged();
-            redrawDraft();
         }
     }
 
@@ -623,7 +615,7 @@ private:
 
     std::string getToolName() const override
     {
-        return useCreationPanel ? (panelOpen ? "DSH_BSplineCreation" : "DSH_BSplineHandles")
+        return useCreationPanel ? "DSH_BSplineCreation"
                                 : "DSH_BSpline";
     }
 
@@ -657,8 +649,8 @@ private:
 
     bool isWidgetVisible() const override
     {
-        return !useCreationPanel || panelOpen;
-    };
+        return true;
+    }
 
     QPixmap getToolIcon() const override
     {
@@ -872,12 +864,11 @@ private:
     std::unique_ptr<Part::GeomBSplineCurve> originalSpline;
     bool editedPoles = false;
     std::unique_ptr<Part::GeomBSplineCurve> poleBaseline;
-    bool panelOpen = true;
     bool throughPoints = false;
+    bool canUseThroughPoints = false;
     inline static bool showTangents = true;
     inline static bool autoAdjustTangents = true;
     QObject deferredActions;
-    unsigned insertionGeneration = 0;
     BSplineThroughPoints::HandleList handles;
     BSplineThroughPoints::StraightSpans straightSpans;
     struct TangentDrag
@@ -976,6 +967,28 @@ private:
         redrawDraft(false);
     }
 
+    void restoreCurvature(size_t index)
+    {
+        using namespace BSplineThroughPoints;
+        const auto chord = points[index + 1] - points[index];
+        auto start = handlesAt(points, handles, index);
+        auto end = handlesAt(points, handles, index + 1);
+        const auto onLine = [&](Point offset) {
+            return std::abs(offset.x * chord.y - offset.y * chord.x)
+                <= Precision::Confusion() * chord.Length();
+        };
+        // Reopened straight spans have lost their original off-line handles.
+        // Retain the neighboring spans and restore a draggable arc even for two points.
+        if (onLine(start.outgoing) && onLine(end.incoming)) {
+            const Point lift(-chord.y / 6.0, chord.x / 6.0);
+            start.outgoing = chord / 3.0 + lift;
+            end.incoming = lift - chord / 3.0;
+            start.type = end.type = PointType::Corner;
+            handles[index] = start;
+            handles[index + 1] = end;
+        }
+    }
+
     void pressRightButton(Base::Vector2d pos) override
     {
         if (useCreationPanel && throughPoints && points.size() > 1 && !ShapeGeometry.empty()) {
@@ -987,11 +1000,11 @@ private:
                                                                 : tr("Make Segment Straight"));
                 if (menu.exec(QCursor::pos()) == action) {
                     straightSpans[index] = !straightSpans[index];
+                    if (!straightSpans[index]) {
+                        restoreCurvature(index);
+                    }
                     editedPoles = true;
                     redrawDraft();
-                    if (originalSpline && !panelOpen) {
-                        commitExistingDraft();
-                    }
                 }
                 return;
             }
@@ -1017,11 +1030,9 @@ private:
         auto* widget = creationWidget;
         widget->setComboboxVisible(0, false);
         if (originalSpline) {
-            widget->modeGroup->button(1)->setEnabled(!periodic && !originalSpline->isRational()
-                                                    && originalSpline->getDegree() <= 3);
+            widget->modeGroup->button(1)->setEnabled(canUseThroughPoints);
             widget->done->setText(tr("Apply"));
         }
-        widget->closeTasks->setVisible(bool(originalSpline));
         widget->showHandles->setChecked(showTangents);
         widget->autoTangents->setChecked(autoAdjustTangents);
         QObject::connect(widget->modeGroup, &QButtonGroup::idClicked, widget, [this](int mode) {
@@ -1047,12 +1058,6 @@ private:
             handles[selectedPoint] = value;
             editedPoles = true;
             QTimer::singleShot(0, &deferredActions, [this] { redrawDraft(false); });
-        });
-        QObject::connect(widget->closeTasks, &QPushButton::clicked, widget, [this] {
-            if (commitExistingDraft()) {
-                panelOpen = false;
-                signalToolChanged();
-            }
         });
         QObject::connect(widget->points, &QListWidget::currentRowChanged, widget, [this](int row) {
             selectedPoint = row;
@@ -1125,28 +1130,10 @@ private:
         else if (const auto insertion = insertionOnCurve(pos, tolerance);
                  insertion && (throughPoints || !originalSpline)) {
             const auto& [index, position] = *insertion;
-            if (originalSpline && !panelOpen && creationWidget) {
-                // Give a second click time to open Tasks without inserting a point.
-                const auto generation = ++insertionGeneration;
-                QTimer::singleShot(QApplication::doubleClickInterval(), &deferredActions,
-                    [this, index, position, generation] {
-                        if (generation == insertionGeneration && !panelOpen
-                            && !draggingPoint && !tangentDrag) {
-                            insertDraftPoint(index, position);
-                            commitExistingDraft();
-                        }
-                    });
-            }
-            else {
-                insertDraftPoint(index, position);
-            }
+            insertDraftPoint(index, position);
         }
         else if (originalSpline) {
             selectedPoint = -1;
-            if (!panelOpen && !insertion && commitExistingDraft()) {
-                DrawSketchHandler::quit();
-                return;
-            }
             redrawDraft();
         }
         else {
@@ -1186,9 +1173,6 @@ private:
         if (tangentDrag) {
             moveTangent(pos);
             tangentDrag.reset();
-        }
-        if (originalSpline && !panelOpen) {
-            commitExistingDraft();
         }
         return true;
     }
@@ -1585,6 +1569,7 @@ private:
                 Base::Console().log("Spline edit rejected by Sketcher solver (status %d)\n", status);
                 throw Base::RuntimeError("Cannot edit the spline with its current constraints");
             }
+            sketch->recomputeFeature(true);
             Gui::Command::commitCommand();
             editedPoles = false;
             return true;
@@ -1613,6 +1598,7 @@ private:
         if (throughPoints) {
             try {
                 commandAddShapeGeometryAndConstraints();
+                sketchgui->getSketchObject()->recomputeFeature(true);
                 Gui::Command::commitCommand();
             }
             catch (const Base::Exception&) {

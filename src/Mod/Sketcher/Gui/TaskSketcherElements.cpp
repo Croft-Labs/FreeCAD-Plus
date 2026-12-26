@@ -325,10 +325,15 @@ public:
         return sketchView->getSketchObject();
     }
 
+    bool isSpline() const
+    {
+        return ElementNbr >= 0 && patternGroup.empty()
+            && GeometryType == Part::GeomBSplineCurve::getClassTypeId();
+    }
+
     bool editSpline() const
     {
-        return patternGroup.empty() && GeometryType == Part::GeomBSplineCurve::getClassTypeId()
-            && sketchView->editBSpline(ElementNbr);
+        return isSpline() && sketchView->editBSpline(ElementNbr);
     }
 
     int ElementNbr;
@@ -809,7 +814,16 @@ void ElementView::changeLayer(ElementItem* item, int layer)
 void ElementView::contextMenuEvent(QContextMenuEvent* event)
 {
     QMenu menu;
+    if (auto* row = itemAt(event->pos()); row && !row->isSelected()) {
+        setCurrentItem(row, QItemSelectionModel::ClearAndSelect);
+    }
     QList<QListWidgetItem*> items = selectedItems();
+    if (items.size() == 1 && static_cast<ElementItem*>(items.front())->isSpline()
+        && qApp->property("FreeCADPlusSplineCreation").toBool()) {
+        auto* row = static_cast<ElementItem*>(items.front());
+        menu.addAction(tr("Edit"), this, [row] { row->editSpline(); });
+        menu.addSeparator();
+    }
     if (std::any_of(items.begin(), items.end(), [](auto* item) {
             return !static_cast<ElementItem*>(item)->patternGroup.empty();
         })) {
@@ -1026,6 +1040,22 @@ CONTEXT_MEMBER_DEF("Sketcher_SelectVerticalAxis", doSelectVAxis)
 
 void ElementView::deleteSelectedItems()
 {
+    // A row can be selected without a matching global edge (e.g. a right-click
+    // or an endpoint selection). Delete the listed spline, never a stale scene pick.
+    const auto rows = selectedItems();
+    if (rows.size() == 1 && static_cast<ElementItem*>(rows.front())->isSpline()) {
+        auto* row = static_cast<ElementItem*>(rows.front());
+        auto* sketch = row->getSketchObject();
+        auto* doc = sketch->getDocument();
+        auto* view = Gui::Application::Instance->getViewProvider(sketch);
+        const auto edge = fmt::format("Edge{}", row->ElementNbr + 1);
+        if (view) {
+            doc->openTransaction("Delete spline");
+            view->onDelete({edge});
+            doc->commitTransaction();
+        }
+        return;
+    }
     App::Document* doc = App::GetApplication().getActiveDocument();
     if (!doc)
         return;
