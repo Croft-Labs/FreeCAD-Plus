@@ -1642,21 +1642,33 @@ bool Document::warnIfOlderVersion()
     return true;
 }
 
-static QString assemblyBundlePath(App::Document* doc)
+// An empty path is a normal component. A failed lookup must stop Save:
+// treating a bundle as an ordinary part would target its unpacked document.
+static std::optional<QString> assemblyBundlePath(App::Document* doc)
 {
     if (!App::isComponentDocument(*doc)) {
-        return {};
+        return QString {};
     }
     Base::PyGILStateLocker lock;
     try {
-        Py::Module module(PyImport_ImportModule("freecad_plus.assembly_bundle"), true);
+        PyObject* imported = PyImport_ImportModule("freecad_plus.assembly_bundle");
+        if (!imported) {
+            throw Py::Exception();
+        }
+        Py::Module module(imported, true);
         Py::String path(module.callMemberFunction("gui_bundle_path", Py::TupleN(Py::String(doc->getName()))));
         return QString::fromStdString(path.as_string());
     }
     catch (const Py::Exception&) {
         Base::PyException error;
         error.reportException();
-        return {};
+        QMessageBox::warning(
+            getMainWindow(),
+            QObject::tr("Saving document failed"),
+            QObject::tr("Cannot determine the assembly file for %1. The document was not saved.\n%2")
+                .arg(QString::fromUtf8(doc->Label.getValue()), QString::fromUtf8(error.what()))
+        );
+        return std::nullopt;
     }
 }
 
@@ -1715,11 +1727,14 @@ bool Document::save()
     if (auto result = savePlmSnapshot(getDocument(), true)) {
         return *result;
     }
-    const QString bundle = assemblyBundlePath(getDocument());
-    if (!bundle.isEmpty()) {
+    const auto bundle = assemblyBundlePath(getDocument());
+    if (!bundle) {
+        return false;
+    }
+    if (!bundle->isEmpty()) {
         try {
             Gui::WaitCursor wc;
-            saveAssemblyBundle(getDocument(), bundle, false);
+            saveAssemblyBundle(getDocument(), *bundle, false);
             setModified(false);
             return true;
         }
@@ -1847,7 +1862,11 @@ bool Document::save()
 static QString nativeSaveFileName(App::Document* doc, bool copy = false)
 {
     const bool plus = App::isComponentDocument(*doc);
-    const QString bundle = assemblyBundlePath(doc);
+    const auto path = assemblyBundlePath(doc);
+    if (!path) {
+        return {};
+    }
+    const auto& bundle = *path;
     QString name = bundle.isEmpty() ? QString::fromUtf8(doc->FileName.getValue()) : bundle;
     if (name.isEmpty()) {
         name = QString::fromUtf8(doc->Label.getValue());
@@ -1991,7 +2010,11 @@ void Document::saveAll()
             }
             continue;
         }
-        if (!assemblyBundlePath(doc).isEmpty()) {
+        const auto bundle = assemblyBundlePath(doc);
+        if (!bundle) {
+            break;
+        }
+        if (!bundle->isEmpty()) {
             if (gdoc->isModified() && !gdoc->save()) {
                 break;
             }

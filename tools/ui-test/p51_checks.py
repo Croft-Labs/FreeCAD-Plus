@@ -802,6 +802,7 @@ def check_spline_creation(ui, output, progress):
 
     progress(output, "step", action="prepare-blank-sketch")
     prefs = App.ParamGet("User parameter:BaseApp/Preferences/General")
+    prefs.SetInt("ModelPanelUIMode", 1)
     prefs.SetInt("ToolbarUIMode", 0)
     prefs.SetInt("TaskPanelUIMode", 1)
     ui_modes.apply_modes()
@@ -809,6 +810,9 @@ def check_spline_creation(ui, output, progress):
     try:
         owner, = document.validate(doc).Definitions
         sketch = owner.newObject("Sketcher::SketchObject", "SplineFixture")
+        sketch_name = sketch.Name
+        path = output / "ThroughPointsRoundTrip.cadprt"
+        document.save_document(doc, path)
         doc.recompute()
         editing.edit_feature(doc, sketch)
         QtTest.QTest.qWait(350)
@@ -827,14 +831,14 @@ def check_spline_creation(ui, output, progress):
             scale = viewport.devicePixelRatioF()
             return QtCore.QPoint(round(x / scale), round((viewport.height() * scale - y - 1) / scale))
 
-        def pick(point):
+        def pick(point, *, double=False):
             move = QtGui.QMouseEvent(
                 QtCore.QEvent.MouseMove, QtCore.QPointF(point),
                 QtCore.QPointF(viewport.mapToGlobal(point)),
                 QtCore.Qt.NoButton, QtCore.Qt.NoButton, QtCore.Qt.NoModifier,
             )
             QtWidgets.QApplication.sendEvent(viewport, move)
-            ui.click(viewport, QtCore.QRect(point, QtCore.QSize(1, 1)))
+            ui.click(viewport, QtCore.QRect(point, QtCore.QSize(1, 1)), double=double)
             QtTest.QTest.qWait(50)
 
         for mode, slug in (("Control poles", "control-poles"), ("Through points", "through-points")):
@@ -929,8 +933,56 @@ def check_spline_creation(ui, output, progress):
         assert sketch.GeometryCount == before
         assert not any(isValid(w) and w.isVisible() for w in ui.main.findChildren(
             QtWidgets.QListWidget, "BSplineCreationPoints"))
+
+        # Exercise the same saved component twice. A clean second Save or a stale
+        # file must not pass as a persisted edit.
+        for route, offset in (("menu", 24), ("shortcut", -32)):
+            progress(output, "step", action="edit-through-point-before-" + route)
+            curve = sketch.Geometry[-1]
+            pick(project(curve.value(knots[1] + .43 * (knots[2] - knots[1]))), double=True)
+            QtTest.QTest.qWait(150)
+            listing = widget(QtWidgets.QListWidget, "BSplineCreationPoints")
+            assert listing.count() == len(saved)
+            origin = project(curve.value(knots[2]))
+            goal = origin + QtCore.QPoint(8, offset)
+            ui.drag(viewport, origin, goal)
+            QtTest.QTest.qWait(120)
+            ui.click(widget(QtWidgets.QPushButton, "BSplineFinish"))
+            QtTest.QTest.qWait(200)
+            curve = sketch.Geometry[-1]
+            assert (project(curve.value(knots[2])) - goal).manhattanLength() <= 6
+            expected_poles = curve.getPoles()
+            controls = widget(QtWidgets.QDialogButtonBox, "SketchOperationControls")
+            ui.click(controls.button(QtWidgets.QDialogButtonBox.Close))
+            QtTest.QTest.qWait(300)
+            assert gui_doc.getInEdit() is None and gui_doc.Modified
+            progress(output, "step", action="save-edited-spline-" + route)
+            ui.click(viewport, QtCore.QRect(30, 30, 6, 6))
+            QtTest.QTest.qWait(200)
+            if route == "menu":
+                ui.menu("&File", "Std_Save")
+            else:
+                ui.shortcut(QtCore.Qt.Key_S, QtCore.Qt.ControlModifier)
+            QtTest.QTest.qWait(250)
+            assert not gui_doc.Modified
+            ui.menu("&File", "Std_CloseActiveWindow")
+            QtTest.QTest.qWait(300)
+            assert not App.listDocuments()
+            doc = open_copy(ui, path, lambda action: progress(output, "step", action=action))
+            sketch = doc.getObject(sketch_name)
+            assert not sketch.Shape.isNull()
+            curve = sketch.Geometry[-1]
+            assert curve.getKnots() == knots
+            for before_save, reopened in zip(expected_poles, curve.getPoles(), strict=True):
+                assert (before_save - reopened).Length < 1e-10, route
+            if route == "menu":
+                edit_sketch(ui, doc, name=sketch_name)
+                gui_doc = Gui.activeDocument()
+                view = gui_doc.activeView()
+                viewport = view.graphicsView().viewport()
     except Exception:
         ui.main.grab().save(str(output / "spline-creation-failure.png"))
         raise
     finally:
-        App.closeDocument(doc.Name)
+        if App.ActiveDocument is not None:
+            App.closeDocument(App.ActiveDocument.Name)

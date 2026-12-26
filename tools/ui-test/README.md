@@ -85,7 +85,9 @@ A through L on the drawing, which skips I, before checking in a live draft.
 Use `--spline-toolbar` to verify that the Sketch ribbon shows one enabled
 **Create B-spline** button and opens a blank spline task in a disposable sketch.
 Use `--spline-creation` to place, drag, and delete draft entries in both modes,
-verify the finished geometry, and cancel a draft.
+verify the finished geometry, and cancel a draft. The same check moves a
+through point before File > Save, reopens the sketch, moves it again before
+Ctrl+S, and checks the saved knots and poles after each reopen.
 
 Use `--plm-startup configured --fixture <cadprt> --plm-checkout-readonly`
 to open the disposable draft read-only and verify both responses to the

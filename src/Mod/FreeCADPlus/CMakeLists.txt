@@ -494,6 +494,8 @@ install(FILES
     freecad_plus/plm_workspace.py
     freecad_plus/independent_files.py
     freecad_plus/legacy_split.py
+    freecad_plus/file_workflows.py
+    freecad_plus/assembly_bundle.py
     freecad_plus/conversion.py
     freecad_plus/hierarchy.py
     freecad_plus/legacy_hierarchy.py

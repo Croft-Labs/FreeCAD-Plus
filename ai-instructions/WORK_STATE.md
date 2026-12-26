@@ -1,3 +1,23 @@
+## Development build | December 26, 2026 | Save after Through Points
+
+The previous development Save failure is resolved. Native File > Save and
+Ctrl+S reproduced the access violation on disposable edited curves (ebc63004,
+70911221). The first-chance stack (4c6ed56d) reached PyObject_GetAttrString
+via Py::Object::callMemberFunction before the document save signal. A targeted
+native build had left freecad_plus.assembly_bundle absent. The native probe
+used the null import as a module. FreeCADGui now depends on FreeCADPlusScripts.
+The install list also includes the bundle and file workflow modules.
+
+With the guard built and the module still absent, Save reported the missing
+import, retained the pending edit and preserved the previous file byte for byte
+(8d407f15). Building FreeCADGui.dll staged the missing scripts automatically.
+The isolated, resource-limited native harness passed File > Save and Ctrl+S
+after moving and applying an interior through point, closing and reopening the
+file, and checking its geometry (cf35085f). The committed --spline-creation
+regression passed in the development tree (c8165979) and working runtime
+(7c03fd91). The working runtime already contained the module. This repair
+rebuilt the development tree only.
+
 ## Working installation | December 26, 2026 | Explicit spline editing
 
 A single pick selects a spline. Double-click and the Edit context action on

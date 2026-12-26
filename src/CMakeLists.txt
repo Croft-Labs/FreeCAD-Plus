@@ -11,6 +11,10 @@ add_subdirectory(Doc)
 
 if(BUILD_GUI)
     add_subdirectory(Gui)
+    # Native Plus Save loads Python hooks even in targeted development builds.
+    if(TARGET FreeCADPlusScripts)
+        add_dependencies(FreeCADGui FreeCADPlusScripts)
+    endif()
     if(UNIX AND NOT APPLE)
         add_subdirectory(XDGData)
     endif()
