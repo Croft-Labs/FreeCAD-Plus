@@ -128,6 +128,103 @@ def verify_p51_snapshot(ui, area, output):
     assert height is None or height > 100, f"Fit All did not frame the P-51 airframe: {height}"
 
 
+def seed_through_component(catalog, output, expected):
+    """Create a disposable split component with a five-anchor, four-span cubic."""
+    import FreeCAD as App
+    import Part
+    from freecad_plus import document, plm
+
+    doc = document.new_document("Through Point Fixture", split=True)
+    try:
+        owner, = document.validate(doc).Definitions
+        sketch = owner.newObject("Sketcher::SketchObject", "DisposableSpline")
+        points = [App.Vector(x, y, 0) for x, y in ((-4, -1), (-2, 2), (-.8, -1.5), (1.6, 1.5), (3.7, -1))]
+        poles = [points[0]]
+        tangents = [(points[min(i + 1, 4)] - points[max(i - 1, 0)]) / 6 for i in range(5)]
+        for i in range(4):
+            poles.extend((points[i] + tangents[i], points[i + 1] - tangents[i + 1], points[i + 1]))
+        curve = Part.BSplineCurve()
+        curve.buildFromPolesMultsKnots(poles, [4, 3, 3, 3, 4], [0., 1., 2., 3., 4.], False, 3)
+        sketch.addGeometry(curve, False)
+        doc.recompute()
+        path = output / "ThroughFixture.cadprt"
+        document.save_document(doc, path)
+        batch = plm.prepare(catalog, [path])
+        revision = catalog.check_in(batch, note="Disposable child spline")[owner.PlusPartId]
+        expected["new"] = revision
+        expected["number"] = catalog.revision(revision)["part_number"]
+    finally:
+        App.closeDocument(doc.Name)
+
+
+def edit_child_spline(ui, dock, sketch, step, offset=None):
+    """Open History in the assembly view; optionally drag the middle through point."""
+    import FreeCADGui as Gui
+    from PySide6 import QtCore as C, QtGui as G, QtTest, QtWidgets as W
+    from component_checks import item_for
+
+    def widget(kind, name):
+        return next(w for w in ui.main.findChildren(kind, name) if w.isVisible())
+
+    was_modified = Gui.activeDocument().Modified
+    step("open-child-sketch" if offset is None else "move-child-through-point")
+    tabs = dock.tabs.tabBar()
+    ui.click(tabs, tabs.tabRect(2))
+    QtTest.QTest.qWait(300)
+    tree = dock.trees[2]
+    item = item_for(tree, sketch)
+    rect = tree.visualRect(tree.indexFromItem(item, tree.FEATURE_NAME)).intersected(tree.viewport().rect())
+    assert rect.width() > 8
+    ui.click(tree.viewport(), rect)
+    QtTest.QTest.qWait(130)
+    ui.click(tree.viewport(), rect, double=True)
+    QtTest.QTest.qWait(430)
+
+    gui_doc = Gui.activeDocument()
+    view = gui_doc.activeView()
+    viewport = view.graphicsView().viewport()
+    assert gui_doc.Document != sketch.Document
+    assert gui_doc.Modified == was_modified, "Opening the child sketch changed the parent status"
+
+    def project(point):
+        x, y = view.getPointOnViewport(gui_doc.EditingTransform.multVec(point))
+        ratio = viewport.devicePixelRatioF()
+        return C.QPoint(round(x / ratio), round((viewport.height() * ratio - y - 1) / ratio))
+
+    curve = sketch.Geometry[0]
+    knots = curve.getKnots()
+    anchor = curve.value(knots[2])
+    if offset is not None:
+        pos = project(curve.value(knots[1] + .43 * (knots[2] - knots[1])))
+        assert viewport.rect().contains(pos)
+        move = G.QMouseEvent(C.QEvent.MouseMove, C.QPointF(pos), C.QPointF(viewport.mapToGlobal(pos)),
+                             C.Qt.NoButton, C.Qt.NoButton, C.Qt.NoModifier)
+        W.QApplication.sendEvent(viewport, move)
+        QtTest.QTest.qWait(120)
+        assert any(name.endswith("DisposableSpline.Edge1")
+                   for name in Gui.Selection.getPreselection().SubElementNames)
+        ui.click(viewport, C.QRect(pos, C.QSize(1, 1)), double=True)
+        QtTest.QTest.qWait(250)
+        assert widget(W.QListWidget, "BSplineCreationPoints").count() == 5
+        task = widget(W.QDockWidget, "Tasks")
+        assert any(w.isVisible() and w.text().replace("&", "") == "Through points" and w.isChecked()
+                   for w in task.findChildren(W.QAbstractButton))
+        start = project(anchor)
+        goal = start + C.QPoint(9, offset)
+        assert viewport.rect().contains(start) and viewport.rect().contains(goal)
+        ui.drag(viewport, start, goal)
+        QtTest.QTest.qWait(200)
+        ui.click(widget(W.QPushButton, "BSplineFinish"))
+        QtTest.QTest.qWait(300)
+        edited = sketch.Geometry[0].value(knots[2])
+        assert (edited - anchor).Length > .0001 and (project(edited) - goal).manhattanLength() <= 6
+    box = widget(W.QDialogButtonBox, "SketchOperationControls")
+    ui.click(box.button(W.QDialogButtonBox.Close))
+    QtTest.QTest.qWait(450)
+    assert gui_doc.getInEdit() is None
+    return viewport
+
+
 def check_launch(ui, output, progress, route):
     from PySide6 import QtCore as C, QtTest, QtWidgets as W
 
@@ -137,7 +234,7 @@ def check_launch(ui, output, progress, route):
     area = ui.main.findChild(W.QMdiArea)
     plus = ui.main.findChild(W.QToolButton, "newStartTabButton")
     assert area is not None and plus is not None
-    configured = route in ("launch-configured", "launch-checkout-readonly", "launch-save-snapshot")
+    configured = route in ("launch-configured", "launch-checkout-readonly", "launch-save-snapshot", "launch-child-sketch")
     expected = "Croft PLM" if configured else "Start"
     step("inspect-startup-document-tab")
     deadline = C.QDeadlineTimer(9000)
@@ -202,12 +299,14 @@ def check_launch(ui, output, progress, route):
         ui.click(action(dialog, save_label))
 
     root = expected.get("project_root")
-    if route == "launch-save-snapshot":
+    if route in ("launch-save-snapshot", "launch-child-sketch"):
         # Create the assembly with a real GUI document so the snapshot has
         # the native view providers needed by the Components dock on restore.
         from freecad_plus import display, document, hierarchy, part_identity, plm
         import FreeCAD as App
 
+        if route == "launch-child-sketch":
+            seed_through_component(catalog.ctrl.c, output, expected)
         child_row = catalog.ctrl.c.revision(expected["new"])
         child = document.open_document(output / child_row["filename"])
         released = document.new_document("Released fixture", split=True)
@@ -302,7 +401,8 @@ def check_launch(ui, output, progress, route):
 
         open_project()
         try:
-            verify_snapshot_save(ui, area, catalog.ctrl, expected, output, step, open_project, check_in_child, edit_root_number)
+            verify_snapshot_save(ui, area, catalog.ctrl, expected, output, step, open_project,
+                                 check_in_child, edit_root_number, sketch_fixture=route == "launch-child-sketch")
         except Exception:
             ui.main.grab().save(str(output / "snapshot-save-failure.png"))
             raise
@@ -430,7 +530,8 @@ def check_launch(ui, output, progress, route):
     assert recent_ids() == expected_order, recent_ids()
 
 
-def verify_snapshot_save(ui, area, controller, expected, output, step, open_project, check_in_child, edit_root_number):
+def verify_snapshot_save(ui, area, controller, expected, output, step, open_project,
+                         check_in_child, edit_root_number, *, sketch_fixture=False):
     from zipfile import ZipFile
 
     import FreeCAD as App
@@ -671,6 +772,111 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
         QtTest.QTest.qWait(200)
         assert dock.tabs.currentIndex() == 1
         assert area.activeSubWindow() is readonly, "History to Assembly activated another document tab"
+
+    if sketch_fixture:
+        def check_revisions():
+            assert controller.c.checkouts()[part]["id"] == state["id"]
+            assert controller.c.head(part)["id"] == original
+            assert controller.c.placements(expected["project_root"]) == pins
+            parent_part = controller.c.revision(expected["project_root"])["part_id"]
+            assert parent_part not in controller.c.checkouts()
+            assert controller.c.head(parent_part)["id"] == expected["project_root"]
+
+        def close_snapshot(*, changed=False):
+            prompts.clear()
+            title = assembly.Label
+            button = tabs.tabButton(tabs.currentIndex(), W.QTabBar.RightSide)
+            assert area.activeSubWindow() is readonly
+            timer = C.QTimer()
+            timer.timeout.connect(discard_fixture_changes)
+            timer.start(150)
+            try:
+                ui.click(button)
+                QtTest.QTest.qWait(650)
+            finally:
+                timer.stop()
+            if changed:
+                assert len(prompts) == 1 and title in prompts[0], prompts
+            else:
+                assert not prompts, prompts
+            assert not App.listDocuments(), list(App.listDocuments())
+            check_revisions()
+
+        def reopen_snapshot():
+            nonlocal readonly, assembly, definition, tree
+            open_project()
+            readonly = area.activeSubWindow()
+            assert readonly.property("FreeCADPlusSavedRevision")
+            assembly = App.ActiveDocument
+            definition, = [document.validate(d).Definitions[0] for d in assembly.getDependentDocuments()
+                           if d != assembly and document.validate(d).Definitions[0].PlusPartId == part]
+            ui.click(tab, tab.tabRect(1))
+            QtTest.QTest.qWait(260)
+            tree = dock.trees[1]
+            first = tree.topLevelItem(0)
+            if first and not first.isExpanded():
+                ui.click(tree.viewport(), tree.visualItemRect(first))
+                QtTest.QTest.keyClick(tree, C.Qt.Key_Right)
+                QtTest.QTest.qWait(170)
+            assert "Checked out by you" in item_for(tree, definition).toolTip(0)
+            assert not Gui.getDocument(assembly.Name).Modified
+            check_revisions()
+
+        def edit_child(offset=None):
+            row = item_for(tree, definition)
+            ui.dialog_after(lambda: ui.context_menu(tree.viewport(), tree.visualItemRect(row).center()),
+                            edit_in_assembly, popup=True)
+            QtTest.QTest.qWait(380)
+            assert area.activeSubWindow() is readonly
+            assert expected["number"] in tabs.tabText(tabs.currentIndex())
+            sketch = definition.Document.getObject("DisposableSpline")
+            viewport = edit_child_spline(ui, dock, sketch, step, offset)
+            if offset is not None:
+                step("save-checked-out-child")
+                assert Gui.getDocument(sketch.Document.Name).Modified
+                ui.click(viewport, C.QRect(30, 30, 6, 6))
+                QtTest.QTest.qWait(210)
+                if offset > 0:
+                    ui.shortcut(C.Qt.Key_S, C.Qt.ControlModifier)
+                else:
+                    ui.menu("&File", "Std_Save")
+                QtTest.QTest.qWait(550)
+                assert not Gui.getDocument(sketch.Document.Name).Modified
+                check_revisions()
+            return sketch.Geometry[0].getPoles()
+
+        def verify_child(poles):
+            curve = definition.Document.getObject("DisposableSpline").Geometry[0]
+            assert len(curve.getKnots()) == 5
+            for before, after in zip(poles, curve.getPoles(), strict=True):
+                assert (before - after).Length < 1e-10
+
+        step("close-after-saving-only-the-child")
+        before = working.read_bytes()
+        poles = edit_child(31)
+        assert working.read_bytes() != before
+        assert not Gui.getDocument(assembly.Name).Modified
+        close_snapshot()
+        step("reopen-without-check-in")
+        reopen_snapshot()
+        verify_child(poles)
+        edit_child()
+        close_snapshot()
+
+        step("preserve-a-real-parent-edit-before-saving-child")
+        reopen_snapshot()
+        owner = document.validate(assembly).Definitions[0]
+        rename("Explicit parent change", component=owner)
+        assert Gui.getDocument(assembly.Name).Modified
+        poles = edit_child(-27)
+        assert Gui.getDocument(assembly.Name).Modified
+        close_snapshot(changed=True)
+        step("verify-child-after-discarding-parent-edit")
+        reopen_snapshot()
+        verify_child(poles)
+        assert part_identity.name(document.validate(assembly).Definitions[0]) != "Explicit parent change"
+        close_snapshot()
+        return
 
     step("check-in-saved-child-separately")
     check_in_child()

@@ -99,6 +99,15 @@ Check Out & Save, and Check Out, Save & Check In. The check verifies the
 child's saved content, the revision created by check-in, and the assembly's
 original pins.
 
+Use `--plm-startup configured --fixture <cadprt> --plm-child-sketch` to
+exercise a checked-out child inside a disposable saved assembly. The fixture
+seeds the isolated catalog. The harness creates a five-point Through Points
+spline, opens the child through the assembly, edits and saves it, and checks
+the stored curve after reopening without check-in. A view-only visit must
+also close silently. A real parent rename must survive the second child Save
+and prompt exactly once. The test discards only that fixture rename and
+rechecks the child, checkout, project pins and catalog revisions.
+
 Use `--task-footer` to open Extrude in a short window. It checks that Done,
 Apply, and Cancel stay visible during scrolling and sit below the fields when
 the sections fit. It closes the task with Cancel.

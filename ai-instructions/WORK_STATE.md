@@ -1,3 +1,28 @@
+## Working installation | December 26, 2026 | Save prompt after child sketch edits
+
+Reproduced the prompt before dragging a point and after saving a checked-out
+child in a read-only project. The parent's instance emitted _LinkTouched on
+entry. On exit, recomputing the source touched the instance and the file group
+before the parent recomputed (7cd4a5be, 5c67b33a). The view still refreshes.
+Component documents now distinguish these non-persistent notifications and
+recompute touches from property edits. The fix never resets a dirty flag.
+
+Incremental FreeCADGui build linked. Native isolated --plm-child-sketch passed
+in the build tree (d6e3e8b6) and working app (f1be496a). Moving the center point,
+applying and saving with Ctrl+S closed silently. Reopening the component and
+exiting its sketch without edits also closed silently. A parent rename followed
+by a child edit and File > Save left the parent dirty, with one prompt naming
+it. After discarding the fixture rename, a fresh reopen retained the edited
+spline and closed cleanly. Both reopen checks compared all poles and knots.
+The checkout ID, catalog heads and parent pins stayed fixed. The separate
+installed --plm-save-snapshot check passed checkout, check-in, parent prompt
+and top-level part-number editing (e62b6fd1).
+
+Only app/bin/FreeCADGui.dll was replaced. The backup and SHA-256 record are
+in rollback/child-sketch-refresh-20261226-130926/installation.json. The owner
+shortcut, launcher, executable and working directory were checked. All test
+catalogs and documents were disposable. No owner session was active.
+
 ## Development build | December 26, 2026 | Save after Through Points
 
 The previous development Save failure is resolved. Native File > Save and

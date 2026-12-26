@@ -340,6 +340,8 @@ def main():
                         help="Saved CAD archive for a disposable configured PLM catalog")
     parser.add_argument("--plm-checkout-readonly", action="store_true",
                         help="Check Out a disposable revision after opening it read-only")
+    parser.add_argument("--plm-child-sketch", action="store_true",
+                        help="Edit and reopen a checked-out spline without modifying the owning assembly")
     parser.add_argument("--plm-save-snapshot", action="store_true",
                         help="Save an edited child from a disposable read-only assembly")
     parser.add_argument("--p51-first-project", action="store_true",
@@ -374,6 +376,9 @@ def main():
             parser.error("--p51-first-project requires --plm-startup configured and a saved P-51 --fixture")
         if args.plm_checkout_readonly and args.plm_startup != "configured":
             parser.error("--plm-checkout-readonly requires --plm-startup configured and --fixture")
+        if args.plm_child_sketch and (args.plm_startup != "configured" or args.plm_save_snapshot
+                                      or args.plm_checkout_readonly or args.p51_first_project):
+            parser.error("--plm-child-sketch requires a dedicated --plm-startup configured run with --fixture")
         if args.plm_save_snapshot and args.plm_startup != "configured":
             parser.error("--plm-save-snapshot requires --plm-startup configured and --fixture")
         if not (0 < args.step_timeout <= args.timeout <= 300):
@@ -432,6 +437,8 @@ def main():
                 "launch-" + args.plm_startup,)
             if args.plm_checkout_readonly:
                 args.routes = ("file-menu-smoke", "launch-checkout-readonly")
+            if args.plm_child_sketch:
+                args.routes = ("file-menu-smoke", "launch-child-sketch")
             if args.plm_save_snapshot:
                 args.routes = ("file-menu-smoke", "launch-save-snapshot")
         elif args.p51_copy_of is not None:

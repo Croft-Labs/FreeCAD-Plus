@@ -1164,6 +1164,15 @@ void Document::slotChangedObject(const App::DocumentObject& Obj, const App::Prop
         }
     }
 
+    // Non-persistent refresh notifications propagate from a child instance
+    // through the assembly's groups. Keep the view updates above, but only
+    // actual property edits (placement, visibility, link target, etc.) need saving.
+    if ((&Prop == Obj.getPropertyByName("_LinkTouched")
+         || &Prop == Obj.getPropertyByName("_GroupTouched"))
+        && App::isComponentDocument(*getDocument())) {
+        return;
+    }
+
     // a property of an object has changed
     if (!Prop.testStatus(App::Property::NoModify) && !isModified()) {
         FC_LOG(Prop.getFullName() << " modified");
@@ -1284,6 +1293,16 @@ void Document::slotSkipRecompute(const App::Document& doc, const std::vector<App
 void Document::slotTouchedObject(const App::DocumentObject& Obj)
 {
     getMainWindow()->updateActions(true);
+    // Recomputing the child schedules its instance and the containing
+    // groups for refresh, even before the assembly's own recompute starts.
+    if (!isModified() && (Obj.getPropertyByName("_LinkTouched") || Obj.getPropertyByName("_GroupTouched"))
+        && App::isComponentDocument(*getDocument())) {
+        for (const auto* dependency : getDocument()->getDependentDocuments(false)) {
+            if (dependency->testStatus(App::Document::Recomputing)) {
+                return;
+            }
+        }
+    }
     if (!isModified()) {
         FC_LOG(Obj.getFullName() << " touched");
         setModified(true);
