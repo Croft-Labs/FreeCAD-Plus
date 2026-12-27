@@ -1,3 +1,23 @@
+## Attach Sketch in linked components and underscore identifiers | December 27, 2026
+
+Preview 008234adba73 approved in chat (see COMPONENT_PANEL). A linked
+P-51 occurrence reproduced a disabled action because only the assembly was
+searched for sketches. Use resolved managed selections in both command entry
+points. Technical feature identifiers and result fields use underscores.
+Nickname spaces and saved descriptive labels survive placement edits.
+
+Rebuilt SketcherGui incrementally. Bounded hidden harness with independent
+watchdog passed development 5601a1c3 on a hash-matched working copy linked
+into a disposable parent. Installed check 8539efb0 caught a missing shared
+placement panel update. Installed the matching panel and verified all five
+files. Installed 3a1c4c6a passed both support changes with cancellation,
+Apply/Done, both pick orders, actual placements, adjacent sketch checks,
+save, close all, reopen the parent, and verify the OML after each mapping.
+Installed 1ccca0f8 passed assembly, History, group and nickname tests,
+including typing and pasting identifiers. Original checkout hash unchanged.
+Backups in rollback/oml-attachment-20261227-164630 and oml-apply-20261227-164713.
+The prior inline History update also reports installed and verified.
+
 ## Guided New Plane methods | December 27, 2026
 
 Owner approved dropdown preview 5d184bec3208 (plane.py, e6bf712b,

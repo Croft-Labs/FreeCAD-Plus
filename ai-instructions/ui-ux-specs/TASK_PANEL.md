@@ -1422,6 +1422,15 @@ guidance remains normal. Use the shared treatment for future implemented inline
 errors; existing native modal errors retain their native presentation. See
 [implementation evidence](../evidence/task-errors-20261123/README.md).
 
+### Attach Sketch in a linked component | December 27, 2026
+
+Resolve the selected managed sketch from the active component occurrence,
+including a sketch in a linked file when the parent assembly owns none.
+Display its identifier, nickname and support. One compatible plane or flat
+face can be selected before the task in either order. Validate the occurrence,
+ownership, History order and recompute before accepting. Preserve the original
+sketch identity and descriptive labels. See [History](COMPONENT_PANEL.md).
+
 ### Reject later sketch supports before attachment — November 23, 2026
 
 Owner bug report identifies the Attach Sketch button (`Sketcher_MapSketch`): creating

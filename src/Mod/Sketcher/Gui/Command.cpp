@@ -612,7 +612,7 @@ void CmdSketcherMapSketch::activated(int iMsg)
     Q_UNUSED(iMsg);
     auto selected = Gui::Selection().getObjectsOfType<Sketcher::SketchObject>();
     if (selected.size() == 1 && selected.front()->getPropertyByName("PlusSketchPlacementVersion")) {
-        doCommand(Gui, "from freecad_plus import sketch_task\nsketch_task.show(%s)",
+        doCommand(Gui, "from freecad_plus import sketch_task\nsketch_task.attach_selected(%s)",
                   getObjectCmd(selected.front()).c_str());
         return;
     }
@@ -837,8 +837,17 @@ void CmdSketcherMapSketch::activated(int iMsg)
 bool CmdSketcherMapSketch::isActive()
 {
     App::Document* doc = App::GetApplication().getActiveDocument();
-    std::vector<Gui::SelectionObject> selobjs = Gui::Selection().getSelectionEx();
-    return doc && doc->countObjectsOfType<Part::Part2DObject>() > 0 && !selobjs.empty();
+    if (!doc) {
+        return false;
+    }
+    // An edited occurrence can own the only sketch in an assembly view.
+    // Use the same resolved selection as activated(), including linked children.
+    auto selected = Gui::Selection().getObjectsOfType<Sketcher::SketchObject>();
+    if (selected.size() == 1 && selected.front()->getPropertyByName("PlusSketchPlacementVersion")) {
+        return !isSketchInEdit(getActiveGuiDocument());
+    }
+    return doc->countObjectsOfType<Part::Part2DObject>() > 0
+        && !Gui::Selection().getSelectionEx().empty();
 }
 
 DEF_STD_CMD_A(CmdSketcherViewSketch)

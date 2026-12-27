@@ -25,6 +25,8 @@ def family(obj):
     """Read operation identities from the feature, never from an editable label."""
     if getattr(obj, 'DerivedOperation', ''):
         return obj.DerivedOperation
+    if obj.TypeId == 'Image::ImagePlane':
+        return 'Image Plane'
     if obj.TypeId.startswith('Sketcher::SketchObject'):
         return 'Sketch'
     for name in _ENGINES:
@@ -45,10 +47,14 @@ def family(obj):
     return ' '.join(re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', stem).split()) or 'Feature'
 
 
+def feature_stem(name):
+    return 'Ref_Image' if name == 'Image Plane' else '_'.join(name.split())
+
+
 def automatic_name(obj, counts):
-    name = family(obj)
-    counts[name] = counts.get(name, 0) + 1
-    return f'{name} {counts[name]:02d}'
+    stem = feature_stem(family(obj))
+    counts[stem] = counts.get(stem, 0) + 1
+    return f'{stem}_{counts[stem]:02d}'
 
 
 def nickname(obj, technical):
@@ -59,6 +65,8 @@ def nickname(obj, technical):
     label = obj.Label.strip()
     name = family(obj)
     choices = [name, re.sub(r'\d{3,}$', '', obj.Name)]
+    if name == 'Image Plane':
+        choices.extend(('Reference image', 'Reference Image', 'Ref_Image'))
     if name == 'Extrude':
         choices.append('Cut')
     if name in ('Chamfer', 'Fillet'):
@@ -71,10 +79,26 @@ def nickname(obj, technical):
         from .derived_geometry import label_for
         choices.append(label_for(obj.GeometryKind, name))
     bases = '(?:' + '|'.join(re.escape(choice) for choice in choices) + ')'
-    if not label or label == obj.Name or re.fullmatch(bases + r'(?:\d{3,}| \d+| \(\d+\))?', label):
+    auto_stem = feature_stem(name)
+    if (not label or label in (obj.Name, technical)
+            or re.fullmatch(re.escape(auto_stem) + r'_\d+', label)
+            or re.fullmatch(bases + r'(?:\d{3,}| \d+| \(\d+\))?', label)):
         return technical
     legacy = re.fullmatch(bases + r' \d+\s+[-–—]\s+(.+)', label, re.IGNORECASE)
     return legacy.group(1) if legacy else label
+
+
+def feature_name(obj, owner):
+    """Use the same History sequence for tasks, including grouped features."""
+    from . import document
+    from .measurements import is_measurement
+    counts = {}
+    for feature in document.history(owner.Document, owner):
+        if not is_measurement(feature):
+            name = automatic_name(feature, counts)
+            if feature == obj:
+                return name
+    return obj.Name
 
 
 def selection_label(obj, owner):
@@ -85,15 +109,7 @@ def selection_label(obj, owner):
         return getattr(obj, NICKNAME)
     # Clearing a nickname requests the current automatic name. Only that case
     # needs the owning part's ordered History, including features in other bodies.
-    from . import document
-    from .measurements import is_measurement
-    counts = {}
-    for feature in document.history(owner.Document, owner):
-        if not is_measurement(feature):
-            name = automatic_name(feature, counts)
-            if feature == obj:
-                return name
-    return obj.Label
+    return feature_name(obj, owner)
 
 
 def set_nickname(obj, text, technical):
@@ -188,9 +204,11 @@ def colored(icon, operation):
 
 def presentation(obj, label, icon):
     if getattr(obj, 'ImportFormat', ''):
-        return label + ' (' + obj.ImportFormat.upper() + ' import)', icon
+        tag = '_'.join(obj.ImportFormat.upper().split())
+        return f'{label}_({tag}_import)', icon
     info = describe(obj)
     if info is None:
         return label, icon
     operation, suffix = info
-    return label + ' (' + suffix + ')', colored(icon, operation)
+    tag = '_'.join(suffix.split())
+    return f'{label}_({tag})', colored(icon, operation)

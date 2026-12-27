@@ -1,7 +1,13 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Draft result labels. Object identities and geometry references never change."""
+from itertools import chain, count
 from PySide6 import QtCore, QtWidgets
 from .numeric_fields import EditorCaption
+
+
+def identifier(value):
+    """Result fields use the same whitespace rule for typing, paste and generated text."""
+    return ''.join('_' if char.isspace() else char for char in value)
 
 
 def checked(value):
@@ -10,11 +16,13 @@ def checked(value):
         raise ValueError('Enter a result name.')
     if any(ord(char) < 32 for char in value):
         raise ValueError('Use a single line for the result name.')
-    return value
+    return identifier(value)
 
 
 def assign(obj, value):
     if value is not None:
+        if value == obj.Label:
+            return
         value = checked(value)
         obj.Label = value
         if obj.Label != value:
@@ -27,18 +35,23 @@ def defaults(owner, bases, *, style='native', exclude=()):
     if style == 'native':used.update(o.Name for o in owner.Document.Objects if o not in exclude)
     result = []
     for base in bases:
-        if style == 'mesh':
-            base = owner.Label + '_Mesh';index = 1
-            name = base + f'{index:03d}'
-            while name in used:index += 1;name = base + f'{index:03d}'
+        if base in ('Sketch', 'Plane', 'Reference image', 'Reference Image') and style == 'native':
+            stem = 'Ref_Image' if base.startswith('Reference') else base
+            candidates = (f'{stem}_{i:02d}' for i in count(1))
+        elif style == 'mesh':
+            stem = identifier(owner.Label) + '_Mesh'
+            candidates = (f'{stem}{i:03d}' for i in count(1))
         elif style == 'derived':
-            name = base;index = 2
-            while name in used:name = base + f' ({index})';index += 1
+            stem = identifier(base)
+            candidates = chain([stem], (f'{stem}_({i})' for i in count(2)))
         else:
-            numbered = base in ('Sketch', '3D Curve', 'Text')
-            name = base + '001' if numbered else base;index = 2 if numbered else 1
-            while name in used:name = base + f'{index:03d}';index += 1
-        used.add(name);result.append(name)
+            stem = identifier(base)
+            numbered = base in ('3D Curve', 'Text')
+            numbered_names = (f'{stem}{i:03d}' for i in count(1))
+            candidates = numbered_names if numbered else chain([stem], numbered_names)
+        name = next(candidate for candidate in candidates if candidate not in used)
+        used.add(name)
+        result.append(name)
     return result
 
 
@@ -71,23 +84,37 @@ class Names(QtWidgets.QWidget):
         if keys == self.keys:
             for key,title,value in entries:
                 if key not in self.drafts:
-                    blocker=QtCore.QSignalBlocker(self.fields[key]);self.fields[key].setText(value);del blocker
+                    with QtCore.QSignalBlocker(self.fields[key]):
+                        self.fields[key].setText(identifier(value))
                 self.rows.labelForField(self.fields[key]).setText(title)
             return
         while self.rows.rowCount():self.rows.removeRow(0)
         self.fields={};self.keys=keys
         for key,title,value in entries:
-            field=QtWidgets.QLineEdit(self.drafts.get(key,value));field.setObjectName('PlusResultName')
+            field=QtWidgets.QLineEdit(self.drafts.get(key,identifier(value)));field.setObjectName('PlusResultName')
             field.setAccessibleName(title);self.rows.addRow(title,field);self.fields[key]=field
             EditorCaption(self.rows.labelForField(field), field)
             field.textChanged.connect(lambda text,key=key:self.edited(key,text))
 
-    def edited(self,key,text):
-        self.drafts[key]=text;self.changed.emit()
+    def edited(self, key, text):
+        field = self.fields[key]
+        normalized = identifier(text) if text.strip() else ''
+        if normalized != text:
+            position = field.cursorPosition()
+            with QtCore.QSignalBlocker(field):
+                field.setText(normalized)
+                field.setCursorPosition(position)
+        self.drafts[key] = normalized
+        self.changed.emit()
 
     def values(self):
         result=[]
         for key in self.keys:
+            # Editing placement/geometry alone must preserve older descriptive labels.
+            if (self.feature and self.keys == ['result'] and key not in self.drafts
+                    and self.fields[key].text() == identifier(self.feature.Label)):
+                result.append(self.feature.Label)
+                continue
             try:result.append(checked(self.fields[key].text()))
             except ValueError:
                 self.fields[key].setFocus();raise

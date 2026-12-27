@@ -255,6 +255,9 @@ def run(output, routes, stall, p51):
                 elif route.startswith("launch-"):
                     from launch_checks import check_launch
                     check_launch(ui, output, progress, route)
+                elif route == "p51-attach":
+                    from p51_checks import check_oml_attachment
+                    check_oml_attachment(ui, output, progress)
                 elif route == "p51-bspline":
                     from p51_checks import check_through_spline_editor
                     check_through_spline_editor(ui, output, progress)

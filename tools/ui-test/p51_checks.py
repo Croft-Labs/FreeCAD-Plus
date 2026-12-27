@@ -185,6 +185,177 @@ def save_copy(ui, model):
         raise AssertionError("The disposable archive did not contain the verified driving dimension")
 
 
+def check_oml_attachment(ui, output, progress):
+    """Reattach Station A in an isolated linked occurrence; never save the input file."""
+    def step(action):
+        progress(output, "step", action=action)
+
+    prefs = App.ParamGet("User parameter:BaseApp/Preferences/General")
+    for key in ui_modes.KEYS:
+        prefs.SetInt(key, 1)
+    ui_modes.apply_modes()
+    ui.main.showMaximized()
+    appearance = App.ParamGet("User parameter:BaseApp/Preferences/MainWindow")
+    progress(output, "display_theme", theme=appearance.GetString("Theme"),
+             window_lightness=ui.main.palette().color(QtGui.QPalette.Window).lightness())
+    model = (output / "P51-disposable.cadprt").resolve()
+    step("open-disposable-model")
+    doc = open_copy(ui, model, step)
+    from freecad_plus import document, panel, editing, sketch_task, hierarchy, external
+    assembly = None
+    try:
+        wait = QtTest.QTest.qWait
+        wait(1100)
+        assert Path(doc.FileName).resolve() == model and model.parent == output.resolve()
+        # History starts at 01. Native Sketch006 is Sketch_07, not Sketch007.
+        owner = doc.Part001
+        assembly = document.new_document('Disposable OML parent')
+        document.save_document(assembly, output / 'DisposableParent.cadprt')
+        external.import_file(assembly, doc)
+        root = document.validate(assembly)
+        link = hierarchy.add_instance(root, owner, App.Placement())
+        assembly.recompute()
+        App.setActiveDocument(assembly.Name)
+        editing.edit((link,))
+        wait(430)
+        dock = panel._panel
+        Gui.activateWorkbench('SketcherWorkbench')
+        wait(450)
+        dock.tabs.setCurrentIndex(2)
+        dock.show()
+        dock.raise_()
+        dock.refresh()
+        wait(550)
+        tree = dock.trees[2]
+
+        def verify_names():
+            for obj, expected in [(doc.Sketch006, 'Sketch_07'), (doc.Plane, 'Plane_01'),
+                                  (doc.Plane001, 'Plane_02'), (doc.ReferenceImage002, 'Ref_Image_03')]:
+                row = dock._maps[2][('history', panel.identity(obj))]
+                assert row.text(tree.FEATURE_NAME) == expected, row.text(tree.FEATURE_NAME)
+                assert row.text(tree.NICKNAME) == obj.Label, row.text(tree.NICKNAME)
+            for item in dock._maps[2].values():
+                row = item.data(0, panel._ROLE)
+                if row.technical:
+                    assert not any(ch.isspace() for ch in item.text(tree.FEATURE_NAME)), item.text(tree.FEATURE_NAME)
+        verify_names()
+
+        def choose(obj, mods=QtCore.Qt.NoModifier):
+            item = dock._maps[2][('history', panel.identity(obj))]
+            tree.scrollToItem(item)
+            wait(140)
+            rect = tree.visualItemRect(item)
+            rect.setLeft(tree.columnViewportPosition(0)+tree.columnWidth(0)//2)
+            rect.setWidth(8)
+            ui.click(tree.viewport(), rect, modifiers=mods)
+            wait(450)
+
+        assert doc.Sketch006.PlaneReferences[0][0] == doc.Plane
+        originals = [(s.Name, s.Label, s.GeometryCount, s.ConstraintCount) for s in (doc.Sketch006, doc.Sketch007)]
+
+        def attachment(expected):
+            assert Gui.isCommandActive('Sketcher_MapSketch'), 'assembly command disabled'
+            ui.toolbar('Sketcher_MapSketch')
+            wait(750)
+            task = sketch_task._active
+            assert task and task.feature == doc.Sketch006, str(Gui.Selection.getSelection())
+            assert task.refs == [(expected, '')], task.refs
+            assert task.form.windowTitle() == 'Attach Sketch'
+            assert task.definition == owner
+            assert App.ActiveDocument == assembly
+            assert assembly.getObject('Sketch006') is None
+            row = dock._maps[2][('history', panel.identity(expected))]
+            assert task.references.item(0).text().startswith(row.text(tree.FEATURE_NAME))
+            return task
+
+        step('review-change-and-cancel')
+        choose(doc.Sketch006)
+        task = attachment(doc.Plane)
+        assert not task.names.field.isVisible()
+        choose(doc.Plane001)
+        wait(400)
+        assert task.refs == [(doc.Plane001, '')], task.refs
+        assert doc.Sketch006.PlaneReferences[0][0] == doc.Plane
+        assert task.valid, task.status.text()
+        ui.click(task.completion.cancel)
+        wait(350)
+        assert not sketch_task._active
+        assert doc.Sketch006.PlaneReferences[0][0] == doc.Plane
+
+        def check(target):
+            sketch = doc.Sketch006
+            assert len(sketch.PlaneReferences) == 1
+            assert sketch.SketchPlaneOffset.Value == 0
+            assert target not in sketch.InListRecursive
+            assert not sketch.MapMode or sketch.MapMode == 'Deactivated', sketch.MapMode
+            assert sketch.PlaneReferences[0][0] == target, sketch.PlaneReferences
+            assert sketch.Placement.Base.isEqual(target.Placement.Base, 1e-6), (sketch.Placement, target.Placement)
+            assert sketch.Placement.Rotation.isSame(target.Placement.Rotation, 1e-6)
+            assert [(s.Name, s.Label, s.GeometryCount, s.ConstraintCount) for s in (doc.Sketch006, doc.Sketch007)] == originals
+            assert not sketch.Shape.isNull() and 'Invalid' not in sketch.State, sketch.State
+            assert doc.Sketch007.PlaneReferences[0][0] == doc.Plane001
+
+        def reopen(target):
+            nonlocal doc, assembly, owner, link
+            step('save-and-reopen-' + target)
+            Gui.Selection.clearSelection()
+            source = Path(doc.FileName).resolve()
+            parent = Path(assembly.FileName).resolve()
+            assert output.resolve() in source.parents and output.resolve() in parent.parents
+            document.save_document(doc)
+            document.save_document(assembly)
+            child_name = doc.Name
+            App.closeDocument(assembly.Name)
+            if child_name in App.listDocuments():
+                App.closeDocument(child_name)
+            wait(420)
+            assert not App.listDocuments()
+            assembly = document.open_document(parent)
+            wait(720)
+            doc = next(d for d in App.listDocuments().values() if Path(d.FileName).resolve() == source)
+            owner = doc.Part001
+            link = next(o for o in document.validate(assembly).Group if o.TypeId == 'App::Link' and o.LinkedObject == owner)
+            App.setActiveDocument(assembly.Name)
+            editing.edit((link,))
+            wait(440)
+            dock.tabs.setCurrentIndex(2)
+            dock.refresh()
+            wait(430)
+            doc.recompute()
+            check(doc.getObject(target))
+            verify_names()
+
+        check(doc.Plane)
+        for target in ('Plane001', 'Plane'):
+            step('map-history-sketch-to-' + target)
+            if target == 'Plane':
+                choose(doc.Plane)
+                choose(doc.Sketch006, QtCore.Qt.ControlModifier)
+            else:
+                choose(doc.Sketch006)
+                choose(doc.getObject(target), QtCore.Qt.ControlModifier)
+            task = attachment(doc.getObject(target))
+            assert task.valid, task.status.text()
+            ui.main.grab().save(str(output / (target + '-panel.png')))
+            if target == 'Plane001':
+                ui.click(task.completion.apply)
+                wait(600)
+                assert task.feature == doc.Sketch006 and not task.refs
+                check(doc.Plane001)
+            ui.click(task.completion.done)
+            wait(700)
+            assert not sketch_task._active, 'Done did not close Attach Sketch'
+            check(doc.getObject(target))
+            reopen(target)
+    finally:
+        if sketch_task._active:
+            sketch_task._active.reject()
+        if assembly is not None and assembly in App.listDocuments().values():
+            App.closeDocument(assembly.Name)
+        if doc in App.listDocuments().values():
+            App.closeDocument(doc.Name)
+
+
 def check_horizontal_dimension(ui, output, progress):
     def step(action):
         progress(output, "step", action=action)

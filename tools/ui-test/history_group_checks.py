@@ -87,6 +87,22 @@ def check_history_groups(ui, output, progress):
             ui.click(listing.viewport(), rect)
             return item
 
+        step('feature-identifiers-and-descriptive-nicknames')
+        from freecad_plus import result_names
+        assert images[0].Label == 'Side_reference' and images[1].Label == 'Top_reference'
+        assert result_names.defaults(owner, ['Plane', 'Plane']) == ['Plane_01', 'Plane_02']
+        assert result_names.defaults(owner, ['Reference image'] * 3)[2] == 'Ref_Image_03'
+        form = QtWidgets.QWidget()
+        names = result_names.Names(QtWidgets.QVBoxLayout(form), owner, 'Plane')
+        names.field.selectAll()
+        QtTest.QTest.keyClicks(names.field, 'Station A section')
+        assert names.field.text() == names.value() == 'Station_A_section'
+        names.field.selectAll()
+        QtWidgets.QApplication.clipboard().setText('Wing rib 3')
+        QtTest.QTest.keyClick(names.field, QtCore.Qt.Key_V, QtCore.Qt.ControlModifier)
+        assert names.field.text() == names.value() == 'Wing_rib_3'
+        form.deleteLater()
+
         step('history-nickname-first-and-feature-name-second')
         nick, feature = tree.NICKNAME, tree.FEATURE_NAME
         assert [tree.header().logicalIndex(i) for i in range(4)] == [1, nick, feature, 2]
@@ -98,8 +114,10 @@ def check_history_groups(ui, output, progress):
         assert not header.data(nick, panel._PLM_STATUS)
         original = sketches[0].Name, sketches[0].Label
         first = item_for(sketches[0])
-        assert first.text(feature) == 'Sketch 01' and not first.icon(nick).isNull()
+        assert first.text(feature) == 'Sketch_01' and not first.icon(nick).isNull()
         assert first.icon(feature).isNull()
+        assert item_for(images[0]).text(feature) == 'Ref_Image_01'
+        assert item_for(images[1]).text(feature) == 'Ref_Image_02'
 
         def editor():
             field = tree.findChild(QtWidgets.QLineEdit, 'HistoryNicknameEditor')
@@ -115,12 +133,12 @@ def check_history_groups(ui, output, progress):
         click_row(sketches[0])
         QtTest.QTest.qWait(delay)
         field = editor()
-        assert field.selectedText() == 'Sketch 01'
+        assert field.selectedText() == 'Sketch_01'
         QtTest.QTest.keyClicks(field, 'Guide profile')
         QtTest.QTest.keyClick(field, QtCore.Qt.Key_Return)
         QtTest.QTest.qWait(180)
         first = item_for(sketches[0])
-        assert (first.text(nick), first.text(feature)) == ('Guide profile', 'Sketch 01')
+        assert (first.text(nick), first.text(feature)) == ('Guide profile', 'Sketch_01')
         assert (sketches[0].Name, sketches[0].Label) == original
         tree.grab().save(str(output / 'history-nickname-first.png'))
         QtTest.QTest.keyClick(tree, QtCore.Qt.Key_F2)
@@ -131,7 +149,7 @@ def check_history_groups(ui, output, progress):
         assert item_for(sketches[0]).text(nick) == 'Guide profile'
         ui.menu('&Edit', 'Std_Undo')
         QtTest.QTest.qWait(150)
-        assert item_for(sketches[0]).text(nick) == item_for(sketches[0]).text(feature) == 'Sketch 01'
+        assert item_for(sketches[0]).text(nick) == item_for(sketches[0]).text(feature) == 'Sketch_01'
 
         step('reorder-selected-history-features')
         click_row(sketches[0])

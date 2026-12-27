@@ -88,6 +88,12 @@ editor deletion during focus loss and recomputation.
 
 Use `--spline-toolbar` to verify that the Sketch ribbon shows one enabled
 **Create B-spline** button and opens a blank spline task in a disposable sketch.
+Use `--p51-attach --p51-copy-of <OML.cadprt>` with the Station A fixture.
+The harness links the copied OML under a disposable assembly and edits the
+child in context. It verifies the existing support, cancellation, both pick
+orders, Apply and Done, saving and reopening each changed attachment.
+Both saved files must be under the run folder.
+
 Use `--plane-methods` to exercise the nine New Plane choices with disposable
 reference geometry. Covers both parallel-plane pick orders, invalid inputs,
 preview, creation, save/reopen, editing, recomputation and sketch placement.

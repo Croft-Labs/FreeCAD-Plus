@@ -315,6 +315,8 @@ def main():
     parser.add_argument("--controlled-stall", action="store_true", help="Exercise cancellation")
     parser.add_argument("--p51-copy-of", type=Path, metavar="CADPRT",
                         help="Dimension the fuselage sketch in a disposable copy of the P-51 working model")
+    parser.add_argument("--p51-attach", action="store_true",
+                        help="Map the Station A sketch in a disposable linked assembly; requires --p51-copy-of")
     parser.add_argument("--p51-splines", action="store_true",
                         help="Test editing existing P-51 splines and their right-click menu")
     parser.add_argument("--p51-plm-profile", type=Path, metavar="USER.CFG",
@@ -391,6 +393,8 @@ def main():
             or args.smoke or args.controlled_stall or args.components_batch or args.plane_methods or args.plm_startup or args.spline_toolbar
         ):
             parser.error("--p51-copy-of requires an existing .cadprt and a dedicated run")
+        if args.p51_attach and (args.p51_copy_of is None or args.p51_splines):
+            parser.error("--p51-attach requires --p51-copy-of and a dedicated run")
         if args.p51_splines and args.p51_copy_of is None:
             parser.error("--p51-splines requires --p51-copy-of")
         if args.repair_p51_inlet and not args.p51_plm_profile:
@@ -448,6 +452,8 @@ def main():
                 args.routes = ("file-menu-smoke", "launch-child-sketch")
             if args.plm_save_snapshot:
                 args.routes = ("file-menu-smoke", "launch-save-snapshot")
+        elif args.p51_attach:
+            args.routes = ("p51-attach",)
         elif args.p51_copy_of is not None:
             args.routes = ("p51-bspline",) if args.p51_splines else ("p51-driving-horizontal-dimension",)
         with local_run_lock(root):

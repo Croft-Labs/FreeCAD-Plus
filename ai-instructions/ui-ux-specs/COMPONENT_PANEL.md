@@ -229,12 +229,28 @@ number, reserve all previous assignments and allow another attempt immediately.
 After **Link Placement** Apply and OK, allow Clone without restarting.
 Cancel discards changes since Apply. Neither operation closes another edit.
 
+## Sketch attachment and feature identifiers | December 27, 2026
+
+Approved in chat after the isolated Qt comparison 008234adba73
+(attachment.py, 69bf76b, baseline abda0703, candidate 43222c77).
+In History, select one managed sketch, then Attach Sketch. Show the technical
+identifier, descriptive nickname and current support. A plane or planar face
+selected with the sketch in either order supplies the proposed support.
+Only references admitted in the current component and before this sketch
+are eligible. Apply keeps the same sketch. Done commits and closes. Cancel
+discards the pending selection. Preserve existing labels on placement edits.
+
+Feature result fields convert whitespace during entry or paste. Technical
+names use family numbers in History order. User nicknames, component/PLM
+identity, internal object names, and existing stored labels remain independent.
+
 ## History feature names · December 15, 2026
 
 Show **Nickname** first with the feature icon and **Feature name** second in
 the active component's History. Number each feature type in History order
-starting at 01. Feature names such as `Sketch 01` and
-`Extrude 01 (new body)` are automatic and read-only. Keep the operation
+starting at 01. The automatic Feature name is read-only. Replace whitespace
+with underscores, including the operation suffix. Use `Plane_02`, `Sketch_05`,
+`Ref_Image_03` and `Extrude_01_(new_body)`. Keep the operation
 suffix and icon current when the feature changes.
 
 The nickname follows the feature name until the user gives the feature

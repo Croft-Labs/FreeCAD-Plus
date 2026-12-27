@@ -158,7 +158,14 @@ class PlacementPanel:
         if not self.shared.editable(self.offset):return ()
         frame=self.world.multiply(self.preview_placement);direction=frame.Rotation.multVec(App.Vector(0,0,-1 if self.flip.isChecked() else 1))
         return (LinearHandle(self,read=self.offset.value,write=lambda value:self.shared.drag(self.offset,value),editable=lambda:self.shared.editable(self.offset),position=lambda:(frame.Base,direction)),)
-    def has_pending(self):return bool(self.refs or self.feature) or not self.after_apply
+    def has_pending(self):
+        if self.editing_support() and self.after_apply:
+            return bool(self.refs)
+        return bool(self.refs or self.feature) or not self.after_apply
+
+    def editing_support(self):
+        return self.feature is not None and isinstance(self, sketch_task.SketchPlacementTask)
+
     def action_state(self):
         if not self.shared_ready or self.closed:return
         valid=bool(self.refs) and not self.shared.issues() and bool(self.names.field.text().strip())
@@ -191,15 +198,32 @@ class PlacementPanel:
                         if 'Invalid' in self.result.State:raise ValueError('The sketch could not be recomputed')
                         self.drawing_transaction=token;self._continue_history=True
                     except Exception:App.closeActiveTransaction(True,token);raise
-                else:self.result=sketch_placement.save(self.doc,*args,feature=self.feature,offset=self.committed_offset,normal_to_line=self.normal_to_line,result_name=self.names.value(),quantity_units=units({'SketchPlaneOffset':self.offset}))
+                else:
+                    self.result = sketch_placement.save(
+                        self.doc, *args, feature=self.feature, offset=self.committed_offset,
+                        normal_to_line=self.normal_to_line,
+                        result_name=None if self.editing_support() else self.names.value(),
+                        quantity_units=units({'SketchPlaneOffset':self.offset}),
+                    )
             else:
                 self.result = self.save_plane(args[3], args[4])
             return True
         except Exception as error:
             self.origin_visibility.apply();raise ValidationFailure(Issue(str(error),'plane')) from error
     def reset_after_apply(self):
-        self.feature=None;self.refs=[];self.origin_refs=[];self.axis_refs=[];self.after_apply=True
-        self.names.reset();self.refresh_fields();self.shared.preview.invalidate();self.shared.backend.clear_geometry();self.shared.backend.show_inputs([]);self.shared.clear_handles()
+        # Apply on Attach Sketch continues to target the original sketch.
+        if not self.editing_support():
+            self.feature = None
+            self.names.reset()
+        self.refs = []
+        self.origin_refs = []
+        self.axis_refs = []
+        self.after_apply = True
+        self.refresh_fields()
+        self.shared.preview.invalidate()
+        self.shared.backend.clear_geometry()
+        self.shared.backend.show_inputs([])
+        self.shared.clear_handles()
         self.shared.dimensions.context=(str(self.source_doc.Uid),self.owner.Name,None,self.source_doc.Name)
         for editor in self.shared.editors.values():editor.variable_context=self.shared.dimensions.context;editor.reload()
         feature_visibility.end(self);task_selection.completed(self)

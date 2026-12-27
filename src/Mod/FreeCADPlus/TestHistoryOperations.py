@@ -56,29 +56,37 @@ class TestHistoryNames(unittest.TestCase):
     def test_family_numbers_ignore_native_ids_and_editable_labels(self):
         counts = {}
         for obj, name, nick in [
-            (self.feature('Sketch022', 'Sketch 01 - Terminal housing'), 'Sketch 01', 'Terminal housing'),
+            (self.feature('Sketch022', 'Sketch 01 - Terminal housing'), 'Sketch_01', 'Terminal housing'),
             (self.feature('Extrude', 'Extrude 01 - Insulating housing', PlusExtrudeVersion=1),
-             'Extrude 01', 'Insulating housing'),
-            (self.feature('Sketch052', 'Sketch052'), 'Sketch 02', 'Sketch 02'),
+             'Extrude_01', 'Insulating housing'),
+            (self.feature('Sketch052', 'Sketch052'), 'Sketch_02', 'Sketch_02'),
             (self.feature('Extrude021', 'Cut 01 - Wire entry', PlusExtrudeVersion=1),
-             'Extrude 02', 'Wire entry'),
-            (self.feature('Boolean', 'Boolean', Boolean_kind='Union'), 'Union 01', 'Union 01'),
+             'Extrude_02', 'Wire entry'),
+            (self.feature('Boolean', 'Boolean', Boolean_kind='Union'), 'Union_01', 'Union_01'),
             (self.feature('Clone', 'cloned body', DerivedOperation='Clone', GeometryKind='body'),
-             'Clone 01', 'Clone 01'),
+             'Clone_01', 'Clone_01'),
             (self.feature('Transform', 'Pattern 01 - Terminals', TransformKind='Linear pattern'),
-             'Linear pattern 01', 'Terminals'),
-            (self.feature('Sketch063', 'Phase 02 - B'), 'Sketch 03', 'Phase 02 - B')
+             'Linear_pattern_01', 'Terminals'),
+            (self.feature('Sketch063', 'Phase 02 - B'), 'Sketch_03', 'Phase 02 - B')
         ]:
             self.assertEqual(operations.automatic_name(obj, counts), name)
             self.assertEqual(operations.nickname(obj, name), nick)
-        self.assertEqual(operations.automatic_name(obj, {}), 'Sketch 01')
+        self.assertEqual(operations.automatic_name(obj, {}), 'Sketch_01')
+
+    def test_multiple_word_families_and_images_use_identifiers(self):
+        obj = self.feature('ReferenceImage002', 'P-51 Side View')
+        obj.TypeId = 'Image::ImagePlane'
+        self.assertEqual(operations.automatic_name(obj, {'Ref_Image': 2}), 'Ref_Image_03')
+        self.assertEqual(operations.nickname(obj, 'Ref_Image_03'), 'P-51 Side View')
+        plane = self.feature('Plane001', 'Station B')
+        self.assertEqual(operations.automatic_name(plane, {'Plane': 1}), 'Plane_02')
 
     def test_override_follows_feature_and_reset_follows_technical_operation(self):
         obj = self.feature('Extrude', 'Extrude001', PlusExtrudeVersion=1, PlusHistoryNickname='')
         for text in ('Extrude 01 (new body)', 'Extrude 01 (subtract)'):
             self.assertEqual(operations.nickname(obj, text), text)
         obj.PlusHistoryNickname = 'Sketch 01 - Custom name'
-        self.assertEqual(operations.nickname(obj, 'Extrude 02 (add)'), obj.PlusHistoryNickname)
+        self.assertEqual(operations.nickname(obj, 'Extrude_02_(add)'), obj.PlusHistoryNickname)
         self.assertEqual((obj.Name, obj.Label), ('Extrude', 'Extrude001'))
 
 
@@ -232,7 +240,7 @@ class TestHistoryOperations(unittest.TestCase):
         native = [o.ViewObject.Icon.pixmap(32, 32).toImage() for o in features]
         for _ in range(3):self.panel.refresh()
         self.assertEqual([self.item(o).text(panel.HistoryTree.FEATURE_NAME) for o in features],
-                         ['Extrude 01 (new body)', 'Extrude 02 (add)', 'Extrude 03 (subtract)'])
+                         ['Extrude_01_(new_body)', 'Extrude_02_(add)', 'Extrude_03_(subtract)'])
         self.assertEqual([self.item(o).text(panel.HistoryTree.NICKNAME) for o in features],
                          ['extrude001', 'extrude002', 'extrude003'])
         icons = [self.item(o).icon(0).pixmap(32, 32).toImage() for o in features]
@@ -258,11 +266,11 @@ class TestHistoryOperations(unittest.TestCase):
         extrusion.save(self.doc, [(profile, '')], {'target': (first, '')},
                        {'length': 4., 'operation': 'Subtract', 'reverse': True}, feature)
         settle(); self.assertEqual(feature.ID, identity)
-        self.assertEqual(self.item(feature).text(panel.HistoryTree.FEATURE_NAME), 'Extrude 02 (subtract)')
+        self.assertEqual(self.item(feature).text(panel.HistoryTree.FEATURE_NAME), 'Extrude_02_(subtract)')
         self.assertEqual(self.doc.UndoCount, undo + 1)
-        self.doc.undo(); settle(); self.assertEqual(self.item(feature).text(panel.HistoryTree.FEATURE_NAME), 'Extrude 02 (add)')
+        self.doc.undo(); settle(); self.assertEqual(self.item(feature).text(panel.HistoryTree.FEATURE_NAME), 'Extrude_02_(add)')
         with document.transaction(self.doc, 'Rename feature'):feature.Label = 'Bore (revision A)'
-        settle(); self.assertEqual(self.item(feature).text(panel.HistoryTree.FEATURE_NAME), 'Extrude 02 (add)')
+        settle(); self.assertEqual(self.item(feature).text(panel.HistoryTree.FEATURE_NAME), 'Extrude_02_(add)')
         self.panel.refresh(); self.assertEqual(feature.Label, 'Bore (revision A)')
         self.assertEqual(self.item(feature).text(panel.HistoryTree.NICKNAME), 'Bore (revision A)')
 
@@ -281,11 +289,11 @@ class TestHistoryOperations(unittest.TestCase):
             field.setText('Terminal housing')
             QtTest.QTest.keyClick(field, QtCore.Qt.Key_Return if accepted else QtCore.Qt.Key_Escape)
             settle()
-            self.assertEqual(self.item(profile).text(tree.FEATURE_NAME), 'Sketch 01')
-            self.assertEqual(self.item(profile).text(nick), 'Terminal housing' if accepted else 'Sketch 01')
+            self.assertEqual(self.item(profile).text(tree.FEATURE_NAME), 'Sketch_01')
+            self.assertEqual(self.item(profile).text(nick), 'Terminal housing' if accepted else 'Sketch_01')
             self.assertEqual(self.doc.UndoCount, undo + int(accepted))
         self.doc.undo(); settle()
-        self.assertEqual(self.item(profile).text(nick), 'Sketch 01')
+        self.assertEqual(self.item(profile).text(nick), 'Sketch_01')
         self.doc.redo(); settle()
         self.assertEqual(self.item(profile).text(nick), 'Terminal housing')
         tree.setCurrentItem(self.item(profile))
@@ -294,7 +302,7 @@ class TestHistoryOperations(unittest.TestCase):
         field.clear()
         QtTest.QTest.keyClick(field, QtCore.Qt.Key_Return)
         settle()
-        self.assertEqual(self.item(profile).text(nick), 'Sketch 01')
+        self.assertEqual(self.item(profile).text(nick), 'Sketch_01')
         self.assertEqual((profile.Name, profile.Label, profile.ID), original)
 
     def test_save_reopen_keeps_raw_labels_and_derived_presentation(self):
@@ -308,7 +316,7 @@ class TestHistoryOperations(unittest.TestCase):
         reopened = [self.doc.getObject(name) for name in names]
         self.assertEqual(expected, [(o.Label, o.ID, o.Shape.Volume) for o in reopened])
         self.assertEqual([self.item(o).text(panel.HistoryTree.FEATURE_NAME) for o in reopened],
-                         ['Extrude 01 (new body)', 'Extrude 02 (add)', 'Extrude 03 (subtract)'])
+                         ['Extrude_01_(new_body)', 'Extrude_02_(add)', 'Extrude_03_(subtract)'])
         self.assertEqual(self.item(reopened[0]).text(panel.HistoryTree.NICKNAME), 'Insulating housing')
         self.assertEqual(self.doc.UndoCount, 0)
 
@@ -352,8 +360,8 @@ class TestHistoryOperations(unittest.TestCase):
 
     def test_icon_cache_and_untouched_coordinate_and_sketch_rows(self):
         profile = self.circle(5); self.panel.refresh(); settle()
-        self.assertEqual(self.item(profile).text(panel.HistoryTree.FEATURE_NAME), 'Sketch 01')
-        self.assertEqual(self.item(profile).text(panel.HistoryTree.NICKNAME), 'Sketch 01')
+        self.assertEqual(self.item(profile).text(panel.HistoryTree.FEATURE_NAME), 'Sketch_01')
+        self.assertEqual(self.item(profile).text(panel.HistoryTree.NICKNAME), 'Sketch_01')
         self.assertIsNone(operations.describe(profile))
         for obj in self.owner.Origin.OriginFeatures:self.assertIsNone(operations.describe(obj))
         icon = Gui.getIcon('PartDesign_Pad'); original = icon.pixmap(32, 32).toImage()
