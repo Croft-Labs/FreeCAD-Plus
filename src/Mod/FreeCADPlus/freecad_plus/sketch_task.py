@@ -34,7 +34,7 @@ class SketchPlacementTask(plane_task.PlaneTask):
     def history_title(self, obj):
         technical = history_operations.feature_name(obj, self.definition)
         nick = history_operations.nickname(obj, technical)
-        return technical if nick == technical else f'{technical} ({nick})'
+        return technical if nick == technical else f'{nick} ({technical})'
 
     def title(self, ref):
         obj, sub = ref

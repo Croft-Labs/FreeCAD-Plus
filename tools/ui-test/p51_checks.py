@@ -264,8 +264,18 @@ def check_oml_attachment(ui, output, progress):
             assert task.definition == owner
             assert App.ActiveDocument == assembly
             assert assembly.getObject('Sketch006') is None
-            row = dock._maps[2][('history', panel.identity(expected))]
-            assert task.references.item(0).text().startswith(row.text(tree.FEATURE_NAME))
+            def expected_title(obj):
+                row = dock._maps[2][('history', panel.identity(obj))]
+                name = row.text(tree.FEATURE_NAME)
+                nick = row.text(tree.NICKNAME)
+                return f'{nick} ({name})' if nick and nick != name else name
+
+            heading = expected_title(task.feature)
+            labels = [label.text() for label in task.form.findChildren(QtWidgets.QLabel)]
+            support = task.references.item(0).text()
+            assert heading in labels, labels
+            assert support == expected_title(expected), support
+            progress(output, 'attachment_labels', sketch=heading, plane=support)
             return task
 
         step('review-change-and-cancel')

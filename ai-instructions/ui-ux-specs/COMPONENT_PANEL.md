@@ -233,8 +233,11 @@ Cancel discards changes since Apply. Neither operation closes another edit.
 
 Approved in chat after the isolated Qt comparison 008234adba73
 (attachment.py, 69bf76b, baseline abda0703, candidate 43222c77).
-In History, select one managed sketch, then Attach Sketch. Show the technical
-identifier, descriptive nickname and current support. A plane or planar face
+In History, select one managed sketch, then Attach Sketch. Show the nickname
+first in the sketch heading and for the support plane in Defining geometry,
+followed by the feature name in parentheses, e.g. Station A (Plane_01).
+Show the feature name alone when the nickname is absent or identical.
+A plane or planar face
 selected with the sketch in either order supplies the proposed support.
 Only references admitted in the current component and before this sketch
 are eligible. Apply keeps the same sketch. Done commits and closes. Cancel

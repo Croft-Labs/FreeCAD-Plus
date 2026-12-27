@@ -1,3 +1,13 @@
+## Attach Sketch nickname order | December 27, 2026
+
+Approved Qt preview c52374124387. The sketch heading and support plane
+now use nickname (feature name). The supervised hidden source overlay
+b555695d verified Station A fuselage section (Sketch_07), Station A
+(Plane_01) and Station B (Plane_02) with a disposable linked P-51 copy.
+Cancel, both selection orders, Apply, Done and both save/reopen checks
+passed. Separate formatter checks covered absent and identical nicknames.
+Source verified only. Owner installation pending.
+
 ## Attach Sketch in linked components and underscore identifiers | December 27, 2026
 
 Preview 008234adba73 approved in chat (see COMPONENT_PANEL). A linked
