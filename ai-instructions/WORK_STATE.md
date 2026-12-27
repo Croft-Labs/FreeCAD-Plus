@@ -1,3 +1,21 @@
+## Guided New Plane methods | December 27, 2026
+
+Owner approved dropdown preview 5d184bec3208 (plane.py, e6bf712b,
+candidate-e1866a82). New Plane defaults to Parallel through point. Persist the
+method, signed distance or angle, and typed geometry links. Existing documents
+recompute via their original solver until accepted. Sketch placement retains
+its own geometry collector. Inactive dimensions retire their prior expressions
+on acceptance to prevent an old distance overriding a defining point.
+
+Python modules only. Resource-limited hidden harness with independent watchdog
+passed --plane-methods on source overlay 5b4d1ed8 and owner install 3271ed14.
+Includes both pick orders, all nine methods, parallel and intersecting lines,
+invalid geometry, dimension preview, origin buttons, clear/reselect, preselection,
+sketch smoke, save/reopen/edit, old line/point definitions, reference and formula
+changes and switching from linked distance to parallel through point.
+Backups under rollback/guided-plane-20261227-142254. Three installed hashes
+checked against tested files. Earlier inline History installer reports verified.
+
 ## Inline History nickname editing | December 27, 2026
 
 Owner approved Qt workflow preview 79656b084320 (history.svg only,

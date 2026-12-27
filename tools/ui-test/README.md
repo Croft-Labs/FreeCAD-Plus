@@ -88,6 +88,10 @@ editor deletion during focus loss and recomputation.
 
 Use `--spline-toolbar` to verify that the Sketch ribbon shows one enabled
 **Create B-spline** button and opens a blank spline task in a disposable sketch.
+Use `--plane-methods` to exercise the nine New Plane choices with disposable
+reference geometry. Covers both parallel-plane pick orders, invalid inputs,
+preview, creation, save/reopen, editing, recomputation and sketch placement.
+
 Use `--spline-creation` to place, drag, and delete draft entries in both modes,
 verify the finished geometry, and cancel a draft. Coin scene counts check that
 draft markers appear during editing and disappear on finish, Apply and Cancel.

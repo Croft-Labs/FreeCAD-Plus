@@ -42,6 +42,9 @@ class PlacementPanel:
         self.axis_hint=QtWidgets.QLabel();self.axis_hint.setWordWrap(True);self.shared.pickers['axis'].layout().addWidget(self.axis_hint)
         self.references.setFixedHeight(65);self.axis_ref.setFixedHeight(55)
         self.shared.dimension('SketchPlaneOffset' if isinstance(self,sketch_task.SketchPlacementTask) else 'Offset',self.offset,'plane')
+        if self.guided_methods:
+            self.reference_ui.hide()
+            self.setup_method()
         self.names.changed.connect(self.action_state)
         if not getattr(self,'origin_visibility',None):
             from .sketch_visibility import Planes
@@ -108,7 +111,7 @@ class PlacementPanel:
         try:
             self.check();self.world=editing.world_placement(self.doc,self.path)
             refs=self.refs+self.origin_refs+self.axis_refs
-            key=(tuple(reference_key(r) for r in refs),len(self.refs),len(self.origin_refs),self.offset.value(),self.x_choice.isChecked(),self.flip.isChecked(),self.reverse_axis.isChecked(),self.normal_to_line,self.epoch,str(self.world))
+            key=(tuple(reference_key(r) for r in refs),len(self.refs),len(self.origin_refs),self.offset.value(),self.x_choice.isChecked(),self.flip.isChecked(),self.reverse_axis.isChecked(),self.normal_to_line,self.epoch,str(self.world),str(self.plane_options()))
             self.shared.preview.update(key=key,evaluate=self.evaluate_preview,inputs=refs,mode=self.shared.mode(),operation=Operation.NEW,
                 automatic=self.automatic.isChecked() if automatic is None else automatic,refresh=force)
             self.valid=bool(self.shared.preview.geometry and self.shared.preview.geometry.result)
@@ -151,6 +154,7 @@ class PlacementPanel:
                 caption=coin.SoText2();caption.string=str(index);label.addChild(caption);node.addChild(label)
             except (ValueError,RuntimeError):continue
     def create_handles(self):
+        if self.guided_methods and 'Offset' not in self.active_dimension_keys():return ()
         if not self.shared.editable(self.offset):return ()
         frame=self.world.multiply(self.preview_placement);direction=frame.Rotation.multVec(App.Vector(0,0,-1 if self.flip.isChecked() else 1))
         return (LinearHandle(self,read=self.offset.value,write=lambda value:self.shared.drag(self.offset,value),editable=lambda:self.shared.editable(self.offset),position=lambda:(frame.Base,direction)),)
@@ -158,7 +162,13 @@ class PlacementPanel:
     def action_state(self):
         if not self.shared_ready or self.closed:return
         valid=bool(self.refs) and not self.shared.issues() and bool(self.names.field.text().strip())
-        if self.visible.isChecked() and self.automatic.isChecked():valid=valid and self.valid
+        if self.guided_methods and valid and not (self.visible.isChecked() and self.automatic.isChecked()):
+            try:
+                self.placement()
+            except (ValueError, RuntimeError, ReferenceError):
+                valid = False
+        elif self.visible.isChecked() and self.automatic.isChecked():
+            valid = valid and self.valid
         self.completion.set_state(valid=valid,pending=self.has_pending(),busy=self.shared.controller.busy)
     def flush(self):self.shared.flush();self.committed_offset=self.offset.value()
     def validate(self):
@@ -182,7 +192,8 @@ class PlacementPanel:
                         self.drawing_transaction=token;self._continue_history=True
                     except Exception:App.closeActiveTransaction(True,token);raise
                 else:self.result=sketch_placement.save(self.doc,*args,feature=self.feature,offset=self.committed_offset,normal_to_line=self.normal_to_line,result_name=self.names.value(),quantity_units=units({'SketchPlaneOffset':self.offset}))
-            else:self.result=planes.save(self.doc,self.refs,self.committed_offset,self.origin_refs,self.axis_refs,args[3],args[4],self.feature,reversed_axis=self.reverse_axis.isChecked(),normal_to_line=self.normal_to_line,quantity_units=units({'Offset':self.offset}),result_name=self.names.value())
+            else:
+                self.result = self.save_plane(args[3], args[4])
             return True
         except Exception as error:
             self.origin_visibility.apply();raise ValidationFailure(Issue(str(error),'plane')) from error
@@ -207,6 +218,202 @@ class PlacementPanel:
     def getStandardButtons(self):return 0
 
 
-class PlanePanel(PlacementPanel,plane_task.PlaneTask):pass
+class PlanePanel(PlacementPanel, plane_task.PlaneTask):
+    """Map each model pick to a typed slot, independent of selection order."""
+    guided_methods = True
+
+    def setup_method(self):
+        from .quantity_fields import restore
+        self.method_box = QtWidgets.QComboBox()
+        self.method_box.setObjectName('PlaneMethod')
+        self.method_box.setAccessibleName('Plane method')
+        self.method_box.setMaxVisibleItems(len(planes.METHODS))
+        for key, (title, _) in planes.METHODS.items():
+            self.method_box.addItem(title, key)
+        method = getattr(self.feature, 'PlaneMethod', None)
+        if not method and self.refs:
+            method = planes.method_for(self.definition, self.refs, self.normal_to_line)
+            if not self.feature and method == 'Offset':
+                method = 'ParallelPoint'
+        if method:
+            self.method_box.setCurrentIndex(self.method_box.findData(method))
+        self.plane.header.setText('References')
+        group = Section('Method')
+        group.body.addWidget(self.method_box)
+        body = self.plane.parentWidget().layout()
+        body.insertWidget(body.indexOf(self.plane), group)
+        self.method_group = group
+        self.help = plane_task.label('')
+        self.plane.body.insertWidget(0, self.help)
+        self.fields = []
+        for index in range(3):
+            placeholder = QtWidgets.QLineEdit()
+            self.plane.body.insertWidget(index + 1, placeholder)
+            picker = self.shared.picker('ref' + str(index), placeholder, 'Reference',
+                                        multiple=False, describe=self.title, reference_key=reference_key)
+            picker.field.setObjectName('PlaneReference' + str(index))
+            # Keep each single-reference field and Clear button on one row.
+            row = picker.layout().itemAt(2).layout()
+            row.insertWidget(0, picker.field, 1)
+            self.fields.append(picker)
+        self.plane.body.insertWidget(2, self.quick_planes)
+        self.angle = plane_task.number(self.angle_box.layout(), 'Angle', 45, ' deg')
+        if self.method == 'Angle' and hasattr(self.feature, 'PlaneAngle'):
+            self.angle.setValue(self.feature.PlaneAngle.Value)
+            restore(self.feature, {'PlaneAngle': self.angle})
+        self.shared.dimension('PlaneAngle', self.angle, 'plane')
+        self.offset.setObjectName('PlaneDistance')
+        self.angle.setObjectName('PlaneAngle')
+        # Preserve previously supported offsets on older multi-input constructions.
+        self.legacy_offset = bool(self.feature and self.feature.Offset.Value and
+                                  self.method != 'Offset')
+        self.configure_method()
+        self.method_box.currentIndexChanged.connect(self.change_method)
+
+    @property
+    def method(self):
+        return self.method_box.currentData()
+
+    def configure_method(self):
+        self.roles = planes.METHODS[self.method][1].split()
+        titles = {
+            'ParallelPoint': ['Reference plane', 'Through point'],
+            'Offset': ['Reference plane'],
+            'ThreePoints': ['Point 1', 'Point 2', 'Point 3'],
+            'TwoLines': ['Line 1', 'Line 2'],
+            'ThroughLine': ['Line in plane', 'Through point'],
+            'NormalLine': ['Normal direction', 'Through point'],
+            'Midplane': ['Plane 1', 'Plane 2'],
+            'Angle': ['Reference plane', 'Rotation axis'],
+            'NormalCurve': ['Curve', 'Point on curve'],
+        }[self.method]
+        self.help.setText({
+            'ParallelPoint': 'Pick the plane and point in either order.',
+            'Offset': 'Pick a plane or flat face, then set the gap.',
+            'ThreePoints': 'Pick three points that are not in a line.',
+            'TwoLines': 'Use intersecting or distinct parallel lines.',
+            'ThroughLine': 'Pick a line and a point off the line.',
+            'NormalLine': 'The line sets the plane normal.',
+            'Midplane': 'Pick two distinct parallel planes.',
+            'Angle': 'Pick a rotation axis in the reference plane.',
+            'NormalCurve': 'The curve tangent sets the plane normal.',
+        }[self.method])
+        hints = {'plane': 'Pick a plane or flat face', 'point': 'Pick a point or vertex',
+                 'curve': 'Pick a curve or curved edge', 'line': 'Pick a line or straight edge'}
+        self.slots_by_role = [None] * len(self.roles)
+        self.active_slot = None
+        for index, picker in enumerate(self.fields):
+            picker.setVisible(index < len(self.roles))
+            if index < len(self.roles):
+                picker.layout().itemAt(0).widget().setText(titles[index])
+                picker.field.setAccessibleName(titles[index])
+                picker.field.setPlaceholderText(hints[self.roles[index]])
+        self.quick_planes.setVisible('plane' in self.roles)
+        self.distance_box.setVisible('Offset' in self.active_dimension_keys())
+        self.angle_box.setVisible(self.method == 'Angle')
+        self.normal_to_line = self.method == 'NormalLine'
+        self.pick_target = 'plane'
+        # Keep compatible preselection and drop surplus picks on method changes.
+        for ref in self.refs:
+            try:
+                self.put_reference(ref)
+            except ValueError:
+                if self.feature:
+                    raise
+        self.refs = [ref for ref in self.slots_by_role if ref]
+
+    def change_method(self):
+        self.legacy_offset = False
+        self.configure_method()
+        self.refresh_fields()
+        self.render()
+
+    def put_reference(self, ref):
+        kind = planes.describe(self.definition, ref, allow_curve=True)[0]
+        if kind not in self.roles:
+            raise ValueError(self.help.text())
+        if ref in self.slots_by_role:
+            return
+        indices = [i for i, role in enumerate(self.roles) if role == kind]
+        # Explicit field focus disambiguates repeated types such as Plane 2.
+        # Different types still route automatically in either pick order.
+        if self.active_slot in indices:
+            index = self.active_slot
+        else:
+            index = next((i for i in indices if self.slots_by_role[i] is None), None)
+        if index is None:
+            if len(indices) > 1:
+                raise ValueError('Clear a reference before picking a replacement.')
+            index = indices[0]
+        self.slots_by_role[index] = ref
+        self.active_slot = None
+
+    def sync_refs(self):
+        self.refs = [ref for ref in self.slots_by_role if ref]
+        self.refresh_fields()
+        self.render()
+
+    def choose(self, name):
+        role = name.replace(' ', '_')
+        obj = next(o for o in self.definition.Origin.OriginFeatures if o.Role == role)
+        try:
+            self.put_reference((obj, ''))
+            self.pick_target = 'plane'
+            self.sync_refs()
+        except ValueError as error:
+            self.shared.errors.present((Issue(str(error), 'plane'),))
+
+    def activate_picker(self, key):
+        self.active_slot = int(key[-1]) if key.startswith('ref') else None
+        self.pick_target = 'plane' if self.active_slot is not None else key
+
+    def picker_changed(self, key):
+        if not key.startswith('ref'):
+            return super().picker_changed(key)
+        self.active_slot = int(key[-1])
+        self.slots_by_role[self.active_slot] = None
+        self.pick_target = 'plane'
+        self.sync_refs()
+
+    def refresh_fields(self):
+        super().refresh_fields()
+        if not self.shared_ready:
+            return
+        for picker, ref in zip(self.fields, self.slots_by_role):
+            picker.collector.replace([ref] if ref else [])
+            picker.refresh()
+            picker.clear_button.setVisible(bool(ref))
+            picker.field.setStyleSheet('' if ref or self.pick_target != 'plane' else
+                                       'QLineEdit { border: 1px solid #50a8fa; }')
+        if self.method in ('ParallelPoint', 'NormalCurve', 'NormalLine') and not self.origin_refs:
+            self.origin_hint.setText('Using the defining point as the origin.')
+
+    def active_dimension_keys(self):
+        if self.method == 'Angle':
+            return {'PlaneAngle'}
+        return {'Offset'} if self.method == 'Offset' or self.legacy_offset else set()
+
+    def placement(self):
+        if 'Offset' not in self.active_dimension_keys():
+            self.committed_offset = 0
+        return super().placement()
+
+    def save_plane(self, axis, flipped):
+        fields = {'Offset': self.offset, 'PlaneAngle': self.angle}
+        return planes.save(self.doc, self.refs, self.committed_offset, self.origin_refs,
+                           self.axis_refs, axis, flipped, self.feature,
+                           reversed_axis=self.reverse_axis.isChecked(), normal_to_line=self.normal_to_line,
+                           quantity_units=units({k: fields[k] for k in self.active_dimension_keys()}),
+                           result_name=self.names.value(), method=self.method, angle=self.angle.value())
+
+    def reset_after_apply(self):
+        self.slots_by_role = [None] * len(self.roles)
+        self.active_slot = None
+        self.pick_target = 'plane'
+        super().reset_after_apply()
+
+    def plane_options(self):
+        return dict(method=self.method, angle=self.angle.value())
+
 class SketchPlacementPanel(PlacementPanel,sketch_task.SketchPlacementTask):pass
 

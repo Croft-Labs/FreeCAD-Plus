@@ -77,6 +77,7 @@ def number(layout, title, value=0, suffix=' mm'):
 
 class PlaneTask(QtCore.QObject):
     reference_guidance = True
+    guided_methods = False
     result_base = 'Plane'
 
     def __init__(self, feature=None):
@@ -105,26 +106,39 @@ class PlaneTask(QtCore.QObject):
         layout.addWidget(label('Component: ' + self.definition.Label))
         self.plane = Section('Plane orientation and location')
         layout.addWidget(self.plane)
-        self.plane.layout.addWidget(label('Select planes / planar faces, lines / straight edges, or points / vertices.'))
+        if not self.guided_methods:
+            self.plane.layout.addWidget(label('Select planes / planar faces, lines / straight edges, or points / vertices.'))
         self.reference_ui = QtWidgets.QWidget()
         refs = QtWidgets.QVBoxLayout(self.reference_ui); refs.setContentsMargins(0,0,0,0)
         self.references = QtWidgets.QListWidget(); self.references.setFixedHeight(60)
         refs.addWidget(self.references)
         buttons(refs, [('Remove', self.remove_reference), ('Clear', self.clear)])
-        quick = QtWidgets.QHBoxLayout(); quick.addWidget(QtWidgets.QLabel('Origin plane:'))
+        self.quick_planes = QtWidgets.QWidget()
+        quick = QtWidgets.QHBoxLayout(self.quick_planes)
+        quick.setContentsMargins(0, 0, 0, 0)
+        quick.addWidget(QtWidgets.QLabel('Origin plane:'))
         for text in ('XY', 'XZ', 'YZ'):
             button = QtWidgets.QToolButton(); button.setText(text)
             button.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Fixed)
             button.clicked.connect(lambda checked=False, text=text: self.choose(text + ' Plane'))
             quick.addWidget(button)
-        refs.addLayout(quick)
+        refs.addWidget(self.quick_planes)
         self.plane.layout.addWidget(self.reference_ui)
         self.status = TaskStatus('Under-defined — select geometry to define a plane.')
         self.plane.layout.addWidget(self.status)
-        self.offset = number(self.plane.layout, 'Offset')
+        self.distance_box = QtWidgets.QWidget()
+        distance = QtWidgets.QVBoxLayout(self.distance_box)
+        distance.setContentsMargins(0, 0, 0, 0)
+        self.offset = number(distance, 'Offset')
         reverse = QtWidgets.QPushButton('Reverse offset')
         reverse.clicked.connect(self.reverse_offset)
-        self.plane.layout.addWidget(reverse)
+        distance.addWidget(reverse)
+        self.plane.layout.addWidget(self.distance_box)
+        if self.guided_methods:
+            self.angle_box = QtWidgets.QWidget()
+            angle_layout = QtWidgets.QVBoxLayout(self.angle_box)
+            angle_layout.setContentsMargins(0, 0, 0, 0)
+            self.plane.layout.addWidget(self.angle_box)
         self.frame = Section('Origin and Orientation', False); layout.addWidget(self.frame)
         self.frame.layout.addWidget(label('Origin point'))
         origin_row = QtWidgets.QHBoxLayout()
@@ -187,7 +201,12 @@ class PlaneTask(QtCore.QObject):
             for candidate in raw:
                 try:
                     ref = planes.canonical(self.definition, [candidate])[0]
-                    self.refs = planes.collect(self.definition, self.refs, ref)
+                    if self.guided_methods:
+                        planes.describe(self.definition, ref, allow_curve=True)
+                        if ref not in self.refs:
+                            self.refs.append(ref)
+                    else:
+                        self.refs = planes.collect(self.definition, self.refs, ref)
                 except (ValueError, RuntimeError, ReferenceError):pass
             preselection = raw
         # Keep original occurrence paths for admission and selection removal.
@@ -278,6 +297,14 @@ class PlaneTask(QtCore.QObject):
             self.check()
             obj = App.getDocument(doc_name).getObject(obj_name)
             ref = planes.canonical(self.definition, [(obj, sub)])[0]
+            if self.pick_target == 'plane' and self.guided_methods:
+                document.require_predecessors(self.definition, self.feature, [ref])
+                if removing():
+                    self.slots_by_role = [None if old == ref else old for old in self.slots_by_role]
+                else:
+                    self.put_reference(ref)
+                self.sync_refs()
+                return
             if removing():
                 refs = self.origin_refs if self.pick_target == 'origin' else self.axis_refs if self.pick_target == 'axis' else self.refs
                 refs[:] = [old for old in refs if reference_key(old) != reference_key(ref)]
@@ -356,7 +383,11 @@ class PlaneTask(QtCore.QObject):
         document.require_predecessors(self.definition, self.feature, self.refs+self.origin_refs+self.axis_refs)
         return planes.solve(self.definition, self.refs, self.committed_offset, self.origin_refs,
                             self.axis_refs, 'X' if self.x_choice.isChecked() else 'Y', self.flip.isChecked(),
-                            self.reverse_axis.isChecked(), self.normal_to_line)
+                            self.reverse_axis.isChecked(), self.normal_to_line,
+                            **self.plane_options())
+
+    def plane_options(self):
+        return {}
 
     def remove_highlights(self):
         if self.highlights is not None:

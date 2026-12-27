@@ -1435,6 +1435,25 @@ may proceed. Apply the same guard to sketch support-property picks. This repairs
 the already-approved sequential-input contract; it adds no new task layout.
 See [repair evidence](../evidence/sketch-attachment-order-20261123/README.md).
 
+### Guided construction plane methods
+
+New Plane defaults to Parallel through point. The Method dropdown changes the
+typed reference fields. Pick either a planar support or a point first. The
+defining point supplies the position directly. Use Offset by distance for a
+signed distance. XY, XZ and YZ populate plane fields. Clear, Delete and
+Shift-pick remove individual inputs. Changing methods retains compatible picks.
+
+Three points requires noncollinear vertices. Two coplanar lines accepts
+intersecting or distinct parallel lines. Through line and point contains the
+line and an off-line point. Normal to line at point uses the line as normal.
+Midplane bisects two distinct parallel planes. Angle about a line rotates the
+reference plane about an in-plane axis. Normal to curve at point uses the
+tangent at a point on the selected curved edge.
+
+The method selection supersedes automatic combination switching in New Plane.
+Keep the original sketch placement collector, optional origin and orientation,
+and saved definitions when editing existing documents.
+
 ### Compatible plane picks and interchangeable references — November 23, 2026
 
 Owner request applies to both creating a datum plane and choosing a sketch plane.

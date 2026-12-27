@@ -305,6 +305,7 @@ def main():
                         help="Parent directory for retained test runs")
     parser.add_argument("--report-root", type=Path, default=TEMP_ROOT / "ui-harness-reports")
     parser.add_argument("--smoke", action="store_true", help="Open and dismiss the real File menu")
+    parser.add_argument("--plane-methods", action="store_true", help="Check all nine plane definitions")
     parser.add_argument("--task-footer", action="store_true",
                         help="Check the Extrude action row while its fields scroll")
     parser.add_argument("--components-batch", action="store_true",
@@ -387,7 +388,7 @@ def main():
             parser.error("Timeouts must satisfy 0 < step timeout <= total timeout <= 300 seconds")
         if args.p51_copy_of is not None and (
             not args.p51_copy_of.is_file() or args.p51_copy_of.suffix.casefold() != ".cadprt"
-            or args.smoke or args.controlled_stall or args.components_batch or args.plm_startup or args.spline_toolbar
+            or args.smoke or args.controlled_stall or args.components_batch or args.plane_methods or args.plm_startup or args.spline_toolbar
         ):
             parser.error("--p51-copy-of requires an existing .cadprt and a dedicated run")
         if args.p51_splines and args.p51_copy_of is None:
@@ -423,6 +424,8 @@ def main():
             args.routes = ("file-menu-smoke", "reference-crop")
         elif args.smoke:
             args.routes = ("file-menu-smoke",)
+        elif args.plane_methods:
+            args.routes = ("file-menu-smoke", "plane-methods")
         elif args.task_footer:
             args.routes = ("file-menu-smoke", "task-footer")
         elif args.spline_toolbar:
