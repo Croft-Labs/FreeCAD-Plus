@@ -423,6 +423,37 @@ class _Delegate(QtWidgets.QStyledItemDelegate):
             painter.restore()
 
 
+class _HistoryDelegate(_Delegate):
+    """Qt handles the second click, double-click cancellation and editor lifetime."""
+    def createEditor(self, parent, option, index):
+        tree = self.parent()
+        if index.column() != tree.NICKNAME or not index.data(_ROLE).technical:
+            return None
+        try:
+            commit = tree.panel.nickname_commit(index.data(_ROLE))
+        except (ValueError, RuntimeError, ReferenceError, OSError) as error:
+            tree.panel._message(str(error))
+            return None
+        editor = QtWidgets.QLineEdit(parent)
+        editor.setObjectName('HistoryNicknameEditor')
+        editor.setPlaceholderText(index.siblingAtColumn(tree.FEATURE_NAME).data())
+        editor.save_nickname = commit
+        return editor
+
+    def setEditorData(self, editor, index):
+        # Background icon and visibility refreshes must not replace typed text.
+        if not editor.property('initialized'):
+            editor.setText(index.data())
+            editor.selectAll()
+            editor.setProperty('initialized', True)
+
+    def setModelData(self, editor, model, index):
+        try:
+            editor.save_nickname(editor.text())
+        except (ValueError, RuntimeError, ReferenceError, OSError) as error:
+            self.parent().panel._message(str(error))
+
+
 class HistoryTree(QtWidgets.QTreeWidget):
     """Insert selected features together in the same History tree."""
     # The leading tree column owns the icon, indentation and disclosure arrow.
@@ -456,7 +487,7 @@ class HistoryTree(QtWidgets.QTreeWidget):
         self.setColumnHidden(2, True)
         self.setTreePosition(self.NICKNAME)
         self.headerItem().setToolTip(self.FEATURE_NAME, 'Automatic name in component history order')
-        self.headerItem().setToolTip(self.NICKNAME, 'Double-click a nickname or press F2 to edit')
+        self.headerItem().setToolTip(self.NICKNAME, 'Double-click to open. Click a selected nickname or press F2 to rename.')
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -485,24 +516,6 @@ class HistoryTree(QtWidgets.QTreeWidget):
             self.itemDelegate().paint(painter, option, index.siblingAtColumn(self.FEATURE_NAME))
             return
         super().drawRow(painter, option, index)
-
-    def mouseDoubleClickEvent(self, event):
-        # The glyph still opens the feature even though it now shares the nickname cell.
-        point = event.position().toPoint()
-        index = self.indexAt(point)
-        row = index.data(_ROLE)
-        if (event.button() == QtCore.Qt.LeftButton and index.column() == self.NICKNAME
-                and row is not None and row.technical):
-            option = QtWidgets.QStyleOptionViewItem()
-            self.initViewItemOption(option)
-            option.rect = self.visualRect(index)
-            self.itemDelegate().initStyleOption(option, index)
-            icon = self.style().subElementRect(QtWidgets.QStyle.SE_ItemViewItemDecoration, option, self)
-            if icon.contains(point):
-                self.panel._edit_clicked(self.itemFromIndex(index), self.FEATURE_NAME)
-                event.accept()
-                return
-        super().mouseDoubleClickEvent(event)
 
     def startDrag(self, actions):
         items = [item for item in self.selectedItems() if item.data(0, _ROLE).kind != 'feature_group']
@@ -725,9 +738,13 @@ class ComponentPanel(QtWidgets.QDockWidget):
             tree.setObjectName('Plus' + label.replace(' ', ''))
             tree.setHeaderHidden(True)
             tree.setSelectionMode(QtWidgets.QAbstractItemView.ExtendedSelection)
-            tree.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
             tree.setUniformRowHeights(True)
-            tree.setItemDelegate(_Delegate(tree))
+            if isinstance(tree, HistoryTree):
+                tree.setEditTriggers(QtWidgets.QAbstractItemView.SelectedClicked)
+                tree.setItemDelegate(_HistoryDelegate(tree))
+            else:
+                tree.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
+                tree.setItemDelegate(_Delegate(tree))
             tree.setContextMenuPolicy(QtCore.Qt.CustomContextMenu)
             tree.viewport().installEventFilter(self)
             tree.installEventFilter(self)
@@ -1045,7 +1062,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 if item.data(0, _ROLE).technical:
                     event.accept()
                     if event.type() == QtCore.QEvent.KeyPress and not event.isAutoRepeat():
-                        self._edit_clicked(item, HistoryTree.NICKNAME)
+                        self.edit_nickname(item.data(0, _ROLE))
                     return True
             if (event.key() == QtCore.Qt.Key_Delete and event.modifiers() == QtCore.Qt.NoModifier
                     and not Gui.Control.activeDialog()):
@@ -1806,7 +1823,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     item.setToolTip(HistoryTree.FEATURE_NAME, text)
                     item.setIcon(0, icon)
                     item.setText(HistoryTree.NICKNAME, alias)
-                    item.setToolTip(HistoryTree.NICKNAME, alias + '\nDouble-click or press F2 to edit')
+                    item.setToolTip(HistoryTree.NICKNAME, alias + '\nDouble-click to open. Click a selected nickname or press F2 to rename.')
                 if row.kind == 'history_group' and row.label in ('Axes', 'Planes') and row.children:
                     item.setIcon(0, lookup(row.children[0].ref).ViewObject.Icon)
                 if index == 2 and obj.TypeId == 'App::Point':
@@ -1831,6 +1848,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
                         (row.kind == 'feature_group' or row.kind == 'history'
                          and not obj.isDerivedFrom('Measure::MeasureBase'))):
                     flags |= QtCore.Qt.ItemIsDragEnabled
+                if index == 2 and row.technical and self._history_eyes:
+                    flags |= QtCore.Qt.ItemIsEditable
                 item.setFlags(flags)
                 if row.kind == 'feature_group':
                     item.setSelected(row.key in selected_headers and selected_headers[row.key] == row.selection)
@@ -2313,6 +2332,14 @@ class ComponentPanel(QtWidgets.QDockWidget):
         self._sync_selection()
 
     def edit_nickname(self, row):
+        tree = self.trees[2]
+        item = self._maps[2].get(row.key)
+        if item and row.technical:
+            tree.setCurrentItem(item, HistoryTree.NICKNAME)
+            tree.setFocus(QtCore.Qt.OtherFocusReason)
+            tree.editItem(item, HistoryTree.NICKNAME)
+
+    def nickname_commit(self, row):
         from .history_operations import nickname, set_nickname
         binding = self._binding
         def target():
@@ -2329,15 +2356,13 @@ class ComponentPanel(QtWidgets.QDockWidget):
             return obj, technical, nickname(obj, technical)
 
         obj, technical, before = target()
-        value, accepted = QtWidgets.QInputDialog.getText(
-            self, 'Edit nickname', technical + '\nClear the nickname to use the automatic name.',
-            QtWidgets.QLineEdit.Normal, before)
-        if not accepted:
-            return
-        if target() != (obj, technical, before):
-            raise ValueError('The feature changed. Reopen Edit nickname.')
-        if set_nickname(obj, value, technical):
-            self.refresh()
+        def commit(value):
+            if target() != (obj, technical, before):
+                raise ValueError('The feature changed. Choose Rename again.')
+            if set_nickname(obj, value, technical):
+                QtCore.QTimer.singleShot(0, self, self.refresh)
+
+        return commit
 
     def _edit_clicked(self, item, column=0):
         if item.data(0, _ROLE) is None:
@@ -2346,8 +2371,6 @@ class ComponentPanel(QtWidgets.QDockWidget):
         if row.kind == 'instance_group':
             row = row.children[0]
         try:
-            if column == HistoryTree.NICKNAME and row.technical:
-                return self.edit_nickname(row)
             self.edit_row(row)
         except (ValueError, RuntimeError, ReferenceError, OSError) as error:
             self._message(str(error))

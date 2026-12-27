@@ -101,24 +101,33 @@ def check_history_groups(ui, output, progress):
         assert first.text(feature) == 'Sketch 01' and not first.icon(nick).isNull()
         assert first.icon(feature).isNull()
 
-        def change_nickname(dialog):
-            assert dialog.windowTitle() == 'Edit nickname', dialog.windowTitle()
-            field = dialog.findChild(QtWidgets.QLineEdit)
-            ui.click(field)
-            QtTest.QTest.keyClick(field, QtCore.Qt.Key_A, QtCore.Qt.ControlModifier)
-            QtTest.QTest.keyClicks(field, 'Guide profile')
-            ui.click(dialog.findChild(QtWidgets.QDialogButtonBox).button(QtWidgets.QDialogButtonBox.Ok))
+        def editor():
+            field = tree.findChild(QtWidgets.QLineEdit, 'HistoryNicknameEditor')
+            assert field and field.isVisible(), dock.message.text()
+            # A hidden desktop can deactivate the window when a popup closes.
+            assert field.window().focusWidget() == field, field.window().focusWidget()
+            return field
 
         click_row(sketches[0])
-        hit = QtCore.QRect(point(sketches[0]), QtCore.QSize(1, 1))
-        ui.dialog_after(lambda: ui.click(tree.viewport(), hit, double=True), change_nickname)
+        delay = QtWidgets.QApplication.doubleClickInterval() + 120
+        QtTest.QTest.qWait(delay)
+        assert not tree.findChild(QtWidgets.QLineEdit, 'HistoryNicknameEditor')
+        click_row(sketches[0])
+        QtTest.QTest.qWait(delay)
+        field = editor()
+        assert field.selectedText() == 'Sketch 01'
+        QtTest.QTest.keyClicks(field, 'Guide profile')
+        QtTest.QTest.keyClick(field, QtCore.Qt.Key_Return)
         QtTest.QTest.qWait(180)
         first = item_for(sketches[0])
         assert (first.text(nick), first.text(feature)) == ('Guide profile', 'Sketch 01')
         assert (sketches[0].Name, sketches[0].Label) == original
         tree.grab().save(str(output / 'history-nickname-first.png'))
-        ui.dialog_after(lambda: QtTest.QTest.keyClick(tree, QtCore.Qt.Key_F2),
-                        lambda dialog: QtTest.QTest.keyClick(dialog, QtCore.Qt.Key_Escape))
+        QtTest.QTest.keyClick(tree, QtCore.Qt.Key_F2)
+        field = editor()
+        QtTest.QTest.keyClicks(field, 'Discard this')
+        QtTest.QTest.keyClick(field, QtCore.Qt.Key_Escape)
+        QtTest.QTest.qWait(120)
         assert item_for(sketches[0]).text(nick) == 'Guide profile'
         ui.menu('&Edit', 'Std_Undo')
         QtTest.QTest.qWait(150)
@@ -612,9 +621,18 @@ def check_history_groups(ui, output, progress):
             json.loads(record.attrib['value']) for record in records]
 
         step('remove-history-group-members')
-        solid_menu = ('Edit Feature', 'Edit Nickname…', 'Appearance…', 'Hide', 'Edit Group…', 'Delete')
-        sketch_menu = ('Edit Sketch', 'Edit Nickname…', 'Show', 'Edit Group…', 'Delete')
-        menu_for(item_for(sketches[0]), sketch_menu)
+        solid_menu = ('Edit Feature', 'Rename', 'Appearance…', 'Hide', 'Edit Group…', 'Delete')
+        sketch_menu = ('Edit Sketch', 'Rename', 'Show', 'Edit Group…', 'Delete')
+        menu_for(item_for(sketches[0]), sketch_menu, 'Rename')
+        QtTest.QTest.keyClicks(editor(), 'Temporary')
+        QtTest.QTest.keyClick(editor(), QtCore.Qt.Key_Return)
+        QtTest.QTest.qWait(150)
+        assert item_for(sketches[0]).text(nick) == 'Temporary'
+        QtTest.QTest.keyClick(tree, QtCore.Qt.Key_F2)
+        QtTest.QTest.keyClick(editor(), QtCore.Qt.Key_Backspace)
+        QtTest.QTest.keyClick(editor(), QtCore.Qt.Key_Return)
+        QtTest.QTest.qWait(150)
+        assert item_for(sketches[0]).text(nick) == item_for(sketches[0]).text(feature)
         for commit in (False, True):
             menu_for(item_for(solid), solid_menu, 'Edit Group…')
             form, listing, save = task('Save Group')
@@ -650,7 +668,7 @@ def check_history_groups(ui, output, progress):
         first_measurement = measurements.save(doc, owner, [(solid, 'Edge1')], 'Length', 'mm')
         measurements.save(doc, owner, [(solid, 'Edge2')], 'Length', 'mm')
         QtTest.QTest.qWait(200)
-        menu_for(item_for(datum), ('Edit Feature', 'Edit Nickname…', 'Hide', 'Group History Items…', 'Delete'))
+        menu_for(item_for(datum), ('Edit Feature', 'Rename', 'Hide', 'Group History Items…', 'Delete'))
         menu_for(item_for(first_measurement), ('Edit Measurement…', 'Hide', 'Delete Measurement'))
         menu_for(item_for(first_measurement).parent(), ('Hide', 'Collapse'))
         menu_for(item_for(img_obj), ('Edit Reference Image…', 'Hide', 'Edit Group…', 'Delete'))
@@ -662,6 +680,19 @@ def check_history_groups(ui, output, progress):
         assert not group.isExpanded()
         menu_for(group, ('Edit Group…', 'Hide', 'Expand', 'Ungroup History Items'), 'Ungroup History Items')
         assert item_for(sketches[0]).parent() is None and doc.getObject(sketches[0].Name) == sketches[0]
+        step('double-click-nickname-opens-sketch')
+        tree.scrollToItem(item_for(sketches[0]))
+        QtTest.QTest.qWait(150)
+        hit = QtCore.QRect(point(sketches[0]), QtCore.QSize(1, 1))
+        ui.click(tree.viewport(), hit)
+        ui.click(tree.viewport(), hit, double=True)
+        QtTest.QTest.qWait(950)
+        assert Gui.activeDocument().getInEdit().Object == sketches[0]
+        controls = next(w for w in ui.main.findChildren(QtWidgets.QDialogButtonBox, 'SketchOperationControls')
+                        if w.isVisible())
+        ui.click(controls.button(QtWidgets.QDialogButtonBox.Close))
+        QtTest.QTest.qWait(800)
+        assert not Gui.activeDocument().getInEdit()
     except Exception:
         ui.main.grab().save(str(output / 'history-group-failure.png'))
         raise

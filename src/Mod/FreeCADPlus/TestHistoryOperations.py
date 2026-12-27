@@ -274,8 +274,12 @@ class TestHistoryOperations(unittest.TestCase):
         original = profile.Name, profile.Label, profile.ID
         undo = self.doc.UndoCount
         for accepted in (False, True):
-            with patch.object(QtWidgets.QInputDialog, 'getText', return_value=('Terminal housing', accepted)):
-                tree.itemDoubleClicked.emit(self.item(profile), nick)
+            tree.setCurrentItem(self.item(profile))
+            QtTest.QTest.keyClick(tree, QtCore.Qt.Key_F2)
+            field = tree.findChild(QtWidgets.QLineEdit, 'HistoryNicknameEditor')
+            self.assertTrue(field.isVisible())
+            field.setText('Terminal housing')
+            QtTest.QTest.keyClick(field, QtCore.Qt.Key_Return if accepted else QtCore.Qt.Key_Escape)
             settle()
             self.assertEqual(self.item(profile).text(tree.FEATURE_NAME), 'Sketch 01')
             self.assertEqual(self.item(profile).text(nick), 'Terminal housing' if accepted else 'Sketch 01')
@@ -285,8 +289,10 @@ class TestHistoryOperations(unittest.TestCase):
         self.doc.redo(); settle()
         self.assertEqual(self.item(profile).text(nick), 'Terminal housing')
         tree.setCurrentItem(self.item(profile))
-        with patch.object(QtWidgets.QInputDialog, 'getText', return_value=('', True)):
-            QtTest.QTest.keyClick(tree, QtCore.Qt.Key_F2)
+        QtTest.QTest.keyClick(tree, QtCore.Qt.Key_F2)
+        field = tree.findChild(QtWidgets.QLineEdit, 'HistoryNicknameEditor')
+        field.clear()
+        QtTest.QTest.keyClick(field, QtCore.Qt.Key_Return)
         settle()
         self.assertEqual(self.item(profile).text(nick), 'Sketch 01')
         self.assertEqual((profile.Name, profile.Label, profile.ID), original)

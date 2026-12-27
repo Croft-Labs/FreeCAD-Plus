@@ -1,3 +1,16 @@
+## Inline History nickname editing | December 27, 2026
+
+Owner approved Qt workflow preview 79656b084320 (history.svg only,
+6e98275d). Native selected-click editing, F2 and Rename share the History
+delegate. Double-click opens the item. Keep the guarded nickname transaction.
+No native rebuild required. Bounded hidden harness --components-batch passed
+f52d3eae with source overlay, including opening a sketch, cancel, undo, reset,
+menu rename, grouping and dragging. Verify focus within the editor window
+because the hidden desktop can deactivate the window on menu dismissal.
+Owner session open. Two Python files staged for idle installation under
+rollback/history-inline-20261227-135301. Check status.txt before assuming
+deployment. No plane workflow changes.
+
 ## Through-point spline attachments | December 27, 2026
 
 Creation now converts accepted snaps to persistent sketch constraints.

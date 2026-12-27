@@ -93,7 +93,7 @@ def history_menu(dock, tree, point, item):
                     title = 'Edit Sketch' if obj.isDerivedFrom('Sketcher::SketchObject') else 'Edit Feature'
                     add(title, lambda: dock.edit_row(row), enabled=not busy)
                 if row.technical:
-                    add('Edit Nickname…', lambda: dock.edit_nickname(row), enabled=not busy)
+                    add('Rename', lambda: dock.edit_nickname(row), enabled=not busy)
         if single and owner is not None and (row.kind == 'history_component' or
                                             modeling_items and not (measurement or image or datum)):
             targets = appearance.results(owner, include_history=True)

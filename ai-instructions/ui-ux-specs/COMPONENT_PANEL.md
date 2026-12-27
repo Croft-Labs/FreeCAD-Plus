@@ -240,7 +240,9 @@ suffix and icon current when the feature changes.
 The nickname follows the feature name until the user gives the feature
 a name. Show the descriptive part of existing labels such as
 `Sketch 01 - Terminal housing` as `Terminal housing`. Double-click the
-nickname or press F2 to edit it. Clearing the field restores automatic
+nickname to open the item. Click the selected nickname again after a pause,
+choose Rename from its context menu, or press F2 to edit it inline. Enter
+saves and Escape cancels. Clearing the field restores automatic
 naming. Preserve nickname overrides through edits, reorder, save and
 reopen. Support Undo and Redo. Double-clicking the icon or feature name still
 edits the feature. Keep the eye on the left, optional Layer on the
