@@ -21,6 +21,7 @@
  ***************************************************************************/
 
 #include <FCConfig.h>
+#include <QApplication>
 
 #include <Base/Console.h>
 #include <Base/Exception.h>
@@ -50,6 +51,8 @@ EditModeGeometryCoinConverter::EditModeGeometryCoinConverter(
 
 void EditModeGeometryCoinConverter::convert(const Sketcher::GeoListFacade& geolistfacade)
 {
+
+    const bool draftSplineHandles = qApp->property("FreeCADPlusSplineCreation").toBool();
 
     // measurements
     bsplineGeoIds.clear();
@@ -189,6 +192,17 @@ void EditModeGeometryCoinConverter::convert(const Sketcher::GeoListFacade& geoli
 
         const auto GeoId = geolistfacade.getGeoIdFromGeomListIndex(i);
         const auto geom = geolistfacade.getGeometryFacadeFromGeoId(GeoId);
+        // Plus draws handles in the active spline draft. The existing
+        // construction circles and knot points still belong to the solver,
+        // but must not draw or intercept picks when the draft is closed.
+        const auto internal = geom->getInternalType();
+        if (draftSplineHandles && (internal == Sketcher::InternalType::BSplineControlPoint
+                                   || internal == Sketcher::InternalType::BSplineKnotPoint)) {
+            // Each helper owns one vertex (circle centre or knot). Retain the
+            // sketch's original vertex numbers for all subsequent geometry.
+            ++vertexCounter;
+            continue;
+        }
         const auto type = geom->getGeometry()->getTypeId();
 
         int layerId = viewProvider.isPatternPreviewHidden(GeoId) ? 2 : getSafeGeomLayerId(geom);

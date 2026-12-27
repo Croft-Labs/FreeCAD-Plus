@@ -20,6 +20,8 @@
  *                                                                         *
  ***************************************************************************/
 
+#include <QApplication>
+
 #include <Inventor/nodes/SoCoordinate3.h>
 #include <Inventor/nodes/SoFont.h>
 #include <Inventor/nodes/SoGroup.h>
@@ -326,6 +328,15 @@ void EditModeInformationOverlayCoinConverter::addUpdateNode(const Result& result
 template<EditModeInformationOverlayCoinConverter::CalculationType calculation>
 bool EditModeInformationOverlayCoinConverter::isVisible()
 {
+    // The Plus task panel draws the editable polygon, points and handles.
+    // Keep the native overlay switches off without changing saved preferences.
+    if constexpr (calculation == CalculationType::BSplineControlPolygon
+                  || calculation == CalculationType::BSplineKnotMultiplicity
+                  || calculation == CalculationType::BSplinePoleWeight) {
+        if (qApp->property("FreeCADPlusSplineCreation").toBool()) {
+            return false;
+        }
+    }
     if constexpr (calculation == CalculationType::BSplineDegree) {
         return overlayParameters.bSplineDegreeVisible;
     }

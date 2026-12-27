@@ -4689,9 +4689,22 @@ const std::vector<Sketcher::Constraint*> ViewProviderSketch::getDisplayConstrain
                 anchors[c->PatternGroup] = std::max(anchors[c->PatternGroup], geo);
         }
     }
+    // Use display copies for spline helpers just as for pattern previews.
+    // The actual alignment, weight and equality constraints remain intact.
+    std::set<int> splineHelpers;
+    if (qApp->property("FreeCADPlusSplineCreation").toBool()) {
+        for (const auto* c : values) {
+            if (c->Type == InternalAlignment
+                && (c->AlignmentType == BSplineControlPoint || c->AlignmentType == BSplineKnotPoint)) {
+                splineHelpers.insert(c->First);
+            }
+        }
+    }
     std::set<std::string> seen;
     for (const auto* c : values) {
         const bool hidden = (!patternPreviewGroup.empty() && c->PatternGroup == patternPreviewGroup)
+            || splineHelpers.contains(c->First) || splineHelpers.contains(c->Second)
+            || splineHelpers.contains(c->Third)
             || patternPreviewHidden.contains(c->First) || patternPreviewHidden.contains(c->Second)
             || patternPreviewHidden.contains(c->Third);
         if (c->PatternGroup.empty() && !hidden) {

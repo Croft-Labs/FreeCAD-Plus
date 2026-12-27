@@ -1,3 +1,30 @@
+## Verified build | December 26, 2026 | Spline helper visibility
+
+The Plus spline task draws draft markers, but the native edit scene also
+rendered the saved control circles and knot geometry independently. In
+the Plus workflow omit those helpers from the edit render and picking
+maps, preserving vertex numbering. Suppress their display constraints and
+the duplicate control polygon, knot annotations and weight overlays.
+Keep the actual geometry and constraints in the solver and file.
+
+Native UI checks used disposable files on isolated desktops with resource
+limits and an independent watchdog. The old control-pole fixture showed
+eight point entries and 204 internal curve coordinates after Finish. The
+updated fixture showed just its two endpoints and no internal curves.
+Development runs 8d39 and f89c passed spline creation, re-edit, deletion,
+Undo, both Save routes and reopen. In 5ae8, Fuselage side contours from
+the P-51 checkout copy had 27 normal sketch vertices and zero internal
+circle coordinates. Editing showed 11 poles, Apply left zero draft markers,
+and all spline pole coordinates matched. The test discarded the disposable
+edit transaction. The user checkout was never opened for editing.
+
+The owner's installation was in use. The verified SketcherGui.pyd and
+original backup were staged in rollback/spline-markers-20261226-202317.
+The one-shot installer waits up to 24 hours for normal process exit and
+released document locks. It checks the old and new hashes, replaces only
+app/lib/SketcherGui.pyd, and records the result in installation.json.
+Confirm that manifest before assuming the running application has updated.
+
 ## Working installation | December 26, 2026 | OML child edits and project tab close
 
 A linked sketch can leave its child with an Inventor view but no separate

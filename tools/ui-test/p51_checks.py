@@ -796,6 +796,23 @@ def check_spline_toolbar(ui):
         App.closeDocument(doc.Name)
 
 
+def spline_scene_counts(view):
+    """Inspect the sketch rendering independently of the solver geometry."""
+    from pivy import coin
+
+    counts = {}
+    for name in ("PointsCoordinate0", "EditMarkersCoordinate", "CurvesCoordinate2"):
+        search = coin.SoSearchAction()
+        search.setName(coin.SbName(name))
+        search.setInterest(coin.SoSearchAction.FIRST)
+        search.setSearchingAll(True)
+        search.apply(view.getSceneGraph())
+        path = search.getPath()
+        assert path is not None, name
+        counts[name] = path.getTail().point.getNum()
+    return counts
+
+
 def check_spline_creation(ui, output, progress):
     from freecad_plus import editing
     from shiboken6 import isValid
@@ -841,6 +858,13 @@ def check_spline_creation(ui, output, progress):
             ui.click(viewport, QtCore.QRect(point, QtCore.QSize(1, 1)), double=double)
             QtTest.QTest.qWait(50)
 
+        def check_resting_splines(count):
+            scene = spline_scene_counts(view)
+            # This fixture contains only open splines and their support geometry.
+            assert scene["PointsCoordinate0"] == 2 * count, scene
+            assert scene["CurvesCoordinate2"] == 0, scene
+            assert scene["EditMarkersCoordinate"] == 0, scene
+
         for mode, slug in (("Control poles", "control-poles"), ("Through points", "through-points")):
             progress(output, "step", action="draw-" + slug)
             initial = sketch.GeometryCount
@@ -873,6 +897,7 @@ def check_spline_creation(ui, output, progress):
             curves = [curve for curve in sketch.Geometry if curve.TypeId == "Part::GeomBSplineCurve"]
             expected = 1 if slug == "control-poles" else 2
             assert len(curves) == expected, (mode, len(curves))
+            check_resting_splines(expected)
             curve = curves[-1]
             saved = (curve.getPoles() if slug == "control-poles"
                      else [curve.value(knot) for knot in curve.getKnots()])
@@ -900,10 +925,12 @@ def check_spline_creation(ui, output, progress):
         QtTest.QTest.qWait(150)
         listing = widget(QtWidgets.QListWidget, "BSplineCreationPoints")
         assert listing.count() == len(saved)
+        assert spline_scene_counts(view)["EditMarkersCoordinate"] >= len(saved)
         assert widget(QtWidgets.QPushButton, "BSplineFinish").text() == "Apply"
         ui.click(widget(QtWidgets.QPushButton, "BSplineFinish"))
         QtTest.QTest.qWait(150)
         assert sketch.Geometry[-1].getPoles() == original
+        check_resting_splines(2)
         progress(output, "step", action="delete-through-spline-from-elements")
         tree = widget(QtWidgets.QListWidget, "listWidgetElements")
         def through_row():
@@ -934,6 +961,7 @@ def check_spline_creation(ui, output, progress):
         assert not any(isValid(w) and w.isVisible() for w in ui.main.findChildren(
             QtWidgets.QListWidget, "BSplineCreationPoints"))
 
+        check_resting_splines(2)
         # Exercise the same saved component twice. A clean second Save or a stale
         # file must not pass as a persisted edit.
         for route, offset in (("menu", 24), ("shortcut", -32)):
