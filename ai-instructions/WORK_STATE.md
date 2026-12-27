@@ -1,3 +1,13 @@
+## History expansion | December 26, 2026
+
+The Components panel remembers History expansion by row identity within each
+open view. Passive selection restoration no longer unfolds a group around
+an existing pick. A fresh viewport selection still reveals its feature.
+Hidden, resource-limited UI run 56c9 with independent watchdog passed menu,
+assembly batch, History batch and History groups including the component
+round trip and viewport reveal. Installed only panel.py after idle check
+and backup under rollback/history-expansion-20261226-204937.
+
 ## Sketch scene and guides | December 26, 2026
 
 Plus aligns linked sketch cameras immediately and measures the axes in the

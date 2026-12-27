@@ -203,6 +203,25 @@ def check_history_groups(ui, output, progress):
         assert history_groups.groups(owner, ordered) == (('History group', tuple(ordered[:3])),)
         assert document.history(doc, owner) == ordered
 
+        step('history-expansion-per-component')
+        coordinate_key = ('history-group', panel.identity(owner.Origin), 'Coordinate System')
+        axes_key = ('history-group', panel.identity(owner.Origin), 'Axes')
+        group_key = ('feature_group', panel.identity(ordered[0]))
+        dock._maps[2][coordinate_key].setExpanded(True)
+        dock._maps[2][axes_key].setExpanded(True)
+        dock._maps[2][group_key].setExpanded(False)
+        editing.edit_file(doc)
+        QtTest.QTest.qWait(300)
+        assert group_key not in dock._maps[2]
+        editing.edit((root.Group[0],))
+        QtTest.QTest.qWait(300)
+        assert dock._maps[2][coordinate_key].isExpanded()
+        assert dock._maps[2][axes_key].isExpanded()
+        assert not dock._maps[2][group_key].isExpanded()
+        assert document.history(doc, owner) == ordered
+        dock._maps[2][group_key].setExpanded(True)
+        dock._maps[2][coordinate_key].setExpanded(False)
+
         def click_eye(item):
             tree.scrollToItem(item)
             QtTest.QTest.qWait(60)

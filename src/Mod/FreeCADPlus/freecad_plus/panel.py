@@ -698,6 +698,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
         self._binding = None
         self._states = []
         self._maps = [{}, {}, {}]
+        self._history_expansion = {}
         self._updating = False
         self._selecting = False
         self._press = None
@@ -1722,6 +1723,13 @@ class ComponentPanel(QtWidgets.QDockWidget):
         current_item = tree.currentItem()
         selected_headers = {}
         if index == 2:
+            # The binding already points at the incoming view. Save the outgoing
+            # rows before Qt detaches them, including children of folded groups.
+            for key, item in previous.items():
+                if item.childCount():
+                    self._history_expansion[key] = item.isExpanded()
+            state = self._state(self._binding) if self._binding else {}
+            self._history_expansion = state.setdefault('history_expansion', {})
             selected_headers = {key: item.data(0, _ROLE).selection for key, item in previous.items()
                                 if key[0] == 'feature_group' and item.isSelected()}
         def sync(parent, entries, coordinate_branch=False):
@@ -1841,7 +1849,10 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 if row.kind == 'instance_group':
                     item.setExpanded(False)
                 elif fresh:
-                    item.setExpanded(not coordinate_row and row.kind not in ('constraints', 'instance_group'))
+                    default = not coordinate_row and row.kind not in ('constraints', 'instance_group')
+                    if index == 2 and row.children:
+                        default = self._history_expansion.get(row.key, default)
+                    item.setExpanded(default)
                 else:
                     # Qt clears expansion when a reused occurrence changes parent.
                     item.setExpanded(expanded)
@@ -2675,7 +2686,9 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 item.setSelected(chosen)
                 if index == 2 and chosen and row.kind == 'history':
                     history_refs.append(row.ref)
-                if chosen and (reveal or newly_selected):
+                # Rebuilding History reselects existing viewport picks. Only a
+                # fresh selection event should reopen a manually folded section.
+                if chosen and (reveal or (index != 2 and newly_selected)):
                     visible_item = item
                     parent = item.parent()
                     while parent is not None:
