@@ -2797,20 +2797,21 @@ bool Document::canClose(bool checkModify, bool checkLink)
         return true;
     }
 
-    // Closing a saved revision tears down its private, viewless documents
-    // along with the last tab. Confirm them before any teardown can run.
+    // The snapshot owns linked documents even when Sketcher has created
+    // an extra view for a child. Confirm every private edit before cleanup.
     if (checkModify && checkLink && App::isComponentDocument(*getDocument())) {
         QWidget* window = getActiveView();
         while (window && !window->property("FreeCADPlusSavedRevision").toBool()) {
             window = window->parentWidget();
         }
         if (window) {
+            const auto members = window->property("FreeCADPlusSavedMembers").toStringList();
             for (auto* child : getDocument()->getDependentDocuments(true)) {
-                if (child == getDocument()) {
+                if (child == getDocument() || !members.contains(QString::fromUtf8(child->getName()))) {
                     continue;
                 }
                 auto* gui = Application::Instance->getDocument(child);
-                if (gui && gui->getMDIViews().empty() && !gui->canClose(true, false)) {
+                if (gui && !gui->canClose(true, false)) {
                     return false;
                 }
             }

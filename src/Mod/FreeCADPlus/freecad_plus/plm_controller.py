@@ -873,6 +873,11 @@ class Controller:
             self.saved_graphs[key] = (graph, cleanup)
             self.saved_edits.update(edits)
             sub.setProperty("FreeCADPlusSavedRevision", True)
+            # Match private_document's cleanup set, including components that
+            # acquire an editing view while the assembly tab is open.
+            members = [d.Name for d in doc.getDependentDocuments()
+                       if d.FileName and Path(d.FileName).resolve() in graph]
+            sub.setProperty("FreeCADPlusSavedMembers", members)
             sub.setWindowTitle(f"{revision['part_number']} · {revision['label']} · Read-only")
             sub.setToolTip("Saved .cadprt revision · Read-only")
             tabs = area.findChild(W.QTabBar, "mdiAreaTabBar") or area.findChild(W.QTabBar)

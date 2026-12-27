@@ -36,6 +36,10 @@ class _SnapshotSaveObserver:
             self.comments.pop(doc, None)
 
     def slotChangedObject(self, obj, prop):
+        # Saving during sketch edit relays the child's refresh through
+        # its instance and groups. These markers carry no assembly edit.
+        if prop in ("_LinkTouched", "_GroupTouched"):
+            return
         self.comments.pop(obj.Document, None)
 
     def slotCreatedObject(self, obj):

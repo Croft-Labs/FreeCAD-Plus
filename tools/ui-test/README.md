@@ -103,10 +103,13 @@ Use `--plm-startup configured --fixture <cadprt> --plm-child-sketch` to
 exercise a checked-out child inside a disposable saved assembly. The fixture
 seeds the isolated catalog. The harness creates a five-point Through Points
 spline, opens the child through the assembly, edits and saves it, and checks
-the stored curve after reopening without check-in. A view-only visit must
-also close silently. A real parent rename must survive the second child Save
-and prompt exactly once. The test discards only that fixture rename and
-rechecks the child, checkout, project pins and catalog revisions.
+the stored curve after reopening without check-in. At the default depth,
+close with an unsaved child edit and choose Save on the child prompt. Repeat
+with toolbar Save before leaving Sketcher. Compare the working bytes before
+closing, and compare every spline pole after reopening. A view-only visit must
+close silently. A real parent rename must survive child Save and prompt exactly
+once. The test discards only that fixture rename and rechecks the child,
+checkout, project pins and catalog revisions.
 
 For nested assemblies, set `PLUS_NESTED_DEPTH` to `2` or `3` with the same
 `--plm-child-sketch` command. Use `PLUS_NESTED_CLOSE=tab` for the document tab

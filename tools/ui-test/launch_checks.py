@@ -157,7 +157,7 @@ def seed_through_component(catalog, output, expected):
         App.closeDocument(doc.Name)
 
 
-def edit_child_spline(ui, dock, sketch, step, offset=None):
+def edit_child_spline(ui, dock, sketch, step, offset=None, *, save_in_sketch=False):
     """Open History in the assembly view; optionally drag the middle through point."""
     import FreeCADGui as Gui
     from PySide6 import QtCore as C, QtGui as G, QtTest, QtWidgets as W
@@ -218,6 +218,13 @@ def edit_child_spline(ui, dock, sketch, step, offset=None):
         QtTest.QTest.qWait(300)
         edited = sketch.Geometry[0].value(knots[2])
         assert (edited - anchor).Length > .0001 and (project(edited) - goal).manhattanLength() <= 6
+    if save_in_sketch:
+        step("toolbar-save-while-child-sketch-open")
+        assert Gui.getDocument(sketch.Document.Name).Modified
+        ui.toolbar("Std_Save")
+        QtTest.QTest.qWait(550)
+        assert not Gui.getDocument(sketch.Document.Name).Modified
+        assert gui_doc.Modified == was_modified
     box = widget(W.QDialogButtonBox, "SketchOperationControls")
     ui.click(box.button(W.QDialogButtonBox.Close))
     QtTest.QTest.qWait(450)
@@ -745,7 +752,7 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
     step("reopen-project-with-child-checkout")
     prompts = []
 
-    def discard_fixture_changes():
+    def answer_close(save_label=None):
         dialog = W.QApplication.activeModalWidget()
         if dialog:
             prompts.append(dialog.text() if isinstance(dialog, W.QMessageBox) else dialog.windowTitle())
@@ -755,11 +762,14 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
                 for box in dialog.findChildren(W.QCheckBox):
                     if box.isVisible() and box.isChecked() and box.text().replace("&", "") == "Apply to all":
                         ui.click(box, C.QRect(2, 2, 12, box.height() - 4))
-                ui.click(discard)
+                if save_label and f"'{save_label}'" in dialog.text():
+                    ui.click(dialog.button(W.QMessageBox.Save))
+                else:
+                    ui.click(discard)
             else:
                 QtTest.QTest.keyClick(dialog, C.Qt.Key_Escape)
 
-    C.QTimer.singleShot(400, discard_fixture_changes)
+    C.QTimer.singleShot(400, answer_close)
     ui.click(close)
     QtTest.QTest.qWait(500)
     assert not prompts, prompts
@@ -837,13 +847,16 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
             assert parent_part not in controller.c.checkouts()
             assert controller.c.head(parent_part)["id"] == expected["project_root"]
 
-        def close_snapshot(*, edited=()):
+        def close_snapshot(*, edited=(), save_child=False):
             prompts.clear()
             titles = [owners()[index].Document.Label for index in edited]
             button = tabs.tabButton(tabs.currentIndex(), W.QTabBar.RightSide)
             assert area.activeSubWindow() is readonly
             timer = C.QTimer()
-            timer.timeout.connect(discard_fixture_changes)
+            child_label = definition.Document.Label if save_child else None
+            if save_child:
+                titles.append(child_label)
+            timer.timeout.connect(lambda: answer_close(child_label))
             timer.start(150)
             try:
                 if os.environ.get("PLUS_NESTED_CLOSE", "tab") == "all":
@@ -880,7 +893,7 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
             assert not Gui.getDocument(assembly.Name).Modified
             check_revisions()
 
-        def edit_child(offset=None):
+        def edit_child(offset=None, *, route="file"):
             row = item_for(tree, definition)
             ui.dialog_after(lambda: ui.context_menu(tree.viewport(), tree.visualItemRect(row).center()),
                             edit_in_assembly, popup=True)
@@ -888,8 +901,8 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
             assert area.activeSubWindow() is readonly
             assert expected["number"] in tabs.tabText(tabs.currentIndex())
             sketch = definition.Document.getObject("DisposableSpline")
-            viewport = edit_child_spline(ui, dock, sketch, step, offset)
-            if offset is not None:
+            viewport = edit_child_spline(ui, dock, sketch, step, offset, save_in_sketch=route == "toolbar")
+            if offset is not None and route == "file":
                 step("save-checked-out-child")
                 assert Gui.getDocument(sketch.Document.Name).Modified
                 ui.click(viewport, C.QRect(30, 30, 6, 6))
@@ -961,6 +974,24 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
         edit_child()
         close_snapshot()
 
+        # Editing a linked sketch creates a child view without a standalone tab.
+        # Check the checkout on disk before closing so a fallback prompt cannot
+        # mask a toolbar Save that silently targeted the assembly.
+        for route, offset in (("close", -24), ("toolbar", 23)):
+            step("child-save-" + route)
+            reopen_snapshot()
+            prior = working.read_bytes()
+            poles = edit_child(offset, route=route)
+            assert not Gui.getDocument(assembly.Name).Modified
+            assert Gui.getDocument(definition.Document.Name).Modified == (route == "close")
+            assert (working.read_bytes() != prior) == (route == "toolbar")
+            close_snapshot(save_child=route == "close")
+            assert working.read_bytes() != prior
+            step("reopen-child-save-" + route)
+            reopen_snapshot()
+            verify_child(poles)
+            close_snapshot()
+
         step("preserve-a-real-parent-edit-before-saving-child")
         reopen_snapshot()
         owner = document.validate(assembly).Definitions[0]
@@ -1006,7 +1037,7 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
     assembly_label = assembly.Label
     step("edit-top-level-part-number")
     close = tabs.tabButton(tabs.currentIndex(), W.QTabBar.RightSide)
-    C.QTimer.singleShot(400, discard_fixture_changes)
+    C.QTimer.singleShot(400, answer_close)
     ui.click(close)
     QtTest.QTest.qWait(550)
     assert len(prompts) == 1 and assembly_label in prompts[0], prompts

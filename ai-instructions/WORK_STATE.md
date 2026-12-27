@@ -1,3 +1,30 @@
+## Working installation | December 26, 2026 | OML child edits and project tab close
+
+A linked sketch can leave its child with an Inventor view but no separate
+project tab. Closing the revision then skipped that child's prompt and
+destroyed the private document. The tab now tracks its private graph and
+checks linked members regardless of their edit views. Save during sketch
+editing also propagated _LinkTouched and _GroupTouched while saving the
+checkout copy. The snapshot observer ignores only these internal object
+refreshes, still tracking the unchanged Comment touch and protecting genuine
+owner edits.
+
+P-51 harness: copies of the pinned project, OML revision and existing working
+checkout matched their source hashes before and after testing. The isolated
+catalog used its own revision and checkout IDs. Edited the Fuselage side
+contours B-spline in assembly context by dragging a control pole. On the
+installed copy 7198 prompted just for the child and saved it. 70d9 clicked
+Home toolbar Save after leaving Sketcher. 6ba8 clicked toolbar Save during
+sketch edit. Both updated the working file before close and closed silently.
+All three reopened with zero control-pole error and unchanged checkout,
+revision and placement pins. An explicit assembly rename still prompted
+exactly once in the development control 30a3. Installed generic child-sketch
+regression d280 passed, including close-save and toolbar-save-reopen.
+
+Verified the owner's idle installation, backed up the GUI DLL, PLM controller
+and work module in rollback/oml-save-20261226-195512, and verified hashes.
+All UI checks used private, resource-limited desktops with independent watchdogs.
+
 ## Working installation | December 26, 2026 | Nested assembly close prompts
 
 A saved PLM tab now asks about edited viewless dependencies before releasing
