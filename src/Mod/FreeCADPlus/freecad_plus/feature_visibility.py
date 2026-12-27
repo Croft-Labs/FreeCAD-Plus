@@ -90,6 +90,13 @@ class Session:
         self.saved = snapshot(owner) if saved is None else dict(saved)
         self.desired = dict(self.saved)
         restored = read(feature, owner)
+        if restored and native and feature.isDerivedFrom('Sketcher::SketchObject'):
+            # Later sketches and reference planes belong to the modeling view
+            # until explicitly shown in this saved sketch scene.
+            for obj in self.saved:
+                if obj != feature and obj not in restored and (
+                        obj.isDerivedFrom('Sketcher::SketchObject') or obj.TypeId == 'Image::ImagePlane'):
+                    restored[obj] = False
         self.desired.update(restored)
         self.choices = {obj for obj, shown in restored.items() if not shown}
         self.history_group_visibility = None
@@ -143,6 +150,7 @@ class Session:
             if self.native and obj == self.feature:
                 continue
             if obj in self.saved:
+                self.pending.discard(obj)
                 self.desired[obj] = shown
                 self.choices.add(obj)
                 origins = getattr(self.token, 'origin_visibility', None) if not self.native else None

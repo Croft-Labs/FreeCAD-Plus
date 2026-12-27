@@ -27,6 +27,8 @@
 #include <Inventor/details/SoDetail.h>
 #include <Inventor/details/SoLineDetail.h>
 #include <Inventor/details/SoPointDetail.h>
+#include <QApplication>
+#include <Inventor/nodes/SoAnnotation.h>
 #include <Inventor/nodes/SoCoordinate3.h>
 #include <Inventor/nodes/SoDrawStyle.h>
 #include <Inventor/nodes/SoFont.h>
@@ -891,12 +893,21 @@ void EditModeCoinManager::createEditModeInventorNodes()
     // Create Geometry Coin nodes ++++++++++++++++++++++++++++++++++++++
     pEditModeGeometryCoinManager->createEditModeInventorNodes();
 
+    // Sketch references belong to the model scene. Keep the two editing
+    // guides and their origin legible above an image on the sketch plane.
+    SoGroup* guides = editModeScenegraphNodes.EditRoot;
+    if (qApp->property("FreeCADPlusSplineCreation").toBool()) {
+        guides = new SoAnnotation;
+        guides->setName("SketchAxisOverlay");
+        editModeScenegraphNodes.EditRoot->addChild(guides);
+    }
+
     // stuff for the RootCross lines +++++++++++++++++++++++++++++++++++++++
     SoGroup* crossRoot = new Gui::SoSkipBoundingGroup;
     editModeScenegraphNodes.pickStyleAxes = new SoPickStyle();
     editModeScenegraphNodes.pickStyleAxes->style = SoPickStyle::SHAPE;
     crossRoot->addChild(editModeScenegraphNodes.pickStyleAxes);
-    editModeScenegraphNodes.EditRoot->addChild(crossRoot);
+    guides->addChild(crossRoot);
     auto MtlBind = new SoMaterialBinding;
     MtlBind->setName("RootCrossMaterialBinding");
     MtlBind->value = SoMaterialBinding::PER_FACE;
@@ -924,7 +935,7 @@ void EditModeCoinManager::createEditModeInventorNodes()
     // stuff for the Origin Point
     SoGroup* originPointRoot = new Gui::SoSkipBoundingGroup;
     originPointRoot->setName("OriginPointRoot_SkipBBox");
-    editModeScenegraphNodes.EditRoot->addChild(originPointRoot);
+    guides->addChild(originPointRoot);
 
     editModeScenegraphNodes.OriginPointMaterial = new SoMaterial;
     editModeScenegraphNodes.OriginPointMaterial->setName("OriginPointMaterial");
@@ -978,6 +989,9 @@ void EditModeCoinManager::createEditModeInventorNodes()
 
     editModeScenegraphNodes.EditMarkersCoordinate = new SoCoordinate3;
     editModeScenegraphNodes.EditMarkersCoordinate->setName("EditMarkersCoordinate");
+    // SoCoordinate3 starts with an implicit (0, 0, 0). An empty draft
+    // must not draw a second pickable marker over the native origin.
+    editModeScenegraphNodes.EditMarkersCoordinate->point.setNum(0);
     editMarkersRoot->addChild(editModeScenegraphNodes.EditMarkersCoordinate);
 
     editModeScenegraphNodes.EditMarkersDrawStyle = new SoDrawStyle;

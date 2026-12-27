@@ -21,6 +21,7 @@
  ***************************************************************************/
 
 #include <FCConfig.h>
+#include <QApplication>
 
 #include <memory>
 
@@ -210,7 +211,9 @@ void EditModeGeometryCoinManager::updateGeometryColor(
     }
     else {
         editModeScenegraphNodes.OriginPointMaterial->diffuseColor
-            = drawingParameters.FullyConstraintElementColor;
+            = qApp->property("FreeCADPlusSplineCreation").toBool()
+            ? SbColor(0.0f, 0.0f, 0.0f)
+            : drawingParameters.FullyConstraintElementColor;
     }
     editModeScenegraphNodes.OriginPointCoordinate->point.set1Value(
         0,

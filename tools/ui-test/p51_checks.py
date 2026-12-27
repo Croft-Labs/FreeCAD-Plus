@@ -606,7 +606,7 @@ def repair_upper_profile(ui, output, progress, sketch):
     assert reference is not None and reference.ImageName == "P-51D Side View Gear Up Aligned.png"
     assert abs(reference.XSize.Value - 3272.1) < .02 and abs(reference.YSize.Value - 1272.56) < .02
 
-    # Pixel picks follow the contour on the original 2399 × 933 aligned drawing.
+    # Pixel picks follow the contour on the original 2399 Ãƒâ€” 933 aligned drawing.
     # The canopy covers the fuselage in the omitted interval.
     reference_samples = {
         12: [(1310, 163), (1340, 157.5), (1380, 151.4), (1422, 146), (1465, 142.3),
@@ -813,10 +813,116 @@ def spline_scene_counts(view):
     return counts
 
 
+def check_sketch_scene(ui, output, progress):
+    from PySide6 import QtGui as G, QtWidgets as W, QtCore as C
+    from freecad_plus import panel, reference_image, editing
+    from pivy import coin
+    from component_checks import item_for
+    step=lambda action:progress(output,'step',action=action)
+    wait = QtTest.QTest.qWait
+    step('fixture-reference')
+    img=G.QImage(128,64,G.QImage.Format_RGBA8888)
+    img.fill(G.QColor('#CFC7AF'))
+    raster=str(output/'reference.png')
+    assert img.save(raster)
+    doc=document.new_document('SketchScene')
+    path=output/"Scene.cadprt"
+    root=document.validate(doc)
+    owner=root.Definitions[0]
+    editing.edit((root.Group[0],))
+    a=owner.newObject('Sketcher::SketchObject','Target')
+    b=owner.newObject('Sketcher::SketchObject','Guide')
+    import Part
+    b.addGeometry(Part.LineSegment(App.Vector(-23.,7.,0.),App.Vector(23.,8.,0.)),False)
+    img=reference_image.save(doc,raster,None,54.,29.,dict(reference_image.defaults(),position=[0.,0.,.1]),result_name="Side reference")
+    a.Visibility=False
+    b.Visibility=True
+    img.Visibility=False
+    doc.recompute()
+    document.save_document(doc,path)
+    wait(500)
+
+    def row(obj):
+        node=item_for(tree,obj)
+        tree.scrollToItem(node)
+        wait(110)
+        return tree.visualItemRect(node)
+
+    def eye(o):
+        rect=row(o)
+        ui.click(tree.viewport(),C.QRect(tree.columnViewportPosition(1)+tree.columnWidth(1)//2,rect.center().y(),1,1))
+        wait(345)
+
+    def check_guides():
+        def node(name):
+            scan=coin.SoSearchAction()
+            scan.setName(coin.SbName(name))
+            scan.setInterest(coin.SoSearchAction.FIRST)
+            scan.setSearchingAll(True)
+            scan.apply(Gui.activeDocument().activeView().getSceneGraph())
+            return scan.getPath().getTail()
+        points = node("RootCrossCoordinate").point.getValues()
+        assert points[0][0] < points[1][0] and points[2][1] < points[3][1]
+        assert list(node("OriginPointMaterial").diffuseColor[0]) == [0., 0., 0.]
+        assert node("EditMarkersCoordinate").point.getNum() == 0
+
+    for index in range(3):
+        step("enter-sketch-"+str(index))
+        dock=panel._panel
+        tabs=dock.tabs.tabBar()
+        ui.click(tabs,tabs.tabRect(2))
+        wait(320)
+        tree=dock.trees[2]
+        if index == 1:
+            assert Gui.activeDocument().setEdit(a.Name)
+        else:
+            rect=row(a)
+            rect.setLeft(rect.center().x())
+            ui.click(tree.viewport(),rect)
+            wait(150)
+            ui.click(tree.viewport(),rect,double=True)
+        wait(900)
+        assert Gui.activeDocument().getInEdit()
+        if not index:
+            eye(b)
+            eye(img)
+        step('inspect-scene-'+str(index))
+        check_guides()
+        if index:
+            assert not b.Visibility and img.Visibility and not doc.LaterSketch.Visibility, 'Sketch edit leaked modeling visibility'
+        ui.main.grab().save(str(output/('view'+str(index)+'.png')))
+        box=next(w for w in ui.main.findChildren(W.QDialogButtonBox,"SketchOperationControls") if w.isVisible())
+        ui.click(box.button(W.QDialogButtonBox.Close))
+        wait(830)
+        assert not Gui.activeDocument().getInEdit()
+        if index == 0:
+            late=owner.newObject('Sketcher::SketchObject','LaterSketch')
+            late.Visibility=True
+            doc.recompute()
+            wait(330)
+        if index == 1:
+            step('save-doc')
+            ui.menu("&File","Std_Save")
+            wait(400)
+            assert not Gui.getDocument(doc.Name).Modified
+            names=(a.Name,b.Name,img.Name)
+            ui.menu("&File","Std_CloseActiveWindow")
+            wait(510)
+            assert not App.listDocuments()
+            doc=open_copy(ui,path,step)
+            owner=document.validate(doc).Definitions[0]
+            a,b,img=[doc.getObject(name) for name in names]
+            wait(320)
+    ui.menu("&File","Std_CloseAllWindows")
+    wait(320)
+    assert not App.listDocuments()
+
+
 def check_spline_creation(ui, output, progress):
     from freecad_plus import editing
     from shiboken6 import isValid
 
+    check_sketch_scene(ui, output, progress)
     progress(output, "step", action="prepare-blank-sketch")
     prefs = App.ParamGet("User parameter:BaseApp/Preferences/General")
     prefs.SetInt("ModelPanelUIMode", 1)

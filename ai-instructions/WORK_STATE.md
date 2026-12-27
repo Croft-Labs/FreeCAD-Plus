@@ -1,3 +1,17 @@
+## Sketch scene and guides | December 26, 2026
+
+Plus aligns linked sketch cameras immediately and measures the axes in the
+editing view. Draw guides over references, use a black idle origin and
+start with zero draft markers. Saved sketch contexts hide later sketches
+and image planes until shown. Preserve ordinary modeling visibility.
+
+Hidden desktop with limits and independent watchdog: P-51 copy f478
+showed nonzero spans on both axes across three entries including reopen.
+Empty sketch 5219 passed History and native entry, reference image only,
+a later visible guide, close/save/reopen, black origin and no draft marker.
+Save during a pending PLM transaction still requires finishing the operation.
+Verified idle installation with backup under rollback/sketch-guides-20261226-204628.
+
 ## Verified build | December 26, 2026 | Spline helper visibility
 
 The Plus spline task draws draft markers, but the native edit scene also

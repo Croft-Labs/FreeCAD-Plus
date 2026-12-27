@@ -4087,7 +4087,18 @@ void ViewProviderSketch::setEditViewer(Gui::View3DInventorViewer* viewer, int Mo
         camera->focalDistance.setValue(focalLength);
     }
 
+    // In an assembly the editing root can switch during the camera animation,
+    // cancelling it with the camera still edge-on to the linked sketch.
+    const bool alignLinked = editDoc && editDoc != getDocument()
+        && qApp->property("FreeCADPlusSplineCreation").toBool()
+        && viewer->isAnimationEnabled();
+    if (alignLinked) {
+        viewer->setAnimationEnabled(false);
+    }
     viewer->setCameraOrientation(rot);
+    if (alignLinked) {
+        viewer->setAnimationEnabled(true);
+    }
 
     viewer->setEditing(true);
     viewer->setSelectionEnabled(false);
@@ -4101,6 +4112,8 @@ void ViewProviderSketch::setEditViewer(Gui::View3DInventorViewer* viewer, int Mo
     cameraSensor.setData(camSensorData);
     cameraSensor.setDeleteCallback(&ViewProviderSketch::camSensDeleteCB, camSensorData);
     cameraSensor.attach(viewer->getCamera());
+    // A view already facing the sketch may not emit a camera change.
+    onCameraChanged(viewer->getCamera());
 
     blockContextMenu = false;
 
@@ -4168,7 +4181,10 @@ void ViewProviderSketch::camSensCB(void* data, SoSensor*)
 
 void ViewProviderSketch::onCameraChanged(SoCamera* cam)
 {
-    auto rotSk = Base::Rotation(getDocument()->getEditingTransform());// sketch orientation
+    // A linked sketch belongs to the part, but the assembly hosts its
+    // editing transform and camera. Use the same frame as the sketch tools.
+    const auto placement = getEditingPlacement();
+    const auto rotSk = placement.getRotation();
     auto rotc = cam->orientation.getValue().getValue();
     auto rotCam =
         Base::Rotation(rotc[0],
@@ -4193,12 +4209,11 @@ void ViewProviderSketch::onCameraChanged(SoCamera* cam)
     }
 
     // Stretch the axes to cover the whole viewport.
-    Gui::View3DInventor* view = qobject_cast<Gui::View3DInventor*>(this->getActiveView());
+    auto* host = Gui::Application::Instance->editDocument();
+    auto* view = qobject_cast<Gui::View3DInventor*>(host ? host->getActiveView() : getActiveView());
     if (view) {
-        Base::Placement plc = getEditingPlacement();
-        const Base::BoundBox2d vpBBox = view->getViewer()
-                ->getViewportOnXYPlaneOfPlacement(plc);
-        editCoinManager->updateAxesLength(vpBBox);
+        const auto bounds = view->getViewer()->getViewportOnXYPlaneOfPlacement(placement);
+        editCoinManager->updateAxesLength(bounds);
     }
 
     drawGrid(true);
