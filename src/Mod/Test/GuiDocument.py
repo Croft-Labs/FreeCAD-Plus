@@ -21,6 +21,9 @@
 *                                                                          *
 ***************************************************************************/"""
 
+import os
+import tempfile
+
 import FreeCAD, FreeCADGui, unittest
 
 # ---------------------------------------------------------------------------
@@ -36,6 +39,27 @@ class TestGuiDocument(unittest.TestCase):
     def tearDown(self):
         # Close the document
         FreeCAD.closeDocument("TestDoc")
+
+    def testHiddenDocumentRestore(self):
+        self.doc.addObject("App::FeaturePython", "Object")
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "hidden.FCStd")
+            self.doc.saveCopy(path)
+            child = FreeCAD.openDocument(path, hidden=True, temporary=True)
+            try:
+                FreeCAD.setActiveDocument(self.doc.Name)
+                child.restore()
+                gui = FreeCADGui.getDocument(child.Name)
+                self.assertEqual(gui.mdiViewsOfType("Gui::View3DInventor"), [])
+                self.assertEqual(FreeCAD.ActiveDocument, self.doc)
+
+                # Once explicitly shown, a reload should recreate the view.
+                gui.createView("Gui::View3DInventor")
+                child.restore()
+                gui = FreeCADGui.getDocument(child.Name)
+                self.assertEqual(len(gui.mdiViewsOfType("Gui::View3DInventor")), 1)
+            finally:
+                FreeCAD.closeDocument(child.Name)
 
     def testGetTreeRootObject(self):
         # Create objects at the root level

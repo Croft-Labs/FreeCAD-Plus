@@ -89,7 +89,18 @@ TaskDlgEditSketch::TaskDlgEditSketch(ViewProviderSketch* sketchView)
 
     ToolSettings->setHidden(true);
 
-    associateToObject3dView(sketchView->getObject());
+    // A linked sketch belongs to a different file, but the assembly owns
+    // the edit session. Asking the hidden source for a view would open a tab.
+    auto* host = Gui::Application::Instance->editDocument();
+    auto* view = host ? host->getActiveView() : nullptr;
+    if (host && host != sketchView->getDocument() && view
+        && view->containsDocumentContext(sketchView->getObject())) {
+        setAssociatedView(view);
+        setAutoCloseOnClosedView(true);
+    }
+    else {
+        associateToObject3dView(sketchView->getObject());
+    }
 }
 
 TaskDlgEditSketch::~TaskDlgEditSketch()

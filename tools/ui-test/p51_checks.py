@@ -883,6 +883,9 @@ def check_sketch_scene(ui, output, progress):
             ui.click(tree.viewport(),rect,double=True)
         wait(900)
         assert Gui.activeDocument().getInEdit()
+        step('empty-sketch-geometry-' + str(index))
+        scene = spline_scene_counts(Gui.activeDocument().activeView())
+        assert scene["PointsCoordinate0"] == 0 and scene["CurvesCoordinate2"] == 0, scene
         if not index:
             eye(b)
             eye(img)
@@ -1027,7 +1030,19 @@ def check_spline_creation(ui, output, progress):
         assert not any(isValid(w) and w.isVisible() for w in ui.main.findChildren(
             QtWidgets.QListWidget, "BSplineCreationPoints"))
         assert sketch.Geometry[-1].getPoles() == original
-        ui.click(viewport, QtCore.QRect(location, QtCore.QSize(1, 1)), double=True)
+        progress(output, "step", action="right-click-selected-spline-in-edit-view")
+
+        def dismiss_sketch_menu(menu):
+            assert isinstance(menu, QtWidgets.QMenu)
+            assert menu.parentWidget() == viewport
+            assert any(action.text().replace("&", "") == "Edit" for action in menu.actions())
+            QtTest.QTest.keyClick(menu, QtCore.Qt.Key_Escape)
+
+        hit = QtCore.QRect(location, QtCore.QSize(1, 1))
+        ui.dialog_after(lambda: ui.click(viewport, hit, button=QtCore.Qt.RightButton),
+                        dismiss_sketch_menu, popup=True)
+        assert gui_doc.getInEdit() and sketch.Geometry[-1].getPoles() == original
+        ui.click(viewport, hit, double=True)
         QtTest.QTest.qWait(150)
         listing = widget(QtWidgets.QListWidget, "BSplineCreationPoints")
         assert listing.count() == len(saved)

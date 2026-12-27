@@ -1,3 +1,28 @@
+## Hidden documents and linked Sketcher editing | December 26, 2026
+
+Backported FreeCAD/FreeCAD 1aa131dac9 (hidden restore), 15938598ee
+(empty edit geometry and solver redraw) and c1c0b50621 (menu parent).
+P-51 child double-click alone stayed in the project, but opening its
+sketch created a fifth tab. A disposable trace showed TaskDlgEditSketch
+requesting the defining file's editing view. Use the assembly's current
+view for a linked sketch in its component context. Keep the native
+association fallback and explicit separate-window command.
+
+Incremental Windows build completed. Hidden-desktop harness with resource
+limits and independent watchdog reproduced hidden reload 8b9b and the
+extra view 16e0. Development checks passed hidden/shown reload 0453,
+empty sketch 3 entries d340, selected spline popup 631a, linked child
+editing c127 and child spline save/reopen 13f5 including toolbar Save
+and retaining a genuine parent edit. Only copies and synthetic files used.
+
+Installed FreeCADApp.dll, FreeCADGui.dll and SketcherGui.pyd while idle.
+Verified installed and backup hashes in rollback/restore-sketch-edit-20261226-211250.
+Checked the existing shortcut, launcher, working folder and executable.
+Installed checks passed hidden restore 63e7, empty sketch 59a3, spline
+menu b200 and P-51 ad13. Four tabs through OML activation, linked sketch
+editing, context menu and exit. Explicit new window added one tab.
+Closing it returned to the original window. Checkout bytes unchanged.
+
 ## History expansion | December 26, 2026
 
 The Components panel remembers History expansion by row identity within each

@@ -166,6 +166,9 @@ def edit_child_spline(ui, dock, sketch, step, offset=None, *, save_in_sketch=Fal
     def widget(kind, name):
         return next(w for w in ui.main.findChildren(kind, name) if w.isVisible())
 
+    area = ui.main.findChild(W.QMdiArea)
+    host = area.activeSubWindow()
+    windows = len(area.subWindowList())
     was_modified = Gui.activeDocument().Modified
     step("open-child-sketch" if offset is None else "move-child-through-point")
     tabs = dock.tabs.tabBar()
@@ -184,6 +187,8 @@ def edit_child_spline(ui, dock, sketch, step, offset=None, *, save_in_sketch=Fal
     view = gui_doc.activeView()
     viewport = view.graphicsView().viewport()
     assert gui_doc.Document != sketch.Document
+    assert area.activeSubWindow() == host and len(area.subWindowList()) == windows, (
+        "Editing the linked sketch opened a separate window")
     assert gui_doc.Modified == was_modified, "Opening the child sketch changed the parent status"
 
     def project(point):
@@ -813,9 +818,12 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
         edit = next(a for a in menu.actions() if a.text() == "Edit within assembly")
         ui.click(menu, menu.actionGeometry(edit))
 
-    ui.dialog_after(lambda: ui.context_menu(tree.viewport(), tree.visualItemRect(child).center()),
-                    edit_in_assembly, popup=True)
+    project_tabs = tabs.count()
+    ui.click(tree.viewport(), tree.visualItemRect(child))
+    QtTest.QTest.qWait(100)
+    ui.click(tree.viewport(), tree.visualItemRect(child), double=True)
     QtTest.QTest.qWait(350)
+    assert area.activeSubWindow() is readonly and tabs.count() == project_tabs
     assert expected["number"] in tabs.tabText(tabs.currentIndex()), (
         tabs.tabText(tabs.currentIndex()), area.activeSubWindow().windowTitle(),
         area.activeSubWindow().widget().windowTitle())
@@ -902,6 +910,7 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
             assert expected["number"] in tabs.tabText(tabs.currentIndex())
             sketch = definition.Document.getObject("DisposableSpline")
             viewport = edit_child_spline(ui, dock, sketch, step, offset, save_in_sketch=route == "toolbar")
+            assert area.activeSubWindow() is readonly and tabs.count() == project_tabs
             if offset is not None and route == "file":
                 step("save-checked-out-child")
                 assert Gui.getDocument(sketch.Document.Name).Modified
