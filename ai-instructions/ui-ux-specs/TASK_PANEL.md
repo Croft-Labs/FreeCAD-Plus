@@ -13,6 +13,14 @@ in Tasks. This panel owns the creation session. **Control poles** edits the
 control polygon directly. **Through points** keeps the listed points on the
 curve and recalculates the poles as they move.
 
+During **Through points** creation, accept an automatic snap at an endpoint
+or interior point to keep it coincident with a vertex or on an edge. Select
+the point and choose **Free**, **Tangent**, or **Perpendicular** under
+**Direction**. Free keeps the attachment and leaves the tangent adjustable.
+Curved spans support direction constraints on both sides of a join. The
+selected point and its handles use the selection color. Other points use
+the preselection color. Finish stores the relationships as sketch constraints.
+
 Selecting a row highlights its point in the sketch. **Delete selected point**
 and the Delete key remove interior points. The start and end can move and
 cannot be removed. Dragging an interior point past a neighbor updates the

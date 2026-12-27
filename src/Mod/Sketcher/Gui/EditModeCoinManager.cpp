@@ -509,6 +509,18 @@ EditModeCoinManager::~EditModeCoinManager()
 
 /***** Temporary edit curves and markers *****/
 
+void EditModeCoinManager::highlightSplineDraft(int point, int firstHandle)
+{
+    auto& colors = editModeScenegraphNodes.EditMarkersMaterials->diffuseColor;
+    for (int i = 0; i < colors.getNum(); ++i) {
+        colors.set1Value(i, i == point ? drawingParameters.SelectColor : drawingParameters.PreselectColor);
+    }
+    auto& lines = editModeScenegraphNodes.EditCurvesMaterials->diffuseColor;
+    for (int i = firstHandle; i < lines.getNum(); ++i) {
+        lines.set1Value(i, drawingParameters.SelectColor);
+    }
+}
+
 void EditModeCoinManager::drawEditMarkers(
     const std::vector<Base::Vector2d>& EditMarkers,
     unsigned int augmentationlevel
@@ -965,6 +977,9 @@ void EditModeCoinManager::createEditModeInventorNodes()
     editModeScenegraphNodes.EditCurvesMaterials = new SoMaterial;
     editModeScenegraphNodes.EditCurvesMaterials->setName("EditCurvesMaterials");
     editCurvesRoot->addChild(editModeScenegraphNodes.EditCurvesMaterials);
+    auto* curveBinding = new SoMaterialBinding;
+    curveBinding->value = SoMaterialBinding::PER_VERTEX;
+    editCurvesRoot->addChild(curveBinding);
 
     editModeScenegraphNodes.EditCurvesCoordinate = new SoCoordinate3;
     editModeScenegraphNodes.EditCurvesCoordinate->setName("EditCurvesCoordinate");
@@ -986,6 +1001,9 @@ void EditModeCoinManager::createEditModeInventorNodes()
     editModeScenegraphNodes.EditMarkersMaterials = new SoMaterial;
     editModeScenegraphNodes.EditMarkersMaterials->setName("EditMarkersMaterials");
     editMarkersRoot->addChild(editModeScenegraphNodes.EditMarkersMaterials);
+    auto* markerBinding = new SoMaterialBinding;
+    markerBinding->value = SoMaterialBinding::PER_VERTEX;
+    editMarkersRoot->addChild(markerBinding);
 
     editModeScenegraphNodes.EditMarkersCoordinate = new SoCoordinate3;
     editModeScenegraphNodes.EditMarkersCoordinate->setName("EditMarkersCoordinate");

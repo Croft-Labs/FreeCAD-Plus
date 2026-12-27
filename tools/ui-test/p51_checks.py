@@ -1022,6 +1022,180 @@ def check_nurbs_constraints(ui, output, progress):
             App.closeDocument(App.ActiveDocument.Name)
 
 
+def check_spline_snaps(ui, output, progress):
+    from freecad_plus import editing
+    import Part
+    import Sketcher
+    from shiboken6 import isValid
+    wait = QtTest.QTest.qWait
+
+    def step(name):
+        progress(output, "step", action=name)
+
+    def widget(cls, name):
+        return next(w for w in ui.main.findChildren(cls, name) if isValid(w) and w.isVisible())
+
+    step("spline-snap-scene")
+    prefs = App.ParamGet("User parameter:BaseApp/Preferences/General")
+    prefs.SetInt("TaskPanelUIMode", 1)
+    prefs.SetInt("ToolbarUIMode", 0)
+    prefs.SetInt("ModelPanelUIMode", 1)
+    ui_modes.apply_modes()
+    style = App.ParamGet("User parameter:BaseApp/Preferences/View")
+    selection = style.GetUnsigned("SelectionColor")
+    highlight = style.GetUnsigned("HighlightColor")
+    style.SetUnsigned("SelectionColor", 0xFF22CCFF)
+    style.SetUnsigned("HighlightColor", 0x18C4DFFF)
+    path = output / "SplineRelations.cadprt"
+    doc = document.new_document("Disposable through-point attachments")
+    try:
+        owner, = document.validate(doc).Definitions
+        sketch = owner.newObject("Sketcher::SketchObject", "AttachedSpline")
+        name = sketch.Name
+        V = App.Vector
+        for a, b in [((-48, 10), (-28, 10)), ((4, 7), (4, 34))]:
+            ref = sketch.addGeometry(Part.LineSegment(V(*a, 0), V(*b, 0)), True)
+            sketch.addConstraint(Sketcher.Constraint("DistanceX", ref, 1, a[0]))
+            sketch.addConstraint(Sketcher.Constraint("DistanceY", ref, 1, a[1]))
+            sketch.addConstraint(Sketcher.Constraint("Distance", ref, (V(*a, 0)-V(*b, 0)).Length))
+            angle = math.atan2(b[1]-a[1], b[0]-a[0])
+            sketch.addConstraint(Sketcher.Constraint("Angle", ref, angle))
+        doc.recompute()
+        arc = sketch.addGeometry(Part.Circle(V(42, 4, 0), V(0, 0, 1), 10), True)
+        sketch.addConstraint(Sketcher.Constraint('Block', arc))
+        doc.recompute()
+        document.save_document(doc, path)
+        editing.edit_feature(doc, sketch)
+        wait(550)
+        gui_doc = Gui.activeDocument()
+        view = gui_doc.activeView()
+        view.fitAll()
+        wait(550)
+        viewport = view.graphicsView().viewport()
+
+        def project(x, y):
+            sx, sy = view.getPointOnViewport(gui_doc.EditingTransform.multVec(V(x, y, 0)))
+            scale = viewport.devicePixelRatioF()
+            return QtCore.QPoint(round(sx / scale), round((viewport.height() * scale - sy - 1) / scale))
+
+        def pick(x, y):
+            p = project(x, y)
+            assert viewport.rect().contains(p), (p, viewport.rect())
+            move = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(p),
+                QtCore.QPointF(viewport.mapToGlobal(p)), QtCore.Qt.NoButton,
+                QtCore.Qt.NoButton, QtCore.Qt.NoModifier)
+            QtWidgets.QApplication.sendEvent(viewport, move)
+            wait(160)
+            ui.click(viewport, QtCore.QRect(p, QtCore.QSize(1, 1)))
+            wait(200)
+            step("placement-" + str(listing.count()))
+
+        def choose(i, direction):
+            ui.click(listing.viewport(), listing.visualItemRect(listing.item(i)))
+            wait(130)
+            combo = widget(QtWidgets.QComboBox, "BSplineDirection")
+            assert combo.isEnabled(), [listing.item(k).text() for k in range(listing.count())]
+            ui.click(combo, QtCore.QRect(combo.width()-15, combo.height()//2, 2, 2))
+            wait(530)
+            popup = combo.view()
+            region = popup.visualRect(combo.model().index(direction, 0))
+            assert popup.isVisible() and region.width() > 10
+            ui.click(popup.viewport(), region)
+            wait(320)
+            assert combo.currentIndex() == direction, combo.currentText()
+
+        step("activate-through")
+        ui.toolbar("Sketcher_CreateBSpline")
+        wait(240)
+        task = ui.main.findChild(QtWidgets.QDockWidget, "Tasks")
+        mode = next(w for w in task.findChildren(QtWidgets.QAbstractButton)
+                    if isValid(w) and w.isVisible() and w.text() == "Through points")
+        if not mode.isChecked():
+            ui.click(mode)
+        wait(250)
+        listing = widget(QtWidgets.QListWidget, "BSplineCreationPoints")
+        pick(-28, 10)
+        pick(4, 24)
+        pick(17, 13)
+        pick(32, 4)
+        assert listing.count() == 4
+        step("set-direction")
+        choose(0, 1)
+        choose(1, 2)
+        choose(3, 1)
+        choose(1, 2)
+        ui.main.grab().scaledToWidth(1250).save(str(output / "relations.png"))
+        from pivy import coin
+
+        def colors(key):
+            search = coin.SoSearchAction()
+            search.setName(coin.SbName(key))
+            search.setInterest(coin.SoSearchAction.FIRST)
+            search.setSearchingAll(True)
+            search.apply(view.getSceneGraph())
+            assert search.getPath(), key
+            return [list(c) for c in search.getPath().getTail().diffuseColor.getValues()]
+
+        anchors = colors("EditMarkersMaterials")
+        curves = colors("EditCurvesMaterials")
+        assert all(abs(a-b)<.005 for a, b in zip(anchors[0], (24/255, 196/255, 223/255)))
+        assert all(abs(a-b)<.005 for a, b in zip(anchors[1], (1, 34/255, 204/255)))
+        assert anchors[0] == anchors[2] == anchors[3] and anchors[1] != anchors[0], anchors
+        # Selected diamond and two handles, each with a square tip.
+        assert len(curves) >= 19 and all(c == anchors[1] for c in curves[-19:])
+        step("finish-relations")
+        ui.click(widget(QtWidgets.QPushButton, "BSplineFinish"))
+        wait(1000)
+        assert sketch.GeometryCount > 3
+        assert sketch.Geometry[3].TypeId == "Part::GeomBSplineCurve"
+        box = widget(QtWidgets.QDialogButtonBox, "SketchOperationControls")
+        ui.click(box.button(QtWidgets.QDialogButtonBox.Close))
+        wait(660)
+        ui.menu("&File", "Std_Save")
+        wait(400)
+        ui.menu("&File", "Std_CloseActiveWindow")
+        wait(520)
+        assert not App.listDocuments()
+        doc = open_copy(ui, path, step)
+        sketch = doc.getObject(name)
+        assert sketch.solve() == 0
+        curve = sketch.Geometry[3]
+        poles = curve.getPoles()
+        assert (curve.StartPoint - sketch.Geometry[0].EndPoint).Length < 1e-5
+        assert abs(poles[3].x - 4) < 1e-5 and abs((poles[9]-sketch.Geometry[2].Center).Length-10) < 1e-5
+        assert abs((poles[9]-poles[8]).dot(poles[9]-sketch.Geometry[2].Center)) < 1e-5
+        assert max(abs(poles[a].y - poles[b].y) for a, b in [(1, 0), (2, 3), (4, 3)]) < 1e-5
+        step("change-reference-angle-and-location")
+        sketch.setDatum(0, App.Units.Quantity("-45 mm"))
+        sketch.setDatum(3, App.Units.Quantity("10 deg"))
+        sketch.setDatum(4, App.Units.Quantity("6 mm"))
+        sketch.setDatum(7, App.Units.Quantity("105 deg"))
+        doc.recompute()
+        assert sketch.solve() == 0
+        curve = sketch.Geometry[3]
+        after = curve.getPoles()
+        line = sketch.Geometry[0]
+        ref = sketch.Geometry[1]
+        assert (curve.StartPoint-line.EndPoint).Length < 1e-5
+        assert (curve.StartPoint-poles[0]).Length > 1
+        assert (after[3]-poles[3]).Length > .1
+
+        def unit(vec):
+            return vec / vec.Length
+
+        assert abs(unit(after[1]-after[0]).cross(unit(line.EndPoint-line.StartPoint)).Length) < 1e-6
+        for i in (2, 4):
+            assert abs(unit(after[3]-after[i]).dot(unit(ref.EndPoint-ref.StartPoint))) < 1e-6
+        assert unit(ref.EndPoint-ref.StartPoint).cross(after[3]-ref.StartPoint).Length < 1e-6
+        assert abs((after[9]-sketch.Geometry[2].Center).Length-10) < 1e-5
+        assert abs((after[9]-after[8]).dot(after[9]-sketch.Geometry[2].Center)) < 1e-5
+    finally:
+        style.SetUnsigned("SelectionColor", selection)
+        style.SetUnsigned("HighlightColor", highlight)
+        if App.ActiveDocument:
+            App.closeDocument(App.ActiveDocument.Name)
+
+
 def check_spline_creation(ui, output, progress):
     from freecad_plus import editing
     from shiboken6 import isValid
@@ -1243,3 +1417,5 @@ def check_spline_creation(ui, output, progress):
     finally:
         if App.ActiveDocument is not None:
             App.closeDocument(App.ActiveDocument.Name)
+
+    check_spline_snaps(ui, output, progress)

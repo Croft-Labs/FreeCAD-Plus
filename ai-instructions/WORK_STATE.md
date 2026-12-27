@@ -1,3 +1,21 @@
+## Through-point spline attachments | December 27, 2026
+
+Creation now converts accepted snaps to persistent sketch constraints.
+Direction choices use construction guides attached to adjacent cubic poles.
+Selection and preselection preferences color the draft points and active handles.
+
+Incremental SketcherGui.pyd build passed. Hidden, resource-limited UI harness
+with independent watchdog passed --spline-creation on development fc11d64d
+and installed e2eeaa12. The disposable sketch survived File > Save and reopen.
+Moving and rotating the lines preserved endpoint coincidence, line tangency,
+interior point-on-line and perpendicular handles on both sides. The final
+point stayed on and tangent to a circle. Custom colors passed scene checks.
+An earlier combined run hit a hidden Components tab after closing the new
+fixture. The suite now runs that fixture last.
+
+Installed only SketcherGui.pyd (842239D3EC963F8D), verified against build
+and checked shortcut paths. Backup rollback/spline-relations-20261227-132731.
+
 ## Property editor recompute and focus | December 27, 2026
 
 Backported FreeCAD/FreeCAD 33d332e273 and 84ae7a7c8e. Preserve the Plus

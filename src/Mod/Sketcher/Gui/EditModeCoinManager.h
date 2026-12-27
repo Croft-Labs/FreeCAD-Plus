@@ -209,6 +209,7 @@ public:
 
     /** @name Temporary edit curves and markers */
     //@{
+    void highlightSplineDraft(int point, int firstHandle);
     void drawEditMarkers(const std::vector<Base::Vector2d>& EditMarkers, unsigned int augmentationlevel);
     void drawEdit(const std::vector<Base::Vector2d>& EditCurve, GeometryCreationMode mode);
     void drawEdit(const std::list<std::vector<Base::Vector2d>>& list, GeometryCreationMode mode);

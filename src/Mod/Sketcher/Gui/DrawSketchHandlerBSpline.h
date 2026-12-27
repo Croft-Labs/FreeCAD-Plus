@@ -121,6 +121,16 @@ public:
         pointType = new QComboBox(this);
         pointType->setObjectName(QStringLiteral("BSplinePointType"));
         layout()->addWidget(pointType);
+        directionRow = new QWidget(this);
+        auto* relation = new QHBoxLayout(directionRow);
+        relation->setContentsMargins(0, 0, 0, 0);
+        auto* label = new QLabel(tr("Direction"), directionRow);
+        direction = new QComboBox(directionRow);
+        direction->setObjectName(QStringLiteral("BSplineDirection"));
+        label->setBuddy(direction);
+        relation->addWidget(label);
+        relation->addWidget(direction, 1);
+        layout()->addWidget(directionRow);
         showHandles = new QCheckBox(tr("Show tangent handles"), this);
         showHandles->setObjectName(QStringLiteral("BSplineShowHandles"));
         layout()->addWidget(showHandles);
@@ -163,6 +173,8 @@ public:
     QPushButton* cancel;
     QPushButton* done;
     QComboBox* pointType;
+    QWidget* directionRow;
+    QComboBox* direction;
     QCheckBox* showHandles;
     QCheckBox* autoTangents;
 };
@@ -882,6 +894,8 @@ private:
     bool draggingPoint = false;
     bool draftCommitted = false;
     std::vector<std::vector<AutoConstraint>> draftSuggestions;
+    enum class Direction { Free, Tangent, Perpendicular };
+    std::vector<Direction> directions;
 
     std::vector<std::vector<AutoConstraint>> sugConstraintsBackup;
 
@@ -898,6 +912,7 @@ private:
         const auto poles = bezier->getPoles();
         points.clear();
         handles.assign((poles.size() + 2) / 3, std::nullopt);
+        directions.assign(handles.size(), Direction::Free);
         straightSpans.assign(handles.size() - 1, false);
         auto point = [&](size_t i) { return Point(poles[i].x, poles[i].y); };
         for (size_t i = 0; i < poles.size(); i += 3) {
@@ -926,6 +941,103 @@ private:
         throughPoints = true;
     }
 
+    // Snap references follow the draft point, not the row it happens to occupy.
+    const AutoConstraint* attachment(size_t i) const
+    {
+        if (originalSpline || i >= draftSuggestions.size()) {
+            return nullptr;
+        }
+        for (const auto& hint : draftSuggestions[i]) {
+            if (hint.Type == Sketcher::Coincident || hint.Type == Sketcher::PointOnObject
+                || hint.Type == Sketcher::Symmetric) {
+                return &hint;
+            }
+        }
+        return nullptr;
+    }
+
+    const Part::GeomCurve* directionTarget(size_t i) const
+    {
+        const auto* link = attachment(i);
+        if (!link || link->PosId == Sketcher::PointPos::mid) {
+            return nullptr;
+        }
+        return dynamic_cast<const Part::GeomCurve*>(sketchgui->getSketchObject()->getGeometry(link->GeoId));
+    }
+
+    // Each through point is a full-multiplicity cubic join. Its adjacent
+    // control vectors are the two one-sided derivatives, up to scale.
+    void alignDraftDirections()
+    {
+        using namespace BSplineThroughPoints;
+        if (!throughPoints || originalSpline) {
+            return;
+        }
+        for (size_t i = 0; i < points.size(); ++i) {
+            const auto* link = attachment(i);
+            if (!link) {
+                continue;
+            }
+            const auto* curve = directionTarget(i);
+            double u = 0;
+            if (link->Type == Sketcher::Coincident) {
+                const auto p = sketchgui->getSketchObject()->getPoint(link->GeoId, link->PosId);
+                points[i] = Point(p.x, p.y);
+            }
+            else if (curve && curve->closestParameter(Base::Vector3d(points[i].x, points[i].y, 0), u)) {
+                const auto p = curve->pointAtParameter(u);
+                points[i] = Point(p.x, p.y);
+            }
+            if (directions[i] == Direction::Free || !curve || points.size() < 2) {
+                continue;
+            }
+            Base::Vector3d tangent;
+            if (!curve->closestParameter(Base::Vector3d(points[i].x, points[i].y, 0), u)
+                || !curve->tangent(u, tangent)) {
+                continue;
+            }
+            const Point axis = directions[i] == Direction::Tangent
+                ? Point(tangent.x, tangent.y) : Point(-tangent.y, tangent.x);
+            auto pair = handlesAt(points, handles, i);
+            auto orient = [&](Point& v) {
+                v = withLength(axis, (v * axis < 0 ? -1.0 : 1.0) * v.Length());
+            };
+            orient(pair.outgoing);
+            orient(pair.incoming);
+            handles[i] = pair;
+        }
+    }
+
+    void refreshDirection(BSplineCreationWidget* widget)
+    {
+        widget->directionRow->setVisible(throughPoints && !originalSpline);
+        if (!throughPoints || originalSpline) {
+            return;
+        }
+        auto* options = widget->direction;
+        const QSignalBlocker block(options);
+        options->clear();
+        options->addItem(tr("Free"), int(Direction::Free));
+        const auto* target = selectedPoint < 0 ? nullptr : directionTarget(selectedPoint);
+        const bool straight = selectedPoint >= 0
+            && (BSplineThroughPoints::isStraight(straightSpans, selectedPoint - 1)
+                || BSplineThroughPoints::isStraight(straightSpans, selectedPoint));
+        options->setEnabled(target && !straight);
+        options->setToolTip(straight ? tr("Make adjacent segments curved to set a direction.")
+                                     : QString());
+        if (!target) {
+            options->setToolTip(tr("Place a through point on an edge to constrain its direction."));
+            return;
+        }
+        options->setToolTip(QString());
+        const int id = attachment(selectedPoint)->GeoId;
+        const auto edge = id == -1 ? tr("horizontal axis") : id == -2 ? tr("vertical axis")
+            : id < 0 ? tr("External edge %1").arg(-id - 2) : tr("Edge %1").arg(id + 1);
+        options->addItem(tr("Tangent to %1").arg(edge), int(Direction::Tangent));
+        options->addItem(tr("Perpendicular to %1").arg(edge), int(Direction::Perpendicular));
+        options->setCurrentIndex(options->findData(int(directions[selectedPoint])));
+    }
+
     void changeMode(bool through)
     {
         if (through == throughPoints || (through && periodic)) {
@@ -947,8 +1059,7 @@ private:
         }
         throughPoints = through;
         selectedPoint = -1;
-        handles.resize(points.size());
-        straightSpans.resize(points.empty() ? 0 : points.size() - 1);
+        resizeThroughData();
         redrawDraft();
     }
 
@@ -998,6 +1109,10 @@ private:
                 QMenu menu;
                 auto* action = menu.addAction(straightSpans[index] ? tr("Make Segment Curved")
                                                                 : tr("Make Segment Straight"));
+                if (directions[index] != Direction::Free || directions[index + 1] != Direction::Free) {
+                    action->setEnabled(false);
+                    action->setText(tr("Set both point directions to Free to straighten"));
+                }
                 if (menu.exec(QCursor::pos()) == action) {
                     straightSpans[index] = !straightSpans[index];
                     if (!straightSpans[index]) {
@@ -1014,6 +1129,7 @@ private:
 
     void resizeThroughData()
     {
+        directions.resize(points.size(), Direction::Free);
         handles.resize(points.size());
         straightSpans.resize(points.empty() ? 0 : points.size() - 1);
     }
@@ -1062,6 +1178,12 @@ private:
         QObject::connect(widget->points, &QListWidget::currentRowChanged, widget, [this](int row) {
             selectedPoint = row;
             redrawDraft(false);
+        });
+        QObject::connect(widget->direction, &QComboBox::activated, widget, [this, widget](int row) {
+            if (selectedPoint >= 0 && selectedPoint < static_cast<int>(directions.size())) {
+                directions[selectedPoint] = static_cast<Direction>(widget->direction->itemData(row).toInt());
+                redrawDraft();
+            }
         });
         QObject::connect(widget->remove, &QPushButton::clicked, widget, [this] {
             removeDraftPoint();
@@ -1148,11 +1270,14 @@ private:
             straightSpans.insert(straightSpans.begin() + index, wasStraight);
         }
         handles.insert(handles.begin() + index, std::nullopt);
+        directions.insert(directions.begin() + index, Direction::Free);
         distances.resize(points.size(), -1);
         points.insert(points.begin() + index, position);
         if (!originalSpline) {
             multiplicities.insert(multiplicities.begin() + index, 1);
-            draftSuggestions.emplace(draftSuggestions.begin() + index);
+            std::vector<AutoConstraint> suggestions;
+            seekAutoConstraint(suggestions, position, Base::Vector2d());
+            draftSuggestions.insert(draftSuggestions.begin() + index, std::move(suggestions));
         }
         distances.insert(distances.begin() + index, -1);
         distances[index + 1] = -1;
@@ -1296,6 +1421,14 @@ private:
         if (index < 0 || (points[index] - pos).Length() < Precision::Confusion()) {
             return;
         }
+        if (throughPoints && !originalSpline) {
+            const auto* previous = attachment(index);
+            const int oldId = previous ? previous->GeoId : Sketcher::GeoEnum::GeoUndef;
+            seekAutoConstraint(draftSuggestions[index], pos, Base::Vector2d());
+            if (!directionTarget(index) || attachment(index)->GeoId != oldId) {
+                directions[index] = Direction::Free;
+            }
+        }
         const auto motion = pos - points[index];
         if (throughPoints) {
             using namespace BSplineThroughPoints;
@@ -1332,6 +1465,10 @@ private:
             auto swapPoints = [&](int next) {
                 std::swap(points[index], points[next]);
                 std::swap(handles[index], handles[next]);
+                std::swap(directions[index], directions[next]);
+                if (!originalSpline) {
+                    std::swap(draftSuggestions[index], draftSuggestions[next]);
+                }
                 for (int span = std::max(0, std::min(index, next) - 1);
                      span <= std::min(static_cast<int>(straightSpans.size()) - 1, std::max(index, next));
                      ++span) {
@@ -1399,6 +1536,7 @@ private:
         }
         points.erase(points.begin() + selectedPoint);
         handles.erase(handles.begin() + selectedPoint);
+        directions.erase(directions.begin() + selectedPoint);
         if (throughPoints) {
             straightSpans[selectedPoint - 1] = false;
             straightSpans.erase(straightSpans.begin() + selectedPoint);
@@ -1418,6 +1556,7 @@ private:
     void drawDraft()
     {
         try {
+            alignDraftDirections();
             createShape(false);
         }
         catch (const Standard_Failure&) {
@@ -1431,12 +1570,18 @@ private:
             static CurveConverter converter;
             curves.push_back(converter.toVector2D(ShapeGeometry.front().get()));
         }
+        // Draw the selected point and its handles last, as one highlight range.
+        int highlightStart = 0;
+        for (const auto& part : curves) {
+            highlightStart += static_cast<int>(part.size());
+        }
         if (selectedPoint >= 0) {
             const auto& p = points[selectedPoint];
             const double radius = pointPickTolerance();
             curves.push_back({{p.x - radius, p.y}, {p.x, p.y - radius}, {p.x + radius, p.y},
                               {p.x, p.y + radius}, {p.x - radius, p.y}});
         }
+        std::list<std::vector<Base::Vector2d>> selected;
         auto markers = points;
         if (throughPoints && showTangents && points.size() > 1) {
             using namespace BSplineThroughPoints;
@@ -1449,8 +1594,9 @@ private:
                     }
                     const auto p = anchor + offset;
                     const auto r = pointPickTolerance() * .24;
-                    curves.push_back({anchor, p});
-                    curves.push_back({{p.x - r, p.y - r}, {p.x + r, p.y - r},
+                    auto& lines = static_cast<int>(i) == selectedPoint ? selected : curves;
+                    lines.push_back({anchor, p});
+                    lines.push_back({{p.x - r, p.y - r}, {p.x + r, p.y - r},
                                       {p.x + r, p.y + r}, {p.x - r, p.y + r},
                                       {p.x - r, p.y - r}});
                 };
@@ -1462,8 +1608,10 @@ private:
                 }
             }
         }
+        curves.splice(curves.end(), selected);
         drawEdit(curves);
         drawEditMarkers(markers);
+        highlightSplineDraft(selectedPoint, highlightStart);
     }
 
     void redrawDraft(bool updateList = true)
@@ -1491,6 +1639,14 @@ private:
                 else if (i + 1 == points.size()) {
                     label += tr(" · End");
                 }
+                if (const auto* link = attachment(i)) {
+                    label += link->Type == Sketcher::Coincident ? tr("   ·   Coincident")
+                                                                : tr("   ·   Point on object");
+                    if (throughPoints && directions[i] != Direction::Free) {
+                        label += directions[i] == Direction::Tangent ? tr("   ·   Tangent")
+                                                                     : tr("   ·   Perpendicular");
+                    }
+                }
                 item->setText(label);
             }
             widget->points->setCurrentRow(selectedPoint);
@@ -1498,6 +1654,7 @@ private:
         widget->modeGroup->button(byPoles ? 0 : 1)->setChecked(true);
         widget->remove->setEnabled((!originalSpline || throughPoints) && selectedPoint > 0
                                    && selectedPoint + 1 < static_cast<int>(points.size()));
+        refreshDirection(widget);
         widget->showHandles->setEnabled(throughPoints);
         widget->autoTangents->setEnabled(throughPoints);
         widget->setParameterVisible(0, !throughPoints && !originalSpline);
@@ -1550,6 +1707,102 @@ private:
         }
     }
 
+    // In this piecewise cubic the through point at join i is pole 3*i.
+    // A knot marker only displays the evaluated curve, so it cannot drive
+    // the solver. Use internal alignment for just the poles we need.
+    void constrainThroughPoints(int curveId)
+    {
+        using namespace Sketcher;
+        const auto* sketch = sketchgui->getSketchObject();
+        const auto* spline = sketch->getGeometry<Part::GeomBSplineCurve>(curveId);
+        const auto poles = spline->getPoles();
+        const int lastPole = static_cast<int>(poles.size()) - 1;
+        std::vector<int> helpers(poles.size(), GeoEnum::GeoUndef);
+        auto* object = sketchgui->getObject();
+        std::ostringstream commands;
+        auto reference = [&](int pole) -> std::pair<int, PointPos> {
+            if (pole == 0 || pole == lastPole) {
+                return {curveId, pole == 0 ? PointPos::start : PointPos::end};
+            }
+            auto& id = helpers.at(pole);
+            if (id == GeoEnum::GeoUndef) {
+                id = getHighestCurveIndex() + 1;
+                const auto& p = poles.at(pole);
+                Gui::cmdAppObjectArgs(
+                    object, "addGeometry(Part.Circle(App.Vector(%.17g,%.17g,0),App.Vector(0,0,1),1),True)",
+                    p.x, p.y
+                );
+                commands << "Sketcher.Constraint('InternalAlignment:Sketcher::BSplineControlPoint',"
+                         << id << ",3," << curveId << "," << pole << "),"
+                         << "Sketcher.Constraint('Weight'," << id << ",1.0),";
+            }
+            return {id, PointPos::mid};
+        };
+
+        for (size_t i = 0; i < points.size(); ++i) {
+            const auto* target = attachment(i);
+            if (!target) {
+                continue;
+            }
+            const int pole = static_cast<int>(i) * 3;
+            const auto [id, pos] = reference(pole);
+            if (target->Type == Coincident) {
+                commands << "Sketcher.Constraint('Coincident'," << id << "," << int(pos)
+                         << "," << target->GeoId << "," << int(target->PosId) << "),";
+            }
+            else {
+                commands << "Sketcher.Constraint('PointOnObject'," << id << "," << int(pos)
+                         << "," << target->GeoId << "),";
+            }
+
+            if (directions[i] == Direction::Free) {
+                continue;
+            }
+            const auto* edge = directionTarget(i);
+            if (!edge) {
+                throw Base::RuntimeError("Missing spline alignment target");
+            }
+            // Each construction segment is a live derivative, not a frozen angle.
+            // Use both sides of an interior join so moving the reference cannot
+            // break the relationship on the other span.
+            auto addDirection = [&](int adjacent) {
+                const auto [other, otherPos] = reference(adjacent);
+                const auto& a = poles.at(pole);
+                const auto& b = poles.at(adjacent);
+                const int guide = getHighestCurveIndex() + 1;
+                Gui::cmdAppObjectArgs(
+                    object,
+                    "addGeometry(Part.LineSegment(App.Vector(%.17g,%.17g,0),App.Vector(%.17g,%.17g,0)),True)",
+                    a.x, a.y, b.x, b.y
+                );
+                commands << "Sketcher.Constraint('Coincident'," << guide << ",1," << id << ","
+                         << int(pos) << "),Sketcher.Constraint('Coincident'," << guide << ",2,"
+                         << other << "," << int(otherPos) << "),";
+                const bool tangent = directions[i] == Direction::Tangent;
+                if (edge->is<Part::GeomLineSegment>()) {
+                    commands << "Sketcher.Constraint('" << (tangent ? "Parallel" : "Perpendicular")
+                             << "'," << guide << "," << target->GeoId << "),";
+                }
+                else {
+                    commands << "Sketcher.Constraint('" << (tangent ? "TangentViaPoint" : "PerpendicularViaPoint")
+                             << "'," << guide << "," << target->GeoId << "," << guide << ",1),";
+                }
+            };
+            if (i > 0) {
+                addDirection(pole - 1);
+            }
+            if (i + 1 < points.size()) {
+                addDirection(pole + 1);
+            }
+        }
+        if (commands.tellp() > 0) {
+            Gui::cmdAppObjectArgs(object, "addConstraint([%s])", commands.str().c_str());
+            if (sketchgui->getSketchObject()->solve() != 0) {
+                throw Base::RuntimeError("Unable to solve the spline attachments");
+            }
+        }
+    }
+
     bool commitExistingDraft()
     {
         if (!editedPoles) {
@@ -1598,6 +1851,7 @@ private:
         if (throughPoints) {
             try {
                 commandAddShapeGeometryAndConstraints();
+                constrainThroughPoints(getHighestCurveIndex());
                 sketchgui->getSketchObject()->recomputeFeature(true);
                 Gui::Command::commitCommand();
             }

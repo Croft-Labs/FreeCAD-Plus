@@ -94,6 +94,10 @@ draft markers appear during editing and disappear on finish, Apply and Cancel.
 The normal view must retain the curve endpoints without control circles or
 knot helpers. The check moves a through point before File > Save, then moves
 it again before Ctrl+S. It checks the stored knots and poles after each reopen.
+The same run checks custom point and handle colors, snaps to a line endpoint,
+a line interior and a circle, then saves and reopens the sketch. It moves and
+rotates the lines to verify coincidence, point-on-object, tangency and both
+sides of an interior perpendicular join.
 
 Use `--plm-startup configured --fixture <cadprt> --plm-checkout-readonly`
 to open the disposable draft read-only and verify both responses to the

@@ -39,6 +39,7 @@
 
 #include "CommandConstraints.h"
 #include "DrawSketchHandler.h"
+#include "EditModeCoinManager.h"
 #include "Utils.h"
 #include "ViewProviderSketch.h"
 
@@ -99,6 +100,12 @@ inline void ViewProviderSketchDrawSketchHandlerAttorney::drawEditMarkers(
 )
 {
     vp.drawEditMarkers(EditMarkers, augmentationlevel);
+}
+
+inline void ViewProviderSketchDrawSketchHandlerAttorney::highlightSplineDraft(
+    ViewProviderSketch& vp, int point, int firstHandle)
+{
+    vp.editCoinManager->highlightSplineDraft(point, firstHandle);
 }
 
 inline void ViewProviderSketchDrawSketchHandlerAttorney::setAxisPickStyle(ViewProviderSketch& vp, bool on)
@@ -1076,6 +1083,11 @@ void DrawSketchHandler::drawEditMarkers(
         EditMarkers,
         augmentationlevel
     );
+}
+
+void DrawSketchHandler::highlightSplineDraft(int point, int firstHandle) const
+{
+    ViewProviderSketchDrawSketchHandlerAttorney::highlightSplineDraft(*sketchgui, point, firstHandle);
 }
 
 void DrawSketchHandler::setAxisPickStyle(bool on)
