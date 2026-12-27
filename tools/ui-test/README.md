@@ -82,6 +82,10 @@ BL 0, and measures reflection and seam closure. A partial plan can be rehearsed.
 `--check-in-p51-sections <revision UUID>` requires every labeled station
 A through L on the drawing, which skips I, before checking in a live draft.
 
+Use `--property-editor` to edit and cancel inline dimensions on a disposable box.
+The check compares the dimensions with the recomputed shape and exercises
+editor deletion during focus loss and recomputation.
+
 Use `--spline-toolbar` to verify that the Sketch ribbon shows one enabled
 **Create B-spline** button and opens a blank spline task in a disposable sketch.
 Use `--spline-creation` to place, drag, and delete draft entries in both modes,

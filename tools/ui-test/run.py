@@ -332,6 +332,8 @@ def main():
                         help="Check the verified station sections into the confirmed live revision")
     parser.add_argument("--spline-toolbar", action="store_true",
                         help="Verify that the Sketch ribbon opens the new B-spline task")
+    parser.add_argument("--property-editor", action="store_true",
+                        help="Check inline dimension commits, cancellation and focus loss during recompute")
     parser.add_argument("--spline-creation", action="store_true",
                         help="Create and edit B-spline drafts in both sketch modes")
     parser.add_argument("--plm-startup", choices=("configured", "unconfigured", "unavailable"),
@@ -425,6 +427,8 @@ def main():
             args.routes = ("file-menu-smoke", "task-footer")
         elif args.spline_toolbar:
             args.routes = ("file-menu-smoke", "spline-toolbar")
+        elif args.property_editor:
+            args.routes = ("file-menu-smoke", "property-editor")
         elif args.spline_creation:
             args.routes = ("file-menu-smoke", "spline-creation")
         elif args.p51_plm_profile:

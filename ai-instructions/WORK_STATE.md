@@ -1,3 +1,27 @@
+## Property editor recompute and focus | December 27, 2026
+
+Backported FreeCAD/FreeCAD 33d332e273 and 84ae7a7c8e. Preserve the Plus
+inline dimension finish/cancel checks. Close the persistent cell before the
+transaction recompute. Guard the event receiver when returning from Qt.
+A combined nested-delete stress case still terminated the backport-only
+build (f2e8). For a cell receiving FocusOut, queue deleteLater after Qt
+detaches it so a nested DeferredDelete flush inside closeEditor cannot
+destroy it mid-dispatch. Other delegates retain their usual deletion path.
+
+Incremental FreeCADGui.dll build succeeded. Disposable baseline a38b found
+the property cell still attached during recomputation. The combined bounded
+hidden-desktop harness with independent watchdog passed 25cf and 09f0
+via --property-editor. It checks repeated Enter/Escape, expression and
+unit preservation, invalid input, two actual box dimensions, transaction
+closure, recompute with the cell detached, deferred deletion during focus
+loss and another accept/cancel after that stress case.
+
+Owner session was open. Verified the shortcut, launcher, working directory
+and executable. Staged only FreeCADGui.dll with matching rollback hash in
+rollback/property-editor-20261227-124459. Check installation.json for the
+one-shot idle installer outcome. Development harness verification preceded
+staging. Installed hash verification requires normal session exit.
+
 ## Sketcher NURBS constraint preservation | December 27, 2026
 
 Scoped backport of FreeCAD/FreeCAD bff5ddb3ae (#32504). The native

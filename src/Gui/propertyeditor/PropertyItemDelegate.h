@@ -57,10 +57,12 @@ public:
 
 protected:
     bool eventFilter(QObject*, QEvent*) override;
+    void destroyEditor(QWidget* editor, const QModelIndex& index) const override;
 
     void valueChanged();
 
 private:
+    QPointer<QObject> focusOutEditor;
     mutable QPointer<QWidget> propertyEditor;
     mutable QWidget* expressionEditor;
     mutable PropertyEditorWidget* userEditor = nullptr;

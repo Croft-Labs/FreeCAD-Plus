@@ -264,6 +264,9 @@ def run(output, routes, stall, p51):
                 elif route == "spline-toolbar":
                     from p51_checks import check_spline_toolbar
                     check_spline_toolbar(ui)
+                elif route == "property-editor":
+                    from property_editor_checks import check_property_editor
+                    check_property_editor(ui, output, progress)
                 elif route == "spline-creation":
                     from p51_checks import check_spline_creation
                     check_spline_creation(ui, output, progress)

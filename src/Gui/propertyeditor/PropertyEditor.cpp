@@ -495,12 +495,13 @@ void PropertyEditor::closeEditor(QWidget* editor, QAbstractItemDelegate::EndEdit
 
     if (!Gui::InlineDimension::finish(editor, hint == QAbstractItemDelegate::RevertModelCache)) return;
     if (editor && hint == QAbstractItemDelegate::RevertModelCache) editor->setProperty("PlusCancelFormula", true);
-    closeTransaction();
-
     // If we are not removing rows, then QTreeView::closeEditor() does nothing
     // because we are using persistent editor, so we have to call our own
     // version of closeEditor()
     this->closeEditor();
+
+    // Recomputing can rebuild the property rows and destroy the active editor.
+    closeTransaction();
 
     QModelIndex indexSaved = currentIndex();
 

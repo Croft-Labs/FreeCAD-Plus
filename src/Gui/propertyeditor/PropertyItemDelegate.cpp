@@ -26,6 +26,8 @@
 #include <QComboBox>
 #include <QModelIndex>
 #include <QPainter>
+#include <QPointer>
+#include <QScopedValueRollback>
 #include <QTimer>
 #include <QKeyEvent>
 #include <QToolButton>
@@ -284,7 +286,25 @@ bool PropertyItemDelegate::eventFilter(QObject* o, QEvent* ev)
             return false;
         }
     }
-    return QItemDelegate::eventFilter(o, ev);
+    QScopedValueRollback<QPointer<QObject>> focusGuard(
+        focusOutEditor, ev->type() == QEvent::FocusOut ? o : focusOutEditor.data()
+    );
+    QPointer<QObject> guardedObject(o);
+    const bool filtered = QItemDelegate::eventFilter(o, ev);
+    // A focus change can delete the editor before Qt finishes dispatching the event.
+    return filtered || !guardedObject;
+}
+
+void PropertyItemDelegate::destroyEditor(QWidget* editor, const QModelIndex& index) const
+{
+    if (editor && editor == focusOutEditor) {
+        // A nested event loop can flush DeferredDelete while Qt is still
+        // transferring focus. Let the view detach the cell immediately but
+        // schedule its deletion only after the focus event has unwound.
+        QMetaObject::invokeMethod(editor, &QObject::deleteLater, Qt::QueuedConnection);
+        return;
+    }
+    QItemDelegate::destroyEditor(editor, index);
 }
 
 QWidget* PropertyItemDelegate::createEditor(
