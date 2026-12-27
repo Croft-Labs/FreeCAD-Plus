@@ -138,42 +138,44 @@ void CmdSketcherConvertToNURBS::activated(int iMsg)
     const std::vector<std::string>& SubNames = selection[0].getSubNames();
     Sketcher::SketchObject* Obj = static_cast<Sketcher::SketchObject*>(selection[0].getObject());
 
-    openCommand(QT_TRANSLATE_NOOP("Command", "Convert to NURBS"));
-
-    std::vector<int> GeoIdList;
-
+    std::vector<int> edges;
     for (const auto& subName : SubNames) {
-        // only handle edges
+        int geoId;
         if (subName.size() > 4 && subName.substr(0, 4) == "Edge") {
-            int GeoId = std::atoi(subName.substr(4, 4000).c_str()) - 1;
-            GeoIdList.push_back(GeoId);
+            geoId = std::atoi(subName.substr(4).c_str()) - 1;
         }
         else if (subName.size() > 12 && subName.substr(0, 12) == "ExternalEdge") {
-            int GeoId = -(std::atoi(subName.substr(12, 4000).c_str()) + 2);
-            GeoIdList.push_back(GeoId);
+            geoId = -(std::atoi(subName.substr(12).c_str()) + 2);
+        }
+        else {
+            continue;
+        }
+        if (Obj->getGeometry(geoId) && !Obj->isExemptFromNURBSConversion(geoId)) {
+            edges.push_back(geoId);
         }
     }
 
-    // for creating the poles and knots
-    for (auto GeoId : GeoIdList) {
-        Gui::cmdAppObjectArgs(selection[0].getObject(), "convertToNURBS(%d) ", GeoId);
-    }
-    for (auto GeoId : GeoIdList) {
-        Gui::cmdAppObjectArgs(selection[0].getObject(), "exposeInternalGeometry(%d)", GeoId);
-    }
-
-    if (GeoIdList.empty()) {
-        abortCommand();
-
+    if (edges.empty()) {
         Gui::TranslatedUserWarning(
             Obj,
             QObject::tr("Wrong selection"),
-            QObject::tr("None of the selected elements is an edge.")
+            QObject::tr("Select an edge other than an existing B-spline or internal geometry.")
         );
+        return;
     }
-    else {
-        commitCommand();
+
+    openCommand(QT_TRANSLATE_NOOP("Command", "Convert to NURBS"));
+    for (int geoId : edges) {
+        // External conversion appends an internal copy. Expose that copy's poles.
+        const int target = geoId < 0 ? Obj->Geometry.getSize() : geoId;
+        Gui::cmdAppObjectArgs(Obj, "convertToNURBS(%d)", geoId);
+        const auto* converted = Obj->getGeometry(target);
+        if (converted && converted->is<Part::GeomBSplineCurve>()) {
+            Gui::cmdAppObjectArgs(Obj, "exposeInternalGeometry(%d)", target);
+        }
     }
+    commitCommand();
+    getSelection().clearSelection();
     tryAutoRecomputeIfNotSolve(Obj);
 }
 

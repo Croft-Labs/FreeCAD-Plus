@@ -6683,17 +6683,24 @@ int SketchObject::deleteUnusedInternalGeometryAndUpdateGeoId(int& GeoId, bool de
     return returnValue;
 }
 
+bool SketchObject::isExemptFromNURBSConversion(int GeoId) const
+{
+    const auto* geo = getGeometry(GeoId);
+    return GeoId >= 0 && geo
+        && (geo->is<Part::GeomBSplineCurve>() || GeometryFacade::isInternalAligned(geo));
+}
+
 bool SketchObject::convertToNURBS(int GeoId)
 {
     // no need to check input data validity as this is an sketchobject managed operation.
     Base::StateLocker lock(managedoperation, true);
 
-    if (GeoId > getHighestCurveIndex()
-        || (GeoId < 0 && -GeoId > static_cast<int>(ExternalGeo.getSize())) || GeoId == -1
-        || GeoId == -2)
+    const Part::Geometry* geo = getGeometry(GeoId);
+    if (!geo || GeoId == -1 || GeoId == -2)
         return false;
 
-    const Part::Geometry* geo = getGeometry(GeoId);
+    if (isExemptFromNURBSConversion(GeoId))
+        return true;
 
     if (geo->is<Part::GeomPoint>())
         return false;

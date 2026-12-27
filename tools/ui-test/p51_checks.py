@@ -921,10 +921,112 @@ def check_sketch_scene(ui, output, progress):
     assert not App.listDocuments()
 
 
+def check_nurbs_constraints(ui, output, progress):
+    """Exercise the native command on a selection containing spline construction geometry."""
+    import Part
+    import Sketcher
+    from freecad_plus import editing
+
+    progress(output, "step", action="fixture-constrained-spline-and-poles")
+    doc = document.new_document("Disposable NURBS constraint check")
+    try:
+        owner, = document.validate(doc).Definitions
+        sketch = owner.newObject("Sketcher::SketchObject", "NurbsFixture")
+        spline = Part.BSplineCurve()
+        spline.interpolate([App.Vector(5, 2, 0), App.Vector(12, 14, 0), App.Vector(24, 3, 0)])
+        index = sketch.addGeometry(spline)
+        sketch.exposeInternalGeometry(index)
+        dimension = sketch.addConstraint(Sketcher.Constraint("DistanceX", index, 1, 5.0))
+        sketch.renameConstraint(dimension, "StartOffset")
+        line = sketch.addGeometry(Part.LineSegment(App.Vector(35, 2, 0), App.Vector(40, 10, 0)))
+        source = owner.newObject("Part::Feature", "Source")
+        source.Shape = spline.toShape()
+        doc.recompute()
+        sketch.addExternal(source.Name, "Edge1")
+        doc.recompute()
+        assert sketch.solve() == 0
+        helpers = [i for i in range(line) if sketch.Geometry[i].TypeId == "Part::GeomCircle"]
+        assert helpers and sketch.ConstraintCount > 1
+
+        def signature():
+            return [(c.Type, c.First, c.FirstPos, c.Second, c.SecondPos,
+                     c.Third, c.ThirdPos, c.Value, c.Name) for c in sketch.Constraints]
+
+        types = [geo.TypeId for geo in sketch.Geometry]
+        constraints = signature()
+        poles = sketch.Geometry[index].getPoles()
+        knots = sketch.Geometry[index].getKnots()
+
+        def unchanged():
+            assert signature()[:len(constraints)] == constraints, signature()
+            assert [g.TypeId for g in sketch.Geometry[:line]] == types[:line]
+            curve = sketch.Geometry[index]
+            assert curve.getKnots() == knots and curve.getPoles() == poles
+            assert sketch.solve() == 0
+
+        editing.edit_feature(doc, sketch)
+        QtTest.QTest.qWait(350)
+
+        def convert(*edges):
+            Gui.Selection.clearSelection()
+            for edge in edges:
+                Gui.Selection.addSelection(doc.Name, sketch.Name, edge)
+            QtTest.QTest.qWait(130)
+            names = {name for obj in Gui.Selection.getSelectionEx() for name in obj.SubElementNames}
+            assert set(edges) <= names, names
+            Gui.runCommand("Sketcher_BSplineConvertToNURBS", 0)
+            QtTest.QTest.qWait(240)
+
+        progress(output, "step", action="mixed-nurbs-selection")
+        convert(*(f"Edge{i + 1}" for i in range(line + 1)))
+        assert sketch.Geometry[line].TypeId == "Part::GeomBSplineCurve"
+        unchanged()
+        progress(output, "step", action="protected-pole-only")
+        before = signature()
+        count = sketch.GeometryCount
+        convert(f"Edge{helpers[0] + 1}")
+        assert sketch.GeometryCount == count and signature() == before
+        unchanged()
+        progress(output, "step", action="convert-external-spline-copy")
+        convert("ExternalEdge1")
+        assert sketch.GeometryCount > count
+        assert sketch.Geometry[count].TypeId == "Part::GeomBSplineCurve"
+        assert sketch.Geometry[count].getPoles() == poles and len(sketch.ExternalGeometry) == 1
+        assert signature()[:len(before)] == before
+        before = signature()
+        count = sketch.GeometryCount
+        Gui.Selection.clearSelection()
+        controls = next(w for w in ui.main.findChildren(
+            QtWidgets.QDialogButtonBox, "SketchOperationControls") if w.isVisible())
+        ui.click(controls.button(QtWidgets.QDialogButtonBox.Close))
+        QtTest.QTest.qWait(450)
+        assert Gui.activeDocument().getInEdit() is None
+        progress(output, "step", action="direct-nurbs-guard")
+        for geo_id in range(line):
+            sketch.convertToNURBS(geo_id)
+            assert sketch.GeometryCount == count and signature() == before
+            unchanged()
+        progress(output, "step", action="roundtrip-nurbs-constraints")
+        path = output / "ConstrainedConversion.cadprt"
+        name = sketch.Name
+        document.save_document(doc, path)
+        ui.menu("&File", "Std_CloseActiveWindow")
+        QtTest.QTest.qWait(350)
+        assert not App.listDocuments()
+        doc = open_copy(ui, path, lambda action: progress(output, "step", action=action))
+        sketch = doc.getObject(name)
+        assert sketch.GeometryCount == count and signature() == before
+        unchanged()
+    finally:
+        if App.ActiveDocument is not None:
+            App.closeDocument(App.ActiveDocument.Name)
+
+
 def check_spline_creation(ui, output, progress):
     from freecad_plus import editing
     from shiboken6 import isValid
 
+    check_nurbs_constraints(ui, output, progress)
     check_sketch_scene(ui, output, progress)
     progress(output, "step", action="prepare-blank-sketch")
     prefs = App.ParamGet("User parameter:BaseApp/Preferences/General")
@@ -1017,6 +1119,12 @@ def check_spline_creation(ui, output, progress):
                 assert (projected - expected_point).manhattanLength() <= tolerance, (
                     mode, projected, expected_point,
                 )
+        progress(output, "step", action="keep-through-points-on-nurbs-conversion")
+        before_conversion = sketch.GeometryCount
+        sketch.convertToNURBS(before_conversion - 1)
+        assert sketch.GeometryCount == before_conversion
+        assert sketch.Geometry[-1].getKnots() == curve.getKnots()
+        assert sketch.Geometry[-1].getPoles() == curve.getPoles()
         progress(output, "step", action="select-and-explicitly-edit-through-spline")
         assert not sketch.Shape.isNull(), "Finish left the sketch without pickable geometry"
         edge = f"Edge{sketch.GeometryCount}"

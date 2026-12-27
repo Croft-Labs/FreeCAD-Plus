@@ -1,3 +1,23 @@
+## Sketcher NURBS constraint preservation | December 27, 2026
+
+Scoped backport of FreeCAD/FreeCAD bff5ddb3ae (#32504). The native
+conversion and GUI command skip existing sketch B-splines and internally
+aligned helpers. A selected external edge makes an internal copy. Ordinary
+eligible edges still convert. Conic conversion and deletion rules are outside
+this backport.
+
+The isolated UI harness used disposable sketches, resource limits and
+independent watchdogs. Baseline db19 attempted to convert a helper and
+stalled with a ValueError. Development 1724 and installed 7a9d passed
+the mixed selection, pole alone, external copy, direct guard, named
+dimension and alignment signatures, solver check and file round trip.
+Both runs exercised Through Points creation, protected conversion, point
+editing, delete/Undo, File Save, Ctrl+S and both reopen checks.
+
+Installed only Sketcher.pyd and SketcherGui.pyd after the idle check.
+Backup and verified hashes in rollback/nurbs-constraints-20261227-114839.
+Verified the owner shortcut target, executable and working directory.
+
 ## Hidden documents and linked Sketcher editing | December 26, 2026
 
 Backported FreeCAD/FreeCAD 1aa131dac9 (hidden restore), 15938598ee

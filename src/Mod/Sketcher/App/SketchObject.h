@@ -567,6 +567,11 @@ public:
      otherwise the number of deleted elements
      */
     int deleteUnusedInternalGeometryAndUpdateGeoId(int& GeoId, bool delgeoid = false);
+
+    /// Existing splines and their aligned helpers must retain their constraints.
+    /// External geometry is copied into the sketch, so it is never exempt.
+    bool isExemptFromNURBSConversion(int GeoId) const;
+
     /*!
      \brief Approximates the given geometry with a B-spline
      \param GeoId - the geometry to approximate
