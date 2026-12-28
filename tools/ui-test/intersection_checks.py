@@ -62,9 +62,12 @@ def fixture(owner):
     ]:
         source = owner.newObject('Sketcher::SketchObject', label)
         source.Placement = App.Placement(V(0, height, 0), App.Rotation(V(1, 0, 0), 90))
+        if label == 'ThroughPointsSketch':
+            # Do not assume that VertexN maps to Edge1 or EdgeN.
+            source.addGeometry(Part.LineSegment(V(-10, 16, 0), V(-6, 17, 0)))
         source.addGeometry(geometry)
         source.Document.recompute()
-        shape = source.Shape.Edges[0]
+        shape = source.Shape.Edges[-1]
         hit = shape.valueAt((shape.FirstParameter + shape.LastParameter) / 2)
         cases.append((source.Name, hit, source.Placement.multVec(geometry.EndPoint)))
     edge("NormalLineEnd", Part.makeLine(V(41, 29, 12), V(41, 29, 0)), V(41, 29, 0))
@@ -101,6 +104,9 @@ def check_intersections(ui, output, progress):
         miss = owner.newObject("Part::Feature", "StopsShort")
         miss.Shape = Part.makeLine(V(24, 25, -7), V(35, 28, -0.001))
         miss.Visibility = False
+        joint = owner.newObject('Part::Feature', 'SharedEndpoint')
+        joint.Shape = Part.makePolygon([V(14, 24, 6), V(20, 26, 0), V(25, 22, 5)])
+        joint.Visibility = True
         sketch = owner.newObject('Sketcher::SketchObject', 'Section')
         doc.recompute()
         document.save_document(doc, path)
@@ -112,9 +118,26 @@ def check_intersections(ui, output, progress):
         else:
             raise AssertionError('A line 0.001 mm short of the plane produced a false point')
 
+        # Admission checks for ambiguous and off-plane vertices must leave
+        # the sketch untouched. The actual successful picks below use the UI.
+        for obj, sub, message in ((joint, 'Vertex2', 'share this endpoint'),
+                                  (miss, 'Vertex2', 'off the sketch plane'),
+                                  (doc.LineEnd, 'Vertex1', 'off the sketch plane')):
+            try:
+                intersections.canonical(owner, sketch, (obj, sub))
+            except ValueError as error:
+                assert message in str(error), (obj.Name, error)
+            else:
+                raise AssertionError((obj.Name, sub, "Unexpected endpoint selection"))
+        assert not sketch.externalGeometryInfo()
+        step('verified-ambiguous-and-off-plane-picks')
+
+        def edge_name(name):
+            return 'Edge2' if name == 'ThroughPointsSketch' else 'Edge1'
+
         # Check the preview independently before committing through the task.
         for name, _, expected in cases:
-            shape, = intersections.section(owner, sketch, [(doc.getObject(name), 'Edge1')])
+            shape, = intersections.section(owner, sketch, [(doc.getObject(name), edge_name(name))])
             assert not shape.Edges and len(shape.Vertexes) == 1, (name, shape)
             assert (shape.Vertexes[0].Point - expected).Length < 1e-6, name
             step('preview-' + name)
@@ -125,20 +148,17 @@ def check_intersections(ui, output, progress):
         view.fitAll()
         wait(650)
         viewport = view.graphicsView().viewport()
-        # A line normal to the plane projects to a single pixel in plan.
-        ui.shortcut(QtCore.Qt.Key_0, QtCore.Qt.NoModifier)
-        wait(950)
-        ui.shortcut(QtCore.Qt.Key_V, QtCore.Qt.NoModifier)
-        ui.shortcut(QtCore.Qt.Key_F, QtCore.Qt.NoModifier)
-        wait(400)
-        step('activate-external-intersection', orientation=str(view.getCameraOrientation()))
+        orientation = view.getCameraOrientation()
+        assert (orientation.multVec(V(0, 0, 1)) - V(0, 0, 1)).Length < 1e-6, orientation
+        step('activate-external-intersection', orientation=str(orientation))
         for key in (QtCore.Qt.Key_G, QtCore.Qt.Key_I):
             ui.shortcut(key, QtCore.Qt.NoModifier)
             wait(100)
         wait(480)
         task = intersection_task._active
         assert task is not None, "G, I did not start External Intersection"
-        for name, hit, _ in cases:
+
+        def pick(name, hit, expected_kind):
             sx, sy = view.getPointOnViewport(hit)
             scale = viewport.devicePixelRatioF()
             p = QtCore.QPoint(round(sx / scale), round(viewport.height() - sy / scale - 1))
@@ -148,18 +168,33 @@ def check_intersections(ui, output, progress):
             QtWidgets.QApplication.sendEvent(viewport, event)
             wait(140)
             hovered = Gui.Selection.getPreselection()
-            assert hovered and any(sub.endswith(name + ".Edge1") for sub in hovered.SubElementNames), (
-                name, hovered.SubElementNames if hovered else "No edge under pointer")
+            subnames = list(hovered.SubElementNames) if hovered else []
+            assert any(sub.rsplit(".", 1)[-1].startswith(expected_kind)
+                       and name in sub.split(".")[:-1] for sub in subnames), (name, subnames)
             ui.click(viewport, QtCore.QRect(p, QtCore.QSize(1, 1)))
             wait(310)
-            step('picked-' + name, status=task.status.text())
-            assert any(obj.Name == name for obj, sub in task.refs), (name, task.status.text())
+            return subnames
+
+        pick(joint.Name, V(20, 26, 0), "Vertex")
+        assert not task.refs, task.refs
+        assert any("share this endpoint" in item.text() for item in task.form.findChildren(
+            QtWidgets.QLabel) if item.isVisible()), task.status.text()
+        step("shared-endpoint-guidance")
+
+        for name, middle, endpoint in cases:
+            crossing = "Crossing" in name
+            subnames = pick(name, middle if crossing else endpoint, "Edge" if crossing else "Vertex")
+            selected = [(obj.Name, sub) for obj, sub in task.refs]
+            assert (name, edge_name(name)) in selected, (name, selected, task.status.text())
+            assert view.getCameraOrientation().isSame(orientation, 1e-7)
+            step("picked-" + name, picked=subnames, source=edge_name(name))
         wait(400)
         assert task.valid and len(task.refs) == len(cases), task.status.text()
         ui.main.grab().scaledToWidth(1300).save(str(output / 'intersection-preview.png'))
         ui.click(task.done)
         wait(600)
         assert intersection_task._active is None and gui.getInEdit()
+        assert len(sketch.PlusIntersectionSources) == len(cases)
         ids = linked_points(sketch)
         ui.main.grab().scaledToWidth(1300).save(str(output / 'intersection-points.png'))
         step('verified-linked-points', count=len(ids))
@@ -198,6 +233,27 @@ def check_intersections(ui, output, progress):
         doc.recompute()
         assert linked_points(sketch, delta) == ids
         step('followed-source-motion', count=len(ids))
+
+        # Edit only the terminating end of two earlier sketches. A copied
+        # coordinate or a projection of the whole curve cannot satisfy this.
+        for name in ('LineSketch', 'ThroughPointsSketch'):
+            i = next(i for i, case in enumerate(cases) if case[0] == name)
+            source = doc.getObject(name)
+            geometry = source.Geometry
+            segment = geometry[-1]
+            before = segment.StartPoint
+            moved = segment.EndPoint + V(3, 0, 0)
+            if name == 'LineSketch':
+                segment.EndPoint = moved
+            else:
+                segment.setPole(len(segment.getPoles()), moved)
+            source.Geometry = geometry
+            doc.recompute()
+            assert (source.Geometry[-1].StartPoint - before).Length < 1e-6, name
+            name, middle, target = cases[i]
+            cases[i] = (name, middle, target + V(3, 0, 0))
+            assert linked_points(sketch, delta) == ids
+            step('followed-endpoint-edit-' + name)
 
         # Slide a crossing line along the plane normal: the hit must slide along
         # the edge, which distinguishes a live section from a stored point.

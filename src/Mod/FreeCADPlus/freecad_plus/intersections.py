@@ -5,6 +5,36 @@ import Part
 from . import document, planes, derived_geometry
 
 
+def _sketch_frame(owner, sketch):
+    return owner.getGlobalPlacement().inverse().multiply(sketch.getGlobalPlacement())
+
+
+def _endpoint_edge(owner, sketch, obj, sub, picked):
+    """Keep the native edge-plane link even when Sketcher picked its vertex."""
+    source = getattr(obj, 'Shape', None)
+    if source is None or source.isNull():
+        raise ValueError('Choose an endpoint of a source curve')
+    vertex = source.getElement(Part.splitSubname(sub)[2])
+    matches = [i for i, edge in enumerate(source.Edges, 1)
+               if any(v.isSame(vertex) for v in edge.Vertexes)]
+    if not matches:
+        raise ValueError('Choose an endpoint of a source curve')
+    if len(matches) != 1:
+        raise ValueError('Several curves share this endpoint. Select the intended edge instead.')
+
+    edge_name = f'Edge{matches[0]}'
+    to_plane = _sketch_frame(owner, sketch).inverse()
+    point = to_plane.multVec(picked.Point)
+    if abs(point.z) > planes.EPS:
+        # Seen end-on, the picker may return the nearer, off-plane end.
+        # Accept only an actual on-plane endpoint at the same projected position.
+        edge = planes.shape(owner, (obj, edge_name))
+        projected = App.Vector(point.x, point.y, 0)
+        if not any((to_plane.multVec(v.Point) - projected).Length <= planes.EPS for v in edge.Vertexes):
+            raise ValueError('This endpoint is off the sketch plane. Select the edge for a crossing.')
+    return edge_name
+
+
 def canonical(owner, sketch, ref):
     obj,sub=planes.canonical(owner,[ref])[0]
     if obj.TypeId=='PartDesign::Body':
@@ -21,12 +51,15 @@ def canonical(owner, sketch, ref):
     document.require_predecessors(owner,sketch,[(obj,sub)])
     if obj==sketch or sketch in obj.OutListRecursive:raise ValueError('An intersection cannot depend on its own sketch')
     shape=planes.shape(owner,(obj,sub))
-    if not shape.Faces and not shape.Edges:raise ValueError('Choose a solid, sheet, face, edge or earlier sketch curve')
+    if sub and shape.ShapeType == 'Vertex':
+        return obj, _endpoint_edge(owner, sketch, obj, sub, shape)
+    if not shape.Faces and not shape.Edges:
+        raise ValueError('Choose a solid, sheet, face, edge or curve endpoint')
     return obj,sub
 
 
 def section(owner,sketch,refs):
-    frame=owner.getGlobalPlacement().inverse().multiply(sketch.getGlobalPlacement())
+    frame = _sketch_frame(owner, sketch)
     values=[]
     for ref in refs:
         ref=canonical(owner,sketch,ref);shape=planes.shape(owner,ref)

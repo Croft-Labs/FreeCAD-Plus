@@ -1,3 +1,19 @@
+## External Intersection straight-on endpoint picks | December 27, 2026
+
+Owner approved isolated preview 5ef958ed2496 in chat. External Intersection
+resolves the vertex to a unique earlier source edge and uses that edge for
+preview and native storage. The link follows the source. Keep ownership and
+History checks. Never manufacture a point by projecting an off-plane vertex.
+
+Supervised private-desktop harness --external-intersection: before the fix
+1a5873aa collected just two edge picks. Development overlay 77199161 and app
+binary with source overlay 8f88e6b3 passed. The final run picked 12 vertices
+and two crossings without rotating, checked shared-endpoint guidance, saved
+and reopened 14 stable links, rotated the fixture onto an offset vertical
+plane, moved all sources, and changed only the terminating end of an earlier
+line and a multiple-span spline. Peak app working set 662 MiB, no hang.
+Disposable component only. Owner installation pending.
+
 ## External Intersection endpoint coverage | December 27, 2026
 
 Harness-only change. Smoke 31107e64 passed and controlled stall d37c8319

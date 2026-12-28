@@ -1039,6 +1039,13 @@ component and preceding the edited sketch in History. Preserve exact topology; r
 self/later/foreign sources. Linked solids/sheets create section curves and crossing
 curves create points. Done/Cancel leave the outer sketch editor open.
 
+In External Intersection, click a line or spline endpoint on the sketch plane
+to select its parent edge. Show that edge in Selected sources and preview the
+linked point. For an end-on line, accept either end if one is on the plane
+and the two ends coincide in plan. When several edges share a vertex, ask for
+the intended edge. Reject off-plane picks without projecting a point. Keep
+the camera orientation through preview and Done.
+
 Mesh from Shape allows selection after opening, with solid/surface collection and
 native meshing settings. One application creates one combined mesh in component
 History. Empty lists stay empty; successful Apply resets and failures retain inputs.
