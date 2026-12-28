@@ -1,3 +1,40 @@
+## Working installation | December 27, 2026 | External Intersection and verified backlog
+
+Installed the verified runtime changes through c0be420ae2 while the owner app
+was closed. Verified SHA-256 before and after replacement and again after
+testing. Sixteen originals and the matching tested payloads are retained
+under rollback/intersection-verified-20261228015147 with installation.json. Individual
+file replacement preserved other hard links to the previous runtime.
+The working executable and batch launcher remain in place with the isolated
+owner profile. Desktop shortcut unavailable for inspection. No shortcut,
+user file, checkout or owner configuration edits.
+
+Includes linked endpoint picks, B-spline ordering, endpoint deletion and axis
+picks, and nickname-first Attach Sketch headings. The remaining verified
+runtime deltas restore assembly bundle paths, Boolean/loft volume guards,
+deferred dense-pattern preview, PLM preview cache backfill and release filters.
+This local deployment reused the verified native build.
+
+Validation used private desktops, disposable profiles, Windows resource limits
+and the independent watchdog. The installed application ran with its regular
+modules, without a source overlay. Controlled stall stopped. Initial Attach
+Sketch and spline launches hit the startup deadline before a test action. The
+cleanup wait expired with access denied. Both test PIDs had exited.
+Rechecked host headroom and smoke, then reran with a 48-second step deadline.
+
+- d995dad0 External Intersection passed 12 straight-on vertex picks and two
+  crossings. All 14 identities survived reopening and recomputation. Editing
+  individual line and Through points endpoints moved the linked points.
+- 2d2560c7 Attach Sketch passed on a disposable linked child, including label
+  order, Apply, Done, Cancel and reopen. 3e16eb45 passed spline creation and
+  editing, saved reorder, endpoint deletion, constraints and reopening.
+- 10aebc85 passed all four save paths. 1ba38dad passed configured startup in a
+  disposable catalog. 839475b3 passed assembly and History batch and group
+  workflows. Earlier focused development checks cover bundle portability,
+  volume rejection, dense preview, mesh backfill and release-filter behavior.
+  All successful jobs stopped cleanly. Peak app working set stayed below
+  755 MiB and available host memory stayed above 10 GiB.
+
 ## External Intersection straight-on endpoint picks | December 27, 2026
 
 Owner approved isolated preview 5ef958ed2496 in chat. External Intersection
@@ -12,7 +49,7 @@ and two crossings without rotating, checked shared-endpoint guidance, saved
 and reopened 14 stable links, rotated the fixture onto an offset vertical
 plane, moved all sources, and changed only the terminating end of an earlier
 line and a multiple-span spline. Peak app working set 662 MiB, no hang.
-Disposable component only. Owner installation pending.
+Disposable component only. See the installed results above.
 
 ## External Intersection endpoint coverage | December 27, 2026
 
@@ -41,7 +78,7 @@ zero, blocked Enter, line and circle relationships after changing references,
 Y-axis endpoint after save and reopen, and the saved endpoint moved to an
 interior join after a second round trip. Applied a replacement endpoint
 after reducing the stored curve to one point. Disposable documents only.
-Development build verified. Owner installation pending.
+Development and working builds verified. See the installation entry above.
 
 ## Attach Sketch nickname order | December 27, 2026
 
@@ -51,7 +88,7 @@ b555695d verified Station A fuselage section (Sketch_07), Station A
 (Plane_01) and Station B (Plane_02) with a disposable linked P-51 copy.
 Cancel, both selection orders, Apply, Done and both save/reopen checks
 passed. Separate formatter checks covered absent and identical nicknames.
-Source verified only. Owner installation pending.
+Installed and verified. See the installation entry above.
 
 ## Attach Sketch in linked components and underscore identifiers | December 27, 2026
 
