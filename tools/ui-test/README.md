@@ -29,6 +29,13 @@ its own pointer, and targets a construction line in the fuselage side-contour sk
 Pass the working profile's `user.cfg` to `--appearance-from` to use its theme in the
 disposable session. The harness copies only the appearance settings from that file.
 
+Use `--p51-copy-of <OML.cadprt> --p51-point-roundtrip` with the 76-constraint
+P-51 fuselage side contours fixture. The harness frames Edge 28 and edits its
+existing middle point from Straight to Smooth via the viewport menu. It checks
+the anchors, handle symmetry and constraint records, saves with File > Save,
+closes, reopens from disk and checks the point menu and panel again. Only the
+disposable copy is written. No constraints are removed or spline geometry seeded.
+
 Add `--p51-splines` to verify single-click selection, explicit editing,
 tangent handles, straight spans and their joins. The
 harness seeds an editable spline and clears pre-existing redundant constraints

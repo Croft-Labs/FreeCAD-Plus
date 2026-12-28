@@ -319,6 +319,8 @@ def main():
                         help="Dimension the fuselage sketch in a disposable copy of the P-51 working model")
     parser.add_argument("--p51-attach", action="store_true",
                         help="Map the Station A sketch in a disposable linked assembly; requires --p51-copy-of")
+    parser.add_argument("--p51-point-roundtrip", action="store_true",
+                        help="Edit a stored OML spline point on a disposable P-51 copy and reopen")
     parser.add_argument("--p51-splines", action="store_true",
                         help="Test editing existing P-51 splines and their right-click menu")
     parser.add_argument("--p51-plm-profile", type=Path, metavar="USER.CFG",
@@ -397,6 +399,8 @@ def main():
             parser.error("--p51-copy-of requires an existing .cadprt and a dedicated run")
         if args.p51_attach and (args.p51_copy_of is None or args.p51_splines):
             parser.error("--p51-attach requires --p51-copy-of and a dedicated run")
+        if args.p51_point_roundtrip and (not args.p51_copy_of or args.p51_splines or args.p51_attach):
+            parser.error("--p51-point-roundtrip requires a dedicated --p51-copy-of run")
         if args.p51_splines and args.p51_copy_of is None:
             parser.error("--p51-splines requires --p51-copy-of")
         if args.repair_p51_inlet and not args.p51_plm_profile:
@@ -465,7 +469,10 @@ def main():
         elif args.p51_attach:
             args.routes = ("p51-attach",)
         elif args.p51_copy_of is not None:
-            args.routes = ("p51-bspline",) if args.p51_splines else ("p51-driving-horizontal-dimension",)
+            if args.p51_point_roundtrip:
+                args.routes = ("p51-point-roundtrip",)
+            else:
+                args.routes = ("p51-bspline",) if args.p51_splines else ("p51-driving-horizontal-dimension",)
         with local_run_lock(root):
             reports.mkdir(exist_ok=True)
             return run(args, reports)

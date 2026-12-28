@@ -407,6 +407,148 @@ def check_horizontal_dimension(ui, output, progress):
         App.closeDocument(doc.Name)
 
 
+def check_oml_point_type(ui, output, progress):
+    """Round-trip an existing constrained curve without preparing or repairing geometry."""
+    def step(action):
+        progress(output, "step", action=action)
+
+    def control(kind, name):
+        return next(w for w in ui.main.findChildren(kind, name) if w.isVisible())
+
+    path = output / "P51-disposable.cadprt"
+    curve_id = 27
+    wait = QtTest.QTest.qWait
+
+    def stored_constraints():
+        with zipfile.ZipFile(path) as archive:
+            root = ET.fromstring(archive.read("Document.xml"))
+        return [c.attrib for c in root.findall(
+            f"./ObjectData/Object[@name='{SKETCH}']/Properties/Property[@name='Constraints']"
+            "/ConstraintList/Constrain")]
+
+    def constraints(sketch):
+        return [(c.Type, c.First, c.FirstPos, c.Second, c.SecondPos, c.Third, c.ThirdPos,
+                 c.Name, c.Driving, c.IsActive, c.Value) for c in sketch.Constraints]
+
+    def edit_point(doc, expected, target):
+        edit_sketch(ui, doc)
+        gui = Gui.activeDocument()
+        view = gui.activeView()
+        viewport = view.graphicsView().viewport()
+        wait(600)
+        curve = doc.getObject(SKETCH).Geometry[curve_id]
+        # Frame the actual curve independently of the much larger reference image.
+        center = gui.EditingTransform.multVec(curve.value(curve.getKnots()[1]))
+        camera = view.getCameraNode()
+        distance = camera.focalDistance.getValue()
+        if hasattr(camera, "height"):
+            camera.height = 450
+        else:
+            distance = 225 / math.tan(camera.heightAngle.getValue() / 2)
+            camera.focalDistance = distance
+        camera.position = tuple(center + view.getCameraOrientation().multVec(App.Vector(0, 0, distance)))
+        wait(350)
+        knots = curve.getKnots()
+        assert curve.getMultiplicities() == [4, 3, 4]
+
+        def project(p):
+            x, y = view.getPointOnViewport(gui.EditingTransform.multVec(p))
+            ratio = viewport.devicePixelRatioF()
+            pos = QtCore.QPoint(round(x / ratio), round(viewport.height() - (y + 1) / ratio))
+            assert viewport.rect().contains(pos), pos
+            move = QtGui.QMouseEvent(
+                QtCore.QEvent.MouseMove, QtCore.QPointF(pos),
+                QtCore.QPointF(viewport.mapToGlobal(pos)), QtCore.Qt.NoButton,
+                QtCore.Qt.NoButton, QtCore.Qt.NoModifier)
+            QtWidgets.QApplication.sendEvent(viewport, move)
+            wait(130)
+            return QtCore.QRect(pos, QtCore.QSize(1, 1))
+
+        for fraction in (.4, .6, .25, .75, .5):
+            span = project(curve.value(knots[0] + fraction * (knots[1]-knots[0])))
+            if any(n.split('.')[-1] == f'Edge{curve_id+1}' for n in Gui.Selection.getPreselection().SubElementNames):
+                break
+        else:
+            raise AssertionError("Could not pick the existing OML spline")
+        ui.click(viewport, span, double=True)
+        wait(320)
+        points = control(QtWidgets.QListWidget, "BSplineCreationPoints")
+        assert points.count() == 3
+        rect = project(curve.value(knots[1]))
+
+        def inspect(menu):
+            labels = [a.text() for a in menu.actions()]
+            assert menu.objectName() == "BSplinePointMenu", labels
+            assert [a.text() for a in menu.actions() if a.isChecked()] == [expected], labels
+            ui.main.grab().save(str(output / (expected + "-panel.png")))
+            menu.grab().save(str(output / (expected + "-menu.png")))
+            if target:
+                action = next(a for a in menu.actions() if a.text() == target)
+                ui.click(menu, menu.actionGeometry(action))
+            else:
+                QtTest.QTest.keyClick(menu, QtCore.Qt.Key_Escape)
+
+        ui.dialog_after(lambda: ui.click(viewport, rect, button=QtCore.Qt.RightButton),
+                        inspect, popup=True)
+        wait(220)
+        assert points.currentRow() == 1
+        combo = control(QtWidgets.QComboBox, "BSplinePointType")
+        assert combo.currentText() == (target or expected) + " Point", combo.currentText()
+        if target:
+            ui.click(control(QtWidgets.QPushButton, "BSplineFinish"))
+            wait(300)
+            controls = control(QtWidgets.QDialogButtonBox, "SketchOperationControls")
+            ui.click(controls.button(QtWidgets.QDialogButtonBox.Close))
+            wait(500)
+            assert gui.getInEdit() is None and gui.Modified
+            ui.click(viewport, QtCore.QRect(30, 30, 6, 6))
+
+    prefs = App.ParamGet("User parameter:BaseApp/Preferences/General")
+    prefs.SetInt("ModelPanelUIMode", 1)
+    prefs.SetInt("ToolbarUIMode", 0)
+    prefs.SetInt("TaskPanelUIMode", 1)
+    ui_modes.apply_modes()
+    ui.main.showMaximized()
+    original = stored_constraints()
+    doc = document.open_document(path)
+    try:
+        sketch = doc.getObject(SKETCH)
+        baseline = constraints(sketch)
+        assert len(baseline) == len(original) == 76
+        assert any(curve_id in c[1:7:2] for c in baseline)
+        anchors = sketch.Geometry[curve_id].getPoles()[::3]
+        step("existing-oml-edge28-straight-to-smooth")
+        edit_point(doc, "Straight", "Smooth")
+        assert constraints(sketch) == baseline, "Constraints changed on Apply"
+        poles = sketch.Geometry[curve_id].getPoles()
+        assert all((a-b).Length < 1e-6 for a, b in zip(anchors, poles[::3], strict=True))
+        assert (poles[2] + poles[4] - 2*poles[3]).Length < 1e-6
+        step("save-oml-and-compare-constraint-records")
+        ui.menu("&File", "Std_Save")
+        wait(600)
+        assert not Gui.activeDocument().Modified
+        saved = stored_constraints()
+        assert saved == original, [i for i,(a,b) in enumerate(zip(original,saved)) if a!=b]
+        ui.menu("&File", "Std_CloseActiveWindow")
+        wait(400)
+        assert not App.listDocuments()
+        doc = open_copy(ui, path, step)
+        wait(850)
+        sketch = doc.getObject(SKETCH)
+        assert constraints(sketch) == baseline
+        assert all((a-b).Length < 1e-6 for a,b in zip(
+            poles, sketch.Geometry[curve_id].getPoles(), strict=True))
+        step("reopen-existing-oml-edge28-and-check-smooth-menu")
+        edit_point(doc, "Smooth", None)
+        step("verified-oml-smooth-and-76-constraints")
+    except Exception:
+        ui.main.grab().save(str(output / "oml-point-failure.png"))
+        raise
+    finally:
+        if App.ActiveDocument:
+            App.closeDocument(App.ActiveDocument.Name)
+
+
 def check_through_spline_editor(ui, output, progress):
     import Part
 

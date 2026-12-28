@@ -258,6 +258,9 @@ def run(output, routes, stall, p51):
                 elif route == "p51-attach":
                     from p51_checks import check_oml_attachment
                     check_oml_attachment(ui, output, progress)
+                elif route == "p51-point-roundtrip":
+                    from p51_checks import check_oml_point_type
+                    check_oml_point_type(ui, output, progress)
                 elif route == "p51-bspline":
                     from p51_checks import check_through_spline_editor
                     check_through_spline_editor(ui, output, progress)
