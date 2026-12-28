@@ -2770,6 +2770,10 @@ class ComponentPanel(QtWidgets.QDockWidget):
 
     def closeEvent(self, event):
         if getattr(self, '_ui_mode_managed', False):
+            # A managed dock is reused, so dispose() will not release drag handles.
+            from . import movement
+            if movement._active is not None and movement._active.panel is self:
+                movement._active.finish()
             self.hide()
             event.ignore()
             return

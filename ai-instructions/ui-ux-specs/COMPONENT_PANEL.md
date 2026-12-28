@@ -185,6 +185,9 @@ The first preview of an uncached revision prepares and saves that geometry.
 Drag to rotate;
 use Pan, Shift-drag or middle-drag to pan; scroll or use the zoom
 buttons to magnify. Fit recenters the model at the current orientation.
+For very slender components, keep the full part above a magnified inset
+showing the outlined area. The inset belongs to the thumbnail. Quick Preview
+and revision comparison retain the original camera and shared scale.
 Thumbnails use saved JPEG renders in the active FreeCAD Plus profile.
 Existing PNGs also load. Browse and scroll without opening CAD geometry.
 Check In and Release queue JPEGs and Quick Preview meshes in a separate

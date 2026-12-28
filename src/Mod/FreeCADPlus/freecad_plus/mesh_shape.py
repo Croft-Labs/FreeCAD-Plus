@@ -77,11 +77,41 @@ def compute(owner,refs,settings,cancel=None,*,consumer=None,stored=False):
             for item in shapes:
                 kwargs['Shape']=item
                 value=MeshPart.meshFromShape(**kwargs)
+                if method == 2 and not value.CountFacets:
+                    value = netgen_surface(item, settings['parameters'], cancel)
                 if not value.CountFacets:raise ValueError('The mesher could not tessellate an input')
                 mesh.addMesh(value)
         else:mesh=MeshPart.meshFromShape(**kwargs)
     if mesh.CountFacets==0:raise ValueError('Meshing produced no facets')
     return mesh,colors
+
+
+def netgen_surface(shape, parameters, cancel):
+    """Use the bundled OCC Netgen interface when the SMESH plugin returns no faces."""
+    worker = Path(App.getHomePath()) / 'bin' / 'PlusNetgen.exe'
+    if not worker.is_file():
+        raise ValueError('Netgen returned no facets. The Netgen surface helper is unavailable.')
+    presets = ((.7, .3, 1.), (.5, .5, 1.5), (.3, 1., 2.), (.2, 2., 3.), (.1, 3., 5.))
+    if 'Fineness' in parameters:
+        index = parameters['Fineness']
+        if index not in range(len(presets)):
+            raise ValueError('Invalid Netgen fineness')
+        sizing = presets[index]
+    else:
+        sizing = (parameters['GrowthRate'], parameters['SegPerEdge'], parameters['SegPerRadius'])
+    # A single edge across a planar face gives the bundled OCC plugin
+    # insufficient boundary samples. Provide a scale-relative upper bound.
+    maximum = parameters.get('MaxLength') or shape.BoundBox.DiagonalLength / 8
+    limits = (maximum, parameters.get('MinLength', 0.))
+    flags = (int(parameters.get('Optimize', True)), int(parameters.get('AllowQuad', False)),
+             int(parameters.get('SecondOrder', False)))
+    with tempfile.TemporaryDirectory(prefix='FreeCADPlus-Netgen-') as directory:
+        root = Path(directory)
+        if shape.ShapeType == 'Face':
+            shape = Part.makeShell([shape])
+        shape.exportBrep(str(root / 'source.brep'))
+        args = [str(worker), *map(str, (*limits, *sizing, *flags))]
+        return run_surface_mesher(args, root / 'surface.obj', 'Netgen', cancel)
 
 
 def gmsh(shape,settings,cancel=None):
@@ -96,26 +126,42 @@ def gmsh(shape,settings,cancel=None):
                        'Mesh.CharacteristicLengthMin = '+str(minimum)+';\n'+
                        'Mesh.Algorithm = '+str(algorithm)+';\n'+
                        'Mesh.Optimize = 1;\nMesh.ElementOrder = 2;\nMesh.SecondOrderLinear = 1;\nGeometry.Tolerance = 1e-6;\nMesh 2;\nCoherence Mesh;\n')
-        with (root/'output.log').open('w') as log:
-            executable=settings.get('executable') or App.ParamGet('User parameter:BaseApp/Preferences/Mod/Mesh/Meshing').GetString('gmshExe') or 'gmsh'
-            try:
-                proc=subprocess.Popen([executable,'-','-bin','-2',str(geo),'-o',str(output)],
-                                      stdout=log,stderr=subprocess.STDOUT,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
-            except OSError as exc:raise ValueError('Choose a valid Gmsh executable in the meshing settings') from exc
-            import time
-            deadline=time.monotonic()+180
-            try:
-                while proc.poll() is None:
-                    if cancel:
-                        from PySide6 import QtWidgets
-                        QtWidgets.QApplication.processEvents()
-                        if cancel():raise ValueError('Meshing cancelled')
-                    if time.monotonic()>deadline:raise ValueError('Gmsh did not finish within three minutes')
-                    time.sleep(.02)
-                if proc.returncode or not output.exists():raise ValueError('Gmsh failed. Check its executable and meshing settings.')
-            finally:
-                if proc.poll() is None:proc.kill();proc.wait()
-        mesh=Mesh.Mesh(str(output));mesh.harmonizeNormals();return mesh
+        executable=settings.get('executable') or App.ParamGet('User parameter:BaseApp/Preferences/Mod/Mesh/Meshing').GetString('gmshExe') or 'gmsh'
+        return run_surface_mesher([executable, '-', '-bin', '-2', str(geo), '-o', str(output)],
+                                  output, 'Gmsh', cancel)
+
+
+def run_surface_mesher(args, output, engine, cancel):
+    import time
+
+    with (output.parent / 'output.log').open('w') as log:
+        try:
+            proc = subprocess.Popen(args, cwd=output.parent, stdout=log, stderr=subprocess.STDOUT,
+                                    creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        except OSError as exc:
+            if engine == 'Gmsh':
+                raise ValueError('Choose a valid Gmsh executable in the meshing settings') from exc
+            raise ValueError('Unable to start the Netgen surface mesher') from exc
+        deadline = time.monotonic() + 180
+        try:
+            while proc.poll() is None:
+                if cancel:
+                    from PySide6 import QtWidgets
+                    QtWidgets.QApplication.processEvents()
+                    if cancel():
+                        raise ValueError('Meshing cancelled')
+                if time.monotonic() > deadline:
+                    raise ValueError(f'{engine} did not finish within three minutes')
+                time.sleep(.02)
+            if proc.returncode or not output.exists():
+                raise ValueError(f'{engine} failed. Check the geometry and meshing settings.')
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+    mesh = Mesh.Mesh(str(output))
+    mesh.harmonizeNormals()
+    return mesh
 
 
 def linked_settings(obj):

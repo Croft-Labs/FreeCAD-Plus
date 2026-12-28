@@ -9,7 +9,7 @@ VERSION = 'PlusLoftVersion'
 PREFIX = 'Loft_'
 ERROR = 'LoftError'
 LINKS = {'target': 'Target'}
-DEFAULTS = dict(output='Solid', operation='New Solid', ruled=False, closed=False, refine=True, profile_sizes='')
+DEFAULTS = dict(output='Solid', operation='New Solid', ruled=False, closed=False, refine=True, profile_sizes='', twist='')
 InvalidResult = extrusion.InvalidResult
 owner = extrusion.owner
 
@@ -133,6 +133,9 @@ def evaluate(definition, refs, links, values, feature=None, *, stored=False):
     if v['closed'] and len(sections) < 3:raise ValueError('Closed Loft requires at least three sections.')
     if v['closed'] and any(shape.ShapeType == 'Vertex' for section in sections for shape in section):
         raise ValueError('Closed Loft cannot have vertex endpoints.')
+    if v['twist']:
+        from .section_twist import rotate_sections
+        sections = rotate_sections(sections, v['twist'])
     shapes = [Part.makeCompound(section) if len(section) > 1 else section[0] for section in sections]
     guides=loft_guides.references(links)
     from . import loft_sections
@@ -175,9 +178,8 @@ def evaluate(definition, refs, links, values, feature=None, *, stored=False):
         if target is not None:
             change = result.Volume - target.Volume
             adding = v['operation'] == 'Add'
-            largest = max(target.Volume, tool.Volume)
-            if adding and result.Volume < largest - max(1e-7, largest * 1e-6):
-                raise ValueError('Additive Loft removed material from an input solid. Check the loft for self-intersections.')
+            if adding:
+                extrusion.require_union_material(result, (target, tool), 'Additive Loft')
             if (change if adding else -change) < max(1e-7, target.Volume * 1e-10):
                 raise ValueError('No material is ' + ('added. Check loft and target contact.' if adding else
                                                     'removed. The loft must intersect the target solid.'))

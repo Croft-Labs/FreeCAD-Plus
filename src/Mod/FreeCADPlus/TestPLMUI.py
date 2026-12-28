@@ -19,6 +19,21 @@ from freecad_plus import plm_thumbnail_queue, plm_ui, plm_viewer, plm_work
 
 
 class TestPreviewMeshCache(unittest.TestCase):
+    def test_strip_thumbnail_retains_full_length_and_enlarges_detail_only_in_grid(self):
+        low = np.array(((0, 0, 0), (600, 0, 0), (600, 10, 0), (0, 10, 0)), dtype=float)
+        faces = np.array(((0, 1, 2), (0, 2, 3)))
+        normals = np.tile([0., 0., 1.], (4, 1))
+        colors = np.tile([.2, .5, .25], (4, 1))
+        strip = plm_viewer.Mesh(low, faces, normals, colors)
+        image = plm_viewer.thumbnail_image(strip).toImage()
+        self.assertEqual((image.width(), image.height()), (320, 210))
+        self.assertLess(image.pixelColor(160, 63).green(), 200)
+        self.assertLess(image.pixelColor(160, 165).green(), 200)
+        self.assertEqual(image.pixelColor(15, 126).name(), '#637c91')
+        normal = plm_viewer.Mesh(low * (1, 50, 1), faces, normals, colors)
+        self.assertEqual(plm_viewer.thumbnail_image(normal).toImage(),
+                         plm_viewer.images([normal], size=(320, 210))[0].toImage())
+
     def test_existing_thumbnail_still_queues_missing_preview(self):
         key = str(uuid4())
         row = {"id": key, "sha256": "fixture"}

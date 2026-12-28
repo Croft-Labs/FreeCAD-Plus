@@ -10,6 +10,7 @@ from .loft_task import LoftTask
 from .loft_panel import LoftProfiles
 from .loft_guide_panel import LoftGuides
 from .sweep_task import SweepTask
+from .twist_panel import TwistPanel
 from .helix_task import HelixTask
 from .selection_list import reference_key
 from .task_panel import ReferenceCollector, Issue, GeometryPreview
@@ -89,7 +90,7 @@ class RevolvePanel(MainModelingPanel, RevolveTask):
         return handles
 
 
-class LoftPanel(LoftGuides, LoftProfiles, MainModelingPanel, LoftTask):
+class LoftPanel(TwistPanel, LoftGuides, LoftProfiles, MainModelingPanel, LoftTask):
     ordered_profiles=True
 
     def geometry_issue(self,error):
@@ -97,7 +98,7 @@ class LoftPanel(LoftGuides, LoftProfiles, MainModelingPanel, LoftTask):
         return Issue(issue.message,'Loft options') if issue.section in ('Extent','Direction and taper') else issue
 
 
-class SweepPanel(MainModelingPanel, SweepTask):
+class SweepPanel(TwistPanel, MainModelingPanel, SweepTask):
     ordered_profiles=True
 
     def collector(self,layout,role):

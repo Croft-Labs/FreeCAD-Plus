@@ -29,6 +29,70 @@ class TestSweepWorkflow(unittest.TestCase):
         sweep.set_path(links, [(path,'')])
         return refs, links
 
+    def test_station_panel_add_remove_preview_edit_and_cancel(self):
+        refs, links = self.inputs(sheet=True)
+        task = sweep_task.show()
+        task.outputs['Sheet'].click()
+        task.refs, task.links = refs[:1], links.copy()
+        task.refresh_fields()
+        self.assertFalse(task.twist_enabled.isChecked())
+        task.twist_enabled.click()
+        self.assertEqual(task.twist_table.rowCount(), 2)
+        task.twist_table.cellWidget(1, 1).setValue(90)
+        task.twist_buttons[0].click()
+        self.assertEqual(task.table_values(), [[0, 0], [10, 45], [20, 90]])
+        task.twist_buttons[1].click()
+        self.assertEqual(task.table_values(), [[0, 0], [20, 90]])
+        task.render()
+        self.assertTrue(task.valid, task.status.text())
+        self.assertTrue(task.accept())
+        feature = task.result
+        task = editing.edit_feature(self.doc, feature)
+        self.assertTrue(task.twist_enabled.isChecked())
+        self.assertEqual(task.table_values(), [[0, 0], [20, 90]])
+        task.twist_table.cellWidget(1, 0).setValue(24)
+        task.render()
+        self.assertFalse(task.valid)
+        task.reject()
+        self.assertTrue(feature.Shape.isValid())
+
+    def test_twist_follows_arc_length_on_bends(self):
+        refs, links = self.inputs(sheet=True)
+        path = links['path:0'][0]
+        radius = 20
+        arc = Part.Arc(App.Vector(), App.Vector(20-10*math.sqrt(2), 0, 10*math.sqrt(2)),
+                       App.Vector(20, 0, 20)).toShape()
+        path.Shape = arc
+        self.doc.recompute()
+        import json
+        angle = math.pi / 6
+        stations = [[0, 0], [radius * angle, 90], [arc.Length, 90]]
+        settings = dict(sweep.DEFAULTS, output='Sheet', twist=json.dumps(stations))
+        shape, _, _ = sweep.evaluate(self.owner, refs[:1], links, settings)
+        self.assertTrue(shape.isValid())
+        point = App.Vector(radius*(1-math.cos(angle)), 4, radius*math.sin(angle))
+        self.assertLess(Part.Vertex(point).distToShape(shape)[0], 1e-5)
+        self.assertLess(Part.Vertex(App.Vector(20, 4, 20)).distToShape(shape)[0], 1e-5)
+
+    def test_twist_uses_distances_on_the_path_and_preserves_input(self):
+        from freecad_plus import section_twist
+        import json
+        refs, links = self.inputs(sheet=True)
+        angles = json.dumps([[0, 0], [5, 45], [20, 90]])
+        settings = dict(sweep.DEFAULTS, output='Sheet', twist=angles)
+        tool, _, _ = sweep.evaluate(self.owner, refs[:1], links, settings)
+        self.assertTrue(tool.isValid())
+        self.assertLess(Part.Vertex(App.Vector(0, 4, 20)).distToShape(tool)[0], 1e-5)
+        mid = App.Vector(2**1.5, 2**1.5, 5)
+        self.assertLess(Part.Vertex(mid).distToShape(tool)[0], 1e-5)
+        self.assertAlmostEqual(refs[0][0].Shape.BoundBox.XLength, 4)
+        saved = sweep.save(self.doc, refs[:1], links, settings)
+        self.assertEqual(sweep.settings(saved)['twist'], angles)
+        with self.assertRaisesRegex(ValueError, 'unique'):
+            section_twist.stations('[[3,0],[3,15]]', 20)
+        with self.assertRaisesRegex(ValueError, 'between'):
+            section_twist.stations('[[30,90]]', 20)
+
     def test_solid_holes_and_read_only_evaluation(self):
         for holes in (False, True):
             refs, links = self.inputs(holes=holes);before = self.snapshot()

@@ -334,6 +334,8 @@ set(FreeCADPlus_SRCS
     freecad_plus/revolution.py
     freecad_plus/revolve_task.py
     freecad_plus/loft.py
+    freecad_plus/section_twist.py
+    freecad_plus/twist_panel.py
     freecad_plus/loft_sections.py
     freecad_plus/engineering_task.py
     freecad_plus/geometry_picker.py
@@ -539,6 +541,8 @@ install(FILES
     freecad_plus/revolution.py
     freecad_plus/revolve_task.py
     freecad_plus/loft.py
+    freecad_plus/section_twist.py
+    freecad_plus/twist_panel.py
     freecad_plus/loft_sections.py
     freecad_plus/engineering_task.py
     freecad_plus/geometry_picker.py
@@ -633,3 +637,17 @@ install(FILES TestAssemblyActivation.py DESTINATION Mod/FreeCADPlus)
 install(FILES freecad_plus/diagnostics.py DESTINATION Mod/FreeCADPlus/freecad_plus)
 install(FILES TestTaskSelection.py DESTINATION Mod/FreeCADPlus)
 install(FILES TestDiagnostics.py DESTINATION Mod/FreeCADPlus)
+
+# The Windows LibPack has a separate Netgen OCC surface API. Only build the
+# isolated worker when the package provides both the header and import library.
+if(WIN32 AND FREECAD_LIBPACK_USE AND BUILD_FEM_NETGEN)
+    find_path(PLUS_NGLIB_HEADERS nglib_occ.h HINTS "${FREECAD_LIBPACK_DIR}/include")
+    find_library(PLUS_NGLIB_LIBRARY NAMES nglib HINTS "${FREECAD_LIBPACK_DIR}/lib")
+    if(PLUS_NGLIB_HEADERS AND PLUS_NGLIB_LIBRARY)
+        add_executable(PlusNetgen PlusNetgen.cpp)
+        target_include_directories(PlusNetgen PRIVATE ${PLUS_NGLIB_HEADERS})
+        target_link_libraries(PlusNetgen PRIVATE ${PLUS_NGLIB_LIBRARY})
+        set_target_properties(PlusNetgen PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+        install(TARGETS PlusNetgen RUNTIME DESTINATION bin)
+    endif()
+endif()

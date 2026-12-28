@@ -143,6 +143,17 @@ class TestBooleanWorkflow(unittest.TestCase):
             result,_,_ = boolean.evaluate(self.owner,[(self.tool,'')],{'target':(self.base,'')},dict(boolean.DEFAULTS,kind=kind))
             self.assertTrue(result.isValid()); self.assertAlmostEqual(result.Volume,volume)
         self.assertEqual(before,self.snapshot())
+    def test_union_rejects_missing_material_even_when_total_volume_grows(self):
+        from freecad_plus.extrusion import require_union_material
+
+        # Both source boxes have volume 1000. A truncated union still has 1200.
+        sources = [self.base.Shape, self.tool.Shape]
+        truncated = Part.makeBox(12, 10, 10)
+        self.assertGreater(truncated.Volume, max(s.Volume for s in sources))
+        for order in (sources, sources[::-1]):
+            with self.assertRaisesRegex(ValueError, 'removed material'):
+                require_union_material(truncated, order, 'Union')
+
     def test_intersection_uses_every_tool_and_subtract_uses_all(self):
         third = self.box(8)
         result,_,_ = boolean.evaluate(self.owner,[(self.tool,''),(third,'')],{'target':(self.base,'')},dict(boolean.DEFAULTS,kind='Intersection'))

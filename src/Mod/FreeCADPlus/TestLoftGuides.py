@@ -88,6 +88,13 @@ class TestLoftGuides(unittest.TestCase):
             span.append(round(max(x)-min(x),3))
         self.assertEqual(span,span[::-1])
         self.assertTrue(150<span[0]<span[1]<span[2]<span[3])
+        from freecad_plus.section_twist import rotate_sections
+        twisted = rotate_sections(wing, '[-6,-3,0,-3,-6]')
+        rotated = loft_sections.build(twisted,loft.DEFAULTS)
+        self.assertTrue(rotated.isValid() and rotated.isClosed())
+        for section in twisted:
+            for point in section[0].discretize(Number=21):
+                self.assertLess(Part.Vertex(point).distToShape(rotated)[0], 1e-5)
         wing[1],wing[2]=wing[2],wing[1]
         with self.assertRaisesRegex(ValueError,'span order'):loft_sections.build(wing,loft.DEFAULTS)
 

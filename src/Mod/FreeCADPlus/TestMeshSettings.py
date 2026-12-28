@@ -28,6 +28,39 @@ class TestMeshSettings(unittest.TestCase):
         import MeshPartGui
         Gui.runCommand('MeshPart_Mesher');self.assertIsNotNone(mesh_task._active);return mesh_task._active
 
+    def test_packaged_gmsh_generates_a_closed_surface(self):
+        gmsh = Path(App.getHomePath()) / 'bin' / 'gmsh.exe'
+        if not gmsh.is_file():
+            self.skipTest('Requires a bundled Gmsh executable')
+        settings = dict(method=3, algorithm=6, min_size=0, max_size=4, executable=str(gmsh))
+        value, _ = mesh_shape.compute(self.owner, [(self.box, '')], settings)
+        self.assertGreater(value.CountFacets, 0)
+        self.assertTrue(value.isSolid())
+        self.assertAlmostEqual(abs(value.Volume), self.box.Shape.Volume, delta=self.box.Shape.Volume*1e-6)
+
+    def test_netgen_closed_box_and_open_face(self):
+        if not (Path(App.getHomePath()) / 'bin' / 'PlusNetgen.exe').is_file():
+            self.skipTest('Requires the bundled Windows Netgen worker')
+        refs = [(self.box, '')]
+        settings = dict(method=2, parameters=dict(Fineness=2, Optimize=True, SecondOrder=False, AllowQuad=False))
+        solid, _ = mesh_shape.compute(self.owner, refs, settings)
+        self.assertGreater(solid.CountFacets, 0)
+        self.assertTrue(solid.isSolid())
+        self.assertAlmostEqual(abs(solid.Volume), self.box.Shape.Volume, delta=self.box.Shape.Volume * 1e-6)
+        sheet, _ = mesh_shape.compute(self.owner, [(self.sheet, '')], settings)
+        self.assertGreater(sheet.CountFacets, 0)
+        self.assertAlmostEqual(sheet.Area, self.sheet.Shape.Area, places=4)
+        settings['parameters']['SecondOrder'] = True
+        refined, _ = mesh_shape.compute(self.owner, refs, settings)
+        self.assertTrue(refined.isSolid())
+        self.assertGreater(refined.CountFacets, solid.CountFacets)
+        self.assertAlmostEqual(refined.Volume, solid.Volume, delta=solid.Volume * 1e-6)
+        settings['parameters'] = dict(GrowthRate=.3, SegPerEdge=1, SegPerRadius=2,
+                                      Optimize=False, AllowQuad=True, SecondOrder=False)
+        mixed, _ = mesh_shape.compute(self.owner, refs, settings)
+        self.assertTrue(mixed.isSolid())
+        self.assertAlmostEqual(mixed.Volume, solid.Volume, delta=solid.Volume * 1e-6)
+
     def test_mixed_exact_sources_and_duplicate_coverage(self):
         task=self.task();self.assertFalse(hasattr(task.form,'solid'))
         task.addSelection(self.doc.Name,self.box.Name,'Face1');task.addSelection(self.doc.Name,self.sheet.Name,'')

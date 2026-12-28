@@ -16,7 +16,7 @@ ORIENTATIONS = ('Standard', 'Fixed', 'Frenet', 'Auxiliary', 'Binormal')
 TRANSITIONS = ('Transformed', 'Right corner', 'Round corner')
 DEFAULTS = dict(output='Solid', operation='New Solid', profile_mode='Constant',
                 orientation='Standard', transition='Transformed', curvilinear=True,
-                binormal_x=1., binormal_y=0., binormal_z=0., refine=True)
+                binormal_x=1., binormal_y=0., binormal_z=0., refine=True, twist='')
 InvalidResult = extrusion.InvalidResult
 owner = extrusion.owner
 profile_reference = loft.profile_reference
@@ -151,15 +151,28 @@ def evaluate(definition, refs, links, values, feature=None, *, stored=False):
         raise ValueError('Sweep sections must have the same number of wires.')
     path = path_wire(definition, path_references(links))
     auxiliary = path_wire(definition, path_references(links, 'auxiliary'), 'Auxiliary path') if v['orientation'] == 'Auxiliary' else None
-    shapes = []
-    for i in range(count):
+    from .section_twist import stations, twisted_sections
+    twists = stations(v['twist'], path.Length)
+
+    def pipe():
         api = Part.BRepOffsetAPI.MakePipeShell(path)
         if v['orientation'] == 'Fixed':api.setTrihedronMode(App.Vector(), App.Vector(0, 0, 1))
         elif v['orientation'] == 'Binormal':api.setBiNormalMode(App.Vector(v['binormal_x'], v['binormal_y'], v['binormal_z']))
         elif auxiliary is not None:api.setAuxiliarySpine(auxiliary, v['curvilinear'], 0)
         else:api.setFrenetMode(v['orientation'] == 'Frenet')
         api.setTransitionMode(TRANSITIONS.index(v['transition']))
-        for section in sections:api.add(extrusion.kernel_snapshot(section[i]), False, False)
+        return api
+
+    shapes = []
+    for i in range(count):
+        api = pipe()
+        for section in sections:
+            api.add(extrusion.kernel_snapshot(section[i]), False, False)
+        if twists and any(angle for _, angle in twists):
+            profiles = list(twisted_sections(api, path, twists))
+            api = pipe()
+            for wire in profiles:
+                api.add(wire, False, False)
         api.build()
         if v['output'] == 'Solid' and not api.makeSolid():
             raise ValueError('Cannot cap this Sweep. Use closed sections or choose Sheet.')

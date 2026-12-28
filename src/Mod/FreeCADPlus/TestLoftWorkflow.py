@@ -36,6 +36,45 @@ class TestLoftWorkflow(unittest.TestCase):
         solid.Shape = Part.makeBox(20,20,10,App.Vector(x-10,-10,-5));body.Tip=solid
         self.doc.recompute();return solid
 
+    def test_twist_panel_follows_profile_order_and_reopens(self):
+        import json
+        refs = self.sections(sheet=True)
+        Gui.Selection.clearSelection()
+        for obj, _ in refs:
+            Gui.Selection.addSelection(obj)
+        task = loft_task.show()
+        task.outputs['Sheet'].click()
+        self.assertFalse(task.twist_enabled.isChecked())
+        task.twist_enabled.click()
+        task.twist_table.cellWidget(1, 1).setValue(20)
+        task.profiles.setCurrentRow(1)
+        task.move_section(-1)
+        self.assertEqual(json.loads(task.settings()['twist']), [20, 0, 0])
+        task.move_section(1)
+        task.render()
+        self.assertTrue(task.valid, task.status.text())
+        self.assertTrue(task.accept())
+        feature = task.result
+        task = editing.edit_feature(self.doc, feature)
+        self.assertTrue(task.twist_enabled.isChecked())
+        self.assertEqual(task.twist_table.cellWidget(1, 1).value(), 20)
+        task.twist_enabled.click()
+        task.reject()
+        self.assertEqual(json.loads(loft.settings(feature)['twist']), [0, 20, 0])
+
+    def test_twist_preserves_profiles_and_rotates_each_section(self):
+        from freecad_plus import section_twist
+        refs = self.sections(sheet=True)
+        values = dict(loft.DEFAULTS, output='Sheet', twist='[0,30,90]')
+        item, _, _ = loft.evaluate(self.owner, refs, {}, values)
+        self.assertTrue(item.isValid())
+        self.assertLess(Part.Vertex(App.Vector(2, 2, 20)).distToShape(item)[0], 1e-6)
+        self.assertAlmostEqual(refs[-1][0].Shape.BoundBox.XLength, 4)
+        result = loft.save(self.doc, refs, {}, values)
+        self.assertEqual(loft.settings(result)['twist'], values['twist'])
+        with self.assertRaisesRegex(ValueError, 'one angle'):
+            section_twist.rotate_sections([[Part.Wire(Part.makeCircle(1))]], '[0,30]')
+
     def test_solid_ruled_holes_and_read_only_preview(self):
         for holes in (False,True):
             refs=self.sections(holes=holes);before=self.snapshot()

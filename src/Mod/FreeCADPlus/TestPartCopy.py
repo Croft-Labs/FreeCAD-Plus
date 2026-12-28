@@ -67,6 +67,30 @@ class TestPartCopy(unittest.TestCase):
             if getattr(obj,'PlusExtrudeVersion',0) or getattr(obj,'PlusRevolveVersion',0):obj.touch()
         self.doc.recompute();self.assertFalse(any('Invalid' in o.State for o in copied.OutListRecursive))
 
+    def test_copy_keeps_sketch_properties_and_named_diameter_expression(self):
+        import Sketcher
+        with document.transaction(self.doc, 'Bind diameter to sketch property'):
+            self.sketch.addProperty('App::PropertyLength', 'PitchLength')
+            self.sketch.PitchLength = 12
+            self.sketch.addProperty('App::PropertyInteger', 'ToothCount')
+            self.sketch.ToothCount = 20
+            index = self.sketch.addConstraint(Sketcher.Constraint('Diameter', 0, 12.))
+            self.sketch.renameConstraint(index, 'Envelope')
+            self.sketch.setExpression('Constraints.Envelope', 'PitchLength')
+        copied = part_copy.copy(self.doc, self.source, 'Independent profile')
+        pad = self.copied_pad(copied)
+        profile = pad.Profile[0]
+        with document.transaction(self.doc, 'Resize the copied profile'):
+            profile.PitchLength = 17
+        self.assertEqual(profile.ToothCount, 20)
+        self.assertEqual(profile.ExpressionEngine, self.sketch.ExpressionEngine)
+        # Display tessellation can undershoot a circle's diameter. Check the
+        # exact driving dimension and the resulting solid independently.
+        self.assertAlmostEqual(self.sketch.getDatum(index).Value, 12)
+        self.assertAlmostEqual(profile.getDatum(index).Value, 17)
+        self.assertAlmostEqual(pad.Shape.Volume / self.pad.Shape.Volume, (17 / 12) ** 2)
+        self.assertTrue(pad.Shape.isValid())
+
     def test_native_history_independence_undo_redo(self):
         before=set(self.doc.Objects);instances=list(self.root.Group);count=self.doc.UndoCount
         copied=part_copy.copy(self.doc,self.source,'Bracket variant');pad=self.copied_pad(copied)

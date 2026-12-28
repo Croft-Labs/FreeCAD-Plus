@@ -298,6 +298,17 @@ let the native until-face solver construct and validate the cap.
     return min(candidates, key=lambda item: item[0])[1]
 
 
+def require_union_material(result, inputs, operation):
+    # A large tool can mask a missing piece of the target in total volume.
+    # Test each input against the final, refined solid in model coordinates.
+    for source in inputs:
+        tolerance = max(1e-7, source.Volume * 1e-6)
+        if (result.Volume < source.Volume - tolerance
+                or source.cut(result).Volume > tolerance):
+            raise ValueError(f'{operation} removed material from an input solid. '
+                             'Check for self-intersections or excessive fuzzy tolerance.')
+
+
 def kernel_snapshot(shape):
     # Scratch inputs are geometry snapshots, not cross-document named links.
     # Do not mix the owning document's element-name table with scratch IDs.
@@ -868,6 +879,9 @@ def save_feature(doc, refs, links, values, feature, engine):
         if 'output' in engine.DEFAULTS and engine.PREFIX + 'output' not in feature.PropertiesList:
             feature.addProperty('App::PropertyString', engine.PREFIX + 'output', engine.NAME)
             feature.setEditorMode(engine.PREFIX + 'output', 2)
+        if 'twist' in engine.DEFAULTS and engine.PREFIX + 'twist' not in feature.PropertiesList:
+            feature.addProperty('App::PropertyString', engine.PREFIX + 'twist', engine.NAME)
+            feature.setEditorMode(engine.PREFIX + 'twist', 2)
         if engine is sys.modules[__name__] and PREFIX+'regions' not in feature.PropertiesList:
             feature.addProperty('App::PropertyString', PREFIX+'regions', NAME)
             feature.setEditorMode(PREFIX+'regions', 2)

@@ -23,7 +23,7 @@ class Mesh:
 
 
 def thumbnail_directory():
-    return Path(App.getUserAppDataDir()) / "FreeCADPlus" / "thumbnails" / "v1"
+    return Path(App.getUserAppDataDir()) / "FreeCADPlus" / "thumbnails" / "v2"
 
 
 def thumbnail_path(library, row, *, directory=None):
@@ -93,11 +93,63 @@ def cached_thumbnail(library, row, *, directory=None):
     return None
 
 
+def thumbnail_image(mesh):
+    """Keep the overall fit, with a local high-resolution view for slender parts."""
+    if len(mesh.points) < 3:
+        return images([mesh], size=(320, 210))[0]
+    axes = camera_axes(orientation())
+    points = mesh.points @ axes.T
+    xy = points[:, :2]
+    # Screen-aligned bounds miss diagonal strips. Measure along and across
+    # the principal direction of the projected component.
+    _, basis = np.linalg.eigh(np.cov(xy.T))
+    across, along = (xy @ basis).T
+    span = np.ptp(along)
+    width = np.ptp(across)
+    if span <= 1e-8 or width * 9 > span:
+        return images([mesh], size=(320, 210))[0]
+
+    # Pick a point on actual geometry near the middle, even across gaps.
+    center = (xy.min(axis=0) + xy.max(axis=0)) / 2
+    focus = xy[np.argmin(np.linalg.norm(xy - center, axis=1))]
+    # A continuous strip can be tessellated with only four corner vertices.
+    # Use the central cross-section when the nearest vertex is an endpoint.
+    if np.linalg.norm(focus - center) > span / 6:
+        focus = center
+    normals = (mesh.normals @ axes.T)[mesh.faces].mean(axis=1)
+    diffuse = .47 + .58 * np.maximum(normals @ np.array((-.36, .55, .75)), 0)
+    shades = (255 * np.clip(mesh.colors[mesh.faces[:, 0]] * diffuse[:, None], 0, 1)).astype(np.uint8)
+
+    def render(origin, scale, w, h):
+        pixels = (xy - origin) * (scale, -scale) + (w / 2, h / 2)
+        bounds = pixels[mesh.faces]
+        mask = ((bounds.max(axis=1) >= 0) & (bounds.min(axis=1) < (w, h))).all(axis=1)
+        img = raster(pixels, points[:, 2], mesh.faces[mask], shades[mask], w, h)
+        return img.scaled(w // 2, h // 2, C.Qt.IgnoreAspectRatio, C.Qt.SmoothTransformation)
+
+    fit = .83 * min(320 / max(np.ptp(xy[:, 0]), 1e-9), 126 / max(np.ptp(xy[:, 1]), 1e-9))
+    detail = max(fit * 3, min(80 * fit, 49 / max(width, 1e-9)))
+    image = G.QPixmap(320, 210)
+    image.fill(G.QColor(242, 245, 248))
+    painter = G.QPainter(image)
+    try:
+        painter.drawImage(0, 0, render(center, 2 * fit, 640, 252))
+        painter.drawImage(16, 127, render(focus, 2 * detail, 576, 152))
+        x, y = np.rint((focus - center) * (fit, -fit) + (160, 63)).astype(int)
+        painter.setPen(G.QColor('#637c91'))
+        painter.drawRect(int(x)-15, int(y)-6, 30, 12)
+        painter.drawLine(int(x)+15, int(y)+6, int(x)+35, 126)
+        painter.drawRect(15, 126, 289, 77)
+    finally:
+        painter.end()
+    return image
+
+
 def render_thumbnail(library, row, *, directory=None, mesh=None):
     path = thumbnail_path(library, row, directory=directory)
     if mesh is None:
         mesh = load_mesh(library, row["id"], thumbnail_dir=directory)
-    image = images([mesh], size=(320, 210))[0]
+    image = thumbnail_image(mesh)
     save_thumbnail(path, image)
     return image
 

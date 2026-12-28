@@ -1,3 +1,39 @@
+## Modeling verification, section angles and strip detail | December 28, 2026
+
+Owner limited work to the development copy and approved the optional Loft
+and Sweep Twist tables and long-part thumbnail inset. Built FreeCADPlusScripts
+and PlusNetgen only in the existing development tree. No working installation,
+shortcut, revision or catalog updates. All UI checks used disposable documents
+on the harness's hidden desktop with the independent watchdog and job limits.
+
+Development build, without module overlays, after the final rebuild:
+
+- 6899e31f: 83 passed, zero skipped. Loft, Sweep, Loft guides, airfoil
+  taper and section matching, copied part properties and named constraints,
+  thumbnail cache and strip inset, Netgen surface mesh, packaged Gmsh and
+  atomic error handling. The Twist tests check manual preview, reordering,
+  save/edit, cancel, intermediate rotation on straight and curved paths
+  and source preservation. OCC may repeat the last simulated section. Exclude
+  that duplicate before assigning samples to distances. The strip renderer
+  uses a new thumbnail directory and retains the independent 3D mesh cache.
+- 267b8631: 72 passed, zero skipped. Move including managed dock cleanup
+  for translation and rotation, then assembly preselection, the constraint
+  suite, per-view edit isolation and Boolean workflow. The preselection test
+  now supplies the viewport's actual occurrence route after changing assembly.
+  A bare child reference had merged into the parent selection before command
+  dispatch. The move fixture handles the activation confirmation explicitly.
+- SMESH Netgen returned zero facets on valid development solids and faces.
+  The Windows LibPack fallback uses Netgen's OCC adapter in an isolated
+  single-job executable. The tests check closure, area, volume, element
+  order and custom sizing. The bundled Gmsh completed a real surface job.
+  The material-loss check now tests each input's residual against the final
+  union, also when the total volume has increased.
+
+The aligned wing and independent sketch-copy fixtures do not verify the
+original owner airframe, sketch or upstream canopy. Keep those source-specific
+checks separate. Local screenshots are under the 6899e31f harness run.
+The development executable was used throughout. No owner installer ran.
+
 ## Plane workflow zoom verification | December 28, 2026
 
 The Zoom Out command dispatches to the focused view. Activate the harness

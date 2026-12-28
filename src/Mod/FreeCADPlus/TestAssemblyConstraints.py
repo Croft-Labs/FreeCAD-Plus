@@ -243,7 +243,12 @@ class TestAssemblyConstraints(unittest.TestCase):
 
     def test_selected_parent_and_child_are_initial_references(self):
         Gui.Selection.addSelection(self.owner)
-        Gui.Selection.addSelection(self.link)
+        # Resolve the occurrence in this view, as a viewport pick does.
+        # Native tree inference can otherwise collapse the two selections
+        # into a single owner-relative path after changing assemblies.
+        route = self.root.Group[0].Name + '.' + self.link.Name + '.'
+        Gui.Selection.addSelection(self.doc.Name, self.root.Name, route)
+        self.assertEqual(len(Gui.Selection.getSelectionEx('*', 0)), 2)
         task = constraints.open_task()
         self.assertEqual([r[0] for r in task.refs],[self.owner.Origin,self.link])
         self.assertFalse(Gui.Selection.getSelectionEx('*',0))

@@ -1,5 +1,21 @@
 # Task panel
 
+## Twist on Loft and Sweep
+
+The optional **Twist** section precedes Preview. Each new task starts with
+twist off. Loft lists selected profiles in order. Angles in degrees stay
+with their profiles when reordered. Positive rotation uses the profile
+normal with its dominant component positive. Rotate the entire section,
+including any holes, around the outer wire's center of mass.
+
+Sweep stations specify distance in mm along the path and angle in degrees
+relative to the selected sweep orientation. Initially the two endpoints
+are at zero degrees. Add station bisects the largest interval and interpolates
+the angle. Remove operates on the selected station. Use unique distances
+within the path. Assume zero at an omitted start and hold the final angle
+to the end. Match the seam modulo 360 degrees on closed paths. Cancel
+preserves the saved values. Turning Twist off restores the original inputs.
+
 ## Active plane preview
 
 Edit Plane opens with **Show previous position** unchecked below **Show preview**. It toggles the original plane independently of the live preview. Restore the original visibility on exit. Omit this checkbox in New Plane.

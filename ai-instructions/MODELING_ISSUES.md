@@ -26,6 +26,11 @@ section correspondence or validated leading- and trailing-edge guides.
 The additive volume check below protects the downstream union. The smooth
 loft itself still needs a reproducible section-correspondence case.
 
+December 28 development check. The aligned five-station regression passed
+the symmetric taper check and the optional −6°, −3°, 0°, −3°, −6° angles
+in a second case. Sampled profile points met the rotated surface. This
+fixture does not qualify the original study for release.
+
 ### Boolean union can remove solid volume when an upstream loft self-intersects
 
 December 20, 2026, Plus 2.0.0. Open the last additive loft of a scale
@@ -48,6 +53,11 @@ The candidate now rejects additive Boolean and loft results that lose
 material compared with their inputs. Native Boolean and loft regression
 tests pass. The candidate does not repair an upstream self-intersection.
 
+December 28 development check. Total volume can increase despite missing
+target geometry. Boolean Union and additive Loft now also subtract the
+final shape from each input and reject residual material above tolerance.
+This catches the masked loss case. Existing upstream defects require editing.
+
 ### A copied sketch can lose custom properties used by its constraints
 
 December 20, 2026, Plus 2.0.0. In a split component, add a custom
@@ -64,6 +74,12 @@ An isolated native copy preserved the custom property and named constraint
 through parameter changes and save/reopen. The original failure remains
 open pending a reproducible source sketch.
 
+December 28 development check. The independent part copy retained a
+custom pitch length driving a named diameter, tooth count and expression.
+Changing only the copy changed its pad volume in proportion to diameter
+squared. No failure reproduced with the disposable fixture. Keep the
+source-specific case open until we have an example that fails.
+
 ### Full-length strip thumbnails lose recognizable detail
 
 December 20, 2026, Plus 2.0.0. In Grid, inspect thumbnails for long,
@@ -72,6 +88,11 @@ length but reduces the width to a thin line. A future renderer can pair
 the full view with a close-up of a representative section. The native
 read-only document can be zoomed to inspect the current models.
 The proposed full-strip render with a detail inset is awaiting visual review.
+
+December 28 development check. Owner approved the full view and detail
+inset. The development renderer now uses this composite for slender parts.
+Synthetic strip and normal-aspect tests passed. The interactive 3D preview
+continues to use the original renderer.
 
 ### Dense pattern preview delays access to the feature parameters
 

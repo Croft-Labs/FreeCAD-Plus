@@ -205,6 +205,24 @@ class TestMoveWorkflow(unittest.TestCase):
         self.assertFalse(task.apply()); self.assertRegex(task.message.text(), 'Scaled')
         self.first.Scale = 1
 
+    def test_close_managed_panel_ends_move_and_rotate(self):
+        for kind in ('Move', 'Rotate'):
+            with self.subTest(kind=kind):
+                task = self.task(self.first)
+                task.kind.setCurrentText(kind)
+                task.method.setCurrentText('Dynamic drag')
+                settle()
+                handles = task.handles
+                self.assertIsNotNone(handles)
+                self.dock.close()
+                settle()
+                self.assertTrue(task.closed)
+                self.assertTrue(handles.closed)
+                self.assertIsNone(movement._active)
+                self.assertFalse(Gui.Control.activeDialog())
+                self.dock.show()
+                settle()
+
     def test_atomic_failure_context_and_view_cleanup(self):
         task = self.task(self.first, self.second); task.distance.setProperty('rawValue', 5.0)
         before = App.Placement(self.second.LinkPlacement); undo = self.doc.UndoCount; validate = document.validate
@@ -286,7 +304,10 @@ class TestMoveWorkflow(unittest.TestCase):
         unused = hierarchy.create_definition(self.doc, 'Unused assembly')
         one = hierarchy.add_instance(unused, self.child)
         settle()
-        self.dock.edit_row(next(item.data(0, panel._ROLE) for item in self.dock._maps[0].values() if item.data(0, panel._ROLE).ref == panel.identity(unused)))
+        # The activation confirmation has its own UI tests. A modal prompt
+        # here would block the hidden desktop before any movement checks.
+        with patch.object(self.dock, '_confirm_assembly_activation', return_value=(True, False)):
+            self.dock.edit_row(next(item.data(0, panel._ROLE) for item in self.dock._maps[0].values() if item.data(0, panel._ROLE).ref == panel.identity(unused)))
         self.dock.activate_assembly(unused); settle()
         row = next(item.data(0, panel._ROLE) for item in self.dock._maps[1].values() if item.data(0, panel._ROLE).kind == 'occurrence')
         self.assertTrue(row.anchor)

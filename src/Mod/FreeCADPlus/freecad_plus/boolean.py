@@ -89,9 +89,7 @@ def evaluate(definition, refs, links, values, feature=None, *, stored=False):
         raise ValueError('No solid remains. Choose overlapping solids for Intersection, or reduce the Subtract tools.')
     if not result.isValid(): raise ValueError('Boolean produced invalid geometry. Review the inputs or fuzzy tolerance.')
     if v['kind'] == 'Union':
-        largest = max(shape.Volume for shape in shapes)
-        if result.Volume < largest - max(1e-7, largest * 1e-6):
-            raise ValueError('Union removed material from an input solid. Check input intersections and fuzzy tolerance.')
+        extrusion.require_union_material(result, shapes, 'Union')
     if v['kind'] == 'Subtract' and abs(result.Volume-base.Volume) <= max(1e-9, base.Volume*1e-10):
         raise ValueError('No material was removed. Move a tool into the target.')
     result = extrusion.name_tool(result, [links['target'], *refs], primary(feature), namespace='PlusBoolean1')
