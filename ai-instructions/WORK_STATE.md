@@ -18,7 +18,15 @@ the supervised harness with the intersection entry wired to TestProjectionGroups
 The added previous-curve checks cover visibility, unchanged solver geometry,
 Cancel and reopening with the overlay off. The first extended run missed
 the snap-direction menu target (bf7721b1). The unchanged full rerun passed.
-Verified the four-file staging set. Installation requires a closed working copy.
+Installed the tested files after the owner saved and exited. Verified source,
+installed module and rollback hashes in rollback/approved-sketch-properties-20261228.
+The Relationships module is new. The backup manifest records its prior absence.
+
+The installed working executable passed Properties (c29fa7d9), spline creation
+and editing (6fe00f42), external intersection (3f8d5a5a) and both projection
+cases (aad21ab3) without a module overlay. The same watchdog, resource limits
+and isolated profiles were used. Verified the FreeCAD Plus 2.0.0 shortcut and
+resumed the working application through its existing launcher.
 
 ## Sketcher Constraints list deletion | December 28, 2026
 
