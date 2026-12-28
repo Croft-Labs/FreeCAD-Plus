@@ -94,6 +94,14 @@ child in context. It verifies the existing support, cancellation, both pick
 orders, Apply and Done, saving and reopening each changed attachment.
 Both saved files must be under the run folder.
 
+Use `--external-intersection` to check **External Intersection** (G, I).
+In an isolated part the harness picks lines, an arc and cubic B-splines,
+including an earlier Through points sketch. It compares each section preview
+with the linked point, saves and reopens, then checks stable identities and
+locations after recomputation on a vertical plane and source motion. Includes
+an end-on line in isometric view, a tangent endpoint, and a negative preview
+check for a line ending 0.001 mm short of the plane.
+
 Use `--plane-methods` to exercise the nine New Plane choices with disposable
 reference geometry. Covers both parallel-plane pick orders, invalid inputs,
 preview, creation, save/reopen, editing, recomputation and sketch placement.

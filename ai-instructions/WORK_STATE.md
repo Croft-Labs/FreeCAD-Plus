@@ -1,3 +1,14 @@
+## External Intersection endpoint coverage | December 27, 2026
+
+Harness-only change. Smoke 31107e64 passed and controlled stall d37c8319
+stopped on the watchdog. Hidden app run 5dd6ba5f passed --external-intersection
+on a disposable component (peak app working set 659 MiB, no hang). All 14
+edges produced one preview vertex and one linked point each, including a
+normal line and a multi-span Through points sketch. Checked a 0.001 mm miss,
+reopening, an offset vertical work plane, moving each source, and sliding a
+crossing along an edge. Pick normal edges in isometric view, since plane view
+collapses the edge onto its endpoints. No shipping geometry changes.
+
 ## Sketch B-spline point order and axis picks | December 27, 2026
 
 Approved in chat after the isolated task-panel preview. New open curves

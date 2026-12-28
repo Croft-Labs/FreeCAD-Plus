@@ -270,6 +270,9 @@ def run(output, routes, stall, p51):
                 elif route == "property-editor":
                     from property_editor_checks import check_property_editor
                     check_property_editor(ui, output, progress)
+                elif route == "external-intersection":
+                    from intersection_checks import check_intersections
+                    check_intersections(ui, output, progress)
                 elif route == "plane-methods":
                     from plane_checks import check_planes
                     check_planes(ui, output, progress)

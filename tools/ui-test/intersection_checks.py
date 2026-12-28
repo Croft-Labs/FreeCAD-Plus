@@ -1,0 +1,215 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+"""Intersection curve: real sketch task, disposable source edges, stored point checks."""
+import FreeCAD as App
+import FreeCADGui as Gui
+import Part
+import Sketcher
+from PySide6 import QtCore, QtGui, QtTest, QtWidgets
+
+from freecad_plus import document, editing, intersection_task, intersections, ui_modes
+from p51_checks import open_copy
+
+V = App.Vector
+wait = QtTest.QTest.qWait
+
+
+def fixture(owner):
+    cases = []
+
+    def edge(label, shape, expected):
+        obj = owner.newObject("Part::Feature", label)
+        obj.Shape = shape
+        obj.ViewObject.LineWidth = 3
+        cases.append((obj.Name, shape.valueAt((shape.FirstParameter + shape.LastParameter) / 2), expected))
+
+    def spline(poles):
+        curve = Part.BSplineCurve()
+        curve.buildFromPolesMultsKnots(poles, [4, 4], [0., 1.], False, 3)
+        return curve
+
+    def expected_hit(start, end):
+        # The crossing fixtures are symmetric about z=0.
+        if start.z == 0:
+            return start
+        if end.z == 0:
+            return end
+        return (start + end) / 2
+
+    for col, (kind, start_z, end_z) in enumerate([
+        ("Crossing", -8, 8), ("End", -10, 0), ("Start", 0, 10), ("ReverseEnd", 10, 0)
+    ]):
+        x = -42 + 25 * col
+        start, end = V(x - 6, -18, start_z), V(x + 6, -10, end_z)
+        expected = expected_hit(start, end)
+        edge("Line" + kind, Part.makeLine(start, end), expected)
+        start, end = V(x - 6, 11, start_z), V(x + 6, 19, end_z)
+        expected = expected_hit(start, end)
+        edge("Spline" + kind, spline([start, V(x - 5, 20, start_z), V(x + 5, 10, end_z), end]).toShape(), expected)
+    edge("ArcEnd", Part.Arc(V(48, 9, -8), V(52, 11, -4), V(53, 13, 0)).toShape(), V(53, 13, 0))
+    edge("SplineTangentEnd", spline([V(45, -16, 9), V(46, -8, 6), V(50, -9, 0),
+                                    V(55, -14, 0)]).toShape(), V(55, -14, 0))
+    # Same piecewise cubic and knot multiplicities as the Through points tool.
+    through = Part.BSplineCurve()
+    through.buildFromPolesMultsKnots(
+        [V(-46, 12, 0), V(-42, 10, 0), V(-40, 8, 0), V(-38, 8, 0),
+         V(-36, 8, 0), V(-32, 3, 0), V(-29, 0, 0)],
+        [4, 3, 4], [0., 1., 2.], False, 3)
+    # Earlier sketches live on vertical planes, as in section/profile workflows.
+    for label, height, geometry in [
+        ('LineSketch', -25, Part.LineSegment(V(-30, -8, 0), V(-16, 0, 0))),
+        ('SplineSketch', 28, spline([V(-5, 7, 0), V(1, 10, 0), V(9, 4, 0), V(14, 0, 0)])),
+        ('ThroughPointsSketch', 31, through),
+    ]:
+        source = owner.newObject('Sketcher::SketchObject', label)
+        source.Placement = App.Placement(V(0, height, 0), App.Rotation(V(1, 0, 0), 90))
+        source.addGeometry(geometry)
+        source.Document.recompute()
+        shape = source.Shape.Edges[0]
+        hit = shape.valueAt((shape.FirstParameter + shape.LastParameter) / 2)
+        cases.append((source.Name, hit, source.Placement.multVec(geometry.EndPoint)))
+    edge("NormalLineEnd", Part.makeLine(V(41, 29, 12), V(41, 29, 0)), V(41, 29, 0))
+    return cases
+
+
+def check_intersections(ui, output, progress):
+    def step(action, **values):
+        progress(output, "step", action=action, **values)
+
+    def linked_points(sketch, offset=V()):
+        info = sketch.externalGeometryInfo()
+        points = sketch.ExternalGeo[2:]
+        assert sketch.isValid() and sketch.solve() == 0, sketch.State
+        assert len(info) == len(points) == len(cases), (info, points)
+        assert len({tag for _, tag, _ in info}) == len(info), info
+        for point, (name, _, target) in zip(points, cases, strict=True):
+            assert not Sketcher.ExternalGeometryFacade(point).testFlag('Missing'), name
+            assert point.TypeId == 'Part::GeomPoint', (name, point)
+            assert (point.toShape().Point - target - offset).Length < 1e-6, (name, point, target)
+        return [tag for _, tag, ref in info]
+
+    prefs = App.ParamGet("User parameter:BaseApp/Preferences/General")
+    for key in ('TaskPanelUIMode', 'ModelPanelUIMode', 'ToolbarUIMode'):
+        prefs.SetInt(key, 1)
+    ui_modes.apply_modes()
+    ui.main.showMaximized()
+    path = output / 'Intersections.cadprt'
+    doc = document.new_document("Disposable intersections")
+    doc_name = doc.Name
+    try:
+        owner, = document.validate(doc).Definitions
+        cases = fixture(owner)
+        miss = owner.newObject("Part::Feature", "StopsShort")
+        miss.Shape = Part.makeLine(V(24, 25, -7), V(35, 28, -0.001))
+        miss.Visibility = False
+        sketch = owner.newObject('Sketcher::SketchObject', 'Section')
+        doc.recompute()
+        document.save_document(doc, path)
+        try:
+            intersections.section(owner, sketch, [(miss, 'Edge1')])
+        except ValueError as error:
+            assert miss.Label in str(error), error
+            step('verified-no-point-short-of-plane')
+        else:
+            raise AssertionError('A line 0.001 mm short of the plane produced a false point')
+
+        # Check the preview independently before committing through the task.
+        for name, _, expected in cases:
+            shape, = intersections.section(owner, sketch, [(doc.getObject(name), 'Edge1')])
+            assert not shape.Edges and len(shape.Vertexes) == 1, (name, shape)
+            assert (shape.Vertexes[0].Point - expected).Length < 1e-6, name
+            step('preview-' + name)
+        editing.edit_feature(doc, sketch)
+        wait(650)
+        gui = Gui.activeDocument()
+        view = gui.activeView()
+        view.fitAll()
+        wait(650)
+        viewport = view.graphicsView().viewport()
+        # A line normal to the plane projects to a single pixel in plan.
+        ui.shortcut(QtCore.Qt.Key_0, QtCore.Qt.NoModifier)
+        wait(950)
+        ui.shortcut(QtCore.Qt.Key_V, QtCore.Qt.NoModifier)
+        ui.shortcut(QtCore.Qt.Key_F, QtCore.Qt.NoModifier)
+        wait(400)
+        step('activate-external-intersection', orientation=str(view.getCameraOrientation()))
+        for key in (QtCore.Qt.Key_G, QtCore.Qt.Key_I):
+            ui.shortcut(key, QtCore.Qt.NoModifier)
+            wait(100)
+        wait(480)
+        task = intersection_task._active
+        assert task is not None, "G, I did not start External Intersection"
+        for name, hit, _ in cases:
+            sx, sy = view.getPointOnViewport(hit)
+            scale = viewport.devicePixelRatioF()
+            p = QtCore.QPoint(round(sx / scale), round(viewport.height() - sy / scale - 1))
+            event = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(p),
+                QtCore.QPointF(viewport.mapToGlobal(p)), QtCore.Qt.NoButton,
+                QtCore.Qt.NoButton, QtCore.Qt.NoModifier)
+            QtWidgets.QApplication.sendEvent(viewport, event)
+            wait(140)
+            hovered = Gui.Selection.getPreselection()
+            assert hovered and any(sub.endswith(name + ".Edge1") for sub in hovered.SubElementNames), (
+                name, hovered.SubElementNames if hovered else "No edge under pointer")
+            ui.click(viewport, QtCore.QRect(p, QtCore.QSize(1, 1)))
+            wait(310)
+            step('picked-' + name, status=task.status.text())
+            assert any(obj.Name == name for obj, sub in task.refs), (name, task.status.text())
+        wait(400)
+        assert task.valid and len(task.refs) == len(cases), task.status.text()
+        ui.main.grab().scaledToWidth(1300).save(str(output / 'intersection-preview.png'))
+        ui.click(task.done)
+        wait(600)
+        assert intersection_task._active is None and gui.getInEdit()
+        ids = linked_points(sketch)
+        ui.main.grab().scaledToWidth(1300).save(str(output / 'intersection-points.png'))
+        step('verified-linked-points', count=len(ids))
+        buttons = next(b for b in ui.main.findChildren(QtWidgets.QDialogButtonBox, "SketchOperationControls")
+                       if b.isVisible())
+        ui.click(buttons.button(QtWidgets.QDialogButtonBox.Close))
+        wait(580)
+        assert not gui.getInEdit()
+        ui.menu("&File", "Std_Save")
+        wait(800)
+        step("saved-intersections")
+        ui.menu("&File", "Std_CloseAllWindows")
+        wait(1000)
+        step("closed-fixture")
+        assert doc_name not in App.listDocuments(), list(App.listDocuments())
+        doc = open_copy(ui, path, step)
+        sketch = doc.Section
+        assert linked_points(sketch) == ids
+        step('reopened-linked-points')
+        # Supplemental recompute probes use sketch-local coordinates. Rotate
+        # the complete fixture to a section plane away from the origin.
+        frame = App.Placement(V(7, 38, 11), App.Rotation(V(1, 0, 0), 90))
+        for name, _, _ in cases:
+            obj = doc.getObject(name)
+            obj.Placement = frame.multiply(obj.Placement)
+        sketch.Placement = frame
+        doc.recompute()
+        assert linked_points(sketch) == ids
+        step("verified-offset-vertical-plane", count=len(ids))
+
+        delta = V(1.75, -2.5, 0)
+        translation = App.Placement(frame.Rotation.multVec(delta), App.Rotation())
+        for name, _, _ in cases:
+            obj = doc.getObject(name)
+            obj.Placement = translation.multiply(obj.Placement)
+        doc.recompute()
+        assert linked_points(sketch, delta) == ids
+        step('followed-source-motion', count=len(ids))
+
+        # Slide a crossing line along the plane normal: the hit must slide along
+        # the edge, which distinguishes a live section from a stored point.
+        line = doc.LineCrossing
+        placement = line.Placement
+        placement.move(frame.Rotation.multVec(V(0, 0, 4)))
+        line.Placement = placement
+        doc.recompute()
+        hit = sketch.ExternalGeo[2].toShape().Point
+        assert (hit - (V(-45, -16, 0) + delta)).Length < 1e-6, hit
+        assert [tag for _, tag, ref in sketch.externalGeometryInfo()] == ids
+        step("recomputed-crossing-along-edge")
+    finally:
+        if App.ActiveDocument:
+            App.closeDocument(App.ActiveDocument.Name)

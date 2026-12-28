@@ -305,6 +305,8 @@ def main():
                         help="Parent directory for retained test runs")
     parser.add_argument("--report-root", type=Path, default=TEMP_ROOT / "ui-harness-reports")
     parser.add_argument("--smoke", action="store_true", help="Open and dismiss the real File menu")
+    parser.add_argument("--external-intersection", action="store_true",
+                        help="Check linked intersections at crossings and endpoints in a disposable sketch")
     parser.add_argument("--plane-methods", action="store_true", help="Check all nine plane definitions")
     parser.add_argument("--task-footer", action="store_true",
                         help="Check the Extrude action row while its fields scroll")
@@ -419,6 +421,12 @@ def main():
             parser.error("A configured startup check requires an existing --fixture")
         if args.plm_startup and (args.smoke or args.controlled_stall or args.components_batch or args.spline_toolbar):
             parser.error("--plm-startup requires a dedicated run")
+        if args.external_intersection and any((
+            args.smoke, args.controlled_stall, args.components_batch, args.reference_crop,
+            args.plane_methods, args.task_footer, args.spline_toolbar, args.property_editor,
+            args.spline_creation, args.p51_copy_of, args.plm_startup, args.p51_plm_profile,
+        )):
+            parser.error("--external-intersection requires a dedicated disposable document")
         args.routes = ROUTES
         if args.controlled_stall:
             args.routes = ()
@@ -428,6 +436,8 @@ def main():
             args.routes = ("file-menu-smoke", "reference-crop")
         elif args.smoke:
             args.routes = ("file-menu-smoke",)
+        elif args.external_intersection:
+            args.routes = ("file-menu-smoke", "external-intersection")
         elif args.plane_methods:
             args.routes = ("file-menu-smoke", "plane-methods")
         elif args.task_footer:
