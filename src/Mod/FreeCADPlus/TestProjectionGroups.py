@@ -93,17 +93,34 @@ class TestProjectionGroups(unittest.TestCase):
         self.assertEqual(projections.identities(self.s),ids);self.assertEqual(len(projections.sources(self.s,projections.records(self.s)[key])),3)
 
     def test_task_apply_cancel_done(self):
+        # Force the next external row below the initial viewport.
+        for x in range(30):
+            self.s.addGeometry(Part.LineSegment(App.Vector(x,20,0),App.Vector(x,25,0)))
+        self.doc.recompute()
+
+        def check_projection_rows(count,curves):
+            listing=Gui.getMainWindow().findChild(QtWidgets.QListWidget,'listWidgetElements')
+            rows=self.rows('listWidgetElements')
+            self.assertEqual(len(rows),30+count)
+            groups=[row for row in rows if row.text().startswith('External projection')]
+            self.assertEqual(len(groups),count)
+            latest=next(row for row in groups if row.text().startswith(f'External projection {count} '))
+            self.assertIn(f'{curves} curves',latest.text())
+            self.assertTrue(listing.viewport().rect().intersects(listing.visualItemRect(latest)))
+
         self.enter();Gui.runCommand('Sketcher_Projection');settle();task=projection_task._active;self.assertIsNotNone(task)
         for i in (1,2):Gui.Selection.addSelection(self.source,'Edge'+str(i));settle()
         self.assertEqual(task.sources.count(),2);self.assertEqual(len(self.s.ExternalGeo),2)
         Gui.getMainWindow().grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'projection-task.png'))
         QtTest.QTest.mouseClick(task.apply_button,QtCore.Qt.LeftButton);settle()
         self.assertEqual(task.sources.count(),0);self.assertEqual(len(projections.records(self.s)),1)
+        check_projection_rows(1,2)
         Gui.Selection.addSelection(self.source,'Edge3');settle();QtTest.QTest.mouseClick(task.cancel,QtCore.Qt.LeftButton);settle()
         self.assertIsNone(projection_task._active);self.assertEqual(len(self.s.ExternalGeo),4)
         Gui.runCommand('Sketcher_Projection');settle();task=projection_task._active
         Gui.Selection.addSelection(self.source,'Edge3');settle();QtTest.QTest.mouseClick(task.done,QtCore.Qt.LeftButton);settle()
         self.assertEqual(len(projections.records(self.s)),2);self.assertIsNone(projection_task._active)
+        check_projection_rows(2,1)
 
     def test_grouped_lists_and_edit_cancel(self):
         key=self.create();self.enter()

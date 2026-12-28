@@ -119,7 +119,11 @@ class ReferencePanel:
     def commit(self):
         self.busy=True
         try:
-            if isinstance(self,ProjectionTask):self.result=projections.save(self.sketch,self.refs,self.group,self.defining)
+            if isinstance(self,ProjectionTask):
+                self.result=projections.save(self.sketch,self.refs,self.group,self.defining)
+                # Apply and Done rebuild the task layout and the native Elements list.
+                group=projections.PREFIX+self.result
+                QtCore.QTimer.singleShot(0,lambda: reveal_projection(group))
             else:intersections.apply(self.owner,self.sketch,self.refs)
             return True
         except Exception as error:raise ValidationFailure(Issue(str(error),'Sources')) from error
@@ -137,6 +141,18 @@ class ReferencePanel:
         return self.shared.controller.cancel() if self.shared_ready else super().reject(reset_handler=reset_handler)
     def slotDeletedDocument(self,doc):
         if not self.closed and doc in (self.doc,self.source_doc):self.document_closing=True;self.reject()
+
+
+def reveal_projection(group):
+    dock=Gui.getMainWindow().findChild(QtWidgets.QDockWidget,'Tasks')
+    elements=dock.findChild(QtWidgets.QListWidget,'listWidgetElements') if dock else None
+    if elements is None:
+        return
+    for index in range(elements.count()):
+        row=elements.item(index)
+        if row.data(QtCore.Qt.UserRole+1)==group and not row.isHidden():
+            elements.scrollToItem(row)
+            return
 
 
 class ProjectionPanel(ReferencePanel,ProjectionTask):pass
