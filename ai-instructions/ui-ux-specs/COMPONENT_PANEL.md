@@ -75,6 +75,15 @@ Assembly constraints retain their distinct icon. The standard Plus dock layout
 starts with two-thirds of the left dock height for Components and one-third
 for Properties.
 
+## Properties and History relationships
+
+View, Data and Relationships use equal-width tabs at the upper left of
+Properties. View and Data keep their native editors. Select a single History
+row or its geometry to see Attachments, Precedents and Dependents. A sketch plane
+appears as both an attachment and an input. List direct and indirect inputs
+and consumers once each, in the active component's History order, using the
+same feature names and icons. Clear the list when the selection clears.
+
 ## Self-contained assembly bundles
 
 Choose **FreeCAD Plus assembly bundle (.cadassy)** in **Save As** to

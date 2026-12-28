@@ -150,12 +150,20 @@ def check_intersections(ui, output, progress):
         viewport = view.graphicsView().viewport()
         orientation = view.getCameraOrientation()
         assert (orientation.multVec(V(0, 0, 1)) - V(0, 0, 1)).Length < 1e-6, orientation
+        def sketch_panels():
+            dock = ui.main.findChild(QtWidgets.QDockWidget, 'Tasks')
+            return {w.metaObject().className() for w in dock.findChildren(QtWidgets.QWidget)
+                    if w.isVisible() and w.metaObject().className().startswith('SketcherGui::TaskSketcher')}
+
+        initial_panels = sketch_panels()
+        assert initial_panels
         step('activate-external-intersection', orientation=str(orientation))
         for key in (QtCore.Qt.Key_G, QtCore.Qt.Key_I):
             ui.shortcut(key, QtCore.Qt.NoModifier)
             wait(100)
         wait(480)
         task = intersection_task._active
+        assert not sketch_panels(), sketch_panels()
         assert task is not None, "G, I did not start External Intersection"
 
         def pick(name, hit, expected_kind):
@@ -191,9 +199,11 @@ def check_intersections(ui, output, progress):
         wait(400)
         assert task.valid and len(task.refs) == len(cases), task.status.text()
         ui.main.grab().scaledToWidth(1300).save(str(output / 'intersection-preview.png'))
+        assert not sketch_panels(), sketch_panels()
         ui.click(task.done)
         wait(600)
         assert intersection_task._active is None and gui.getInEdit()
+        assert sketch_panels() == initial_panels, sketch_panels()
         assert len(sketch.PlusIntersectionSources) == len(cases)
         ids = linked_points(sketch)
         ui.main.grab().scaledToWidth(1300).save(str(output / 'intersection-points.png'))

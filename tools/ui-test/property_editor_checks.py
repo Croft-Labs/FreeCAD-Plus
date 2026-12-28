@@ -161,5 +161,74 @@ def check_property_editor(ui, output, progress):
         check(21)
         cancel("Length", "97 mm")
         check(21)
+        step("history-relationships")
+        import Part
+        from freecad_plus import sketch_placement
+        properties = next(t for t in ui.main.findChildren(QtWidgets.QTabWidget, "propertyTab")
+                          if t.isVisible())
+        bar = properties.tabBar()
+        assert properties.tabPosition() == QtWidgets.QTabWidget.North
+        assert [bar.tabText(i) for i in range(bar.count())] == ["View", "Data", "Relationships"]
+        assert bar.tabRect(0).left() == 0
+        widths = [bar.tabRect(i).width() for i in range(3)]
+        assert len(set(widths)) == 1, widths
+        ui.click(bar, bar.tabRect(0))
+        wait(200)
+        assert properties.currentWidget().objectName() == "propertyEditorView"
+        plane = next(p for p in owner.Origin.OriginFeatures if p.Role == 'XY_Plane')
+        sketch = owner.newObject("Sketcher::SketchObject", "Profile")
+        sketch_placement.configure(sketch, [(plane, '')])
+        sketch.addGeometry(Part.Circle(App.Vector(), App.Vector(0, 0, 1), 3))
+        pad = owner.newObject('Part::Extrusion', 'FirstResult')
+        pad.Base = sketch
+        pad.Dir = App.Vector(0, 0, 3)
+        pad.Solid = True
+        copy = owner.newObject('Part::Compound', 'LastResult')
+        copy.Links = [pad]
+        doc.recompute()
+        dock.refresh()
+        wait(350)
+        ui.click(bar, bar.tabRect(2))
+        wait(300)
+        tree = properties.currentWidget()
+        assert tree.objectName() == 'propertyRelationships'
+        def show_links(feature):
+            item = item_for(history, feature)
+            history.scrollToItem(item)
+            wait(100)
+            ui.click(history.viewport(), history.visualItemRect(item))
+            wait(350)
+            groups = {}
+            for i in range(tree.topLevelItemCount()):
+                parent = tree.topLevelItem(i)
+                groups[parent.text(0)] = [(parent.child(j).text(0), parent.child(j).text(1))
+                                           for j in range(parent.childCount())]
+            assert list(groups) == ['Attachments', 'Precedents', 'Dependents'], groups
+            return groups
+
+        def name(feature):
+            row = item_for(history, feature)
+            return row.text(history.FEATURE_NAME) or row.text(0)
+
+        groups = show_links(sketch)
+        assert groups['Attachments'] == [('XY Plane', 'Sketch plane')], groups
+        assert groups['Precedents'] == [('XY Plane', 'Direct')], groups
+        assert groups['Dependents'] == [(name(pad), 'Direct'), (name(copy), 'Indirect')], groups
+        properties.grab().save(str(output / 'relationships.png'))
+        step('change-support-with-relationships-open')
+        other = next(p for p in owner.Origin.OriginFeatures if p.Role == 'XZ_Plane')
+        sketch.PlaneReferences = [(other, [''])]
+        doc.recompute()
+        wait(550)
+        assert tree.topLevelItem(0).child(0).text(0) == 'XZ Plane'
+        assert tree.topLevelItem(1).child(0).text(0) == 'XZ Plane'
+        groups = show_links(copy)
+        assert groups['Precedents'] == [('XZ Plane', 'Indirect'), (name(sketch), 'Indirect'),
+                                        (name(pad), 'Direct')], groups
+        assert not groups['Dependents'] and not groups['Attachments']
+        assert not any(show_links(box).values())
+        ui.click(bar, bar.tabRect(1))
+        wait(200)
+        assert properties.currentWidget().objectName() == "propertyEditorData"
     finally:
         App.closeDocument(doc.Name)

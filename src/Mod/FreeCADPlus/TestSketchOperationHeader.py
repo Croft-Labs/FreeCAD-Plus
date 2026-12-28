@@ -100,10 +100,10 @@ class TestSketchOperationHeader(unittest.TestCase):
                     click(x, .57)
                 self.assertEqual(points.count(), 5)
                 self.assertEqual(self.geometry(), self.before)
-                modes = {button.text(): button for button in dock.findChildren(QtWidgets.QPushButton)
-                         if button.text() in ('Control poles', 'Through points')}
-                expected_mode = 'Through points' if command.endswith('Interpolation') else 'Control poles'
-                other_mode = 'Control poles' if expected_mode == 'Through points' else 'Through points'
+                modes = {button.text(): button for button in dock.findChildren(QtWidgets.QRadioButton)
+                         if button.text() in ('By poles', 'Through points')}
+                expected_mode = 'Through points' if command.endswith('Interpolation') else 'By poles'
+                other_mode = 'By poles' if expected_mode == 'Through points' else 'Through points'
                 self.assertTrue(modes[expected_mode].isChecked())
                 QtTest.QTest.mouseClick(modes[other_mode], left)
                 self.assertTrue(modes[other_mode].isChecked())

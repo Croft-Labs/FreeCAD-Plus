@@ -40,6 +40,7 @@
 #include <QMouseEvent>
 #include <QMenu>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QShortcut>
 #include <QKeyEvent>
 #include <QSignalBlocker>
@@ -100,12 +101,13 @@ public:
     {
         auto* modeRow = new QHBoxLayout;
         auto* modes = new QButtonGroup(this);
-        for (const auto& title : {tr("Control poles"), tr("Through points")}) {
-            auto* button = new QPushButton(title, this);
-            button->setCheckable(true);
-            modes->addButton(button, modes->buttons().size());
+        auto addMode = [&](int id, const QString& title) {
+            auto* button = new QRadioButton(title, this);
+            modes->addButton(button, id);
             modeRow->addWidget(button);
-        }
+        };
+        addMode(1, tr("Through points"));
+        addMode(0, tr("By poles"));
         modeGroup = modes;
         static_cast<QVBoxLayout*>(layout())->insertLayout(0, modeRow);
         if (auto* notice = findChild<QLabel*>(QStringLiteral("notice"))) {
@@ -119,6 +121,9 @@ public:
         points->setMaximumHeight(220);
         points->setToolTip(tr("Drag a row onto another row to change point order without moving the points."));
         layout()->addWidget(points);
+        showPrevious = new QCheckBox(tr("Show previous curve"), this);
+        showPrevious->setObjectName(QStringLiteral("BSplineShowPrevious"));
+        layout()->addWidget(showPrevious);
         remove = new QPushButton(tr("Delete selected point"), this);
         remove->setObjectName(QStringLiteral("BSplineDeletePoint"));
         up = new QPushButton(tr("Move up"), this);
@@ -211,6 +216,7 @@ public:
     QComboBox* pointType;
     QWidget* directionRow;
     QComboBox* direction;
+    QCheckBox* showPrevious;
     QCheckBox* showHandles;
     QCheckBox* autoTangents;
 };
@@ -260,11 +266,20 @@ public:
         }
     }
 
-    ~DrawSketchHandlerBSpline() override = default;
+    void deactivated() override
+    {
+        if (originalSpline) {
+            sketchgui->setPatternPreviewHidden({}, {});
+        }
+    }
 
     void activated() override
     {
         DrawSketchHandlerBSplineBase::activated();
+        if (originalSpline && !showPreviousCurve) {
+            // Hide only the saved curve in the edit view. Keep its solver geometry intact.
+            sketchgui->setPatternPreviewHidden({editIndex}, {});
+        }
         if (useCreationPanel) {
             continuousMode = false;
         }
@@ -917,6 +932,7 @@ private:
     bool resetSeekSecond;
     const bool useCreationPanel;
     int editIndex = -1;
+    bool showPreviousCurve = false;
     std::unique_ptr<Part::GeomBSplineCurve> originalSpline;
     bool editedPoles = false;
     std::unique_ptr<Part::GeomBSplineCurve> poleBaseline;
@@ -1297,9 +1313,16 @@ private:
         }
         auto* widget = creationWidget;
         widget->setComboboxVisible(0, false);
+        widget->showPrevious->setVisible(bool(originalSpline));
         if (originalSpline) {
             widget->modeGroup->button(1)->setEnabled(canUseThroughPoints);
             widget->done->setText(tr("Apply"));
+            widget->showPrevious->setChecked(showPreviousCurve);
+            QObject::connect(widget->showPrevious, &QCheckBox::toggled, widget, [this](bool checked) {
+                showPreviousCurve = checked;
+                sketchgui->setPatternPreviewHidden(checked ? std::set<int>{} : std::set<int>{editIndex}, {});
+                redrawDraft(false);
+            });
         }
         widget->showHandles->setChecked(showTangents);
         widget->autoTangents->setChecked(autoAdjustTangents);

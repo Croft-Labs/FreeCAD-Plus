@@ -92,6 +92,11 @@ class TestProjectionGroups(unittest.TestCase):
         self.doc=document.open_document(path);self.s=self.doc.getObject(name)
         self.assertEqual(projections.identities(self.s),ids);self.assertEqual(len(projections.sources(self.s,projections.records(self.s)[key])),3)
 
+    def sketch_panels(self):
+        dock=Gui.getMainWindow().findChild(QtWidgets.QDockWidget,'Tasks')
+        return {w.metaObject().className() for w in dock.findChildren(QtWidgets.QWidget)
+                if w.isVisible() and w.metaObject().className().startswith('SketcherGui::TaskSketcher')}
+
     def test_task_apply_cancel_done(self):
         # Force the next external row below the initial viewport.
         for x in range(30):
@@ -108,12 +113,17 @@ class TestProjectionGroups(unittest.TestCase):
             self.assertIn(f'{curves} curves',latest.text())
             self.assertTrue(listing.viewport().rect().intersects(listing.visualItemRect(latest)))
 
-        self.enter();Gui.runCommand('Sketcher_Projection');settle();task=projection_task._active;self.assertIsNotNone(task)
+        self.enter()
+        previous=self.sketch_panels()
+        self.assertTrue(previous)
+        Gui.runCommand('Sketcher_Projection');settle();task=projection_task._active;self.assertIsNotNone(task)
+        self.assertFalse(self.sketch_panels())
         for i in (1,2):Gui.Selection.addSelection(self.source,'Edge'+str(i));settle()
         self.assertEqual(task.sources.count(),2);self.assertEqual(len(self.s.ExternalGeo),2)
         Gui.getMainWindow().grab().save(str(Path(os.environ['PLUS_TEST_DIR'])/'projection-task.png'))
         QtTest.QTest.mouseClick(task.apply_button,QtCore.Qt.LeftButton);settle()
         self.assertEqual(task.sources.count(),0);self.assertEqual(len(projections.records(self.s)),1)
+        self.assertFalse(self.sketch_panels())
         check_projection_rows(1,2)
         Gui.Selection.addSelection(self.source,'Edge3');settle();QtTest.QTest.mouseClick(task.cancel,QtCore.Qt.LeftButton);settle()
         self.assertIsNone(projection_task._active);self.assertEqual(len(self.s.ExternalGeo),4)
@@ -121,16 +131,21 @@ class TestProjectionGroups(unittest.TestCase):
         Gui.Selection.addSelection(self.source,'Edge3');settle();QtTest.QTest.mouseClick(task.done,QtCore.Qt.LeftButton);settle()
         self.assertEqual(len(projections.records(self.s)),2);self.assertIsNone(projection_task._active)
         check_projection_rows(2,1)
+        self.assertEqual(self.sketch_panels(),previous)
 
     def test_grouped_lists_and_edit_cancel(self):
         key=self.create();self.enter()
+        previous=self.sketch_panels()
+        self.assertTrue(previous)
         for name in ('listWidgetConstraints','listWidgetElements'):
             rows=[r for r in self.rows(name) if r.text().startswith('External projection')]
             self.assertEqual(len(rows),1);self.assertIn('3 curves',rows[0].text())
         listing=Gui.getMainWindow().findChild(QtWidgets.QListWidget,'listWidgetConstraints');row=next(r for r in self.rows('listWidgetConstraints') if r.text().startswith('External projection'))
         listing.setCurrentItem(row);listing.itemActivated.emit(row);settle()
         self.assertIsNotNone(projection_task._active);self.assertEqual(projection_task._active.sources.count(),3)
+        self.assertFalse(self.sketch_panels())
         projection_task._active.clear_rows();projection_task._active.reject();settle()
+        self.assertEqual(self.sketch_panels(),previous)
         self.assertIn(key,projections.records(self.s));self.assertEqual(len(self.s.ExternalGeo),5)
 
     def select_row(self,name):

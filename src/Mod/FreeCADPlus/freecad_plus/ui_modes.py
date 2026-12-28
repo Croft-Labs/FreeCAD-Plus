@@ -115,6 +115,9 @@ def apply_modes():
                 native.hide()
             elif changed and enabled:
                 native.show()
+    if properties is not None:
+        from . import relationships
+        relationships.install(properties, dock)
     if model == 'Plus' and properties is not None:
         if changed or properties is not _property_dock:
             # Establish the owner layout on startup/mode or native-layout changes.

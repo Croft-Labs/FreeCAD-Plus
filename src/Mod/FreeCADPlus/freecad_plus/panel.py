@@ -2667,8 +2667,10 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 for sub in entry.SubElementNames or ('',)}
 
     def _sync_selection(self, reveal=False, show_history=False):
+        from . import relationships
         if not self._binding or self._recovery:
             self._image_outline.clear()
+            relationships.refresh(self)
             return
         if self._closed or self._selecting or self._updating:
             return
@@ -2730,6 +2732,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
             if (index == 2 and show_history and current == self._binding
                     and self._history_group_task is not None):
                 self._history_group_task.pick(history_refs)
+        relationships.refresh(self)
 
     def _visibility_changed(self, item, column):
         if self._updating or self._closed or self._history_eyes or column != 0:

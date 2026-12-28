@@ -1,3 +1,25 @@
+## Properties, B-splines and sketch reference tools | December 28, 2026
+
+Implemented the three approved chat previews. Properties reuses component tab
+sizing and the visible History input graph. A disposable sketch on XY, an
+extrusion and a compound verified both dependency directions. Moving the
+support to XZ refreshed the open tab. The supervised hidden desktop harness
+passed Properties with the source overlay on the working runtime (c406720b),
+including native inline focus handling. One earlier development run hit the
+existing inline focus-out check before reaching the Relationships case.
+
+Built SketcherGui. The resource-limited harness with external watchdog passed
+spline creation and editing, previous-curve display, Apply and persistence
+(e0041d5d, 194be19f), intersection selection and completion (58075173), and projection
+Apply, Cancel, Done and editing from a grouped row (7e4439cc). Tests used
+disposable documents. The projection cases ran through a disposable copy of
+the supervised harness with the intersection entry wired to TestProjectionGroups.
+
+The added previous-curve checks cover visibility, unchanged solver geometry,
+Cancel and reopening with the overlay off. The first extended run missed
+the snap-direction menu target (bf7721b1). The unchanged full rerun passed.
+Verified the four-file staging set. Installation requires a closed working copy.
+
 ## Sketcher Constraints list deletion | December 28, 2026
 
 With a horizontal constraint highlighted and its edge also selected, Delete

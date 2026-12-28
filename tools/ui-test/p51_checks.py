@@ -1727,7 +1727,7 @@ def check_spline_creation(ui, output, progress):
             assert scene["CurvesCoordinate2"] == 0, scene
             assert scene["EditMarkersCoordinate"] == 0, scene
 
-        for mode, slug in (("Control poles", "control-poles"), ("Through points", "through-points")):
+        for mode, slug in (("By poles", "control-poles"), ("Through points", "through-points")):
             progress(output, "step", action="draw-" + slug)
             initial = sketch.GeometryCount
             ui.toolbar("Sketcher_CreateBSpline")
@@ -1738,6 +1738,10 @@ def check_spline_creation(ui, output, progress):
             modes = {w.text(): w for w in task.findChildren(QtWidgets.QAbstractButton)
                      if isValid(w) and w.isVisible() and w.isCheckable()}
             assert mode in modes, (mode, tuple(modes))
+            through, poles = modes["Through points"], modes["By poles"]
+            assert all(isinstance(w, QtWidgets.QRadioButton) for w in (through, poles))
+            assert through.x() < poles.x()
+            assert not task.findChild(QtWidgets.QCheckBox, "BSplineShowPrevious").isVisible()
             assert modes["Through points"].isChecked(), "Through points must be the default"
             mode_button = modes[mode]
             if not mode_button.isChecked():
@@ -1807,9 +1811,29 @@ def check_spline_creation(ui, output, progress):
         listing = widget(QtWidgets.QListWidget, "BSplineCreationPoints")
         assert listing.count() == len(saved)
         assert spline_scene_counts(view)["EditMarkersCoordinate"] >= len(saved)
+        previous = widget(QtWidgets.QCheckBox, "BSplineShowPrevious")
+        task.grab().save(str(output / 'spline-edit.png'))
+        assert not previous.isChecked()
+        assert spline_scene_counts(view)["PointsCoordinate0"] == 2, spline_scene_counts(view)
+        ui.click(previous, QtCore.QRect(0, 0, 18, previous.height()))
+        QtTest.QTest.qWait(120)
+        assert previous.isChecked() and spline_scene_counts(view)["PointsCoordinate0"] == 4, spline_scene_counts(view)
+        assert sketch.Geometry[-1].getPoles() == original
+        ui.click(previous, QtCore.QRect(0, 0, 18, previous.height()))
+        QtTest.QTest.qWait(120)
+        assert not previous.isChecked() and spline_scene_counts(view)["PointsCoordinate0"] == 2, spline_scene_counts(view)
         assert widget(QtWidgets.QPushButton, "BSplineFinish").text() == "Apply"
         ui.click(widget(QtWidgets.QPushButton, "BSplineFinish"))
         QtTest.QTest.qWait(150)
+        assert sketch.Geometry[-1].getPoles() == original
+        check_resting_splines(2)
+        progress(output, "step", action="cancel-hidden-original")
+        ui.click(viewport, hit, double=True)
+        QtTest.QTest.qWait(180)
+        assert not widget(QtWidgets.QCheckBox, "BSplineShowPrevious").isChecked()
+        assert spline_scene_counts(view)["PointsCoordinate0"] == 2
+        ui.shortcut(QtCore.Qt.Key_Escape, QtCore.Qt.NoModifier)
+        QtTest.QTest.qWait(190)
         assert sketch.Geometry[-1].getPoles() == original
         check_resting_splines(2)
         progress(output, "step", action="delete-through-spline-from-elements")
@@ -1852,6 +1876,7 @@ def check_spline_creation(ui, output, progress):
             QtTest.QTest.qWait(150)
             listing = widget(QtWidgets.QListWidget, "BSplineCreationPoints")
             assert listing.count() == len(saved)
+            assert not widget(QtWidgets.QCheckBox, "BSplineShowPrevious").isChecked()
             origin = project(curve.value(knots[2]))
             goal = origin + QtCore.QPoint(8, offset)
             ui.drag(viewport, origin, goal)

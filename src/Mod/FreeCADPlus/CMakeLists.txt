@@ -287,6 +287,7 @@ set(FreeCADPlus_SRCS
     freecad_plus/history_groups.py
     freecad_plus/history_group_task.py
     freecad_plus/history_selection.py
+    freecad_plus/relationships.py
     freecad_plus/appearance.py
     freecad_plus/appearance_command.py
     freecad_plus/reference_image.py
@@ -506,6 +507,7 @@ install(FILES
     freecad_plus/history_groups.py
     freecad_plus/history_group_task.py
     freecad_plus/history_selection.py
+    freecad_plus/relationships.py
     freecad_plus/assembly.py
     freecad_plus/assembly_ui.py
     freecad_plus/file_actions.py

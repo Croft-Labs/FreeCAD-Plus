@@ -1,6 +1,6 @@
 # Task panel
 
-## Through Points and Control Poles
+## Through points and By poles
 
 Right-clicking an interior Through Points anchor shows Smooth, Straight and
 Corner with the current choice checked. A neighboring straight segment limits
@@ -28,10 +28,15 @@ sits immediately below them.
 
 ## B-spline creation
 
+Create and Edit show **Through points** then **By poles** as mutually exclusive
+radio buttons. Edit retains the representation of the selected spline. The
+saved curve starts hidden on each edit. **Show previous curve** overlays it for
+comparison during that edit. Apply and Cancel restore normal sketch display.
+
 In Plus Sketcher, the **B-spline** ribbon action opens **Create B-spline**
 in Tasks. New open splines default to **Through points**, which keeps the
 listed points on the curve and recalculates the poles as they move.
-**Control poles** edits the control polygon directly and supports periodic curves.
+**By poles** edits the control polygon directly and supports periodic curves.
 
 During **Through points** creation, accept an automatic snap at an endpoint
 or interior point to keep it coincident with a vertex or on an edge. Select
@@ -50,7 +55,7 @@ the viewport also changes its location. Click the curve to insert a point.
 **Delete selected point** and the Delete key can remove either endpoint,
 interior points or the last remaining point. Finish and Apply require at
 least two points and a valid curve. Saved control-pole splines retain their
-fixed pole count in Control poles mode. **Finish B-spline** saves the native
+fixed pole count in By poles mode. **Finish B-spline** saves the native
 sketch geometry in one undo step.
 Cancel and Escape discard the draft. The standalone B-spline editing group
 is removed from the Plus ribbon. The Classic toolbar and Sketch menu commands
@@ -692,6 +697,12 @@ native paths. Preserve ordinary names, canonical identities, quantities, units,
 selection/value editing, rename refresh, Undo/Redo and save/reopen. Classic task
 presentation retains its native naming. See the
 [implementation and verification](../evidence/variable-surfaces-20261129/README.md).
+
+## External Projection and Intersection in Tasks
+
+While creating or editing a projection or collecting intersections, show only
+the active workflow. Apply keeps it open. Cancel, Finish and Escape restore
+the sketch panels and their previous expansion states.
 
 ## External projection groups — November 29, 2026
 

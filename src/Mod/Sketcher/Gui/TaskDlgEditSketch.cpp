@@ -119,19 +119,6 @@ void TaskDlgEditSketch::slotToolChanged(const std::string& toolname)
     const bool isolatedTool = toolname == "DSH_Symmetry" || toolname == "DSH_Pattern"
         || toolname == "DSH_Projection" || toolname == "DSH_BSplineCreation";
     hasToolFooter = isolatedTool;
-    if (isolatedTool && symmetryPanelVisibility.empty()) {
-        for (QWidget* panel : {static_cast<QWidget*>(Messages), static_cast<QWidget*>(Constraints),
-                               static_cast<QWidget*>(Elements), static_cast<QWidget*>(SolverAdvanced)}) {
-            symmetryPanelVisibility.emplace_back(panel, !panel->isHidden());
-            panel->hide();
-        }
-    }
-    else if (!isolatedTool && !symmetryPanelVisibility.empty()) {
-        for (const auto& [panel, visible] : symmetryPanelVisibility) {
-            panel->setVisible(visible);
-        }
-        symmetryPanelVisibility.clear();
-    }
     bool widgetvisible = false;
 
     if (toolname != "DSH_None") {
@@ -193,6 +180,21 @@ void TaskDlgEditSketch::updateCancelButton()
         && sketchView->getSketchMode() == ViewProviderSketch::STATUS_SKETCH_UseHandler;
     const bool embeddedActive = !operationControls->property("SketchEmbeddedOperations").toStringList().isEmpty();
     const bool fullWorkflow = embeddedActive || (nativeActive && hasToolFooter);
+    // Embedded collectors can also open directly from an existing sketch row.
+    // Keep the saved visibility until both the handler and the panel have closed.
+    if (fullWorkflow && symmetryPanelVisibility.empty()) {
+        for (QWidget* panel : {static_cast<QWidget*>(Messages), static_cast<QWidget*>(Constraints),
+                               static_cast<QWidget*>(Elements), static_cast<QWidget*>(SolverAdvanced)}) {
+            symmetryPanelVisibility.emplace_back(panel, !panel->isHidden());
+            panel->hide();
+        }
+    }
+    else if (!fullWorkflow && !symmetryPanelVisibility.empty()) {
+        for (const auto& [panel, visible] : symmetryPanelVisibility) {
+            panel->setVisible(visible);
+        }
+        symmetryPanelVisibility.clear();
+    }
     const bool simpleOperation = nativeActive && !fullWorkflow;
     const QString title = simpleOperation ? sketchView->toolManager.getToolWidgetText() : QString();
     operationTitle->setText(title);
