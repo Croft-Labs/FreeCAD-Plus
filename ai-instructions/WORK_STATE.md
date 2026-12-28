@@ -1,3 +1,15 @@
+## Relationships selection | December 28, 2026
+
+Verified on a private desktop with resource limits, a separate watchdog and
+a disposable component. The source overlay passed e1d20b56. The installed
+application passed ddc65fbd without an overlay. The harness dragged a header,
+checked the edited nickname and automatic name, picked entries through all
+three columns, compared native selection with History and captured the 3D
+view. It checked the source list across successive picks, hidden inputs,
+support changes and switching back to native Data. The installed modules
+match their tested source files. The backup is in
+`rollback/relationships-20261228-1115`. Resumed through the existing shortcut.
+
 ## Properties, B-splines and sketch reference tools | December 28, 2026
 
 Implemented the three approved chat previews. Properties reuses component tab

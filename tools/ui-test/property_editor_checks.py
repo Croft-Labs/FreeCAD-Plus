@@ -186,12 +186,35 @@ def check_property_editor(ui, output, progress):
         copy = owner.newObject('Part::Compound', 'LastResult')
         copy.Links = [pad]
         doc.recompute()
+        from freecad_plus import history_operations
+        history_operations.set_nickname(pad, "Mounting plate", pad.Name)
+        sketch.Visibility = False
+        copy.Visibility = False
+        pad.Visibility = True
         dock.refresh()
         wait(350)
         ui.click(bar, bar.tabRect(2))
         wait(300)
         tree = properties.currentWidget()
         assert tree.objectName() == 'propertyRelationships'
+        # Check automatic sizing before dragging a divider.
+        prop_dock = next(w for w in ui.main.findChildren(QtWidgets.QDockWidget)
+                         if w.isAncestorOf(properties))
+        ui.main.resizeDocks([prop_dock], [570], QtCore.Qt.Horizontal)
+        ui.main.resizeDocks([prop_dock], [460], QtCore.Qt.Vertical)
+        wait(300)
+        header = tree.header()
+        assert [tree.headerItem().text(j) for j in range(3)] == [
+            'Nickname', 'Feature name', 'Relationship type']
+        assert all(header.sectionResizeMode(i) == QtWidgets.QHeaderView.Interactive for i in range(3))
+        assert not tree._manual
+        split = header.sectionViewportPosition(1)
+        grip = QtCore.QPoint(split - 2, header.height() // 2)
+        ui.drag(header.viewport(), grip, grip + QtCore.QPoint(-18, 0))
+        wait(200)
+        assert tree.columnWidth(0) < split - 8, (split, tree.columnWidth(0))
+        sizes = [tree.columnWidth(i) for i in range(3)]
+
         def show_links(feature):
             item = item_for(history, feature)
             history.scrollToItem(item)
@@ -201,7 +224,7 @@ def check_property_editor(ui, output, progress):
             groups = {}
             for i in range(tree.topLevelItemCount()):
                 parent = tree.topLevelItem(i)
-                groups[parent.text(0)] = [(parent.child(j).text(0), parent.child(j).text(1))
+                groups[parent.text(0)] = [(parent.child(j).text(1), parent.child(j).text(2))
                                            for j in range(parent.childCount())]
             assert list(groups) == ['Attachments', 'Precedents', 'Dependents'], groups
             return groups
@@ -214,7 +237,45 @@ def check_property_editor(ui, output, progress):
         assert groups['Attachments'] == [('XY Plane', 'Sketch plane')], groups
         assert groups['Precedents'] == [('XY Plane', 'Direct')], groups
         assert groups['Dependents'] == [(name(pad), 'Direct'), (name(copy), 'Indirect')], groups
+        from freecad_plus import history_selection
+        def follow(section, index, feature, column):
+            ref = tree.topLevelItem(section).child(index)
+            tree.scrollToItem(ref)
+            wait(130)
+            rect = tree.visualItemRect(ref)
+            rect.setLeft(header.sectionViewportPosition(column))
+            rect.setWidth(tree.columnWidth(column))
+            ui.click(tree.viewport(), rect.intersected(tree.viewport().rect()))
+            wait(400)
+            match = item_for(history, feature)
+            assert history.selectedItems() == [match], [x.text(0) for x in history.selectedItems()]
+            assert tree.selectedItems() == [ref] and properties.currentWidget() == tree
+            picks = list(history_selection.resolved_picks(dock._selection_refs()))
+            assert len(picks) == 1 and picks[0][2] == feature, picks
+            assert sizes == [tree.columnWidth(i) for i in range(3)]
+            return ref
+
+        step('inspect-links-without-losing-original-profile')
+        Gui.activeDocument().activeView().viewAxonometric()
+        Gui.activeDocument().activeView().fitAll()
+        wait(500)
+        feature_row = follow(2, 0, pad, 0)
+        assert feature_row.text(0) == 'Mounting plate' and feature_row.text(1) == name(pad)
+        assert feature_row.text(2) == 'Direct'
         properties.grab().save(str(output / 'relationships.png'))
+        history.grab().save(str(output / 'relationship-history.png'))
+        Gui.activeDocument().activeView().fitAll()
+        wait(300)
+        Gui.activeDocument().activeView().saveImage(str(output / 'relationship-viewport.png'), 850, 660, 'Current')
+        follow(2, 1, copy, 1)
+        assert not copy.Visibility and tree._overlay is not None
+        follow(0, 0, plane, 2)
+        assert not plane.Visibility and tree._overlay is not None
+        follow(1, 0, plane, 0)
+        follow(2, 0, pad, 1)
+        assert tree._overlay is None
+        assert show_links(pad)['Precedents'][-1] == (name(sketch), 'Direct')
+        show_links(sketch)
         step('change-support-with-relationships-open')
         other = next(p for p in owner.Origin.OriginFeatures if p.Role == 'XZ_Plane')
         sketch.PlaneReferences = [(other, [''])]
@@ -226,7 +287,11 @@ def check_property_editor(ui, output, progress):
         assert groups['Precedents'] == [('XZ Plane', 'Indirect'), (name(sketch), 'Indirect'),
                                         (name(pad), 'Direct')], groups
         assert not groups['Dependents'] and not groups['Attachments']
+        follow(1, 1, sketch, 1)
+        assert not sketch.Visibility and tree._overlay is not None
         assert not any(show_links(box).values())
+        assert tree._overlay is None
+        assert sizes == [tree.columnWidth(i) for i in range(3)]
         ui.click(bar, bar.tabRect(1))
         wait(200)
         assert properties.currentWidget().objectName() == "propertyEditorData"

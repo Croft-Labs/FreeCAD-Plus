@@ -1,3 +1,8 @@
+## December 28, 2026 | Relationships
+
+- [x] Approved and delivered [adjustable columns and linked History and viewport selection](ui-ux-specs/COMPONENT_PANEL.md#inspect-a-related-item).
+  [Installed verification](WORK_STATE.md#relationships-selection--december-28-2026).
+
 ## December 25, 2026 | Components panel
 
 - [x] Create dependency-checked History groups, reveal viewport picks in

@@ -49,30 +49,138 @@ class Relationships(QtWidgets.QTreeWidget):
         super().__init__()
         self.dock = dock
         self.setObjectName('propertyRelationships')
-        self.setColumnCount(2)
-        self.setHeaderHidden(True)
-        self.setSelectionMode(QtWidgets.QAbstractItemView.NoSelection)
+        self.setHeaderLabels(['Nickname', 'Feature name', 'Relationship type'])
+        self.setSelectionMode(QtWidgets.QAbstractItemView.SingleSelection)
+        self.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
+        self.itemClicked.connect(self._follow)
+        self._source = self._linked = None
+        self._overlay = None
+        self._sizing = False
+        self._manual = False
         self.setIndentation(16)
+        self.setHorizontalScrollMode(QtWidgets.QAbstractItemView.ScrollPerPixel)
         self.setIconSize(QtCore.QSize(17, 17))
         self.header().setStretchLastSection(False)
-        self.header().setSectionResizeMode(0, QtWidgets.QHeaderView.Stretch)
-        self.header().setSectionResizeMode(1, QtWidgets.QHeaderView.ResizeToContents)
+        self.header().setSectionResizeMode(QtWidgets.QHeaderView.Interactive)
+        self.header().setMinimumSectionSize(52)
+        self.header().sectionResized.connect(self._resized)
         self.setStyleSheet('QTreeView::item { padding: 4px 4px; }')
+
+    def _resized(self, index, old, new):
+        if not self._sizing and self.isVisible() and old > 0:
+            self._manual = True
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if not self._manual and self.viewport().width() > 0:
+            self._sizing = True
+            try:
+                # Keep captions readable on first use. Manual widths survive every refresh.
+                width = max(self.viewport().width(), self.header().sectionSizeHint(2) / .27)
+                for i, ratio in enumerate((.35, .38, .27)):
+                    self.header().resizeSection(i, int(width * ratio))
+            finally:
+                self._sizing = False
+
+    def hideEvent(self, event):
+        self.release()
+        super().hideEvent(event)
+
+    def history_clicked(self):
+        # A click on the same highlighted row produces no native selection change.
+        if self._linked:
+            self.release()
+            self.refresh()
+
+    def release(self):
+        self._linked = None
+        if self._overlay is not None:
+            scene, node = self._overlay
+            self._overlay = None
+            try:
+                if scene.findChild(node) >= 0:
+                    scene.removeChild(node)
+            except (RuntimeError, ReferenceError):
+                pass  # The document may have closed its scene first.
+
+    def _follow(self, item, column):
+        record = item.data(0, QtCore.Qt.UserRole)
+        if not record:
+            return
+        dock = self.dock
+        history = dock.trees[2]
+        entry = dock._maps[2].get(record.key)
+        if entry is None or entry.data(0, QtCore.Qt.UserRole).selection != record.selection:
+            self.refresh()
+            return
+        self.release()
+        self._linked = record.selection
+        # Let History resolve the active occurrence and publish its native viewport pick.
+        dock.tabs.setCurrentIndex(2)
+        history.setCurrentItem(entry, 0, QtCore.QItemSelectionModel.ClearAndSelect
+                               | QtCore.QItemSelectionModel.Rows)
+        history.scrollToItem(entry)
+        if self._linked and history.selectedItems() == [entry] and record.visible is False:
+            self._preview_hidden(record)
+
+    def _preview_hidden(self, record):
+        """Temporarily outline consumed inputs without changing their visibility or undo state."""
+        import FreeCAD as App
+        import FreeCADGui as Gui
+        import Part
+        from .appearance_highlight import preferences
+        from .task_panel.native_preview import branch
+        enabled, color, _, _ = preferences()
+        if not enabled:
+            return
+        try:
+            doc, name, path = record.selection
+            root = App.getDocument(doc).getObject(name)
+            obj = panel.lookup(record.ref)
+            if obj.TypeId == 'App::Plane':
+                # Origin planes are view-only. Size their highlight to the inspected geometry.
+                source = panel.lookup(self._source)
+                span = max(1., source.Shape.BoundBox.DiagonalLength) if hasattr(source, 'Shape') else 1.
+                shape = Part.makePlane(span, span, App.Vector(-span / 2, -span / 2, 0))
+                shape.Placement = root.getSubObject(path, 3)
+            else:
+                shape = Part.getShape(root, path, needSubElement=True)
+            if shape.isNull():
+                return
+            rgb = tuple((color >> shift & 255) / 255. for shift in (24, 16, 8))
+            node = branch(shape, App.Placement(), rgb, rgb, overlay=True, edges_only=True)
+            node.setName('PlusRelationshipOutline')
+            scene = Gui.getDocument(doc).activeView().getSceneGraph()
+            scene.addChild(node)
+            self._overlay = scene, node
+        except (RuntimeError, ReferenceError, ValueError, TypeError) as error:
+            self.dock._message(str(error))
 
     def showEvent(self, event):
         super().showEvent(event)
         self.refresh()
 
     def refresh(self):
-        self.clear()
         dock = self.dock
         if dock._closed or dock._recovery or not dock._binding:
+            self.release()
+            self.clear()
             return
         history = dock.trees[2]
         selected = history.selectedItems()
-        if len(selected) != 1 or selected[0].data(0, QtCore.Qt.UserRole).kind != 'history':
+        current = selected[0].data(0, QtCore.Qt.UserRole) if len(selected) == 1 else None
+        # Native selection notifications also arrive for our own History pick.
+        # Keep the source list and the user's scroll position while inspecting its rows.
+        if (current and self._linked and self._linked == current.selection
+                and ('history', self._source) in dock._maps[2]):
+            return
+        self.release()
+        self.clear()
+        self._source = None
+        if not current or current.kind != 'history':
             QtWidgets.QTreeWidgetItem(self, ['Select one History item.'])
             return
+        self._source = current.ref
         try:
             owner, _ = dock._assembly_eye_context
             items = {}
@@ -81,10 +189,11 @@ class Relationships(QtWidgets.QTreeWidget):
                 row = item.data(0, QtCore.Qt.UserRole)
                 if row and row.kind == 'history':
                     items[panel.lookup(row.ref)] = item
-            target = panel.lookup(selected[0].data(0, QtCore.Qt.UserRole).ref)
+            target = panel.lookup(current.ref)
             groups = relationships(owner, list(items), target)
             for title, entries in zip(('Attachments', 'Precedents', 'Dependents'), groups):
                 section = QtWidgets.QTreeWidgetItem(self, [title])
+                section.setFlags(section.flags() & ~QtCore.Qt.ItemIsSelectable)
                 section.setFirstColumnSpanned(True)
                 font = self.font()
                 font.setBold(True)
@@ -93,11 +202,12 @@ class Relationships(QtWidgets.QTreeWidget):
                 for obj, role in entries:
                     item = items[obj]
                     name = item.text(history.FEATURE_NAME) or item.text(0)
-                    row = QtWidgets.QTreeWidgetItem(section, [name, role])
+                    alias = item.text(history.NICKNAME) or name
+                    row = QtWidgets.QTreeWidgetItem(section, [alias, name, role])
+                    row.setData(0, QtCore.Qt.UserRole, item.data(0, QtCore.Qt.UserRole))
                     row.setIcon(0, item.icon(0))
-                    alias = item.text(0)
-                    row.setToolTip(0, name if not alias or alias == name else name + '\n' + alias)
-                    row.setForeground(1, self.palette().placeholderText())
+                    for column in range(3):
+                        row.setToolTip(column, row.text(column))
                 section.setExpanded(True)
         except (RuntimeError, ValueError, ReferenceError) as error:
             self.clear()

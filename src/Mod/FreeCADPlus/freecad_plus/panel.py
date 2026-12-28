@@ -2655,6 +2655,9 @@ class ComponentPanel(QtWidgets.QDockWidget):
             self._image_outline.clear()
 
     def _pick_history_row(self, item, column):
+        tree = getattr(self, 'relationships', None)
+        if tree is not None and isValid(tree) and tree.isVisible():
+            tree.history_clicked()
         task = self._history_group_task
         row = item.data(0, _ROLE)
         if task is not None and row.kind == 'history' and item.isSelected():

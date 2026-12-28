@@ -84,6 +84,25 @@ appears as both an attachment and an input. List direct and indirect inputs
 and consumers once each, in the active component's History order, using the
 same feature names and icons. Clear the list when the selection clears.
 
+### Inspect a related item
+
+Relationships shows **Nickname**, **Feature name** and **Relationship type**.
+All three columns support header dragging. Use the History nickname, feature
+name and icon. A click in any cell highlights the whole row, reveals the
+matching History entry and selects its geometry in the active occurrence.
+Keep the original feature's list and the chosen widths while inspecting
+successive entries. Clicking in History explicitly changes the source.
+Hidden geometry uses a temporary, unpickable outline. Preserve visibility,
+placement and document state.
+
+The owner approved the layout and click behavior in chat after seeing
+the native fixture and requested implementation. Local companion review
+`ba07bf82c176`, baseline `686b1073710904d3b54a5340413f89fe6a34d4fe`, UI file `relationships.py`.
+[Before](../../../relationships-review/session/ba07bf82c176/baseline-4565a1d1.png) ·
+[Approved](../../../relationships-review/session/ba07bf82c176/candidate-7e87074a.png).
+The preview simulated the link on an example plate. The supervised native
+test covers actual linked selection. See [verification](../WORK_STATE.md).
+
 ## Self-contained assembly bundles
 
 Choose **FreeCAD Plus assembly bundle (.cadassy)** in **Save As** to
