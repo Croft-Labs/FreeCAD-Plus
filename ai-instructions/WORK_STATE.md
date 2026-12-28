@@ -1,3 +1,21 @@
+## Sketch B-spline point order and axis picks | December 27, 2026
+
+Approved in chat after the isolated task-panel preview. New open curves
+start in Through points. List drag and the Move up/down buttons reorder
+anchors with their handles and snap choices. Endpoints are removable.
+Finish and Apply require a valid curve and at least two points. Project
+axis snaps by zeroing only the normal coordinate. Retarget saved links
+when the point they reference moves to another knot or endpoint.
+
+Incremental development SketcherGui build passed. Supervised hidden
+--spline-creation run a2f8cf10 passed with Windows job limits and external
+watchdog. Verified both list drag directions, both buttons, deletion to
+zero, blocked Enter, line and circle relationships after changing references,
+Y-axis endpoint after save and reopen, and the saved endpoint moved to an
+interior join after a second round trip. Applied a replacement endpoint
+after reducing the stored curve to one point. Disposable documents only.
+Development build verified. Owner installation pending.
+
 ## Attach Sketch nickname order | December 27, 2026
 
 Approved Qt preview c52374124387. The sketch heading and support plane

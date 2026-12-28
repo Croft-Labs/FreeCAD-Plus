@@ -1291,20 +1291,60 @@ def check_spline_snaps(ui, output, progress):
         task = ui.main.findChild(QtWidgets.QDockWidget, "Tasks")
         mode = next(w for w in task.findChildren(QtWidgets.QAbstractButton)
                     if isValid(w) and w.isVisible() and w.text() == "Through points")
-        if not mode.isChecked():
-            ui.click(mode)
-        wait(250)
+        assert mode.isChecked(), "New open B-splines must start in Through points"
         listing = widget(QtWidgets.QListWidget, "BSplineCreationPoints")
+        up = widget(QtWidgets.QPushButton, "BSplineMoveUp")
+        down = widget(QtWidgets.QPushButton, "BSplineMoveDown")
+        delete = widget(QtWidgets.QPushButton, "BSplineDeletePoint")
+        finish = widget(QtWidgets.QPushButton, "BSplineFinish")
+
+        def row(i):
+            return listing.visualItemRect(listing.item(i))
+
+        step("delete-first-last-and-only-point")
+        pick(-21, 5)
+        pick(-13, 17)
+        pick(-10, 8)
+        ui.click(listing.viewport(), row(0))
+        assert not up.isEnabled() and down.isEnabled()
+        ui.click(delete)
+        assert listing.count() == 2 and finish.isEnabled()
+        ui.click(listing.viewport(), row(1))
+        assert not down.isEnabled() and up.isEnabled()
+        QtTest.QTest.keyClick(listing, QtCore.Qt.Key_Delete)
+        assert listing.count() == 1 and not finish.isEnabled()
+        QtTest.QTest.keyClick(listing, QtCore.Qt.Key_Return)
+        wait(100)
+        assert sketch.GeometryCount == 3 and listing.isVisible()
+        ui.click(delete)
+        assert listing.count() == 0 and not delete.isEnabled() and not finish.isEnabled()
+
+        step("reorder-snapped-points")
         pick(-28, 10)
-        pick(4, 24)
         pick(17, 13)
+        pick(4, 24)
         pick(32, 4)
         assert listing.count() == 4
+        ui.drag(listing.viewport(), row(2).center(), row(1).center())
+        assert listing.currentRow() == 1, listing.currentRow()
         step("set-direction")
         choose(0, 1)
         choose(1, 2)
         choose(3, 1)
         choose(1, 2)
+        ui.click(listing.viewport(), row(0))
+        ui.click(down)
+        assert listing.currentRow() == 1
+        assert widget(QtWidgets.QComboBox, "BSplineDirection").currentIndex() == 1
+        ui.click(up)
+        assert listing.currentRow() == 0
+        ui.drag(listing.viewport(), row(1).center(), row(3).center())
+        assert listing.currentRow() == 3
+        assert widget(QtWidgets.QComboBox, "BSplineDirection").currentIndex() == 2
+        ui.click(up)
+        ui.click(up)
+        assert listing.currentRow() == 1
+        step("check-reordered-directions")
         ui.main.grab().scaledToWidth(1250).save(str(output / "relations.png"))
         from pivy import coin
 
@@ -1329,6 +1369,32 @@ def check_spline_snaps(ui, output, progress):
         wait(1000)
         assert sketch.GeometryCount > 3
         assert sketch.Geometry[3].TypeId == "Part::GeomBSplineCurve"
+        step("place-last-point-on-y-axis")
+        ui.toolbar("Sketcher_CreateBSpline")
+        wait(300)
+        listing = widget(QtWidgets.QListWidget, "BSplineCreationPoints")
+        pick(-40, 18)
+        pick(-36, 24)
+        pick(-18, 30)
+        pick(-12, 21)
+        ui.click(listing.viewport(), row(0))
+        ui.click(widget(QtWidgets.QPushButton, "BSplineDeletePoint"))
+        ui.click(listing.viewport(), row(2))
+        QtTest.QTest.keyClick(listing, QtCore.Qt.Key_Delete)
+        assert listing.count() == 2
+        pick(0, 18)
+        assert listing.count() == 3
+        axis_id = sketch.GeometryCount
+        ui.click(widget(QtWidgets.QPushButton, "BSplineFinish"))
+        wait(650)
+
+        def verify_axis():
+            endpoint = sketch.Geometry[axis_id].EndPoint
+            assert abs(endpoint.x) < 1e-5 and abs(endpoint.y - 18) < .6, endpoint
+            assert any(c.Type == 'PointOnObject' and c.First == axis_id and c.FirstPos == 2
+                       and c.Second == -2 for c in sketch.Constraints), sketch.Constraints
+
+        verify_axis()
         box = widget(QtWidgets.QDialogButtonBox, "SketchOperationControls")
         ui.click(box.button(QtWidgets.QDialogButtonBox.Close))
         wait(660)
@@ -1340,6 +1406,8 @@ def check_spline_snaps(ui, output, progress):
         doc = open_copy(ui, path, step)
         sketch = doc.getObject(name)
         assert sketch.solve() == 0
+        verify_axis()
+        step("verified-axis-after-reopen")
         curve = sketch.Geometry[3]
         poles = curve.getPoles()
         assert (curve.StartPoint - sketch.Geometry[0].EndPoint).Length < 1e-5
@@ -1370,6 +1438,78 @@ def check_spline_snaps(ui, output, progress):
         assert unit(ref.EndPoint-ref.StartPoint).cross(after[3]-ref.StartPoint).Length < 1e-6
         assert abs((after[9]-sketch.Geometry[2].Center).Length-10) < 1e-5
         assert abs((after[9]-after[8]).dot(after[9]-sketch.Geometry[2].Center)) < 1e-5
+
+        step("reorder-reopened-axis-endpoint")
+        def edit_axis_curve():
+            nonlocal gui_doc, view, viewport, listing
+            editing.edit_feature(doc, sketch)
+            wait(650)
+            gui_doc = Gui.activeDocument()
+            view = gui_doc.activeView()
+            view.fitAll()
+            wait(550)
+            viewport = view.graphicsView().viewport()
+            spline = sketch.Geometry[axis_id]
+            hit = spline.value(.5)
+            ui.click(viewport, QtCore.QRect(project(hit.x, hit.y), QtCore.QSize(1, 1)), double=True)
+            wait(420)
+            listing = widget(QtWidgets.QListWidget, "BSplineCreationPoints")
+            assert listing.count() == 3
+            return spline.getPoles()[::3]
+
+        original = edit_axis_curve()
+        ui.drag(listing.viewport(), row(2).center(), row(1).center())
+        assert listing.currentRow() == 1
+        ui.click(widget(QtWidgets.QPushButton, "BSplineFinish"))
+        wait(650)
+        assert sketch.solve() == 0
+        reordered = sketch.Geometry[axis_id].getPoles()[::3]
+        assert all((reordered[i] - original[j]).Length < 1e-5 for i, j in enumerate([0, 2, 1])), (
+            original, reordered)
+        assert any(c.Type == "PointOnObject" and c.Second == -2 and any(
+            a.Type == "InternalAlignment" and a.First == c.First and a.Second == axis_id
+            and (sketch.Geometry[c.First].Center - reordered[1]).Length < 1e-5
+            for a in sketch.Constraints)
+            for c in sketch.Constraints), sketch.Constraints
+        step("verified-reopened-reorder")
+        # An extra save verifies the axis link survives the endpoint becoming a join.
+        box = widget(QtWidgets.QDialogButtonBox, "SketchOperationControls")
+        ui.click(box.button(QtWidgets.QDialogButtonBox.Close))
+        wait(650)
+        ui.menu("&File", "Std_Save")
+        wait(400)
+        ui.menu("&File", "Std_CloseActiveWindow")
+        wait(550)
+        doc = open_copy(ui, path, step)
+        sketch = doc.getObject(name)
+        assert sketch.solve() == 0
+        current = sketch.Geometry[axis_id].getPoles()[::3]
+        assert all((a - b).Length < 1e-5 for a, b in zip(current, reordered, strict=True))
+        assert any(c.Type == "PointOnObject" and c.Second == -2 and c.First >= 0
+                   and (sketch.Geometry[c.First].Center - current[1]).Length < 1e-5
+                   for c in sketch.Constraints), sketch.Constraints
+        step("verified-saved-axis-join")
+
+        step("delete-saved-endpoints-and-recover-from-one")
+        edit_axis_curve()
+        apply = widget(QtWidgets.QPushButton, "BSplineFinish")
+        delete = widget(QtWidgets.QPushButton, "BSplineDeletePoint")
+        ui.click(listing.viewport(), row(0))
+        ui.click(delete)
+        assert listing.count() == 2 and apply.isEnabled()
+        ui.click(listing.viewport(), row(1))
+        ui.click(delete)
+        assert listing.count() == 1 and not apply.isEnabled()
+        pick(-22, 26)
+        assert listing.count() == 2 and apply.isEnabled()
+        ui.click(apply)
+        wait(550)
+        assert not isValid(listing) or not listing.isVisible()
+        assert sketch.solve() == 0
+        shortened = sketch.Geometry[axis_id]
+        assert (shortened.StartPoint - current[1]).Length < 1e-5, shortened.StartPoint
+        assert (shortened.EndPoint - V(-22, 26, 0)).Length < .6, shortened.EndPoint
+        step("verified-saved-endpoint-deletes")
     finally:
         style.SetUnsigned("SelectionColor", selection)
         style.SetUnsigned("HighlightColor", highlight)
@@ -1442,6 +1582,7 @@ def check_spline_creation(ui, output, progress):
             modes = {w.text(): w for w in task.findChildren(QtWidgets.QAbstractButton)
                      if isValid(w) and w.isVisible() and w.isCheckable()}
             assert mode in modes, (mode, tuple(modes))
+            assert modes["Through points"].isChecked(), "Through points must be the default"
             mode_button = modes[mode]
             if not mode_button.isChecked():
                 ui.click(mode_button)

@@ -24,6 +24,8 @@
 #define SKETCHERGUI_DrawSketchHandlerBSpline_H
 
 #include <numeric>
+#include <map>
+#include <utility>
 
 #include <algorithm>
 #include <functional>
@@ -35,6 +37,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
+#include <QMouseEvent>
 #include <QMenu>
 #include <QPushButton>
 #include <QShortcut>
@@ -114,10 +117,20 @@ public:
         points->setObjectName(QStringLiteral("BSplineCreationPoints"));
         points->setAccessibleName(tr("B-spline points"));
         points->setMaximumHeight(220);
+        points->setToolTip(tr("Drag a row onto another row to change point order without moving the points."));
         layout()->addWidget(points);
         remove = new QPushButton(tr("Delete selected point"), this);
         remove->setObjectName(QStringLiteral("BSplineDeletePoint"));
-        layout()->addWidget(remove);
+        up = new QPushButton(tr("Move up"), this);
+        down = new QPushButton(tr("Move down"), this);
+        up->setObjectName(QStringLiteral("BSplineMoveUp"));
+        down->setObjectName(QStringLiteral("BSplineMoveDown"));
+        auto* actions = new QHBoxLayout;
+        actions->addWidget(up);
+        actions->addWidget(down);
+        actions->addWidget(remove);
+        static_cast<QVBoxLayout*>(layout())->addLayout(actions);
+        points->viewport()->installEventFilter(this);
         pointType = new QComboBox(this);
         pointType->setObjectName(QStringLiteral("BSplinePointType"));
         layout()->addWidget(pointType);
@@ -155,6 +168,24 @@ public:
 
     bool eventFilter(QObject* watched, QEvent* event) override
     {
+        // Keep row drags local to the sketch task. The list handles selection
+        // and autoscroll. Only a release inside the list changes the draft.
+        if (reorderable && watched == points->viewport()) {
+            if (event->type() == QEvent::MouseButtonPress) {
+                auto* mouse = static_cast<QMouseEvent*>(event);
+                pressPosition = mouse->pos();
+                dragRow = mouse->button() == Qt::LeftButton ? points->indexAt(pressPosition).row() : -1;
+            }
+            else if (event->type() == QEvent::MouseButtonRelease && dragRow >= 0) {
+                auto* mouse = static_cast<QMouseEvent*>(event);
+                const int from = std::exchange(dragRow, -1);
+                const int to = points->indexAt(mouse->pos()).row();
+                if (mouse->button() == Qt::LeftButton && to >= 0 && from != to
+                    && (mouse->pos() - pressPosition).manhattanLength() >= QApplication::startDragDistance()) {
+                    points->model()->moveRow({}, from, {}, to > from ? to + 1 : to);
+                }
+            }
+        }
         if (watched == points
             && (event->type() == QEvent::ShortcutOverride || event->type() == QEvent::KeyPress)
             && static_cast<QKeyEvent*>(event)->key() == Qt::Key_Delete) {
@@ -167,8 +198,13 @@ public:
         return SketcherToolDefaultWidget::eventFilter(watched, event);
     }
 
+    int dragRow = -1;
+    QPoint pressPosition;
+    bool reorderable = false;
     QButtonGroup* modeGroup;
     QListWidget* points;
+    QPushButton* up;
+    QPushButton* down;
     QPushButton* remove;
     QPushButton* cancel;
     QPushButton* done;
@@ -202,6 +238,7 @@ public:
     DrawSketchHandlerBSpline(int index, const Part::GeomBSplineCurve& spline, bool hasControlPoles)
         : DrawSketchHandlerBSpline(ConstructionMethod::ControlPoints, spline.isPeriodic())
     {
+        throughPoints = false;  // Restore the representation of the selected curve.
         editIndex = index;
         originalSpline.reset(static_cast<Part::GeomBSplineCurve*>(spline.clone()));
         for (const auto& pole : spline.getPoles()) {
@@ -212,8 +249,10 @@ public:
         const auto weights = spline.getWeights();
         canUseThroughPoints = !periodic && spline.getDegree() <= 3
             && std::adjacent_find(weights.begin(), weights.end(), std::not_equal_to<>()) == weights.end();
-        if (!hasControlPoles && canUseThroughPoints && spline.getDegree() == 3
-            && spline.countKnots() >= 2) {
+        // Multi-span through splines may expose a subset of their poles for
+        // snap constraints. Their internal joins still have multiplicity three.
+        if (canUseThroughPoints && spline.getDegree() == 3 && spline.countKnots() >= 2
+            && (!hasControlPoles || spline.countKnots() > 2)) {
             const auto mults = spline.getMultiplicities();
             if (std::all_of(mults.begin() + 1, mults.end() - 1, [](int m) { return m == 3; })) {
                 readThroughSpline(spline);
@@ -579,7 +618,7 @@ private:
             }
             return {
                 {tr("%1 place, select, or insert a point"), {MouseLeft}},
-                {tr("%1 delete the selected interior point"), {KeyDelete}},
+                {tr("%1 delete the selected point"), {KeyDelete}},
                 switchModeHint,
             };
         }
@@ -876,7 +915,7 @@ private:
     std::unique_ptr<Part::GeomBSplineCurve> originalSpline;
     bool editedPoles = false;
     std::unique_ptr<Part::GeomBSplineCurve> poleBaseline;
-    bool throughPoints = false;
+    bool throughPoints = useCreationPanel && !periodic;
     bool canUseThroughPoints = false;
     inline static bool showTangents = true;
     inline static bool autoAdjustTangents = true;
@@ -899,6 +938,10 @@ private:
 
     std::vector<std::vector<AutoConstraint>> sugConstraintsBackup;
 
+    // Original knot index for a saved through point. Inserted anchors have no
+    // solver references. Draft splines carry their own per-point suggestions.
+    std::vector<int> sourceRows;
+
     void readThroughSpline(const Part::GeomBSplineCurve& spline)
     {
         using namespace BSplineThroughPoints;
@@ -912,6 +955,8 @@ private:
         const auto poles = bezier->getPoles();
         points.clear();
         handles.assign((poles.size() + 2) / 3, std::nullopt);
+        sourceRows.resize(handles.size());
+        std::iota(sourceRows.begin(), sourceRows.end(), 0);
         directions.assign(handles.size(), Direction::Free);
         straightSpans.assign(handles.size() - 1, false);
         auto point = [&](size_t i) { return Point(poles[i].x, poles[i].y); };
@@ -984,6 +1029,13 @@ private:
                 const auto p = sketchgui->getSketchObject()->getPoint(link->GeoId, link->PosId);
                 points[i] = Point(p.x, p.y);
             }
+            // An axis snap fixes just one coordinate. Keep the other at the pick.
+            else if (link->GeoId == Sketcher::GeoEnum::VAxis) {
+                points[i].x = 0;
+            }
+            else if (link->GeoId == Sketcher::GeoEnum::HAxis) {
+                points[i].y = 0;
+            }
             else if (curve && curve->closestParameter(Base::Vector3d(points[i].x, points[i].y, 0), u)) {
                 const auto p = curve->pointAtParameter(u);
                 points[i] = Point(p.x, p.y);
@@ -1040,11 +1092,12 @@ private:
 
     void changeMode(bool through)
     {
-        if (through == throughPoints || (through && periodic)) {
+        if (through == throughPoints || (through && periodic)
+            || (originalSpline && (ShapeGeometry.empty() || orderChanged()))) {
             redrawDraft(false);
             return;
         }
-        if (originalSpline && !ShapeGeometry.empty()) {
+        if (originalSpline) {
             const auto& current = static_cast<const Part::GeomBSplineCurve&>(*ShapeGeometry.front());
             if (through) {
                 readThroughSpline(current);
@@ -1185,6 +1238,17 @@ private:
                 redrawDraft();
             }
         });
+        QObject::connect(widget->up, &QPushButton::clicked, widget, [this] {
+            moveRow(selectedPoint, selectedPoint - 1);
+        });
+        QObject::connect(widget->down, &QPushButton::clicked, widget, [this] {
+            moveRow(selectedPoint, selectedPoint + 1);
+        });
+        QObject::connect(widget->points->model(), &QAbstractItemModel::rowsMoved, widget,
+                         [this](const QModelIndex&, int first, int, const QModelIndex&, int destination) {
+            // Qt reports the insertion boundary before removing the source row.
+            moveRow(first, destination > first ? destination - 1 : destination);
+        });
         QObject::connect(widget->remove, &QPushButton::clicked, widget, [this] {
             removeDraftPoint();
         });
@@ -1254,7 +1318,7 @@ private:
             const auto& [index, position] = *insertion;
             insertDraftPoint(index, position);
         }
-        else if (originalSpline) {
+        else if (originalSpline && points.size() >= 2) {
             selectedPoint = -1;
             redrawDraft();
         }
@@ -1268,6 +1332,9 @@ private:
         if (throughPoints) {
             const bool wasStraight = straightSpans[index - 1];
             straightSpans.insert(straightSpans.begin() + index, wasStraight);
+            if (originalSpline) {
+                sourceRows.insert(sourceRows.begin() + index, -1);
+            }
         }
         handles.insert(handles.begin() + index, std::nullopt);
         directions.insert(directions.begin() + index, Direction::Free);
@@ -1336,8 +1403,14 @@ private:
         const bool first = points.empty();
         points.push_back(prevCursorPosition);
         resizeThroughData();
-        multiplicities.push_back(1);
-        draftSuggestions.push_back(sugConstraints[first ? 0 : 1]);
+        if (originalSpline) {
+            sourceRows.push_back(-1);
+            editedPoles = true;
+        }
+        else {
+            multiplicities.push_back(1);
+            draftSuggestions.push_back(sugConstraints[first ? 0 : 1]);
+        }
         distances.resize(points.size(), -1);
         selectedPoint = static_cast<int>(points.size()) - 1;
         redrawDraft();
@@ -1466,6 +1539,9 @@ private:
                 std::swap(points[index], points[next]);
                 std::swap(handles[index], handles[next]);
                 std::swap(directions[index], directions[next]);
+                if (originalSpline) {
+                    std::swap(sourceRows[index], sourceRows[next]);
+                }
                 if (!originalSpline) {
                     std::swap(draftSuggestions[index], draftSuggestions[next]);
                 }
@@ -1528,28 +1604,102 @@ private:
         redrawDraft();
     }
 
+    bool orderChanged() const
+    {
+        if (!originalSpline || !throughPoints) {
+            return false;
+        }
+        if (sourceRows.size() != static_cast<size_t>(originalSpline->countKnots())) {
+            return true;
+        }
+        for (size_t row = 0; row < sourceRows.size(); ++row) {
+            if (sourceRows[row] != static_cast<int>(row)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool canChangeOrder() const
+    {
+        return !originalSpline || throughPoints;
+    }
+
+    void moveRow(int from, int to)
+    {
+        const int count = static_cast<int>(points.size());
+        if (!canChangeOrder() || from < 0 || from >= count || to < 0 || to >= count || from == to) {
+            return;
+        }
+        const int first = std::min(from, to);
+        const int last = std::max(from, to);
+        auto move = [=](auto& data) {
+            std::rotate(data.begin() + first, data.begin() + (from < to ? first + 1 : last),
+                        data.begin() + last + 1);
+        };
+        move(points);
+        move(handles);
+        move(directions);
+        if (originalSpline) {
+            move(sourceRows);
+        }
+        if (!originalSpline) {
+            move(multiplicities);
+            move(draftSuggestions);
+        }
+        // A straight segment belongs to an adjacent pair, not to a list row.
+        // Keep the spans inside the shifted block and clear only broken joins.
+        if (throughPoints) {
+            if (from < to) {
+                std::rotate(straightSpans.begin() + first, straightSpans.begin() + first + 1,
+                            straightSpans.begin() + last);
+            }
+            else {
+                std::rotate(straightSpans.begin() + first, straightSpans.begin() + last - 1,
+                            straightSpans.begin() + last);
+            }
+            straightSpans[from < to ? last - 1 : first] = false;
+            if (first > 0) {
+                straightSpans[first - 1] = false;
+            }
+            if (last < count - 1) {
+                straightSpans[last] = false;
+            }
+        }
+        distances.assign(points.size(), -1);
+        selectedPoint = to;
+        editedPoles = true;
+        redrawDraft();
+        creationWidget->points->scrollToItem(creationWidget->points->currentItem());
+    }
+
     void removeDraftPoint()
     {
-        if ((originalSpline && !throughPoints) || selectedPoint <= 0
-            || selectedPoint + 1 >= static_cast<int>(points.size())) {
+        if (!canChangeOrder() || selectedPoint < 0 || selectedPoint >= static_cast<int>(points.size())) {
             return;
+        }
+        if (!straightSpans.empty()) {
+            const int span = std::min(selectedPoint, static_cast<int>(straightSpans.size()) - 1);
+            if (selectedPoint > 0 && selectedPoint < static_cast<int>(straightSpans.size())) {
+                straightSpans[selectedPoint - 1] = false;
+            }
+            straightSpans.erase(straightSpans.begin() + span);
+        }
+        if (originalSpline) {
+            sourceRows.erase(sourceRows.begin() + selectedPoint);
         }
         points.erase(points.begin() + selectedPoint);
         handles.erase(handles.begin() + selectedPoint);
         directions.erase(directions.begin() + selectedPoint);
-        if (throughPoints) {
-            straightSpans[selectedPoint - 1] = false;
-            straightSpans.erase(straightSpans.begin() + selectedPoint);
-            editedPoles = true;
-        }
         if (!originalSpline) {
             multiplicities.erase(multiplicities.begin() + selectedPoint);
             draftSuggestions.erase(draftSuggestions.begin() + selectedPoint);
         }
-        distances.resize(points.size() + 1, -1);
-        distances.erase(distances.begin() + selectedPoint);
-        distances[selectedPoint] = -1;
+        distances.assign(points.size(), -1);
+        selectedPoint = std::min(selectedPoint, static_cast<int>(points.size()) - 1);
         draggingPoint = false;
+        tangentDrag.reset();
+        editedPoles = true;
         redrawDraft();
     }
 
@@ -1649,11 +1799,17 @@ private:
                 }
                 item->setText(label);
             }
-            widget->points->setCurrentRow(selectedPoint);
+            widget->points->setCurrentRow(selectedPoint, QItemSelectionModel::ClearAndSelect);
         }
         widget->modeGroup->button(byPoles ? 0 : 1)->setChecked(true);
-        widget->remove->setEnabled((!originalSpline || throughPoints) && selectedPoint > 0
-                                   && selectedPoint + 1 < static_cast<int>(points.size()));
+        widget->modeGroup->button(0)->setEnabled(!orderChanged());
+        widget->modeGroup->button(1)->setEnabled(originalSpline ? canUseThroughPoints : !periodic);
+        const bool selected = canChangeOrder() && selectedPoint >= 0
+            && selectedPoint < static_cast<int>(points.size());
+        widget->reorderable = canChangeOrder();
+        widget->up->setEnabled(selected && selectedPoint > 0);
+        widget->down->setEnabled(selected && selectedPoint + 1 < static_cast<int>(points.size()));
+        widget->remove->setEnabled(selected);
         refreshDirection(widget);
         widget->showHandles->setEnabled(throughPoints);
         widget->autoTangents->setEnabled(throughPoints);
@@ -1686,8 +1842,12 @@ private:
                 widget->pointType->setEnabled(false);
             }
         }
-        widget->done->setEnabled(!ShapeGeometry.empty());
-        if (throughPoints && points.size() >= 2) {
+        widget->done->setEnabled(points.size() >= 2 && !ShapeGeometry.empty());
+        if (points.size() < 2) {
+            widget->setNoticeText(points.empty() ? tr("Click in the sketch to place the first point.")
+                                                 : tr("Add one more point to finish the spline."));
+        }
+        else if (throughPoints) {
             widget->setNoticeText(tr("Drag points or their tangent handles. Right-click between "
                                      "points to straighten or curve a segment."));
         }
@@ -1696,15 +1856,25 @@ private:
                 tr("Drag a control pole to reshape this spline. Existing constraints remain in effect.")
             );
         }
-        else if (points.size() < 2) {
-            widget->setNoticeText(points.empty() ? tr("Click in the sketch to place the first point.")
-                                               : tr("Click in the sketch to add the next point."));
-        }
         else {
             widget->setNoticeText(ShapeGeometry.empty()
                 ? tr("The spline could not be constructed. Separate overlapping points or adjust their order.")
                 : tr("Click the curve to insert a point. Drag points to reshape or reorder them."));
         }
+    }
+
+    int addPoleReference(int curveId, int pole, const Base::Vector3d& p, std::ostringstream& commands)
+    {
+        const int id = getHighestCurveIndex() + 1;
+        Gui::cmdAppObjectArgs(
+            sketchgui->getObject(),
+            "addGeometry(Part.Circle(App.Vector(%.17g,%.17g,0),App.Vector(0,0,1),1),True)",
+            p.x, p.y
+        );
+        commands << "Sketcher.Constraint('InternalAlignment:Sketcher::BSplineControlPoint',"
+                 << id << ",3," << curveId << "," << pole << "),"
+                 << "Sketcher.Constraint('Weight'," << id << ",1.0),";
+        return id;
     }
 
     // In this piecewise cubic the through point at join i is pole 3*i.
@@ -1726,15 +1896,7 @@ private:
             }
             auto& id = helpers.at(pole);
             if (id == GeoEnum::GeoUndef) {
-                id = getHighestCurveIndex() + 1;
-                const auto& p = poles.at(pole);
-                Gui::cmdAppObjectArgs(
-                    object, "addGeometry(Part.Circle(App.Vector(%.17g,%.17g,0),App.Vector(0,0,1),1),True)",
-                    p.x, p.y
-                );
-                commands << "Sketcher.Constraint('InternalAlignment:Sketcher::BSplineControlPoint',"
-                         << id << ",3," << curveId << "," << pole << "),"
-                         << "Sketcher.Constraint('Weight'," << id << ",1.0),";
+                id = addPoleReference(curveId, pole, poles.at(pole), commands);
             }
             return {id, PointPos::mid};
         };
@@ -1803,6 +1965,96 @@ private:
         }
     }
 
+    // Saved endpoint links use start/end, while interior links and tangent
+    // guides use aligned poles. Retarget them in one pass, even for swaps.
+    void remapThroughReferences()
+    {
+        using namespace Sketcher;
+        if (!orderChanged()) {
+            return;
+        }
+        const int oldLast = originalSpline->countKnots() - 1;
+        const int last = static_cast<int>(points.size()) - 1;
+        std::vector<int> rows(oldLast + 1, -1);
+        for (int i = 0; i <= last; ++i) {
+            if (sourceRows[i] >= 0) {
+                rows.at(sourceRows[i]) = i;
+            }
+        }
+        auto* sketch = sketchgui->getSketchObject();
+        const auto* curve = sketch->getGeometry<Part::GeomBSplineCurve>(editIndex);
+        const auto poles = curve->getPoles();
+        std::ostringstream commands;
+        std::map<int, int> anchors;
+        std::vector<std::unique_ptr<Constraint>> copies;
+        std::vector<Constraint*> updated;
+        std::vector<int> deleted;
+        const auto constraints = sketch->Constraints.getValues();
+        for (size_t index = 0; index < constraints.size(); ++index) {
+            auto* c = constraints[index];
+            if (c->First != editIndex && c->Second != editIndex && c->Third != editIndex) {
+                updated.push_back(c);
+                continue;
+            }
+            auto copy = std::unique_ptr<Constraint>(c->clone());
+            bool drop = false;
+            if (c->Type == InternalAlignment && c->Second == editIndex
+                && (c->AlignmentType == BSplineControlPoint || c->AlignmentType == BSplineKnotPoint)) {
+                const int old = c->InternalAlignmentIndex;
+                const bool knot = c->AlignmentType == BSplineKnotPoint;
+                const int anchor = knot ? old : (old + 1) / 3;
+                if (anchor < 0 || anchor > oldLast) {
+                    throw Base::RuntimeError("Invalid B-spline point reference");
+                }
+                const int row = rows[anchor];
+                if (row < 0) {
+                    drop = true;
+                }
+                else {
+                    const int offset = old - 3 * anchor;
+                    // A former endpoint can have only one adjacent handle.
+                    copy->InternalAlignmentIndex = knot ? row : std::clamp(3 * row + offset, 0, 3 * last);
+                }
+            }
+            for (size_t k = 0; k < c->getElementsSize(); ++k) {
+                const auto ref = c->getElement(k);
+                if (ref.GeoId != editIndex || (ref.Pos != PointPos::start && ref.Pos != PointPos::end)) {
+                    continue;
+                }
+                const int row = rows[ref.Pos == PointPos::start ? 0 : oldLast];
+                if (row < 0) {
+                    drop = true;
+                    break;
+                }
+                if (row == 0 || row == last) {
+                    copy->setElement(k, GeoElementId(editIndex, row == 0 ? PointPos::start : PointPos::end));
+                }
+                else {
+                    auto [entry, fresh] = anchors.try_emplace(row, -1);
+                    if (fresh) {
+                        entry->second = addPoleReference(editIndex, 3 * row, poles.at(3 * row), commands);
+                    }
+                    copy->setElement(k, GeoElementId(entry->second, PointPos::mid));
+                }
+            }
+            if (drop) {
+                deleted.push_back(static_cast<int>(index));
+            }
+            updated.push_back(copy.get());
+            copies.push_back(std::move(copy));
+        }
+        if (copies.empty()) {
+            return;
+        }
+        sketch->Constraints.setValues(updated);
+        if (!deleted.empty()) {
+            sketch->delConstraints(deleted, DeleteOption::NoSolve);
+        }
+        if (commands.tellp() > 0) {
+            Gui::cmdAppObjectArgs(sketchgui->getObject(), "addConstraint([%s])", commands.str().c_str());
+        }
+    }
+
     bool commitExistingDraft()
     {
         if (!editedPoles) {
@@ -1817,6 +2069,7 @@ private:
             if (sketch->setGeometry(editIndex, ShapeGeometry.front().get()) != 0) {
                 throw Base::RuntimeError("The spline is no longer available to edit");
             }
+            remapThroughReferences();
             const auto status = sketch->solve();
             if (status != 0) {
                 Base::Console().log("Spline edit rejected by Sketcher solver (status %d)\n", status);
@@ -2017,10 +2270,10 @@ private:
         for (auto& point : points) {
             bsplinePoints3D.emplace_back(point.x, point.y, 0.0);
         }
+        if (useCreationPanel && points.size() < 2) {
+            return;
+        }
         if (useCreationPanel && throughPoints) {
-            if (points.size() < 2) {
-                return;
-            }
             std::vector<Base::Vector3d> poles;
             poles.emplace_back(points.front().x, points.front().y, 0.0);
             for (size_t i = 0; i + 1 < points.size(); ++i) {
@@ -2287,6 +2540,9 @@ void DSHBSplineController::adaptDrawingToCheckboxChange(int checkboxindex, bool 
 {
     switch (checkboxindex) {
         case WCheckbox::FirstBox:
+            if (value && handler->throughPoints) {
+                handler->changeMode(false);
+            }
             handler->periodic = value;
             break;
     }

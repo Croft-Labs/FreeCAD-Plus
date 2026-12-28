@@ -9,9 +9,9 @@ sits immediately below them.
 ## B-spline creation
 
 In Plus Sketcher, the **B-spline** ribbon action opens **Create B-spline**
-in Tasks. This panel owns the creation session. **Control poles** edits the
-control polygon directly. **Through points** keeps the listed points on the
-curve and recalculates the poles as they move.
+in Tasks. New open splines default to **Through points**, which keeps the
+listed points on the curve and recalculates the poles as they move.
+**Control poles** edits the control polygon directly and supports periodic curves.
 
 During **Through points** creation, accept an automatic snap at an endpoint
 or interior point to keep it coincident with a vertex or on an edge. Select
@@ -21,11 +21,17 @@ Curved spans support direction constraints on both sides of a join. The
 selected point and its handles use the selection color. Other points use
 the preselection color. Finish stores the relationships as sketch constraints.
 
-Selecting a row highlights its point in the sketch. **Delete selected point**
-and the Delete key remove interior points. The start and end can move and
-cannot be removed. Dragging an interior point past a neighbor updates the
-ordered list. A pick between points on the curve inserts a new point there.
-**Finish B-spline** saves the native sketch geometry in one undo step.
+Selecting a row highlights its point in the sketch. Drag a row onto another
+row or use **Move up** and **Move down** to reorder points at fixed locations.
+Attachments, tangent handles and direction choices follow each point. A Y-axis
+snap sets X to zero and keeps the picked Y coordinate. Dragging a point in
+the viewport also changes its location. Click the curve to insert a point.
+
+**Delete selected point** and the Delete key can remove either endpoint,
+interior points or the last remaining point. Finish and Apply require at
+least two points and a valid curve. Saved control-pole splines retain their
+fixed pole count in Control poles mode. **Finish B-spline** saves the native
+sketch geometry in one undo step.
 Cancel and Escape discard the draft. The standalone B-spline editing group
 is removed from the Plus ribbon. The Classic toolbar and Sketch menu commands
 remain available.
@@ -34,7 +40,7 @@ Single-click an existing spline to select it. Double-click or choose **Edit**
 from the context menu on the curve or its Elements row to open **Edit B-spline**
 Tasks. Only this editing session displays points and handles. **Apply** commits
 the draft and **Cancel** discards it. Both exit editing. Delete on the Elements
-row removes the entire spline. Delete in the point list removes an interior point.
+row removes the entire spline. Delete in the point list removes the selected draft point.
 
 **Show tangent handles** defaults to on during editing.
 **Auto-adjust tangents** reshapes nearby tangents when a through point moves.

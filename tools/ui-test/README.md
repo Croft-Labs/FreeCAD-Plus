@@ -99,7 +99,11 @@ reference geometry. Covers both parallel-plane pick orders, invalid inputs,
 preview, creation, save/reopen, editing, recomputation and sketch placement.
 
 Use `--spline-creation` to place, drag, and delete draft entries in both modes,
-verify the finished geometry, and cancel a draft. Coin scene counts check that
+verify the finished geometry, and cancel a draft. The snap fixture checks
+the Through points default, endpoint and last-row deletion, the two-point
+minimum, and list drags and buttons with live attachments. It checks the
+Y-axis endpoint after reopening and then moves it into the interior,
+saves and reopens again to check the alignment and the point order. Coin scene counts check that
 draft markers appear during editing and disappear on finish, Apply and Cancel.
 The normal view must retain the curve endpoints without control circles or
 knot helpers. The check moves a through point before File > Save, then moves
