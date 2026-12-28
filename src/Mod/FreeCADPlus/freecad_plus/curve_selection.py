@@ -167,11 +167,12 @@ class Controller(QtCore.QObject):
             ratio = viewport.devicePixelRatioF()
             x, y = round(position.x()*ratio), round((viewport.height()-1-position.y())*ratio)
             hit = view.getObjectInfo((x,y))
-            if not hit:
-                from . import extrude_task
-                task = extrude_task._active
-                if task is not None:task.pick_region_at(x,y,True)
-                return
+            from . import extrude_task
+            task = extrude_task._active
+            if task is not None and (not hit or (task.engine is extrude_task.extrusion
+                                                  and task.output()=='Solid')):
+                if task.pick_region_at(x,y,True):return
+            if not hit:return
             root = hit.get('ParentObject')
             if root is not None:
                 doc, name, sub = root.Document.Name, root.Name, hit['SubName']

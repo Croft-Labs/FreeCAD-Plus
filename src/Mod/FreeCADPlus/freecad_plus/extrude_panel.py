@@ -1,8 +1,11 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Extrude UI adapter; calculation and persistence remain in extrusion."""
 import FreeCAD as App
-from PySide6 import QtWidgets
-from . import planes
+from PySide6 import QtCore, QtWidgets
+from . import document, planes, sketch_regions
+import Part
+from pivy import coin
+from .task_panel.native_preview import branch
 from .extrude_task import ExtrudeTask
 from .task_panel.modeling import ModelingPanel, SourceDisplay, NativePreview
 from .task_panel.native_preview import LinearHandle
@@ -11,10 +14,153 @@ from .task_panel.handle_geometry import edge_frame
 
 
 class ExtrudePanel(ModelingPanel, ExtrudeTask):
+    def __init__(self, feature=None, which='Pad'):
+        self.region_keys = []
+        self.region_cache = None
+        self.hover_node = None
+        self.hover_key = None
+        super().__init__(feature, which)
+        kind = coin.SoLocation2Event.getClassTypeId()
+        token = self.view.addEventCallbackPivy(kind, self.hover_region)
+        self.resources.add(lambda: None if self.document_closing else self.view.removeEventCallbackPivy(kind, token))
+        self.resources.add(self.clear_hover)
+        self.region_viewport = self.view.graphicsView().viewport()
+        self.region_viewport.installEventFilter(self)
+        self.resources.add(lambda: None if self.document_closing else self.region_viewport.removeEventFilter(self))
+
+    def eventFilter(self, watched, event):
+        if watched is getattr(self,'region_viewport',None):
+            if event.type()==QtCore.QEvent.Leave:self.clear_hover()
+            return False
+        return super().eventFilter(watched,event)
+
+    def load_feature(self, feature):
+        super().load_feature(feature)
+        stored = self.engine.settings(feature)['regions']
+        self.region_keys = stored.split(',') if stored else []
+        if self.region_keys and self.refs:
+            self.refs = [(self.refs[0][0], 'Region'+str(i+1)) for i in range(len(self.region_keys))]
+
+    def selected_keys(self):
+        if not sketch_regions.selected(self.refs):
+            return []
+        return [self.region_keys[int(sub[6:])-1] for _,sub in self.refs]
+
+    def settings(self):
+        return dict(super().settings(), regions=','.join(self.selected_keys()))
+
+    def describe(self, ref):
+        if ref[1].startswith('Region'):
+            return ref[0].Label + ' · Region ' + ref[1][6:]
+        return super().describe(ref)
+
+    def input_references(self):
+        return [ref for ref in super().input_references() if not ref[1].startswith('Region')]
+
+    def cells(self, sketch):
+        identity = (sketch, self.epoch)
+        if self.region_cache is None or self.region_cache[0] != identity:
+            self.region_cache = identity, sketch_regions.partition(self.owner, sketch)
+        return self.region_cache[1]
+
+    def draw_guides(self, node):
+        keys = self.selected_keys()
+        if keys and self.output()=='Solid':
+            try:
+                shape = sketch_regions.merged(self.cells(self.refs[0][0]), keys)
+                node.addChild(branch(shape,self.world,(.13,.56,.96),(.08,.37,.78),transparency=.38,overlay=True))
+            except (ValueError,RuntimeError,Part.OCCError):
+                pass  # The evaluator reports obsolete boundaries on the profile field.
+
+    def region_under_pointer(self, x, y):
+        if self.closed or self.pick!='profile' or self.output()!='Solid' or not self.target_ready():
+            return
+        if self.refs and not self.refs[0][0].isDerivedFrom('Sketcher::SketchObject'):
+            return
+        hit = self.view.getObjectInfo((x,y))
+        if hit and str(hit.get('Component','')).startswith(('Edge','Vertex')):
+            return
+        if self.refs:
+            sketch = self.refs[0][0]
+        else:
+            candidates = []
+            for obj in self.source_doc.Objects:
+                if obj.isDerivedFrom('Sketcher::SketchObject') and obj.Visibility:
+                    route = document.owned_path(self.owner,obj)
+                    if route and all(child.Visibility for child in route):
+                        candidates.append(obj)
+                        if len(candidates)>1:return
+            if not candidates:return
+            sketch = candidates[0]
+        point = sketch_regions.ray_point(self, sketch, x, y)
+        if point is None:
+            return
+        cells = self.cells(sketch)
+        key = sketch_regions.pick(cells, point)
+        if key:
+            return sketch, key, cells[key]
+
+    def clear_hover(self):
+        if self.hover_node is not None and not self.document_closing and self.scene.findChild(self.hover_node)>=0:
+            self.scene.removeChild(self.hover_node)
+        self.hover_node = self.hover_key = None
+
+    def hover_region(self, callback):
+        if self.closed or self.evaluating or not self.ready:return
+        try:
+            x,y = callback.getEvent().getPosition().getValue()
+            hit = self.region_under_pointer(int(x),int(y))
+            if hit and hit[1] not in self.selected_keys():
+                if self.hover_key == (hit[0],hit[1],self.epoch):return
+                self.clear_hover()
+                self.hover_node = branch(hit[2],self.world,(1.,.71,.15),(1.,.61,.03),transparency=.35,overlay=True)
+                self.scene.addChild(self.hover_node)
+                self.hover_key = (hit[0],hit[1],self.epoch)
+            else:self.clear_hover()
+        except (ValueError,RuntimeError,ReferenceError,Part.OCCError):
+            self.clear_hover()
+
+    def pick_region_at(self, x, y, remove=False):
+        if self.output()!='Solid':
+            return super().pick_region_at(x,y,remove)
+        if self.closed or self.pick!='profile' or self.evaluating:return False
+        try:
+            self.check()
+            hit = self.region_under_pointer(x,y)
+            if not hit:return False
+            sketch,key,_ = hit
+            document.require_predecessors(self.owner,self.feature,[(sketch,'')])
+            if not sketch_regions.selected(self.refs):
+                if remove:return False
+                self.region_keys=[]
+                self.refs=[]
+            if key not in self.region_keys:
+                if remove:return False
+                self.region_keys.append(key)
+            ref=(sketch,'Region'+str(self.region_keys.index(key)+1))
+            if remove or ref in self.refs:
+                if ref in self.refs:self.refs.remove(ref)
+            else:
+                self.refs.append(ref)
+            self.clear_hover()
+            self.refresh_fields()
+            self.changed()
+            return True
+        except (ValueError,RuntimeError,Part.OCCError) as exc:
+            self.status.setError(str(exc))
+            return True
+
+    def changed(self,*args):
+        self.clear_hover()
+        super().changed(*args)
+
     def update_output(self):
+        if self.output()!='Solid' and sketch_regions.selected(self.refs):
+            self.refs = []
+            self.region_keys = []
         super().update_output()
         if self.output() == 'Solid':
-            self.profile_hint.setText('Select a sketch, Text, Image Trace, closed sketch region, or face.')
+            self.profile_hint.setText('Click inside a sketch region to add or remove it. You can also select a whole sketch, Text, Image Trace, or face.')
 
     def overlay_hidden_sources(self):
         from .extrude_outputs import others
@@ -65,7 +211,10 @@ class ExtrudePanel(ModelingPanel, ExtrudeTask):
 
     def handle_axis(self):
         if self.output()=='Solid':
-            _,placement,_=self.engine.profile_shape(self.owner,self.refs)
+            if sketch_regions.selected(self.refs):
+                placement=self.owner.getGlobalPlacement().inverse().multiply(self.refs[0][0].getGlobalPlacement())
+            else:
+                _,placement,_=self.engine.profile_shape(self.owner,self.refs)
             normal=placement.Rotation.multVec(App.Vector(0,0,1))
         elif self.refs[0][0].isDerivedFrom('Sketcher::SketchObject'):
             obj=self.refs[0][0];placement=self.owner.getGlobalPlacement().inverse().multiply(obj.getGlobalPlacement())
@@ -101,7 +250,7 @@ class ExtrudePanel(ModelingPanel, ExtrudeTask):
                 # leaning outward for the kernel's positive taper convention. It
                 # never changes length mapping or the taper calculation.
                 try:
-                    profile,_,_=task.engine.profile_shape(task.owner,task.refs)
+                    profile,_,_=task.engine.profile_shape(task.owner,task.refs,task.settings()['regions'])
                     face=profile.Faces[0]
                     _,inward=edge_frame(face.OuterWire.Edges[0],face)
                 except (ValueError,RuntimeError):

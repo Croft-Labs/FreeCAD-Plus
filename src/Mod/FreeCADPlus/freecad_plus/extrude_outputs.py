@@ -139,7 +139,7 @@ def prepare_sketch(sketch):
         try:
             owner = extrusion.owner(source)
             refs = planes.flatten(source.ProfileReferences)
-            faces, _, _ = extrusion.profile_shape(owner, refs)
+            faces, _, _ = extrusion.profile_shape(owner, refs, extrusion.settings(source)['regions'])
             if len(faces.Faces) == 1 + len(existing):
                 continue
             result, _, _ = source.Proxy.evaluated(source, owner)

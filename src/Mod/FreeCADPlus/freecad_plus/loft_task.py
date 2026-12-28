@@ -85,6 +85,9 @@ class LoftTask(extrude_task.ExtrudeTask):
         self.refs = [self.refs[i] for i in order]
         self.refresh_fields();self.changed()
 
+    def accepts_vertices(self):
+        return self.pick in ('profile','curves')
+
     def update_output(self):
         super().update_output()
         sheet = self.output() == 'Sheet'

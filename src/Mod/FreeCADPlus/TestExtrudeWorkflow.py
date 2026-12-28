@@ -229,8 +229,13 @@ class TestExtrudeWorkflow(TestFeatureCenteredModeling):
         sketch = self.circle(2)
         source = self.make(sketch, length=5)
         gui = Gui.getDocument(self.doc.Name)
-        self.assertTrue(gui.setEdit(sketch.Name))
+        from freecad_plus import feature_visibility
+        editing.edit_feature(self.doc, sketch)
         try:
+            # A native session persists a scene only after an explicit History
+            # visibility change. Exercise that contract before testing cleanup.
+            session = feature_visibility.session_for(self.owner)
+            self.assertTrue(feature_visibility.toggle(self.owner, [(source,)], not session.initial_scene[source]))
             sketch.addGeometry(Part.Circle(App.Vector(10,0,0), App.Vector(0,0,1), 2), False)
             self.doc.recompute()
             self.assertFalse(extrude_outputs.others(source))
@@ -642,6 +647,65 @@ class TestExtrudeWorkflow(TestFeatureCenteredModeling):
         before=self.snapshot()
         with self.assertRaisesRegex(ValueError,'open'):self.make(open_sketch)
         self.assertEqual(self.snapshot(),before)
+
+    def test_adjacent_intersection_cells_cut_and_reopen(self):
+        from freecad_plus import sketch_regions
+        target = self.target()
+        sketch = modeling.new_sketch(self.doc)
+        sketch.Placement.Base.z = 6
+        v = App.Vector
+        lines = [Part.LineSegment(v(x,-4,0), v(x,4,0)) for x in (-3,0,3)]
+        lines.extend(Part.LineSegment(v(-5,y,0), v(5,y,0)) for y in (-2,2))
+        sketch.addGeometry(lines, False)
+        self.doc.recompute()
+        cells = sketch_regions.partition(self.owner, sketch)
+        self.assertEqual(len(cells), 2)
+        keys = [sketch_regions.pick(cells, v(x,0,6)) for x in (-2,2)]
+        self.assertEqual(len(set(keys)), 2)
+        self.assertIsNone(sketch_regions.pick(cells, v(4,0,6)))
+        profile = sketch_regions.merged(cells, keys)
+        self.assertEqual(len(profile.Faces), 1)
+        self.assertAlmostEqual(profile.Area, 24)
+        for count in (1,2):
+            for operation, sign in (('Add',1),('Subtract',-1)):
+                options = self.options(operation=operation, reverse=sign<0, length=3,
+                                       regions=','.join(keys[:count]))
+                shape,_,_ = extrusion.evaluate(self.owner, [(sketch,'')], {'target':(target,'')}, options)
+                self.assertAlmostEqual(shape.Volume, target.Shape.Volume + sign*36*count)
+        result = extrusion.save(self.doc, [(sketch,'')], {'target':(target,'')}, options)
+        expected = result.Shape.Volume
+        name = result.Name
+        path = self.output/'Regions.cadprt'
+        document.save_document(self.doc, path)
+        App.closeDocument(self.doc.Name)
+        self.doc = document.open_document(path)
+        result = self.doc.getObject(name)
+        result.touch()
+        self.doc.recompute()
+        self.assertFalse(result.ExtrudeError)
+        self.assertAlmostEqual(result.Shape.Volume, expected)
+        self.assertEqual(extrusion.settings(result)['regions'], ','.join(keys))
+        sketch = planes.flatten(result.ProfileReferences)[0][0]
+        sketch.addGeometry(Part.LineSegment(v(-4,1,0),v(4,1,0)),False)
+        self.doc.recompute()
+        self.assertIn('reselect', result.ExtrudeError)
+
+    def test_circular_cells_preserve_inner_wires_and_merge_across_a_chord(self):
+        from freecad_plus import sketch_regions
+        sketch = self.circle(7)
+        for radius in (4,1):
+            sketch.addGeometry(Part.Circle(App.Vector(),App.Vector(0,0,1),radius),False)
+        self.doc.recompute()
+        cells = sketch_regions.partition(self.owner, sketch)
+        self.assertEqual(len(cells), 3)
+        for x, area in ((6,33),(3,15),(0,1)):
+            key = sketch_regions.pick(cells, App.Vector(x,0,0))
+            self.assertAlmostEqual(cells[key].Area, area*math.pi)
+        sketch.addGeometry(Part.LineSegment(App.Vector(-9,0,0),App.Vector(9,0,0)),False)
+        self.doc.recompute()
+        cells = sketch_regions.partition(self.owner, sketch)
+        self.assertEqual(len(cells), 6)
+        self.assertAlmostEqual(sketch_regions.merged(cells, list(cells)).Area, 49*math.pi)
 
     def test_region_picker_keeps_holes_and_native_edge_references(self):
         sketch=self.circle(5);sketch.addGeometry(Part.Circle(App.Vector(),App.Vector(0,0,1),2),False);self.doc.recompute()

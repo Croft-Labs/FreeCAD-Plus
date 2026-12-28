@@ -1,3 +1,22 @@
+## Viewport editing, vertex cues and intersecting sketch profiles | December 28, 2026
+
+Implemented the three owner-approved viewport previews. The isolated desktop
+harness ran with resource limits, an independent watchdog and disposable
+documents. Source run 966171ea and installed run c2354250 exercised real
+double-clicks, marker visibility, measurement vertex clicks, adjacent region
+selection, deselection, merged extrusion and editing. The installed run also
+checked that double-clicking a planar face inherited by the fillet opened no
+editor. Verified all 15 installed modules and 12 originals against the backup
+manifest in rollback/region-input-20261228-142442. Launched the existing
+FreeCAD Plus shortcut after verifying its target and working directory.
+
+Source run d12354fa passed 54 of 56 Extrude and sheet checks. The new tests
+cover Add, Subtract, save/open, invalidated boundaries, holes and a chord through
+three circles. The native sketch-exit test now changes a History eye so the
+saved visibility record it checks exists. The two older numeric-input tests
+failed in the private desktop harness. The numeric focus check also failed
+on the original installation. The shared task check passed separately.
+
 ## Relationships selection | December 28, 2026
 
 Verified on a private desktop with resource limits, a separate watchdog and

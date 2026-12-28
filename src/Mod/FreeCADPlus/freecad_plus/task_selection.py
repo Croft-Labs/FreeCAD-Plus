@@ -143,6 +143,9 @@ class Session(QtCore.QObject):
         gui = Gui.activeDocument()
         self.view = getattr(task, 'view', None) or (gui.activeView() if gui else None)
         self.scene = self.view.getSceneGraph() if self.view else None
+        from .vertex_hover import Hints
+        self.hints = (Hints(task, self.view, self) if hasattr(task, 'accepts_vertices')
+                      and hasattr(self.view, 'graphicsView') else None)
         self.highlight = highlight
         self.node = None
         self.key = None
@@ -166,6 +169,8 @@ class Session(QtCore.QObject):
         if self.closed:return
         if getattr(self.task, 'closed', False):
             self.close();return
+        if self.hints and self.hints.points and not self.task.accepts_vertices():
+            self.hints.clear()
         if not self.highlight or self.scene is None:return
         try:
             from .appearance_highlight import preferences
@@ -255,6 +260,7 @@ class Session(QtCore.QObject):
     def close(self):
         if self.closed:return
         self.closed = True;self.timer.stop();self.clear()
+        if self.hints is not None:self.hints.close()
         App.removeDocumentObserver(self)
         self.deleteLater()
 

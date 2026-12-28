@@ -128,6 +128,11 @@ class CurveTask(QtCore.QObject):
     def picker(self,layout,title,target):
         picker=GeometryField(title,ReferenceCollector(key=reference_key,multiple=False),describe=lambda r:r[0].Label+(' · '+r[1] if r[1] else ''))
         layout.addWidget(picker);picker.activated.connect(lambda:self.activate(target()));picker.changed.connect(self.changed);return picker
+    def accepts_vertices(self):
+        target = self.pick_target
+        if target == 'points':return self.method_group.checkedId()==0
+        return isinstance(target,PointEditor) and target.kind.currentText() in ('Linked vertex','Linked 3D point')
+
     def activate(self,target):self.pick_target=target
     def add_point(self,kind,depth=False,record=None,refs=()):
         record=record or dict(kind=kind,position=.5,xyz=[0,0,0],depth=0)

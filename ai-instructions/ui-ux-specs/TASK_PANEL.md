@@ -1,5 +1,20 @@
 # Task panel
 
+## Point input and closed sketch regions
+
+When the active collector accepts vertices, hover over an open edge to reveal
+its actual endpoints. Click a gold marker to deliver that vertex to the current
+field. The markers clear on leaving the curve, changing input type or ending
+the operation.
+
+In solid Extrude, including Add and Subtract, select the sketch as the profile
+and hover inside a bounded region. Gold previews the candidate. Click to select
+it in blue. Click neighboring regions to add them or click selected regions again
+to remove them. The sketch keeps its overhangs and shared curves. The combined
+profile drops shared internal boundaries and preserves unselected holes.
+Whole-sketch, face, edge and open sheet selection remain available. If an edit
+invalidates the saved boundary, clear the affected selection and pick it again.
+
 ## Through points and By poles
 
 Right-clicking an interior Through Points anchor shows Smooth, Straight and

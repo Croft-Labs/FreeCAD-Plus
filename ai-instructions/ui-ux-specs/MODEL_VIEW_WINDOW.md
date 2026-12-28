@@ -1,5 +1,13 @@
 # Model view window
 
+## Editing geometry from the viewport
+
+Double-click a sketch curve or a construction plane to reopen its History editor
+in the active component. A new solid with a single generating operation opens
+that operation. On a body built by several operations, a generated fillet or
+chamfer face opens its dress-up editor. A shared face or ambiguous body pick
+keeps the ordinary selection. Active editing and task collectors take priority.
+
 ## Opening a part or assembly
 
 Frame the model once on visible open from the front and above, on the +X side.

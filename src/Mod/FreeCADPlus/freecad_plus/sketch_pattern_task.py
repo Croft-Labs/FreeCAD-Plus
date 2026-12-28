@@ -386,6 +386,9 @@ class PatternTask(PatternControls):
                 self.references[obj] = None; obj.clear(); return True
         return False
 
+    def accepts_vertices(self):
+        return self.active_pick in self.references and self.active_pick.isVisible()
+
     def geometry_ids(self):
         return [int(self.items.item(i).text()[4:]) - 1 for i in range(self.items.count())]
 

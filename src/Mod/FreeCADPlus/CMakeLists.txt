@@ -326,6 +326,9 @@ set(FreeCADPlus_SRCS
     freecad_plus/extrusion.py
     freecad_plus/extrude_task.py
     freecad_plus/extrude_panel.py
+    freecad_plus/sketch_regions.py
+    freecad_plus/vertex_hover.py
+    freecad_plus/viewport_edit.py
     freecad_plus/modeling_panels.py
     freecad_plus/selection_list.py
     freecad_plus/revolution.py
@@ -528,6 +531,9 @@ install(FILES
     freecad_plus/extrusion.py
     freecad_plus/extrude_task.py
     freecad_plus/extrude_panel.py
+    freecad_plus/sketch_regions.py
+    freecad_plus/vertex_hover.py
+    freecad_plus/viewport_edit.py
     freecad_plus/modeling_panels.py
     freecad_plus/selection_list.py
     freecad_plus/revolution.py

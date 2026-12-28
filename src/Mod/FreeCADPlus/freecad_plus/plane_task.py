@@ -233,6 +233,16 @@ class PlaneTask(QtCore.QObject):
         self.flip.setChecked(feature.FlipNormal)
         self.reverse_axis.setChecked(getattr(feature, 'ReverseAxis', False))
 
+    def accepts_vertices(self):
+        if self.pick_target in ('origin','axis'):
+            return True
+        # Guided methods accept the roles in either order until a slot is focused.
+        if not self.guided_methods:
+            return True
+        if self.active_slot is not None:
+            return self.roles[self.active_slot]=='point'
+        return 'point' in self.roles
+
     def check(self):
         if self.closed or Gui.activeDocument() is None or Gui.activeDocument().activeView() != self.view:
             raise ValueError('Return to the view where this plane task was opened')

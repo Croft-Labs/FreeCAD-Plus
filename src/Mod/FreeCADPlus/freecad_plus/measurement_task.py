@@ -87,6 +87,9 @@ class MeasurementTask(QtCore.QObject):
         from .task_panel.remaining import measurement
         measurement(self)
 
+    def accepts_vertices(self):
+        return self.form.mode.currentText() in ('Auto','Distance','Angle','Position')
+
     def check(self):
         if self.closed or App.getDocument(self.doc.Name)!=self.doc or context()!=(self.doc,self.owner,self.path):
             raise ValueError('The active document or component changed. Reopen Measure.')
@@ -114,6 +117,13 @@ class MeasurementTask(QtCore.QObject):
 
     def pick_at(self,position,remove=False):
         try:
+            marker = self.hints.nearest(position) if self.field is not None else None
+            if marker:
+                root,sub,point = marker
+                self.hints.clear()
+                with pick_intent(remove):
+                    self.addSelection(root.Document.Name,root.Name,sub,tuple(point))
+                return
             info=self.view.getObjectInfo(position)
             if not info:return
             root=info.get('ParentObject')
@@ -286,6 +296,7 @@ class MeasurementTask(QtCore.QObject):
             self.overlay=None
         if self.field is None:Gui.Selection.removeObserver(self)
         else:
+            self.hints.close()
             from pivy import coin
             QtWidgets.QApplication.instance().removeEventFilter(self)
             try:self.view.removeEventCallbackPivy(coin.SoMouseButtonEvent.getClassTypeId(),self.click)
@@ -325,6 +336,8 @@ def popup(field):
     global _popup
     if _popup:_popup.reject()
     task=MeasurementTask(field=field);_popup=task
+    from .vertex_hover import Hints
+    task.hints=Hints(task,task.view,task)
     dialog=QtWidgets.QDialog(Gui.getMainWindow(),QtCore.Qt.Tool);dialog.setWindowTitle('Measure for dimension');dialog.setModal(False)
     layout=QtWidgets.QVBoxLayout(dialog);layout.addWidget(task.form);task.dialog=dialog
     dialog.rejected.connect(task.reject);field.destroyed.connect(lambda:task.reject());dialog.resize(460,620);dialog.show();return task

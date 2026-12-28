@@ -550,6 +550,8 @@ class ExtrudeTask(QtCore.QObject):
                 ref=self.engine.profile_reference(ref)
                 if self.outputs:self.engine.validate_profiles(self.owner,[ref],self.output())
                 else:self.engine.validate_profiles(self.owner,[ref])
+                if self.engine is extrusion and self.refs and self.refs[0][1].startswith('Region') and ref[1]:
+                    raise ValueError('Clear selected regions before picking individual edges.')
                 if (any(reference_key(old) == reference_key(ref) for old in self.refs)
                         or (ref[0].isDerivedFrom('Sketcher::SketchObject') and (ref[0],'') in self.refs)):
                     Gui.Selection.removeSelection(obj,sub)

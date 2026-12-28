@@ -29,7 +29,7 @@ DEFAULTS = dict(output='Solid', operation='New Solid', start='Profile plane', st
                 sides='One side', end='Length', length=8., offset=0.,
                 end2='Length', length2=3., offset2=0., reverse=False,
                 direction='Profile normal', measure='Along direction',
-                taper=0., taper2=0., refine=True)
+                taper=0., taper2=0., refine=True, regions="")
 
 
 def is_extrusion(obj):
@@ -70,6 +70,15 @@ def validate(definition, refs, links, values, feature=None, *, stored=False):
             raise ValueError('Unknown Extrude setting: ' + key)
     if not refs:
         raise ValueError('Select a sketch or a closed region to extrude.')
+    from . import sketch_regions
+    if sketch_regions.selected(refs):
+        if (not values['regions'] or len(values['regions'].split(',')) != len(refs)
+                or any(obj!=refs[0][0] or not sub.startswith('Region') for obj,sub in refs)):
+            raise ValueError('Select regions from one sketch. Clear individual curves before selecting regions.')
+        refs = [(refs[0][0], '')]
+    if values['regions'] and (values['output'] != 'Solid' or len(refs)!=1 or refs[0][1]
+                              or not refs[0][0].isDerivedFrom('Sketcher::SketchObject')):
+        raise ValueError('Closed regions require one solid-output sketch profile.')
     refs = planes.canonical(definition, refs, stored=stored)
     refs = [profile_reference(ref) for ref in refs]
     validate_profiles(definition, refs, values['output'])
@@ -180,7 +189,7 @@ def validate_profiles(definition, refs, output='Solid'):
         raise ValueError('Select a sketch or a face of a solid or sheet.')
 
 
-def profile_shape(definition, refs):
+def profile_shape(definition, refs, regions=""):
     sketch = refs[0][0]
     if is_wire_profile(sketch):
         shape = planes.shape(definition, (sketch, ''))
@@ -201,6 +210,10 @@ def profile_shape(definition, refs):
         placement = App.Placement(face.CenterOfMass, App.Rotation(App.Vector(0, 0, 1), normal))
         return face, placement, face.Edges
     placement = definition.getGlobalPlacement().inverse().multiply(sketch.getGlobalPlacement())
+    if regions:
+        from . import sketch_regions
+        profile = sketch_regions.merged(sketch_regions.partition(definition, sketch), regions.split(','))
+        return profile, placement, profile.Edges
     if any(not sub for _, sub in refs):
         edges = planes.shape(definition, (sketch, '')).Edges
     else:
@@ -446,7 +459,7 @@ def evaluate(definition, refs, links, values, feature=None, *, stored=False):
     refs, links, v = validate(definition, refs, links, values, feature, stored=stored)
     if v['output'] == 'Sheet':
         return evaluate_sheet(definition, refs, links, v, feature)
-    face, placement, edges = profile_shape(definition, refs)
+    face, placement, edges = profile_shape(definition, refs, v['regions'])
     normal = placement.Rotation.multVec(App.Vector(0, 0, 1))
     direction = normal
     if 'direction' in links:
@@ -547,7 +560,10 @@ def evaluate(definition, refs, links, values, feature=None, *, stored=False):
             raise ValueError('The extrusion cannot reach its end. Check profile, direction, limit and taper.')
         for cap in taper_caps:
             check_taper_end_coverage(tool, cap)
-        tool = name_tool(tool, refs, feature, target)
+        namespace = 'PlusExtrude1'
+        if v['regions']:
+            namespace += hashlib.sha256(v['regions'].encode()).hexdigest()[:16]
+        tool = name_tool(tool, refs, feature, target, namespace)
     try:
         result = tool if target is None else (target.fuse(tool) if v['operation'] == 'Add' else target.cut(tool))
         if v['refine']:
@@ -852,9 +868,13 @@ def save_feature(doc, refs, links, values, feature, engine):
         if 'output' in engine.DEFAULTS and engine.PREFIX + 'output' not in feature.PropertiesList:
             feature.addProperty('App::PropertyString', engine.PREFIX + 'output', engine.NAME)
             feature.setEditorMode(engine.PREFIX + 'output', 2)
+        if engine is sys.modules[__name__] and PREFIX+'regions' not in feature.PropertiesList:
+            feature.addProperty('App::PropertyString', PREFIX+'regions', NAME)
+            feature.setEditorMode(PREFIX+'regions', 2)
         result_names.assign(feature,result_name)
         remapping = (engine is sys.modules[__name__] and bool(extrude_outputs.others(feature))
-                     and planes.flatten(feature.ProfileReferences) != refs)
+                     and (planes.flatten(feature.ProfileReferences) != refs
+                          or settings(feature)['regions'] != values['regions']))
         feature.ProfileReferences = planes.links(refs)
         for key, prop in engine.LINKS.items():
             setattr(feature, prop, planes.links([links[key]]) if key in links else [])

@@ -1083,6 +1083,11 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 if event.type() == QtCore.QEvent.KeyPress and not event.isAutoRepeat():
                     self._toggle_history_eye(self.trees[2].currentItem())
                 return True
+        if (not self._closed and event.type()==QtCore.QEvent.MouseButtonDblClick
+                and event.button()==QtCore.Qt.LeftButton and not event.modifiers()
+                and any(watched is state.get('viewport') for _,state in self._states)):
+            from . import viewport_edit
+            if viewport_edit.double_click(watched,event):return True
         if not self._closed and event.type() == QtCore.QEvent.Paint:
             for _, state in self._states:
                 if (watched == state.get('viewport') and state.get('fade_pending')
