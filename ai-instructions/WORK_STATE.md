@@ -1,3 +1,18 @@
+## Spline draft controls and visible opens | December 28, 2026
+
+Implemented in 66b0552dcd. Built SketcherGui in the development tree. The
+supervised hidden desktop harness passed spline creation (197f34a0) and plane
+methods (558061f8), including a menu change through each interior point type,
+custom selection colors, placement zoom and front isometric camera after
+reopen. The camera assertion waits for the native animation. The guide color
+test caught and verified the fix for early preference initialization.
+
+Installed SketcherGui and the three changed Python modules while closed.
+SHA-256 verified originals and replacements in rollback/spline-controls-20261227-212155.
+The working installation passed file menu smoke and spline creation (b4b98037)
+on disposable geometry with job limits and independent watchdog. Development
+plane checks used the same module contents. No personal project was opened.
+
 ## Working installation | December 27, 2026 | External Intersection and verified backlog
 
 Installed the verified runtime changes through c0be420ae2 while the owner app
