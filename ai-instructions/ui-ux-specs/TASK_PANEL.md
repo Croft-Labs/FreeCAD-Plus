@@ -1,5 +1,9 @@
 # Task panel
 
+## Active plane preview
+
+Edit Plane opens with **Show previous position** unchecked below **Show preview**. It toggles the original plane independently of the live preview. Restore the original visibility on exit. Omit this checkbox in New Plane.
+
 ## Point input and closed sketch regions
 
 When the active collector accepts vertices, hover over an open edge to reveal

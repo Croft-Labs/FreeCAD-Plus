@@ -44,9 +44,13 @@ def sectionize(form, group, title=None):
 
 
 class Layers:
+    inputs_first = False
+
     def __init__(self,task):
         self.task=task;self.root=coin.SoSeparator();self.geometry=coin.SoSeparator();self.inputs=coin.SoSeparator()
-        self.root.addChild(self.geometry);self.root.addChild(self.inputs);task.scene.addChild(self.root)
+        nodes = (self.inputs, self.geometry) if self.inputs_first else (self.geometry, self.inputs)
+        for node in nodes:self.root.addChild(node)
+        task.scene.addChild(self.root)
         self.input_count=0
     def clear_geometry(self):self.geometry.removeAllChildren()
     def show_target(self,target,style):pass
@@ -77,7 +81,7 @@ class Layers:
 
 
 class PanelUI:
-    def __init__(self,task,form,sections,*,preview=None):
+    def __init__(self,task,form,sections,*,preview=None,layers=Layers):
         self.task=task;self.form=form;self.sections=sections;self.pickers={};self.editors={};self.handles=[]
         self.errors=SectionErrors(task.status, operation=type(task).__name__)
         for key,section in sections.items():self.errors.register(key,section)
@@ -90,7 +94,7 @@ class PanelUI:
         self.display=QtWidgets.QComboBox();self.display.addItems(['Overlay','Show final result']);row.addWidget(self.display)
         self.automatic=QtWidgets.QCheckBox('Recompute on update');self.automatic.setChecked(True);row.addWidget(self.automatic)
         self.refresh_button=QtWidgets.QPushButton('Update preview');row.addWidget(self.refresh_button)
-        self.backend=Layers(task);self.preview=PreviewController(self.backend)
+        self.backend=layers(task);self.preview=PreviewController(self.backend)
         self.scheduler=PreviewScheduler(task.render,form)
         self.controller=TaskController(task,report=self.errors.present,check_context=task.check,changed=task.action_state)
         self.completion=CompletionButtons();self.completion.bind(self.controller)

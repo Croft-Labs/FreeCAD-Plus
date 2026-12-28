@@ -75,35 +75,53 @@ class TestComponentPlanes(unittest.TestCase):
         p = planes.save(self.doc,[(self.xy,'')])
         with self.assertRaises(ValueError): planes.save(self.doc,[(p,'Face1')],feature=p)
 
-    def test_cancel_and_deferred_numeric_task(self):
-        before = (len(self.doc.Objects),self.doc.UndoCount)
+    def focus_picker(self, field):
+        # Ensure the native Tasks dock has completed activation on the isolated desktop.
+        timer = QtCore.QElapsedTimer()
+        timer.start()
+        while not field.isVisible() and timer.elapsed() < 4000:
+            QtTest.QTest.qWait(15)
+        self.assertTrue(field.isVisible(), field.objectName())
+        if not field.window().isActiveWindow():
+            QtWidgets.QApplication.setActiveWindow(field.window())
+        field.setFocus(QtCore.Qt.TabFocusReason)
+        self.assertTrue(field.hasFocus(), field.objectName())
+
+    def offset_task(self):
         task = plane_task.show()
         task.method_box.setCurrentIndex(task.method_box.findData('Offset'))
         task.choose('XY Plane')
-        QtTest.QTest.qWait(100)
-        task.offset.setFocus(); QtTest.QTest.qWait(100); task.offset.selectAll()
+        return task
+
+    def test_cancel_and_deferred_numeric_task(self):
+        before = (len(self.doc.Objects),self.doc.UndoCount)
+        task = self.offset_task()
+        editor = task.shared.editors[task.offset].formula
+        self.focus_picker(editor)
+        editor.selectAll()
         revision = task.revisions
-        QtTest.QTest.keyClicks(task.offset,'12.5'); QtTest.QTest.qWait(80)
+        QtTest.QTest.keyClicks(editor,'12.5'); QtTest.QTest.qWait(80)
         self.assertEqual(task.revisions,revision)
-        task.fields[0].field.setFocus(); QtTest.QTest.qWait(120)
+        task.fields[0].field.setFocus(); QtTest.QTest.qWait(250)
         self.assertEqual(task.revisions,revision+1)
         self.assertEqual(task.preview_offset,12.5)
         task.automatic.setChecked(False)
-        task.offset.setFocus(); task.offset.selectAll(); QtTest.QTest.keyClicks(task.offset,'20')
+        editor.setFocus(); editor.selectAll(); QtTest.QTest.keyClicks(editor,'20')
         revision = task.revisions
         task.fields[0].field.setFocus(); QtTest.QTest.qWait(120)
+        self.assertEqual(task.offset.value(),20.)
         self.assertEqual(task.revisions,revision)
         task.reject(); self.assertEqual((len(self.doc.Objects),self.doc.UndoCount),before)
 
     def test_real_picking_and_accept(self):
         point = self.feature(Part.Vertex(App.Vector(8,9,0)))
         edge = self.feature(Part.makeLine(App.Vector(),App.Vector(0,10,0)))
-        task = plane_task.show(); task.choose('XY Plane')
+        task = self.offset_task()
         task.frame.header.setChecked(True)
-        task.origin_ref.setFocus(); QtTest.QTest.qWait(50)
+        self.focus_picker(task.origin_ref)
         Gui.Selection.addSelection(point,'Vertex1')
         self.assertEqual(task.origin_refs,[(point,'Vertex1')])
-        task.axis_ref.setFocus(); QtTest.QTest.qWait(50)
+        self.focus_picker(task.axis_ref)
         Gui.Selection.addSelection(edge,'Edge1')
         self.assertEqual(task.axis_refs,[(edge,'Edge1')])
         task.flip.click(); self.assertTrue(task.accept())
@@ -177,7 +195,9 @@ class TestComponentPlanes(unittest.TestCase):
         Gui.runCommand('PartDesign_Plane')
         self.assertIsNotNone(plane_task._active)
         self.assertFalse(any(obj.TypeId == 'PartDesign::Body' for obj in self.doc.Objects))
-        plane_task._active.choose('XZ Plane')
+        task = plane_task._active
+        task.method_box.setCurrentIndex(task.method_box.findData('Offset'))
+        task.choose('XZ Plane')
         self.assertTrue(plane_task._active.valid,plane_task._active.status.text())
         plane_task._active.reject()
 
@@ -240,15 +260,88 @@ class TestComponentPlanes(unittest.TestCase):
         normal=world.Rotation.multVec(App.Vector(0,0,1))
         self.assertLess(world.Base.cross(normal).Length,1e-7)
 
+    def test_active_plane_layers_during_create_and_edit(self):
+        from pivy import coin
+        plane = planes.save(self.doc, [(self.xy,'')], 4.)
+        for feature in (None,plane):
+            Gui.Selection.clearSelection()
+            task = plane_task.show(feature)
+            try:
+                if feature is None:
+                    task.method_box.setCurrentIndex(task.method_box.findData('Offset'))
+                    task.choose('XY Plane')
+                layers = task.shared.backend
+                for mode in (0,1):
+                    task.display.setCurrentIndex(mode)
+                    task.render(force=True)
+                    self.assertTrue(task.valid, task.status.text())
+                    self.assertLess(layers.root.findChild(layers.inputs), layers.root.findChild(layers.geometry))
+                    self.assertEqual(layers.geometry.getNumChildren(), 1)
+                    front = layers.geometry.getChild(0)
+                    self.assertIsInstance(front, coin.SoAnnotation)
+                    self.assertEqual(front.getChild(0).style.getValue(), coin.SoPickStyle.UNPICKABLE)
+                    self.assertFalse(front.getChild(1).test.getValue())
+                    self.assertFalse(front.getChild(1).getField('write').getValue())
+                    self.assertEqual(front.getChild(2).value.getValue(), coin.SoTransparencyType.BLEND)
+                    self.assertEqual(front.getChild(4).getChild(4).numVertices[0], 5)
+                    for i, label in enumerate('XYZ'):
+                        axis = front.getChild(5+i)
+                        self.assertEqual(axis.getChild(axis.getNumChildren()-1).string[0], label)
+                    self.assertIsInstance(front.getChild(8).getChild(3), coin.SoSphere)
+                task.visible.setChecked(False)
+                self.assertEqual(layers.geometry.getNumChildren(), 0)
+            finally:
+                task.reject()
+            self.assertEqual(task.scene.findChild(layers.root), -1)
+
+    def test_previous_position_is_transient_and_edit_only(self):
+        plane = planes.save(self.doc, [(self.xy,'')], 7.)
+        for shown in (True, False):
+            plane.Visibility = shown
+            self.doc.recompute()
+            before = self.doc.UndoCount
+            task = plane_task.show(plane)
+            box = task.previous_position
+            self.assertFalse(box.isChecked())
+            self.assertFalse(plane.Visibility)
+            task.offset.setValue(18.)
+            task.flush()
+            task.render(force=True)
+            self.assertEqual(plane.Offset.Value, 7.)
+            self.assertAlmostEqual(task.preview_offset, 18.)
+            self.assertFalse(plane.Visibility)
+            box.setChecked(True)
+            self.assertTrue(plane.Visibility)
+            self.assertEqual(plane.Offset.Value, 7.)
+            box.setChecked(False)
+            self.assertFalse(plane.Visibility)
+            box.setChecked(True)
+            task.reject()
+            self.assertEqual(plane.Visibility, shown)
+            self.assertEqual(self.doc.UndoCount, before)
+            self.assertEqual(plane.Offset.Value, 7.)
+        plane.Visibility = True
+        task = plane_task.show(plane)
+        self.assertFalse(task.previous_position.isChecked())
+        self.assertFalse(plane.Visibility)
+        task.offset.setValue(12.)
+        self.assertTrue(task.accept())
+        self.assertAlmostEqual(plane.Offset.Value, 12.)
+        self.assertTrue(plane.Visibility)
+        task = plane_task.show()
+        self.assertIsNone(task.previous_position)
+        task.reject()
+
     def test_task_cleans_up_when_document_closes(self):
         task=plane_task.show()
         task.method_box.setCurrentIndex(task.method_box.findData('Offset'))
         task.choose('XY Plane')
-        self.assertIsNotNone(task.overlay)
+        self.assertGreater(task.backend.geometry.getNumChildren(),0)
+        self.assertTrue(task.backend.input_count)
         App.closeDocument(self.doc.Name)
         self.assertTrue(task.closed)
-        self.assertIsNone(task.overlay)
-        self.assertIsNone(task.highlights)
+        self.assertTrue(task.shared.preview.closed)
+        self.assertTrue(task.shared.resources.closed)
         self.assertIsNone(plane_task._active)
 
     def test_partial_input_and_invalid_geometry_have_actionable_guidance(self):
@@ -281,7 +374,8 @@ class TestComponentPlanes(unittest.TestCase):
         task = plane_task.show()
         self.assertFalse(task.valid)
         self.assertIn('third point',task.status.text())
-        self.assertIsNotNone(task.highlights)
+        self.assertEqual(task.backend.input_count,2)
+        self.assertFalse(task.backend.input_errors)
         self.assertEqual(task.fields[0].field.text(),points[0].Label+'.Vertex1')
         self.assertFalse(Gui.Selection.getSelection())
         task.fields[1].clear_button.click()
@@ -295,36 +389,47 @@ class TestComponentPlanes(unittest.TestCase):
         self.assertIn('third point',task.status.text())
         self.assertIsNotNone(self.doc.getObject(points[1].Name))
         task.visible.setChecked(False)
-        self.assertIsNone(task.highlights)
+        self.assertEqual(task.backend.geometry.getNumChildren(),0)
         task.visible.setChecked(True)
+        root = task.backend.root
+        self.assertGreaterEqual(scene.findChild(root),0)
         task.reject()
-        self.assertIsNone(task.highlights)
+        self.assertEqual(scene.findChild(root),-1)
         self.assertEqual(scene.getNumChildren(),children)
         self.assertEqual(({o.Name:o.ID for o in self.doc.Objects},self.doc.UndoCount),before)
 
     def test_origin_axis_toggle_and_delete_restore_defaults(self):
         a = self.feature(Part.Vertex(App.Vector(4,5,0)))
         b = self.feature(Part.Vertex(App.Vector(4,15,0)))
-        task = plane_task.show(); task.choose('XY Plane')
+        task = self.offset_task()
         task.frame.header.setChecked(True)
-        task.origin_ref.setFocus(); QtTest.QTest.qWait(30)
-        for expected in ([ (a,'Vertex1') ], []):
-            Gui.Selection.addSelection(a,'Vertex1')
+        self.focus_picker(task.origin_ref)
+        from freecad_plus.selection_list import pick_intent
+        for remove, expected in ((False,[(a,'Vertex1')]),(True,[])):
+            with pick_intent(remove):
+                Gui.Selection.addSelection(a,'Vertex1')
             self.assertEqual(task.origin_refs,expected)
         Gui.Selection.addSelection(a,'Vertex1')
         QtTest.QTest.keyClick(task.origin_ref,QtCore.Qt.Key_Delete)
         self.assertEqual(task.origin_refs,[])
         self.assertTrue(task.placement().Base.isEqual(App.Vector(),1e-7))
-        task.axis_ref.setFocus(); QtTest.QTest.qWait(30)
+        self.focus_picker(task.axis_ref)
         Gui.Selection.addSelection(a,'Vertex1')
+        self.assertEqual(task.axis_refs,[(a,'Vertex1')])
+        task.render(force=True)
         self.assertFalse(task.valid)
         self.assertIn('second distinct point',task.status.text())
         Gui.Selection.addSelection(b,'Vertex1')
+        task.render(force=True)
         self.assertTrue(task.valid)
-        Gui.Selection.addSelection(b,'Vertex1')
+        with pick_intent(True):
+            Gui.Selection.addSelection(b,'Vertex1')
+        task.render(force=True)
         self.assertFalse(task.valid)
+        task.axis_ref.setCurrentRow(0)
         QtTest.QTest.keyClick(task.axis_ref,QtCore.Qt.Key_Delete)
         self.assertEqual(task.axis_refs,[])
+        task.render(force=True)
         self.assertTrue(task.valid)
 
     def test_reverse_axis_persists_edits_undo_and_preserves_plane_footprint(self):
@@ -390,11 +495,15 @@ class TestComponentPlanes(unittest.TestCase):
         task.method_box.setCurrentIndex(task.method_box.findData('NormalLine'))
         Gui.Selection.addSelection(line)
         self.assertFalse(task.valid)
-        self.assertIsNotNone(task.highlights)
-        branch = task.highlights.getChild(2)
-        coords = branch.getChild(1)
-        for vector in coords.point.getValues():
-            self.assertTrue(all(abs(v)<100 for v in vector))
+        self.assertEqual(task.backend.input_count,1)
+        self.assertFalse(task.backend.input_errors)
+        from pivy import coin
+        bounds = coin.SoGetBoundingBoxAction(coin.SbViewportRegion(800,600))
+        bounds.apply(task.backend.inputs)
+        box = bounds.getBoundingBox()
+        self.assertFalse(box.isEmpty())
+        for corner in (box.getMin(),box.getMax()):
+            self.assertTrue(all(abs(v)<100 for v in corner))
         Gui.Selection.addSelection(point,'Vertex1')
         self.assertTrue(task.valid,task.status.text())
         self.assertTrue(task.placement().Base.isEqual(App.Vector(0,10,0),1e-7))

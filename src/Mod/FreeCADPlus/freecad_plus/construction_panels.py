@@ -10,11 +10,74 @@ from .quantity_fields import units
 from .selection_list import reference_key
 from .task_panel import GeometryPreview,Operation,Issue,ValidationFailure
 from .task_panel.controls import Section
-from .task_panel.session import PanelUI,replace_widget
-from .task_panel.native_preview import LinearHandle, units_per_pixel
+from .task_panel.session import Layers, PanelUI, replace_widget
+from .task_panel.native_preview import LinearHandle, geometry, units_per_pixel
+
+
+class PlaneLayers(Layers):
+    """The active datum is one unpickable pass above its references and model."""
+
+    inputs_first = True
+
+    def show_overlay(self, shape, style):
+        self.draw_plane(shape, style.face)
+
+    def show_result(self, shape):
+        self.draw_plane(shape, (.7, .7, .7))
+
+    def draw_plane(self, shape, color):
+        # Separate annotations can reorder transparent surfaces relative to lines.
+        # Blend in traversal order here, then draw the outline and local frame.
+        front = coin.SoAnnotation()
+        pick = coin.SoPickStyle()
+        pick.style = coin.SoPickStyle.UNPICKABLE
+        front.addChild(pick)
+        depth = coin.SoDepthBuffer()
+        depth.test = False
+        depth.getField('write').setValue(False)
+        front.addChild(depth)
+        blend = coin.SoTransparencyType()
+        blend.value = coin.SoTransparencyType.BLEND
+        front.addChild(blend)
+
+        face = shape.copy()
+        face.Placement = self.task.world.multiply(face.Placement)
+        fill = coin.SoSeparator()
+        material = coin.SoMaterial()
+        material.diffuseColor = color
+        material.transparency = .3
+        material.setOverride(True)
+        fill.addChild(material)
+        fill.addChild(geometry(face, 0))
+        front.addChild(fill)
+
+        outline = coin.SoSeparator()
+        light = coin.SoLightModel()
+        light.model = coin.SoLightModel.BASE_COLOR
+        outline.addChild(light)
+        ink = coin.SoBaseColor()
+        ink.rgb = (1., .62, .04)
+        ink.setOverride(True)
+        outline.addChild(ink)
+        width = coin.SoDrawStyle()
+        width.lineWidth = 2
+        outline.addChild(width)
+        vertices = [tuple(v.Point) for v in face.OuterWire.OrderedVertexes]
+        vertices.append(vertices[0])
+        coords = coin.SoCoordinate3()
+        coords.point.setValues(0, len(vertices), vertices)
+        outline.addChild(coords)
+        lines = coin.SoLineSet()
+        lines.numVertices = len(vertices)
+        outline.addChild(lines)
+        front.addChild(outline)
+        self.task.draw_guides(front)
+        self.geometry.addChild(front)
 
 
 class PlacementPanel:
+    preview_layers = Layers
+
     def __init__(self,feature=None):
         self.shared_ready=False;self.document_closing=False;self.after_apply=False;self.finish_drawing=False;self.epoch=0
         super().__init__(feature)
@@ -28,7 +91,7 @@ class PlacementPanel:
                 elif item.layout():item.layout().setParent(None);new.body.addLayout(item.layout())
             replace_widget(self.form,old,new);setattr(self,name,new);sections[name]=new
         self.visible.hide();self.automatic.hide()
-        self.shared=PanelUI(self,self.form,sections,preview=self.preview)
+        self.shared=PanelUI(self,self.form,sections,preview=self.preview,layers=self.preview_layers)
         self.visible=self.shared.visible;self.automatic=self.shared.automatic;self.display=self.shared.display
         self.scheduler=self.shared.scheduler;self.backend=self.shared.backend;self.preview_controller=self.shared.preview;self.completion=self.shared.completion
         self.completion.done.clicked.disconnect();self.completion.done.clicked.connect(self.accept)
@@ -270,9 +333,24 @@ class PlacementPanel:
 class PlanePanel(PlacementPanel, plane_task.PlaneTask):
     """Map each model pick to a typed slot, independent of selection order."""
     guided_methods = True
+    preview_layers = PlaneLayers
+
+    def set_previous_visible(self, shown):
+        # The feature edit session restores visibility for Save, Cancel and Done.
+        # The feature itself is excluded from its saved History input scene.
+        if self.feature is not None:
+            feature_visibility.toggle(self.definition, [(self.feature,)], shown)
 
     def setup_method(self):
         from .quantity_fields import restore
+        self.previous_position = None
+        if self.feature is not None:
+            box = QtWidgets.QCheckBox('Show previous position')
+            box.setObjectName('PlanePreviousPosition')
+            row = self.preview.body
+            row.insertWidget(row.indexOf(self.visible)+1, box)
+            box.toggled.connect(self.set_previous_visible)
+            self.previous_position = box
         self.method_box = QtWidgets.QComboBox()
         self.method_box.setObjectName('PlaneMethod')
         self.method_box.setAccessibleName('Plane method')
@@ -456,6 +534,8 @@ class PlanePanel(PlacementPanel, plane_task.PlaneTask):
                            result_name=self.names.value(), method=self.method, angle=self.angle.value())
 
     def reset_after_apply(self):
+        if self.previous_position is not None:
+            self.previous_position.hide()
         self.slots_by_role = [None] * len(self.roles)
         self.active_slot = None
         self.pick_target = 'plane'

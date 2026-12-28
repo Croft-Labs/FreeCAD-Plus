@@ -569,4 +569,6 @@ def show(feature=None):
     _active.update()
     from . import panel
     panel.begin_feature_task(_active)
+    if feature is not None:
+        _active.set_previous_visible(False)
     return _active

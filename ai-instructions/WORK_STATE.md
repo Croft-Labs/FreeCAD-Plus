@@ -1,3 +1,17 @@
+## Active plane draw order and previous position | December 28, 2026
+
+New Plane and Edit Plane draw the frame over the outlined, translucent plane
+and scene. Edit Plane can show the previous position on demand. The edit
+session restores visibility. Updated the plane tests to exercise the live
+shared pickers, numeric editor and preview layers.
+
+Installed three modules after backup (plane-order-20261228-153129).
+Watchdog runs with the installed modules passed 23 plane cases (6d721666)
+and create/edit visibility, layer and picking checks (83ccd7a0). The nine
+creation methods passed with direct camera zoom in the isolated harness.
+The menu-driven zoom check for sketch placement still failed to resize
+the guides on the private desktop.
+
 ## Extrude numeric-entry verification | December 28, 2026
 
 The isolated Qt harness sometimes sent keys before the native Tasks container

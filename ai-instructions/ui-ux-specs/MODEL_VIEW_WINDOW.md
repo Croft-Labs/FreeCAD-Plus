@@ -1,5 +1,9 @@
 # Model view window
 
+## Active plane preview
+
+During plane creation and editing, draw the active origin and axes over the plane outline and translucent face. Draw the plane over other geometry, including any previous position shown for comparison. Keep the underlying geometry available for reference picks.
+
 ## Editing geometry from the viewport
 
 Double-click a sketch curve or a construction plane to reopen its History editor
