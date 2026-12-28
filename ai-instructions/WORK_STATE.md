@@ -1,3 +1,11 @@
+## Development | December 28, 2026 | Reference image double-click
+
+Viewport picks on owned Plus reference images now use the existing History
+editor. The hidden development harness passed all 19 reference image cases
+with limits and a separate watchdog. Native double-clicks in orthographic and
+perspective views opened the existing feature and Cancel kept it in place.
+Both changed Python files matched the tested build. Development only.
+
 ## Development | December 28, 2026 | Direct child Part Types
 
 The direct owner saves each link's Full Component, Bodies Only, Reference

@@ -21,7 +21,8 @@ def picked_feature(doc, hit):
     if obj is None or obj.Document != definition.Document or document.owned_path(definition,obj) is None:
         return None
     element = hit.get('Component','')
-    if obj.isDerivedFrom('Sketcher::SketchObject') or planes.is_plane(obj):
+    from . import reference_image
+    if reference_image.is_image(obj) or obj.isDerivedFrom('Sketcher::SketchObject') or planes.is_plane(obj):
         return obj
     if not obj.isDerivedFrom('PartDesign::Feature') or not element.startswith(('Face','Edge','Vertex')):
         return None

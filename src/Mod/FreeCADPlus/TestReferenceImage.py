@@ -269,6 +269,32 @@ class TestReferenceImage(unittest.TestCase):
         name=feature.Name;choose('Delete');self.assertIsNone(self.doc.getObject(name))
         self.doc.undo();self.doc.recompute();self.assertIsNotNone(self.doc.getObject(name))
 
+    def test_viewport_double_click_edits_existing_image(self):
+        feature = self.make()
+        dock = panel.show_panel()
+        self.addCleanup(dock.close)
+        view = Gui.activeDocument().activeView()
+        view.setAnimationEnabled(False)
+        # Pick the image away from the component's origin axes.
+        inside = feature.getGlobalPlacement().multVec(App.Vector(23, 14, 0))
+        for mode in ('Orthographic', 'Perspective'):
+            view.setCameraType(mode)
+            view.viewTop()
+            view.fitAll()
+            self.settle()
+            viewport = view.graphicsView().viewport()
+            scale = viewport.devicePixelRatioF()
+            x, y = view.getPointOnScreen(inside)
+            point = QtCore.QPoint(round(x / scale), viewport.height() - 1 - round(y / scale))
+            hit = view.getObjectInfo((x, y))
+            QtTest.QTest.mouseDClick(viewport, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, point)
+            self.settle()
+            self.assertIsNotNone(tasks._active, f'{mode}: {hit}')
+            self.assertEqual(tasks._active.feature, feature)
+            tasks._active.reject()
+            self.settle()
+            self.assertIn(feature, self.owner.Group)
+
     def test_image_editor_and_drag(self):
         task = tasks.show(self.make())
         self.settle()
