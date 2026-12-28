@@ -103,9 +103,9 @@ inline void ViewProviderSketchDrawSketchHandlerAttorney::drawEditMarkers(
 }
 
 inline void ViewProviderSketchDrawSketchHandlerAttorney::highlightSplineDraft(
-    ViewProviderSketch& vp, int point, int firstHandle)
+    ViewProviderSketch& vp, int point, const std::vector<Base::Vector2d>& guides)
 {
-    vp.editCoinManager->highlightSplineDraft(point, firstHandle);
+    vp.editCoinManager->highlightSplineDraft(point, guides);
 }
 
 inline void ViewProviderSketchDrawSketchHandlerAttorney::setAxisPickStyle(ViewProviderSketch& vp, bool on)
@@ -1085,9 +1085,9 @@ void DrawSketchHandler::drawEditMarkers(
     );
 }
 
-void DrawSketchHandler::highlightSplineDraft(int point, int firstHandle) const
+void DrawSketchHandler::highlightSplineDraft(int point, const std::vector<Base::Vector2d>& guides) const
 {
-    ViewProviderSketchDrawSketchHandlerAttorney::highlightSplineDraft(*sketchgui, point, firstHandle);
+    ViewProviderSketchDrawSketchHandlerAttorney::highlightSplineDraft(*sketchgui, point, guides);
 }
 
 void DrawSketchHandler::setAxisPickStyle(bool on)

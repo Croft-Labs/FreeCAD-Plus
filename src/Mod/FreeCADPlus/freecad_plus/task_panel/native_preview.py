@@ -8,6 +8,25 @@ from .handles import DimensionHandle
 from .resources import ResourceScope
 
 
+def units_per_pixel(view, position):
+    camera = view.getCameraOrientation()  # GUI view remains the owner.
+    node = view.getCameraNode()
+    viewport = view.graphicsView().viewport()
+    height = max(1, viewport.height())
+    if node.isOfType(coin.SoOrthographicCamera.getClassTypeId()):
+        span = node.height.getValue()
+    else:
+        eye = App.Vector(*node.position.getValue().getValue())
+        forward = camera.multVec(App.Vector(0,0,-1))
+        depth = abs((position-eye).dot(forward))
+        span = 2 * depth * math.tan(node.heightAngle.getValue()/2)
+    # Coin expands the rendered view volume for portrait ADJUST_CAMERA views.
+    # camera.height alone (and FreeCAD's getPointOnScreen helper) omits this.
+    if node.viewportMapping.getValue()==coin.SoCamera.ADJUST_CAMERA:
+        span *= max(1.,height/max(1,viewport.width()))
+    return max(1e-9, span/height)
+
+
 def geometry(shape, mode):
     source = coin.SoInput()
     # SoInput borrows the buffer; keep the Python string alive until readAll completes.
@@ -94,22 +113,7 @@ class LinearHandle:
 
     def resize_visual(self):
         if self.closed or self.task.document_closing:return
-        camera = self.task.view.getCameraOrientation()  # GUI view remains the owner.
-        node = self.task.view.getCameraNode()
-        viewport = self.task.view.graphicsView().viewport()
-        height = max(1, viewport.height())
-        if node.isOfType(coin.SoOrthographicCamera.getClassTypeId()):
-            span = node.height.getValue()
-        else:
-            eye = App.Vector(*node.position.getValue().getValue())
-            forward = camera.multVec(App.Vector(0,0,-1))
-            depth = abs((self.position()[0]-eye).dot(forward))
-            span = 2 * depth * math.tan(node.heightAngle.getValue()/2)
-        # Coin expands the rendered view volume for portrait ADJUST_CAMERA views.
-        # camera.height alone (and FreeCAD's getPointOnScreen helper) omits this.
-        if node.viewportMapping.getValue()==coin.SoCamera.ADJUST_CAMERA:
-            span *= max(1.,height/max(1,viewport.width()))
-        units = max(1e-9, span/height)
+        units = units_per_pixel(self.task.view, self.position()[0])
         if abs(getattr(self,'units_per_pixel',0)-units) <= units*1e-5:return
         self.units_per_pixel = units
         factor = self.units_per_pixel * 7  # 7 model graphic units per 49 logical pixels.

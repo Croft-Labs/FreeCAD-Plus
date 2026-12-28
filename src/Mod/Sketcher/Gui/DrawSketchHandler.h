@@ -113,7 +113,7 @@ private:
         const std::vector<Base::Vector2d>& EditMarkers,
         unsigned int augmentationlevel = 0
     );
-    static inline void highlightSplineDraft(ViewProviderSketch& vp, int point, int firstHandle);
+    static inline void highlightSplineDraft(ViewProviderSketch& vp, int point, const std::vector<Base::Vector2d>& guides);
     static inline void setAxisPickStyle(ViewProviderSketch& vp, bool on);
     static inline void moveCursorToSketchPoint(ViewProviderSketch& vp, Base::Vector2d point);
     static inline void ensureFocus(ViewProviderSketch& vp);
@@ -276,7 +276,7 @@ protected:
         unsigned int augmentationlevel = 0
     ) const;
 
-    void highlightSplineDraft(int point, int firstHandle) const;
+    void highlightSplineDraft(int point, const std::vector<Base::Vector2d>& guides) const;
     void clearEdit() const;
     void clearEditMarkers() const;
 

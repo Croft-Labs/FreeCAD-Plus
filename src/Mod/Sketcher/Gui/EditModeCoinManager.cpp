@@ -509,15 +509,28 @@ EditModeCoinManager::~EditModeCoinManager()
 
 /***** Temporary edit curves and markers *****/
 
-void EditModeCoinManager::highlightSplineDraft(int point, int firstHandle)
+void EditModeCoinManager::highlightSplineDraft(int point, const std::vector<Base::Vector2d>& guides)
 {
     auto& colors = editModeScenegraphNodes.EditMarkersMaterials->diffuseColor;
     for (int i = 0; i < colors.getNum(); ++i) {
         colors.set1Value(i, i == point ? drawingParameters.SelectColor : drawingParameters.PreselectColor);
     }
-    auto& lines = editModeScenegraphNodes.EditCurvesMaterials->diffuseColor;
-    for (int i = firstHandle; i < lines.getNum(); ++i) {
-        lines.set1Value(i, drawingParameters.SelectColor);
+    editModeScenegraphNodes.EditMarkerSet->numPoints = 0;
+    splineInk->diffuseColor.setValue(drawingParameters.PreselectColor);
+    splineStyle->lineWidth = 4 * drawingParameters.pixelScalingFactor;
+    splineAnchors->numPoints = colors.getNum();
+    splineGuides->point.setNum(guides.size());
+    splineTips->point.setNum(guides.size() / 2);
+    splineLines->numVertices.setNum(guides.size() / 2);
+    for (int i = 0; i < splineLines->numVertices.getNum(); ++i) {
+        splineLines->numVertices.set1Value(i, 2);
+    }
+    for (int i = 0; i < static_cast<int>(guides.size()); ++i) {
+        const SbVec3f vertex(guides[i].x, guides[i].y, 0);
+        splineGuides->point.set1Value(i, vertex);
+        if (i % 2) {
+            splineTips->point.set1Value(i / 2, vertex);
+        }
     }
 }
 
@@ -526,6 +539,12 @@ void EditModeCoinManager::drawEditMarkers(
     unsigned int augmentationlevel
 )
 {
+    editModeScenegraphNodes.EditMarkerSet->numPoints = -1;
+    splineAnchors->numPoints = 0;
+    splineGuides->point.setNum(0);
+    splineTips->point.setNum(0);
+    splineLines->numVertices.setNum(0);
+
     // determine marker size
     int augmentedmarkersize = drawingParameters.markerSize;
 
@@ -1023,6 +1042,40 @@ void EditModeCoinManager::createEditModeInventorNodes()
     editModeScenegraphNodes.EditMarkerSet->markerIndex
         = Gui::Inventor::MarkerBitmaps::getMarkerIndex("CIRCLE_LINE", drawingParameters.markerSize);
     editMarkersRoot->addChild(editModeScenegraphNodes.EditMarkerSet);
+
+    // Draw draft controls over the sketch. The handler picks these in sketch space.
+    auto* controls = new SoAnnotation;
+    editModeScenegraphNodes.EditRoot->addChild(controls);
+    auto* noPick = new SoPickStyle;
+    noPick->style = SoPickStyle::UNPICKABLE;
+    controls->addChild(noPick);
+    splineInk = new SoMaterial;
+    splineInk->setName("SplineGuideInk");
+    controls->addChild(splineInk);
+    splineStyle = new SoDrawStyle;
+    splineStyle->setName("SplineGuideStyle");
+    splineStyle->linePattern = 0xffff;
+    controls->addChild(splineStyle);
+    splineGuides = new SoCoordinate3;
+    splineGuides->point.setNum(0);
+    controls->addChild(splineGuides);
+    splineLines = new SoLineSet;
+    splineLines->numVertices.setNum(0);
+    controls->addChild(splineLines);
+    splineTips = new SoCoordinate3;
+    splineTips->setName("SplineTips");
+    splineTips->point.setNum(0);
+    controls->addChild(splineTips);
+    auto* tips = new SoMarkerSet;
+    tips->markerIndex = Gui::Inventor::MarkerBitmaps::getMarkerIndex("SQUARE_FILLED", 11);
+    controls->addChild(tips);
+    controls->addChild(editModeScenegraphNodes.EditMarkersMaterials);
+    controls->addChild(markerBinding);
+    controls->addChild(editModeScenegraphNodes.EditMarkersCoordinate);
+    splineAnchors = new SoMarkerSet;
+    splineAnchors->markerIndex = Gui::Inventor::MarkerBitmaps::getMarkerIndex("CIRCLE_FILLED", 15);
+    splineAnchors->numPoints = 0;
+    controls->addChild(splineAnchors);
 
     // stuff for the edit coordinates ++++++++++++++++++++++++++++++++++++++
     SoSeparator* Coordsep = new SoSeparator();

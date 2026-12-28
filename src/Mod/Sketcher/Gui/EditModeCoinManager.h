@@ -209,7 +209,13 @@ public:
 
     /** @name Temporary edit curves and markers */
     //@{
-    void highlightSplineDraft(int point, int firstHandle);
+    SoMaterial* splineInk = nullptr;
+    SoDrawStyle* splineStyle = nullptr;
+    SoLineSet* splineLines = nullptr;
+    SoCoordinate3* splineGuides = nullptr;
+    SoCoordinate3* splineTips = nullptr;
+    SoMarkerSet* splineAnchors = nullptr;
+    void highlightSplineDraft(int point, const std::vector<Base::Vector2d>& guides);
     void drawEditMarkers(const std::vector<Base::Vector2d>& EditMarkers, unsigned int augmentationlevel);
     void drawEdit(const std::vector<Base::Vector2d>& EditCurve, GeometryCreationMode mode);
     void drawEdit(const std::list<std::vector<Base::Vector2d>>& list, GeometryCreationMode mode);

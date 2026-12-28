@@ -1,5 +1,25 @@
 # Task panel
 
+## Through Points and Control Poles
+
+Right-clicking an interior Through Points anchor shows Smooth, Straight and
+Corner with the current choice checked. A neighboring straight segment limits
+the available choices just like the panel selector. Right-clicking the span
+itself retains the segment command. The point menu and selector edit the same
+draft. Apply or Done commits it and Cancel discards the draft.
+
+Draw filled anchors above sketch geometry in both methods. Use the selection
+preference for the active anchor and the preselection preference for the other
+anchors, solid guide lines and filled square grips. Pick the nearest visible
+anchor or grip before inserting a point on the underlying curve.
+
+## New Sketch placement
+
+Keep the local orange axis lengths and origin radius fixed on screen as the
+camera zooms or the viewport changes size. Use bold captions and heavier lines.
+Keep the frame attached to the proposed sketch origin.
+
+
 ## Completion buttons
 
 Task panels with **Done**, **Apply**, and **Cancel** at the bottom keep that

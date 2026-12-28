@@ -287,7 +287,12 @@ private:
             }
             else if (!originalSpline) {
                 auto& suggestions = sugConstraints[points.empty() ? 0 : 1];
-                seekAndRenderAutoConstraint(suggestions, onSketchPos, Base::Vector2d());
+                if (pickControl(onSketchPos).row >= 0) {
+                    suggestions.clear();
+                }
+                else {
+                    seekAndRenderAutoConstraint(suggestions, onSketchPos, Base::Vector2d());
+                }
             }
             return;
         }
@@ -1153,9 +1158,103 @@ private:
         }
     }
 
+    void setPointType(BSplineThroughPoints::PointType type)
+    {
+        using namespace BSplineThroughPoints;
+        if (selectedPoint <= 0 || selectedPoint + 1 >= static_cast<int>(points.size())) {
+            return;
+        }
+        auto value = effectiveHandles(points, handles, straightSpans, selectedPoint);
+        value.type = type;
+        if (type == PointType::Smooth) {
+            value.incoming = -value.outgoing;
+        }
+        else if (type == PointType::Straight) {
+            value.incoming = withLength(-value.outgoing, value.incoming.Length());
+        }
+        handles[selectedPoint] = value;
+        editedPoles = true;
+        QTimer::singleShot(0, &deferredActions, [this] { redrawDraft(false); });
+    }
+
+    template<class Visit>
+    void visitGrips(Visit visit) const
+    {
+        using namespace BSplineThroughPoints;
+        if (!throughPoints || !showTangents || points.size() < 2) {
+            return;
+        }
+        for (size_t i = 0; i < points.size(); ++i) {
+            const auto pair = effectiveHandles(points, handles, straightSpans, i);
+            if (i && !isStraight(straightSpans, i - 1)
+                && pair.incoming.Length() > Precision::Confusion()) {
+                visit(i, points[i] + pair.incoming, false);
+            }
+            if (i + 1 < points.size() && !isStraight(straightSpans, i)
+                && pair.outgoing.Length() > Precision::Confusion()) {
+                visit(i, points[i] + pair.outgoing, true);
+            }
+        }
+    }
+
+    struct ControlHit {
+        int row = -1;
+        std::optional<bool> outgoing;
+    };
+
+    ControlHit pickControl(const Base::Vector2d& pos) const
+    {
+        ControlHit hit;
+        double best = pointPickTolerance() * 1.8;
+        for (size_t i = 0; i < points.size(); ++i) {
+            const double distance = (points[i] - pos).Length();
+            if (distance < best) {
+                best = distance;
+                hit.row = static_cast<int>(i);
+            }
+        }
+        visitGrips([&](size_t i, const auto& tip, bool outgoing) {
+            const double distance = (tip - pos).Length();
+            if (distance < best && distance < pointPickTolerance() * 1.5) {
+                best = distance;
+                hit = {static_cast<int>(i), outgoing};
+            }
+        });
+        return hit;
+    }
+
     void pressRightButton(Base::Vector2d pos) override
     {
         if (useCreationPanel && throughPoints && points.size() > 1 && !ShapeGeometry.empty()) {
+            using namespace BSplineThroughPoints;
+            const auto hit = pickControl(pos);
+            if (hit.row >= 0) {
+                selectedPoint = hit.row;
+                redrawDraft();
+                if (hit.outgoing || hit.row == 0 || hit.row + 1 == static_cast<int>(points.size())) {
+                    return;
+                }
+                const bool before = isStraight(straightSpans, hit.row - 1);
+                const bool after = isStraight(straightSpans, hit.row);
+                const auto type = effectiveHandles(points, handles, straightSpans, hit.row).type;
+                QMenu menu;
+                menu.setObjectName(QStringLiteral("BSplinePointMenu"));
+                auto addType = [&](QString label, PointType choice, bool enabled) {
+                    auto* action = menu.addAction(label);
+                    action->setCheckable(true);
+                    action->setChecked(type == choice);
+                    action->setEnabled(enabled);
+                    action->setData(int(choice));
+                };
+                addType(tr("Smooth"), PointType::Smooth, !before && !after);
+                addType(tr("Straight"), PointType::Straight, !(before && after));
+                addType(tr("Corner"), PointType::Corner, true);
+                QPointer<QObject> guard(&deferredActions);
+                if (auto* action = menu.exec(QCursor::pos()); guard && action) {
+                    setPointType(static_cast<PointType>(action->data().toInt()));
+                }
+                return;
+            }
             const auto insertion = insertionOnCurve(pos, pointPickTolerance());
             if (insertion) {
                 const auto index = static_cast<size_t>(insertion->first - 1);
@@ -1215,18 +1314,8 @@ private:
             autoAdjustTangents = checked;
         });
         QObject::connect(widget->pointType, &QComboBox::activated, widget, [this, widget](int row) {
-            using namespace BSplineThroughPoints;
-            if (selectedPoint <= 0 || selectedPoint + 1 >= static_cast<int>(points.size())) {
-                return;
-            }
-            auto value = effectiveHandles(points, handles, straightSpans, selectedPoint);
-            value.type = static_cast<PointType>(widget->pointType->itemData(row).toInt());
-            if (value.type == PointType::Smooth) {
-                value.incoming = -value.outgoing;
-            }
-            handles[selectedPoint] = value;
-            editedPoles = true;
-            QTimer::singleShot(0, &deferredActions, [this] { redrawDraft(false); });
+            setPointType(static_cast<BSplineThroughPoints::PointType>(
+                widget->pointType->itemData(row).toInt()));
         });
         QObject::connect(widget->points, &QListWidget::currentRowChanged, widget, [this](int row) {
             selectedPoint = row;
@@ -1283,34 +1372,16 @@ private:
             return;
         }
         const double tolerance = pointPickTolerance();
-        if (throughPoints && showTangents && points.size() > 1) {
-            using namespace BSplineThroughPoints;
-            for (size_t i = 0; i < points.size(); ++i) {
-                const auto pair = effectiveHandles(points, handles, straightSpans, i);
-                const bool outgoing = i + 1 < points.size() && !isStraight(straightSpans, i)
-                    && (pos - points[i] - pair.outgoing).Length() < tolerance * .65;
-                const bool incoming = i > 0 && !isStraight(straightSpans, i - 1)
-                    && (pos - points[i] - pair.incoming).Length() < tolerance * .65;
-                if (incoming || outgoing) {
-                    selectedPoint = static_cast<int>(i);
-                    tangentDrag = TangentDrag {outgoing, pair};
-                    redrawDraft();
-                    return;
-                }
+        const auto hit = pickControl(pos);
+        if (hit.row >= 0) {
+            selectedPoint = hit.row;
+            if (hit.outgoing) {
+                tangentDrag = TangentDrag {*hit.outgoing, BSplineThroughPoints::effectiveHandles(
+                    points, handles, straightSpans, selectedPoint)};
             }
-        }
-        int hit = -1;
-        double best = tolerance;
-        for (int i = 0; i < static_cast<int>(points.size()); ++i) {
-            const double distance = (points[i] - pos).Length();
-            if (distance < best) {
-                best = distance;
-                hit = i;
+            else {
+                draggingPoint = true;
             }
-        }
-        if (hit >= 0) {
-            selectedPoint = hit;
-            draggingPoint = true;
             redrawDraft();
         }
         else if (const auto insertion = insertionOnCurve(pos, tolerance);
@@ -1720,48 +1791,20 @@ private:
             static CurveConverter converter;
             curves.push_back(converter.toVector2D(ShapeGeometry.front().get()));
         }
-        // Draw the selected point and its handles last, as one highlight range.
-        int highlightStart = 0;
-        for (const auto& part : curves) {
-            highlightStart += static_cast<int>(part.size());
-        }
-        if (selectedPoint >= 0) {
-            const auto& p = points[selectedPoint];
-            const double radius = pointPickTolerance();
-            curves.push_back({{p.x - radius, p.y}, {p.x, p.y - radius}, {p.x + radius, p.y},
-                              {p.x, p.y + radius}, {p.x - radius, p.y}});
-        }
-        std::list<std::vector<Base::Vector2d>> selected;
-        auto markers = points;
-        if (throughPoints && showTangents && points.size() > 1) {
-            using namespace BSplineThroughPoints;
-            for (size_t i = 0; i < points.size(); ++i) {
-                const auto pair = effectiveHandles(points, handles, straightSpans, i);
-                const auto anchor = points[i];
-                auto addHandle = [&](const Base::Vector2d& offset) {
-                    if (offset.Length() <= Precision::Confusion()) {
-                        return;
-                    }
-                    const auto p = anchor + offset;
-                    const auto r = pointPickTolerance() * .24;
-                    auto& lines = static_cast<int>(i) == selectedPoint ? selected : curves;
-                    lines.push_back({anchor, p});
-                    lines.push_back({{p.x - r, p.y - r}, {p.x + r, p.y - r},
-                                      {p.x + r, p.y + r}, {p.x - r, p.y + r},
-                                      {p.x - r, p.y - r}});
-                };
-                if (i > 0 && !isStraight(straightSpans, i - 1)) {
-                    addHandle(pair.incoming);
-                }
-                if (i + 1 < points.size() && !isStraight(straightSpans, i)) {
-                    addHandle(pair.outgoing);
-                }
+        std::vector<Base::Vector2d> guides;
+        visitGrips([&](size_t i, const auto& tip, bool) {
+            guides.push_back(points[i]);
+            guides.push_back(tip);
+        });
+        if (!throughPoints) {
+            for (size_t i = 1; i < points.size(); ++i) {
+                guides.push_back(points[i - 1]);
+                guides.push_back(points[i]);
             }
         }
-        curves.splice(curves.end(), selected);
         drawEdit(curves);
-        drawEditMarkers(markers);
-        highlightSplineDraft(selectedPoint, highlightStart);
+        drawEditMarkers(points);
+        highlightSplineDraft(selectedPoint, guides);
     }
 
     void redrawDraft(bool updateList = true)

@@ -186,6 +186,20 @@ def check_planes(ui, output, progress):
         sketch.choose('XY Plane')
         wait(260)
         assert sketch.valid, sketch.status.text()
+        from p51_sections import zoom_out
+        def guide_scale():
+            return sketch.guide_scale.scaleFactor.getValue()[0]
+        initial = guide_scale()
+        zoom_out(ui)
+        wait(450)
+        assert guide_scale() > initial * 1.01
+        viewport = sketch.view.graphicsView().viewport()
+        camera = sketch.view.getCameraNode()
+        span = camera.height.getValue() if hasattr(camera, "height") else (
+            2 * abs((sketch.guide_origin - V(*camera.position.getValue().getValue())).dot(
+                sketch.view.getCameraOrientation().multVec(V(0, 0, -1))))
+            * math.tan(camera.heightAngle.getValue()/2))
+        assert abs(guide_scale() * min(viewport.width(), viewport.height()) / span - 1) < .001
         ui.click(sketch.completion.cancel)
         wait(260)
 
@@ -194,6 +208,9 @@ def check_planes(ui, output, progress):
         document.save_document(doc, path)
         App.closeDocument(doc.Name)
         doc = document.open_document(path)
+        wait(1100)  # Allow the standard camera animation to finish.
+        eye = Gui.activeDocument().activeView().getCameraOrientation().multVec(V(0, 0, 1))
+        assert (eye - V(1, -1, 1) / math.sqrt(3)).Length < 1e-5, eye
         doc.recompute()
         for name, (method, picks, normal, through) in zip(saved, cases):
             obj = doc.getObject(name)

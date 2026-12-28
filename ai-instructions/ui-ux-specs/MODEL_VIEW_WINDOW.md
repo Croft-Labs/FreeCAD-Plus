@@ -1,5 +1,12 @@
 # Model view window
 
+## Opening a part or assembly
+
+Frame the model once on visible open from the front and above, on the +X side.
+The eye direction from the target is proportional to (+1, −1, +1), with +Z
+up and +Y aft. Preserve the current camera during refresh and component changes.
+
+
 ## On-view sketch dimensions · December 17, 2026
 
 After entering or pasting a valid dimension, Tab confirms that value once.

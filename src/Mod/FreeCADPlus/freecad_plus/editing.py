@@ -59,6 +59,13 @@ def edit(instance):
 
 def initialize_document(doc):
     """Initialize a newly opened file/view; never reapply on ordinary refresh."""
+    view = Gui.getDocument(doc.Name).activeView()
+    if view and hasattr(view, "setCameraOrientation"):
+        # Aircraft coordinates: look from ahead, above and toward +X.
+        orientation = App.Rotation(App.Vector(1, 1, 0), App.Vector(0, 0, 1),
+                                   App.Vector(1, -1, 1), "ZYX")
+        view.setCameraOrientation(orientation.Q, False)
+        view.fitAll()
     if restore_active_part(doc):
         return context_path(doc, allow_native=True)[0]
     definitions = validate(doc).Definitions

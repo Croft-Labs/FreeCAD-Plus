@@ -1358,12 +1358,26 @@ def check_spline_snaps(ui, output, progress):
             return [list(c) for c in search.getPath().getTail().diffuseColor.getValues()]
 
         anchors = colors("EditMarkersMaterials")
-        curves = colors("EditCurvesMaterials")
+        assert colors("SplineGuideInk")[0] == anchors[0]
         assert all(abs(a-b)<.005 for a, b in zip(anchors[0], (24/255, 196/255, 223/255)))
         assert all(abs(a-b)<.005 for a, b in zip(anchors[1], (1, 34/255, 204/255)))
         assert anchors[0] == anchors[2] == anchors[3] and anchors[1] != anchors[0], anchors
-        # Selected diamond and two handles, each with a square tip.
-        assert len(curves) >= 19 and all(c == anchors[1] for c in curves[-19:])
+        step("point-menu-over-draft")
+        location = project(4, 24)
+        pick_position = QtCore.QRect(location, QtCore.QSize(1, 1))
+        for label in ("Corner", "Straight", "Smooth"):
+            def change_type(menu):
+                assert menu.objectName() == "BSplinePointMenu"
+                assert [a.text() for a in menu.actions()] == ["Smooth", "Straight", "Corner"]
+                assert sum(a.isChecked() for a in menu.actions()) == 1
+                action = next(a for a in menu.actions() if a.text() == label)
+                ui.click(menu, menu.actionGeometry(action))
+            ui.dialog_after(
+                lambda: ui.click(viewport, pick_position, button=QtCore.Qt.RightButton),
+                change_type, popup=True)
+            wait(100)
+            assert listing.currentRow() == 1 and listing.count() == 4
+            assert widget(QtWidgets.QComboBox, "BSplinePointType").currentText() == label + " Point"
         step("finish-relations")
         ui.click(widget(QtWidgets.QPushButton, "BSplineFinish"))
         wait(1000)

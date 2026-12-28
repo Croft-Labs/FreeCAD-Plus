@@ -11,7 +11,7 @@ from .selection_list import reference_key
 from .task_panel import GeometryPreview,Operation,Issue,ValidationFailure
 from .task_panel.controls import Section
 from .task_panel.session import PanelUI,replace_widget
-from .task_panel.native_preview import LinearHandle
+from .task_panel.native_preview import LinearHandle, units_per_pixel
 
 
 class PlacementPanel:
@@ -123,22 +123,47 @@ class PlacementPanel:
             self.shared.update_handles();self.action_state()
         except Exception as error:self.valid=False;self.shared.errors.present((Issue(str(error),'plane'),));self.action_state()
     def draw_guides(self,node):
-        # Preserve the existing local-frame orange axes and origin marker.
+        fixed = isinstance(self, sketch_task.SketchPlacementTask) and self.feature is None
         frame=self.world.multiply(self.preview_placement);origin=frame.Base;local_color=(1.,.38,0.)
+        if fixed:
+            local = coin.SoSeparator()
+            node.addChild(local)
+            node = local
+            shift = coin.SoTranslation()
+            shift.translation = tuple(origin)
+            node.addChild(shift)
+            self.guide_origin = origin
+            self.guide_scale = coin.SoScale()
+            self.guide_scale.setName("SketchPlacementGuideScale")
+            node.addChild(self.guide_scale)
+            origin = App.Vector()
+            self.resize_guides()
+            if not hasattr(self, "guide_timer"):
+                self.guide_timer = QtCore.QTimer(self.form)
+                self.guide_timer.timeout.connect(self.resize_guides)
+                self.shared.resources.add(self.guide_timer.stop)
+                self.guide_timer.start(100)
         for title,vector in (('X',App.Vector(1,0,0)),('Y',App.Vector(0,1,0)),('Z',App.Vector(0,0,1))):
             axis=frame.Rotation.multVec(vector);part=coin.SoSeparator()
             depth=coin.SoDepthBuffer();depth.test=False;depth.write=False;part.addChild(depth)
-            style=coin.SoDrawStyle();style.lineWidth=5;part.addChild(style)
+            style=coin.SoDrawStyle();style.lineWidth=8 if fixed else 5;part.addChild(style)
             ink=coin.SoMaterial();ink.diffuseColor=local_color;part.addChild(ink)
-            coords=coin.SoCoordinate3();coords.point.setValues(0,2,[tuple(origin),tuple(origin+axis*12.6)]);part.addChild(coords)
+            coords=coin.SoCoordinate3();coords.point.setValues(0,2,[tuple(origin),tuple(origin+axis*(108 if fixed else 12.6))]);part.addChild(coords)
             line=coin.SoLineSet();line.numVertices=2;part.addChild(line)
-            shift=coin.SoTranslation();shift.translation=tuple(origin+axis*14);part.addChild(shift)
-            font=coin.SoFont();font.name='Arial:Bold';font.size=20;part.addChild(font)
+            shift=coin.SoTranslation();shift.translation=tuple(origin+axis*(124 if fixed else 14));part.addChild(shift)
+            font=coin.SoFont();font.name='Arial:Bold';font.size=21 if fixed else 20;part.addChild(font)
             caption=coin.SoText2();caption.string=title;part.addChild(caption);node.addChild(part)
         dot=coin.SoSeparator();depth=coin.SoDepthBuffer();depth.test=False;depth.write=False;dot.addChild(depth)
         ink=coin.SoMaterial();ink.diffuseColor=local_color;dot.addChild(ink)
         shift=coin.SoTranslation();shift.translation=tuple(origin);dot.addChild(shift)
-        sphere=coin.SoSphere();sphere.radius=.45;dot.addChild(sphere);node.addChild(dot)
+        sphere=coin.SoSphere();sphere.radius=10 if fixed else .45;dot.addChild(sphere);node.addChild(dot)
+    def resize_guides(self):
+        if self.document_closing:
+            return
+        factor = units_per_pixel(self.view, self.guide_origin)
+        if abs(self.guide_scale.scaleFactor.getValue()[0] - factor) > factor * 1e-5:
+            self.guide_scale.scaleFactor = (factor, factor, factor)
+
     def annotate_inputs(self,node):
         if not self.reference_guidance:return
         for index,ref in enumerate(self.refs,1):
