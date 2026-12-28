@@ -1439,6 +1439,75 @@ created. [C09](EVIDENCE_AND_DECISIONS.md#c09)
 
 ### Part Type and visibility
 
+#### Direct-child Part Type and loading
+
+**Owner clarification, December 28, 2026.** This defines the intended behavior
+for future implementation and supersedes the earlier inheritance preview and
+the self-display proposal below. The working copy still uses **Excluded**.
+
+Drive assembly contains Gearbox. Gearbox contains Shaft. **Gearbox owns the
+single Part Type setting for its Shaft child.** Drive assembly reads that same
+choice through Gearbox. It has no separate Shaft override. Drive assembly's
+choice for Gearbox applies to Gearbox's own content. It does not replace
+Gearbox's choice for Shaft. Components have no saved Part Type for themselves.
+
+Save the relationship in the direct owner's definition. All instances of
+that definition use it. Editing an ancestor or reopening the assembly must
+neither copy nor rewrite it. Keep the existing Bodies Only default for new
+child relationships. The active component has its normal full editing view.
+
+Assume both branches are shown, no layer filtering applies, and the required
+geometry is available except for Empty. These columns describe Shaft only.
+
+| Gearbox → Shaft | Drive assembly active | Gearbox active |
+| --- | --- | --- |
+| Full Component | All Shaft geometry | All Shaft geometry |
+| Bodies Only | Shaft solids and sheet bodies only | Shaft solids and sheet bodies only |
+| Reference | Nothing visible | All Shaft geometry |
+| Empty | Nothing visible, unloaded | Nothing visible, unloaded |
+
+Bodies Only hides the component's own sketches, datum and origin planes,
+axes, reference images and other construction geometry. Only solid and
+sheet bodies pass the filter. Verify using a Gearbox and Shaft that each own
+a visible plane, sketch and body. With Gearbox on Bodies Only and Shaft on
+Full Component, only Shaft's plane and sketch appear. Switching Shaft to
+Bodies Only removes those too. Neither change alters the saved visibility
+of any feature. A hidden or Empty branch still blocks its descendants.
+
+Reference depends on the exact active owner. Switching from Gearbox to Drive
+assembly hides the reference Shaft without unloading it or changing the saved
+choice. Switching back restores it. Existing Clone rules still govern use.
+
+An unloaded Empty Shaft cannot become active. Retain a tree entry, identity
+and placement so its owner can change the type. A visibility toggle cannot
+load it. Preserve existing parent-owned clones and unrelated uses of a shared
+source. Plan migration of saved Excluded links and legacy self settings before
+changing file storage.
+
+#### Selective and lightweight loading study
+
+**Deferred proposals for review.** Part Type controls what may appear. Loading
+controls which data is available. Keep the load decision separate from the
+saved relationship. Empty prevents loading through that relationship.
+
+- **Open top level only** loads the root and enough structure to list children.
+  Keep deferred children identifiable in the tree without opening their files.
+- **Load** on a selected row resolves that component's own model and lists its
+  direct children. Leave their models deferred. **Load Assembly** resolves the
+  selected branch recursively, skipping Empty links. Neither command changes
+  Part Type, visibility or the active component. Leave unrelated branches alone.
+- **Lightweight** could display cached triangles for solids and sheets with
+  component identity and placement. Omit editable feature history and exact
+  geometry. Before editing, snapping to exact features or computing a precise
+  result, resolve the required source and verify its revision. Report a missing
+  or stale source instead of silently using approximate geometry.
+- Decide how to expose unavailable construction geometry for Full Component
+  and Reference in lightweight mode, when to resolve dependencies, and whether
+  to remember a session's load choices. Check reopen, shared sources and
+  dependency failures before claiming a memory benefit.
+
+#### Earlier implementation and decisions
+
 Implementation boundary: G1.7a adds saved self/direct-child state and contextual
 menu controls/tooltips in the opt-in development panel; see the
 [saved-state contract](../ARCHITECTURE.md#saved-part-type-and-visibility-state-g17a).
@@ -1674,9 +1743,9 @@ The following source candidates are not instructions to implement. Exact values,
 
 **D2648 — Needs owner confirmation:** Edit is the user-facing term for making a component active. Double-click or Edit in Models or Part Tree changes the active component and displays its History within the current file tab. Single-click only selects. Open in new window is available in both context menus and opens a component in a new file tab. Opening, closing or switching component tabs preserves the original tabâ€™s edited occurrence and camera view. A child component can also be edited in the separate tab, with the same contextual transparency behavior. In Part Tree, double-click the component name or icon to edit that exact occurrence, including a nested or repeated instance. Activation must work when the tree refreshes between clicks. A pending click must not change another tab or activate a removed occurrence. Finish an open modeling task before editing a different component.
 
-**D2650 — Needs owner confirmation:** Part Tree uses Part Type for Full Component, Bodies Only, Reference and Excluded. Visibility is a separate Shown or Hidden choice. Excluded geometry cannot be shown through visibility; change its Part Type first. The active component and its parent branch cannot be hidden. Editing an excluded component restores its own editing display without changing the exclusion saved by its parent.
+**D2650 — Historical proposal. See [direct-child ownership](#direct-child-part-type-and-loading).** Part Tree uses Part Type for Full Component, Bodies Only, Reference and Excluded. Visibility is a separate Shown or Hidden choice. Excluded geometry cannot be shown through visibility; change its Part Type first. The active component and its parent branch cannot be hidden. Editing an excluded component restores its own editing display without changing the exclusion saved by its parent.
 
-**D2651 — Needs owner confirmation:** Part Type choices are saved on the active component for itself and its direct children, shared by every instance of that component and retained through save/reopen. The active component defaults to Full Component; its children default to Bodies Only. The active component may use Full Component or Bodies Only. Reset to Default restores the applicable default. Edit a deeper component's owner before changing that child's type. Switching the active component restores its saved choices.
+**D2651 — Superseded by [direct-child ownership](#direct-child-part-type-and-loading):** Part Type choices are saved on the active component for itself and its direct children, shared by every instance of that component and retained through save/reopen. The active component defaults to Full Component; its children default to Bodies Only. The active component may use Full Component or Bodies Only. Reset to Default restores the applicable default. Edit a deeper component's owner before changing that child's type. Switching the active component restores its saved choices.
 
 **D2653 — Needs owner confirmation:** Existing nested display overrides remain effective until the affected child receives an explicit Part Type. New Part Type choices take precedence without changing another component's saved data. Parent and sibling geometry remains at least 75% transparent while the edited component and its descendants retain authored appearance.
 
