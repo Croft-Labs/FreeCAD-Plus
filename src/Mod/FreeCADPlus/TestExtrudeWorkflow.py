@@ -778,13 +778,34 @@ class TestExtrudeWorkflow(TestFeatureCenteredModeling):
             with self.assertRaises(ValueError):self.make(sketch,{'target':(target,'')},**opts)
             self.assertEqual(self.snapshot(),before)
 
+    def open_length_editor(self):
+        """Wait for the real task to become visible before sending keyboard input."""
+        task = extrude_task.show()
+        field = task.end1['length']
+        editor = field._formula_controller.formula
+        timer = QtCore.QElapsedTimer()
+        timer.start()
+        while not editor.isVisible() and timer.elapsed() < 4000:
+            QtTest.QTest.qWait(15)
+        self.assertTrue(editor.isVisible(), 'Extrude length editor was never shown')
+        self.assertTrue(editor.isEnabled())
+        # An isolated desktop has no foreground window manager to activate
+        # the new document. Set Qt's active window before the first focus event.
+        if not editor.window().isActiveWindow():
+            QtWidgets.QApplication.setActiveWindow(editor.window())
+        self.assertTrue(editor.window().isActiveWindow())
+        editor.setFocus()
+        self.assertTrue(editor.hasFocus(), 'Unable to begin editing Extrude length')
+        editor.selectAll()
+        return task, field, editor
+
     def test_background_setup_preserves_numeric_draft(self):
         from freecad_plus import dimension_actions
         sketch=self.circle();Gui.Selection.clearSelection();Gui.Selection.addSelection(sketch)
-        before=self.snapshot();task=extrude_task.show();QtTest.QTest.qWait(100)
-        field=task.end1['length'];editor=field._formula_controller.formula
+        before=self.snapshot()
+        task,field,editor=self.open_length_editor()
         self.assertTrue(field.property('PlusDimensionActions'))
-        editor.setFocus();editor.selectAll();parent=editor.parentWidget()
+        parent=editor.parentWidget()
         commits=QtTest.QSignalSpy(field.committed);revision=task.revisions
         QtTest.QTest.keyClicks(editor,'12.5');dimension_actions.scan();QtTest.QTest.qWait(100)
         self.assertTrue(editor.hasFocus(),'Background task/editor setup stole input focus')
@@ -802,11 +823,11 @@ class TestExtrudeWorkflow(TestFeatureCenteredModeling):
 
     def test_shared_task_prefill_blur_manual_and_cancel(self):
         sketch=self.circle();Gui.Selection.clearSelection();Gui.Selection.addSelection(sketch)
-        before=self.snapshot();task=extrude_task.show();QtTest.QTest.qWait(100)
+        before=self.snapshot()
+        task,field,editor=self.open_length_editor()
         self.assertTrue(task.valid,task.status.text())
         self.assertTrue(all(isinstance(w,QtWidgets.QRadioButton) for w in task.modes.values()))
-        field=task.end1['length'];editor=field._formula_controller.formula
-        self.assertTrue(editor.isVisible());editor.setFocus();editor.selectAll();revision=task.revisions
+        revision=task.revisions
         QtTest.QTest.keyClicks(editor,'12.5');QtTest.QTest.qWait(60)
         self.assertEqual(task.revisions,revision)
         task.refresh_button.setFocus();QtTest.QTest.qWait(100)

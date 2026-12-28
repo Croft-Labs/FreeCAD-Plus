@@ -1,3 +1,18 @@
+## Extrude numeric-entry verification | December 28, 2026
+
+The isolated Qt harness sometimes sent keys before the native Tasks container
+showed the formula editor. Even with a visible field the virtual desktop could
+leave its window inactive. The original editor then received neither initial
+focus nor a real focus-out commit. Both checks now wait for visibility, activate
+the Qt window only when needed, and verify focus before typing. Nothing restores
+focus during typing, the action scan or the subsequent blur. The same draft,
+parent, single commit, revision, manual update, cancel and reopen assertions run.
+
+The private desktop harness ran with a separate watchdog, resource limits and
+disposable documents. Both complete solid and sheet runs passed all 56 cases:
+6f59a2b0 (source modules) and 67b73931 (installed modules, updated tests
+loaded from the checkout). Only test setup changed. No runtime update needed.
+
 ## Viewport editing, vertex cues and intersecting sketch profiles | December 28, 2026
 
 Implemented the three owner-approved viewport previews. The isolated desktop
