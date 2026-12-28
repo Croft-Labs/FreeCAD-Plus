@@ -1,3 +1,10 @@
+## Plane workflow zoom verification | December 28, 2026
+
+The Zoom Out command dispatches to the focused view. Activate the harness
+window and focus the graphics view after choosing the sketch support.
+Installed run ac42f726 passed all nine plane methods, the View menu zoom
+and guide-scale assertions, and save/reopen with the original checks.
+
 ## Active plane draw order and previous position | December 28, 2026
 
 New Plane and Edit Plane draw the frame over the outlined, translucent plane

@@ -189,6 +189,14 @@ def check_planes(ui, output, progress):
         from p51_sections import zoom_out
         def guide_scale():
             return sketch.guide_scale.scaleFactor.getValue()[0]
+        # Std_ViewZoomOut routes to the focused view. The plane picker
+        # can still own focus after choosing the sketch support.
+        graphics = sketch.view.graphicsView()
+        QtWidgets.QApplication.setActiveWindow(ui.main)
+        graphics.setFocus(QtCore.Qt.TabFocusReason)
+        wait(100)
+        focus = QtWidgets.QApplication.focusWidget()
+        assert focus and (focus == graphics or graphics.isAncestorOf(focus)), str(focus)
         initial = guide_scale()
         zoom_out(ui)
         wait(450)
