@@ -68,8 +68,8 @@ class TestClonePicking(unittest.TestCase):
         with self.assertRaises(ValueError):derived.canonical(self.doc, self.owner, (self.top,), self.base, 'Face1')
         display.set_state(self.owner, self.link, part_type='Reference')
         self.assertEqual(derived.canonical(self.doc, self.owner, (self.top,), self.link, self.ref(self.body)[1]+'Face1'), self.ref(self.body))
-        display.set_state(self.owner, self.link, part_type='Excluded')
-        with self.assertRaisesRegex(ValueError, 'Excluded'):
+        display.set_state(self.owner, self.link, part_type='Empty')
+        with self.assertRaisesRegex(ValueError, 'Empty'):
             derived.canonical(self.doc, self.owner, (self.top,), self.link, self.ref(self.body)[1]+'Face1')
 
     def test_unplaced_assembly_text_and_relative_nested_edit(self):

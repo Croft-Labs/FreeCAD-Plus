@@ -43,25 +43,25 @@ class TestComponentCommandInputs(unittest.TestCase):
     def denied(self, command, body, reason):
         before = self.state(body)
         with messages() as errors: Gui.runCommand(command); settle()
-        # A Reference ancestor outside its owner's Edit context is effectively Excluded.
-        reasons = ('Reference', 'Excluded') if reason == 'Reference' else (reason,)
+        # A Reference ancestor outside its owner’s Edit context is hidden but loaded.
+        reasons = ('Reference', 'Empty') if reason == 'Reference' else (reason,)
         self.assertTrue(any(term in error for error in errors for term in reasons), (command, errors))
         self.assertIsNone(Gui.activeDocument().getInEdit())
         self.assertEqual(self.state(body), before, command)
 
     def test_shared_command_rejection_and_mixed_batch(self):
         doc, body = self.fixture()
-        for kind in ('Reference', 'Excluded'):
+        for kind in ('Reference', 'Empty'):
             display.set_state(self.root, self.first, part_type=kind); settle()
             for name in ('Fillet', 'Chamfer', 'Draft', 'Mirrored',
                          'LinearPattern', 'PolarPattern', 'MultiTransform'):
                 self.select(self.root, self.sub(self.first, self.base, 'Edge1'))
-                self.denied('PartDesign_' + name, body, 'Excluded' if kind == 'Excluded' else 'Reference')
+                self.denied('PartDesign_' + name, body, 'Empty' if kind == 'Empty' else 'Reference')
         # The disallowed sketch is dropped by the native Feature filter, so the
         # original mixed batch must be checked before that filtering happens.
         self.select(self.root, self.sub(self.second, self.base))
         Gui.Selection.addSelection(doc.Name, self.root.Name, self.sub(self.first, self.sketch))
-        self.denied('PartDesign_LinearPattern', body, 'Excluded')
+        self.denied('PartDesign_LinearPattern', body, 'Empty')
 
     def test_empty_selection_context_and_cancel(self):
         doc, body = self.fixture()

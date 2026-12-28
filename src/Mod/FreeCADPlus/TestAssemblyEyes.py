@@ -50,15 +50,15 @@ class TestAssemblyEyes(unittest.TestCase):
         self.assertTrue(all(display.state(o)[1] for o in self.motors));self.assertEqual(self.doc.UndoCount, undo+1)
         self.click(group);self.assertTrue(all(not display.state(o)[1] for o in self.motors))
         self.doc.undo();settle();self.assertTrue(all(display.state(o)[1] for o in self.motors))
-        display.set_state(self.owner, self.motors[1], part_type='Excluded');self.dock.refresh()
+        display.set_state(self.owner, self.motors[1], part_type='Empty');self.dock.refresh()
         before = [display.state(o) for o in self.motors];undo = self.doc.UndoCount
-        with self.assertRaisesRegex(ValueError, 'Excluded'):eyes.toggle(self.dock, group.data(0, panel._ROLE))
+        with self.assertRaisesRegex(ValueError, 'Empty'):eyes.toggle(self.dock, group.data(0, panel._ROLE))
         self.assertEqual([display.state(o) for o in self.motors], before);self.assertEqual(self.doc.UndoCount, undo)
         self.dock.grab().save(str(self.output/'condensed-eyes.png'))
 
     def test_active_assembly_can_hide_but_cannot_be_excluded(self):
         root = self.dock.trees[1].topLevelItem(0);row = root.data(0, panel._ROLE)
-        with self.assertRaisesRegex(ValueError,'cannot be Excluded'):self.dock.set_display(row,part_type='Excluded')
+        with self.assertRaisesRegex(ValueError,'cannot be Empty'):self.dock.set_display(row,part_type='Empty')
         self.dock.set_display(row,shown=False);self.assertFalse(display.state(self.owner)[1])
         self.dock.set_display(row,shown=True)
         parts = next(i.data(0,panel._ROLE) for i in self.dock._maps[0].values()

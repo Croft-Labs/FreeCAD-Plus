@@ -194,7 +194,7 @@ class TestDerivedGeometry(unittest.TestCase):
         self.assertFalse(task.form.unite.isChecked() or task.form.unite.isEnabled())
         self.assertFalse(task.refs)
         task.reject()
-        display.set_state(self.owner,self.link,part_type='Excluded')
+        display.set_state(self.owner,self.link,part_type='Empty')
         box.Length=6;self.doc.recompute()
         self.assertAlmostEqual(clone.Shape.Volume,14*8*6)
         display.set_state(self.owner,self.link,part_type='Bodies Only')
@@ -307,9 +307,9 @@ class TestDerivedGeometry(unittest.TestCase):
         self.assertEqual(self.snapshot(),before)
         display.set_state(self.owner,self.link,part_type='Reference')
         result=derived.save(self.doc,[self.ref(self.body)])[0]
-        display.set_state(self.owner,self.link,part_type='Excluded')
+        display.set_state(self.owner,self.link,part_type='Empty')
         before=self.snapshot()
-        with self.assertRaisesRegex(ValueError,'Excluded'):derived.save(self.doc,[self.ref(self.sheet)])
+        with self.assertRaisesRegex(ValueError,'Empty'):derived.save(self.doc,[self.ref(self.sheet)])
         self.assertEqual(self.snapshot(),before)
         result.touch();self.doc.recompute();self.assertFalse(result.GeometryError)
         with self.assertRaisesRegex(ValueError,'parent-owned'):

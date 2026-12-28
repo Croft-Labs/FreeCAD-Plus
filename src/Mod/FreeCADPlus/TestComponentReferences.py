@@ -41,7 +41,7 @@ class TestComponentReferences(unittest.TestCase):
         before=App.getActiveTransaction();undo=self.doc.UndoCount
         self.select(self.root,self.sub(self.first,self.pad,face));settle()
         self.assertEqual(list(plane.AttachmentSupport),[])
-        self.assertTrue(any('Excluded' in w.text() or 'Reference' in w.text()
+        self.assertTrue(any('Empty' in w.text() or 'Reference' in w.text()
                             for w in Gui.getMainWindow().findChildren(QtWidgets.QLabel)))
         self.assertEqual(App.getActiveTransaction(),before);self.assertEqual(self.doc.UndoCount,undo)
         self.select(self.root,self.sub(self.second,self.pad,face));settle()
@@ -70,7 +70,7 @@ class TestComponentReferences(unittest.TestCase):
         # PartDesign datum editor clears it before constructing TaskAttacher.
         plane=self.doc.addObject('Part::DatumPlane','BatchAttachment')
         self.pad.getParentGeoFeatureGroup().addObject(plane);self.doc.recompute()
-        display.set_state(self.root,self.first,part_type='Excluded');settle()
+        display.set_state(self.root,self.first,part_type='Empty');settle()
         self.select(self.root,self.sub(self.second,self.pad,face))
         Gui.Selection.addSelection(self.doc.Name,self.root.Name,self.sub(self.first,self.pad,face))
         original=geometry.require_modeling_inputs;calls=[]
@@ -98,7 +98,7 @@ class TestComponentReferences(unittest.TestCase):
         combo=self.control(QtWidgets.QComboBox,'directionCB');combo.setCurrentIndex(1);combo.activated.emit(1);settle()
         before=self.pad.ReferenceAxis;transaction=App.getActiveTransaction();ids={o.Name:o.ID for o in self.doc.Objects}
         with messages() as errors:self.select(self.root,path(self.first));settle()
-        self.assertTrue(any('Excluded' in error or 'Reference' in error for error in errors),errors)
+        self.assertTrue(any('Empty' in error or 'Reference' in error for error in errors),errors)
         self.assertEqual(self.pad.ReferenceAxis,before);self.assertEqual(App.getActiveTransaction(),transaction)
         self.assertEqual({o.Name:o.ID for o in self.doc.Objects},ids)
         with messages() as errors:self.select(self.root,path(self.second));settle()

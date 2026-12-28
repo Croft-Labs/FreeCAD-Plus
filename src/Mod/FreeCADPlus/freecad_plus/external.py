@@ -376,7 +376,7 @@ def archive_graph(filename, replacements=None, *, include_excluded=False, within
                 for ref in dormant:
                     child = visit(path.parent / ref.path, ref.target.document_uid)
                     if (child.get('part_id'), child['uid']) != (ref.target.part_id, ref.target.document_uid):
-                        raise ValueError('Excluded component identity mismatch')
+                        raise ValueError('Empty component identity mismatch')
                     children.add(relocated(path.parent / ref.path))
                 physical[path] = children.union(*(physical[p] for p in children))
             info["part_id"] = identity.part_id
@@ -473,7 +473,7 @@ def copy_definition(source, destination, label, *, placements_to_replace, child_
             part_identity.set_name(copied, name)
             if App.GuiUp:
                 copied.Visibility = False
-        if any(any(name in obj.PropertiesList for name in ('PlusSelfPartType','PlusChildPartType')) for obj in created):
+        if any(any(name in obj.PropertiesList for name in ('PlusSelfPartType','PlusSelfShown','PlusChildPartType')) for obj in created):
             from .display import enable
             enable(root)
         root.Definitions = [*root.Definitions, *copies]

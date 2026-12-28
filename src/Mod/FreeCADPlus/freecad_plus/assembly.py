@@ -29,7 +29,7 @@ def counts(definitions):
             visiting.add(key)
             total = 0
             for link in part.Group:
-                if link.TypeId != 'App::Link' or display.state(link)[0] in ('Reference', 'Excluded'):
+                if link.TypeId != 'App::Link' or display.state(link)[0] in ('Reference', 'Empty'):
                     continue
                 child = link.LinkedObject
                 if child is None:

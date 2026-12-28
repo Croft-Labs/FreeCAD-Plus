@@ -18,12 +18,33 @@ class TestComponentVisibility(unittest.TestCase):
         # construction planes crossing the same rays.
         for definition in self.root.Definitions:
             definition.Origin.Visibility=False
+        area=Gui.getMainWindow().findChild(QtWidgets.QMdiArea)
+        viewport=Gui.activeDocument().activeView().graphicsView()
+        area.setActiveSubWindow(next(w for w in area.subWindowList() if w.isAncestorOf(viewport)))
         settle()
     tearDown=fixtures.TestComponentPanel.tearDown
     rows=fixtures.TestComponentPanel.rows
     occurrence=fixtures.TestComponentPanel.occurrence
 
     def view(self):return Gui.activeDocument().activeView()
+
+    def new_occurrence_view(self, link):
+        original = self.view()
+        other = self.widget.open_row(self.row((link,)))
+        self.assertNotEqual(original, other)
+        # A new tab can receive its MDI activation after the first refresh.
+        # Wait for the actual editing route and display binding before ray picks.
+        for _ in range(24):
+            settle()
+            if (self.widget._binding == (self.doc, other)
+                    and self.widget._context(self.doc, other) == (self.parent, (link,))):
+                break
+        self.assertEqual(self.widget._binding, (self.doc, other))
+        self.assertEqual(self.widget._context(self.doc, other), (self.parent, (link,)))
+        # Exercise a native pick only after the linked scene has settled.
+        settle()
+        return other
+
     def hit(self,view,x):return view.getObjectInfoRay(App.Vector(x+.3,.2,20),App.Vector(0,0,-1))
     def row(self,path):return self.occurrence(path).data(0,panel._ROLE)
 
@@ -32,11 +53,11 @@ class TestComponentVisibility(unittest.TestCase):
         self.assertTrue(hasattr(view,'setComponentHiddenPaths'))
         self.assertIsNotNone(self.hit(view,0));self.assertIsNotNone(self.hit(view,25))
         ids={o.Name:o.ID for o in self.doc.Objects};vis=visibility(self.doc);undo=self.doc.UndoCount
-        display.set_state(self.root,self.first,part_type='Excluded');settle()
-        self.assertIsNone(self.hit(view,0));self.assertIsNotNone(self.hit(view,25))
-        other=self.widget.open_row(self.row((self.first,)));settle()
+        display.set_state(self.parent,self.nested,part_type='Reference');settle()
+        self.assertIsNone(self.hit(view,0));self.assertIsNone(self.hit(view,25))
+        other=self.new_occurrence_view(self.first)
         self.assertIsNotNone(self.hit(other,0));self.assertIsNone(self.hit(view,0))
-        self.assertIsNotNone(self.hit(other,25));self.assertIsNotNone(self.hit(view,25))
+        self.assertIsNone(self.hit(other,25));self.assertIsNone(self.hit(view,25))
         self.assertEqual(visibility(self.doc),vis);self.assertEqual({o.Name:o.ID for o in self.doc.Objects},ids)
         self.assertEqual(self.doc.UndoCount,undo+1)
         self.widget.dispose();self.widget.close();settle()
@@ -47,13 +68,13 @@ class TestComponentVisibility(unittest.TestCase):
 
     def test_filtered_view_close_preserves_other_view_and_reopen(self):
         editing.edit_file(self.doc);settle();view=self.view()
-        display.set_state(self.root,self.first,shown=False);settle()
-        other=self.widget.open_row(self.row((self.first,)));settle()
-        self.assertIsNone(self.hit(view,0));self.assertIsNotNone(self.hit(other,0))
+        display.set_state(self.root,self.second,shown=False);settle()
+        other=self.new_occurrence_view(self.second)
+        self.assertIsNone(self.hit(view,25));self.assertIsNotNone(self.hit(other,25))
         area=Gui.getMainWindow().findChild(QtWidgets.QMdiArea)
         window=next(w for w in area.subWindowList() if w.isAncestorOf(view.graphicsView()))
         window.close();settle()
-        self.assertEqual(len(self.widget._states),1)
+        self.assertEqual([binding[1] for binding, state in self.widget._states if binding[0] == self.doc], [other])
         self.assertIsNotNone(self.hit(other,0));self.assertIsNotNone(self.hit(other,25))
         # A fresh unfiltered native view must not inherit a destroyed view's key.
         self.widget.dispose();self.widget.close();settle();Gui.activeDocument().createView('Gui::View3DInventor');settle()
@@ -70,8 +91,12 @@ class TestComponentVisibility(unittest.TestCase):
         self.assertIsNone(self.hit(view,0));self.assertIsNone(self.hit(view,25))
         editing.edit((self.first,));settle();self.assertIsNotNone(self.hit(view,0));self.assertIsNone(self.hit(view,25))
         self.assertEqual(display.state(self.nested),('Reference',True));self.assertEqual(visibility(self.doc),vis)
-        display.set_state(self.parent,self.nested,part_type='Excluded');settle();self.assertIsNone(self.hit(view,0))
-        with self.assertRaisesRegex(ValueError,'Excluded'):display.set_state(self.parent,self.nested,shown=True)
+        display.set_state(self.parent,self.nested,part_type='Empty');settle();self.assertIsNone(self.hit(view,0))
+        with self.assertRaisesRegex(ValueError,'Empty'):display.set_state(self.parent,self.nested,shown=True)
+        with self.assertRaisesRegex(ValueError, 'Empty'):
+            editing.edit((self.first,self.nested))
+        self.assertIsNone(self.hit(view,0))
+        display.set_state(self.parent,self.nested,part_type='Reference')
         editing.edit((self.first,self.nested));settle();self.assertIsNotNone(self.hit(view,0))
 
     def test_native_validation_recompute_and_persistence(self):
@@ -108,7 +133,7 @@ def verify_fresh_process(output):
         widget=panel.show_panel();editing.edit_file(doc);settle();view=Gui.activeDocument().activeView()
         assert view.getObjectInfoRay(App.Vector(.3,.2,20),App.Vector(0,0,-1)) is None
         assert view.getObjectInfoRay(App.Vector(25.3,.2,20),App.Vector(0,0,-1)) is not None
-        widget.close();settle()
+        widget.dispose();widget.close();settle()
         assert view.getObjectInfoRay(App.Vector(.3,.2,20),App.Vector(0,0,-1)) is not None
     finally:
         if widget:widget.close()

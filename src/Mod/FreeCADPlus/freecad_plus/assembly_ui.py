@@ -142,7 +142,8 @@ def group_display(panel, group, *, part_type=None, shown=None):
     if item is None or item.data(0,_ROLE).children!=group.children:
         raise ValueError('The group changed; reopen its menu')
     from .assembly_visibility import target, guard
-    for row in group.children:guard(panel, row, shown=shown, part_type=part_type)
+    for row in group.children:
+        guard(panel, row, shown=shown, part_type=part_type)
     prepared=[display.prepare_state(*(target(panel, row) if shown is not None else panel._display_target(row)),
                                     part_type=part_type,shown=shown) for row in group.children]
     docs={root.Document for root,obj,value in prepared}

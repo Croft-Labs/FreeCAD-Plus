@@ -58,11 +58,11 @@ class TestComponentExternalExport(unittest.TestCase):
 
     def test_mixed_external_occurrences_reject_before_writer(self):
         self.fixture()
-        display.set_state(self.root, self.a, part_type='Excluded'); settle()
+        display.set_state(self.root, self.a, part_type='Empty'); settle()
         self.select(self.root, self.route(self.b))
         Gui.Selection.addSelection(self.doc.Name, self.root.Name, self.route(self.a))
         result = native_export(self.output / 'mixed.g1export')
-        self.assertIn('Excluded', result['error']); self.assertEqual(result['calls'], [])
+        self.assertIn('Empty', result['error']); self.assertEqual(result['calls'], [])
         self.assertFalse((self.output / 'mixed.g1export.brep').exists())
 
     def test_source_payload_deduplication_and_no_catalog_fallback(self):

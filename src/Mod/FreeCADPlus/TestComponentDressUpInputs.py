@@ -82,7 +82,7 @@ class TestComponentDressUpInputs(unittest.TestCase):
             self.pick(button, obj, element, forbidden=True)
         self.assertTrue(any(refs and refs[0][0] == self.root and refs[0][1].startswith(self.sub(self.first, obj))
                             for call in calls.call_args_list for refs in [call.args[1]]), calls.call_args_list)
-        self.assertTrue(all('Reference' in error or 'Excluded' in error for error in errors), errors)
+        self.assertTrue(all('Reference' in error or 'Empty' in error for error in errors), errors)
         self.assertEqual(self.snapshot(), before)
 
     def save(self, filename):

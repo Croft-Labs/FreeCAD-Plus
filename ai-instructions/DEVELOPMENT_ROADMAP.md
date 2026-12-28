@@ -1693,11 +1693,11 @@ Point to Point.
   across bounded test-driver/fixture corrections; WORK_STATE owns exact evidence.
   Script build passed; source checkpoint `6eda0296fc` pushed to origin and exact
   remote revision verified. No owner delivery; stop here.
-- [ ] **Part Type follow-up.** Use the [direct-child matrix](ui-ux-specs/COMPONENT_PANEL.md#direct-child-part-type-and-loading).
+- [x] **Part Type follow-up on the development copy.** Use the [direct-child matrix](ui-ux-specs/COMPONENT_PANEL.md#direct-child-part-type-and-loading).
   Test both active contexts, independently filtered parent and child construction
   geometry, Empty activation blocking and earlier saved settings. Keep the
   [loading study](ui-ux-specs/COMPONENT_PANEL.md#selective-and-lightweight-loading-study)
-  separate pending design review. Documentation only, December 28, 2026.
+  separate pending design review. December 28, 2026.
 - [   ] **G1.7 — Contextual display.** Confirmed Part Type, visibility, reference
   restrictions and edit display; resolve undefined task interactions first.
 - [ X ] **G1.7a — Part Type and visibility state.** Completed saved-state increment:

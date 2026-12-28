@@ -51,7 +51,10 @@ class TestUnusedModels(unittest.TestCase):
         temp = [(item, row) for item, row in rows if row.kind == 'unused']
         self.assertEqual(len(temp), 0)
         item = self.widget.trees[1].topLevelItem(0)
-        self.assertEqual(item.data(0, panel._ROLE).ref, assembly_ref)
+        # The December activation rule makes an edited catalog definition
+        # the assembly root too. It still creates no placement in the host.
+        self.assertNotEqual(assembly_ref, panel.identity(self.unused))
+        self.assertEqual(item.data(0, panel._ROLE).ref, panel.identity(self.unused))
         self.assertFalse(item.flags() & QtCore.Qt.ItemIsDragEnabled)
         self.assertEqual(self.widget.trees[1].topLevelItemCount(), 1)
         for other, other_row in rows:
@@ -72,7 +75,15 @@ class TestUnusedModels(unittest.TestCase):
         self.assertIsNone(isolation.current(Gui.activeDocument().activeView()))
         self.assertFalse(any(r.kind == 'unused' for _, r in self.rows(1)))
         self.assertEqual(visibility(self.doc), original)
-        self.assertTrue(all(session.scene.findChild(node) >= 0 for node, _ in session.hidden))
+        # View-local component display may wrap the native object group again
+        # after isolation. Verify each provider survives under its new parent.
+        for node, switch in session.hidden:
+            self.assertLess(session.scene.findChild(switch), 0)
+            search = coin.SoSearchAction()
+            search.setNode(node)
+            search.setSearchingAll(True)
+            search.apply(session.scene)
+            self.assertIsNotNone(search.getPath(), str(node.getName()))
 
     def test_modeling_undo_and_save_during_isolation(self):
         original = visibility(self.doc)
@@ -320,7 +331,7 @@ class TestUnusedModels(unittest.TestCase):
         display.set_state(self.unused,shown=False);settle()
         self.assertIsNone(hit(0));self.assertIsNone(hit(10))
         display.set_state(self.unused,shown=True);settle();self.assertIsNotNone(hit(10))
-        display.set_state(self.unused,direct,part_type='Excluded');settle();self.assertIsNone(hit(0))
+        display.set_state(self.unused,direct,part_type='Empty');settle();self.assertIsNone(hit(0))
         with self.assertRaises(ValueError):view.setComponentPreviewHiddenPaths(self.unused,['Missing.'])
         self.assertIsNone(hit(0));self.assertIsNotNone(hit(10))
         self.assertEqual({o.Name:o.ID for o in self.doc.Objects},ids);self.assertEqual(visibility(self.doc),vis)
@@ -356,7 +367,7 @@ class TestUnusedModels(unittest.TestCase):
         ray=(App.Vector(.3,.2,20),App.Vector(0,0,-1))
         self.assertIsNotNone(view.getObjectInfoRay(*ray))
         undo=source.UndoCount
-        display.set_state(definition,link,part_type='Excluded');settle();self.assertIsNone(view.getObjectInfoRay(*ray))
+        display.set_state(definition,link,part_type='Empty');settle();self.assertIsNone(view.getObjectInfoRay(*ray))
         self.assertEqual(source.UndoCount,undo+1)
         # Native linked-document undo adds a mirrored assembly entry. The actual
         # display properties and reversal belong to the defining source document.

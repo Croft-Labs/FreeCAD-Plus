@@ -22,7 +22,7 @@ def placeholder(obj):
 def decode(text):
     ref = file_contract._reference(file_contract._loads(text))
     if not isinstance(ref.target, file_contract.PartIdentity):
-        raise ValueError('Expected an excluded part reference')
+        raise ValueError('Expected an Empty part reference')
     return ref
 
 
@@ -67,7 +67,7 @@ def frozen(obj):
     from .derived_geometry import saved_ref, saved_refs, united
     if united(obj):
         from .display import state
-        return any(link is not None and link.TypeId == 'App::Link' and state(link)[0] == 'Excluded'
+        return any(link is not None and link.TypeId == 'App::Link' and state(link)[0] == 'Empty'
                    for link, _ in saved_refs(obj))
     link, route = saved_ref(obj)
     return (obj.DerivedOperation == 'Clone' and obj.SourceObject is None and route
@@ -173,7 +173,7 @@ class _History:
         except Exception as error:
             from . import diagnostics
             diagnostics.report(error, event='plus_excluded_undo_error', doc=doc)
-            App.Console.PrintError(f'Cannot reload the excluded part. Restore its file and retry. {error}\n')
+            App.Console.PrintError(f'Cannot reload the Empty part. Restore its file and retry. {error}\n')
 
     def refresh(self, doc):
         records = self.owners.get(doc.Name)
@@ -212,18 +212,18 @@ def apply(prepared, label):
             if root.PlusSchema != file_contract.SPLIT_SCHEMA or link.TypeId != 'App::Link':
                 continue
             target = link.LinkedObject
-            if placeholder(target) and kind != 'Excluded':
+            if placeholder(target) and kind != 'Empty':
                 ref = reference(target)
                 if ref not in loaded:
                     path = Path(doc.FileName).parent / ref.path
                     child = document.open_document(path, hidden=True, expected=ref.target)
                     _, source = external.prepare_import(doc, child)
                     if split_storage._identity(source) != ref.target:
-                        raise ValueError('The original excluded part was replaced.')
+                        raise ValueError('The original Empty part was replaced.')
                     loaded[ref] = source
                     refs[ref] = (child.Name, child)
                 sources[link] = loaded[ref]
-            elif kind == 'Excluded' and target.Document != doc:
+            elif kind == 'Empty' and target.Document != doc:
                 child = target.Document
                 if child.Name not in release:
                     external._saved(child)
@@ -233,7 +233,7 @@ def apply(prepared, label):
         with document.transaction(doc, label):
             for root, link, value in prepared:
                 display.enable(root)
-                reinclude = display.state(link)[0] == 'Excluded' and value[0] != 'Excluded'
+                reinclude = display.state(link)[0] == 'Empty' and value[0] != 'Empty'
                 display.write_state(link, value, targets=targets)
                 if reinclude and link not in sources and link.TypeId == 'App::Link':
                     # Local and legacy occurrences remain loaded. Their display
@@ -243,7 +243,7 @@ def apply(prepared, label):
                         if united(clone):
                             clone.touch()
                 if link in sources:
-                    if value[0] == 'Excluded':
+                    if value[0] == 'Empty':
                         refs[reference(link.LinkedObject)] = sources[link]
                     else:
                         refreshed.extend(restore(root, link, sources[link]))

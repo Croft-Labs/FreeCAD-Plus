@@ -1441,9 +1441,9 @@ created. [C09](EVIDENCE_AND_DECISIONS.md#c09)
 
 #### Direct-child Part Type and loading
 
-**Owner clarification, December 28, 2026.** This defines the intended behavior
-for future implementation and supersedes the earlier inheritance preview and
-the self-display proposal below. The working copy still uses **Excluded**.
+**Owner clarification, December 28, 2026.** The development copy implements
+the direct-child rule. It supersedes the earlier inheritance preview and
+the self-display proposal below. The development copy uses **Empty** for the earlier Excluded choice.
 
 Drive assembly contains Gearbox. Gearbox contains Shaft. **Gearbox owns the
 single Part Type setting for its Shaft child.** Drive assembly reads that same
@@ -1481,8 +1481,26 @@ choice. Switching back restores it. Existing Clone rules still govern use.
 An unloaded Empty Shaft cannot become active. Retain a tree entry, identity
 and placement so its owner can change the type. A visibility toggle cannot
 load it. Preserve existing parent-owned clones and unrelated uses of a shared
-source. Plan migration of saved Excluded links and legacy self settings before
-changing file storage.
+source. Read old Excluded values as Empty at their existing enumeration index.
+A legacy self setting can still supply the visibility eye. Ignore its old
+Part Type. Never migrate a file just because someone opened it.
+
+**Empty activation · approved December 28, 2026.** Double-click an Empty
+occurrence or choose its Edit action to offer **Load as Reference** and
+**Cancel**. Cancel is the default. Escape and closing the prompt cancel.
+Show the child and its defining parent. Check the same occurrence again
+after the prompt. If accepted, verify the original source, change only this
+occurrence in its owning file, then activate the restored component. This
+shortcut also works while an ancestor is active. A failed source check leaves
+the placeholder, siblings and current editing context intact. A component
+being edited has the normal full editing view. Returning to its parent or
+an ancestor immediately reapplies the saved Reference rule.
+
+Split-file Empty links keep the original identity, placement and parent-owned
+results, without a dependency that opens the child. A sibling occurrence
+or an open editor may still require the file. Earlier single-file assemblies
+keep the shared definitions in the same file. Empty blocks display and
+activation there without deleting their native definitions.
 
 #### Selective and lightweight loading study
 
@@ -1537,6 +1555,10 @@ and Extrude face/shape inputs, G1.7b3h's Loft/Pipe input admission and G1.7b3i's
 shared dress-up/transformed input checks, followed by G1.7b3j command-start admission. Full Reference-use enforcement remains pending. The descendant interpretation is recorded
 in the [Part Type source recheck](EVIDENCE_AND_DECISIONS.md#part-type-source-recheck---october-11-2026).
 Saved metadata alone does not establish the full behavior below. WORK_STATE owns validation.
+
+**December 28 amendment.** The [direct-child matrix](#direct-child-part-type-and-loading)
+governs current display and activation. The earlier terms and self-setting
+rules below are retained for historical context.
 
 Use **Part Type**, replacing Part View. The types are **Full Component**, **Bodies Only**, **Reference**, and **Excluded**. Shown/Hidden is separate visibility state; Excluded is not another name for Hidden and cannot be overridden with Show. [C10](EVIDENCE_AND_DECISIONS.md#c10)
 

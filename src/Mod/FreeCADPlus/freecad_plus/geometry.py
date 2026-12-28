@@ -12,7 +12,7 @@ _owned_path = document.owned_path
 
 
 def require_access(doc, obj, sub='', *, active=None, active_path=()):
-    """Refuse raw Reference/Excluded geometry before a consumer reads its shape.
+    """Refuse raw Reference/Empty geometry before a consumer reads its shape.
 
     The caller supplies its originating view's Edit context, never a global active
     component. Native occurrence paths retain distinctions between shared uses.
@@ -77,8 +77,8 @@ def require_access(doc, obj, sub='', *, active=None, active_path=()):
             kind = display.resolved(target, direct=(path[:-1] == active_path))[0]
         if kind == 'Reference':
             raise ValueError('Clone the whole object before using Reference geometry')
-        if kind == 'Excluded':
-            raise ValueError('Change Part Type before using Excluded geometry')
+        if kind == 'Empty':
+            raise ValueError('Change Part Type before using Empty geometry')
 
     if base != root:
         check_type(base, route, is_self=True)

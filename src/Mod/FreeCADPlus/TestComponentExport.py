@@ -52,15 +52,17 @@ class TestComponentExport(unittest.TestCase):
             'blocked':self.sub(self.first),'allowed':self.sub(self.second),'volume':self.pad.Shape.Volume}))
 
     def test_aggregate_mixed_selection_and_no_catalog_fallback(self):
-        display.set_state(self.parent,self.nested,part_type='Excluded'); settle()
         editing.edit_file(self.doc)
+        display.set_state(self.parent,self.nested,part_type='Empty'); settle()
         self.select(self.root,self.first.Name+'.')
         denied=self.export('aggregate.g1export')
-        self.assertIn('Excluded',denied['error']);self.assertEqual(denied['calls'],[])
-        # Editing the excluded descendant must not grant whole-file export access.
-        editing.edit((self.first,self.nested));self.select(self.root)
+        self.assertIn('Empty',denied['error']);self.assertEqual(denied['calls'],[])
+        with self.assertRaisesRegex(ValueError, 'Empty'):
+            editing.edit((self.first,self.nested))
+        # Editing the immediate owner cannot authorize a whole-file export either.
+        editing.edit((self.first,));self.select(self.root)
         denied=self.export('whole-file.g1export')
-        self.assertIn('Excluded',denied['error']);self.assertEqual(denied['calls'],[])
+        self.assertIn('Empty',denied['error']);self.assertEqual(denied['calls'],[])
         # A good member in the same selection cannot grant access to a bad aggregate.
         self.select(self.pad)
         Gui.Selection.addSelection(self.doc.Name,self.root.Name,'')

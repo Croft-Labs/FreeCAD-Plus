@@ -38,10 +38,69 @@ class TestComponentBodiesOnly(unittest.TestCase):
         fixtures.TestComponentPanel.setUp(self)
         main = Gui.getMainWindow()
         main.hide(); main.showNormal(); QtTest.QTest.qWait(200)
+        # The watchdog desktop can have a model view without an active MDI child.
+        area = main.findChild(QtWidgets.QMdiArea)
+        viewport = Gui.activeDocument().activeView().graphicsView()
+        area.setActiveSubWindow(next(w for w in area.subWindowList() if w.isAncestorOf(viewport)))
+        for definition in self.root.Definitions:
+            definition.Origin.Visibility = False
+        settle()
     tearDown = fixtures.TestComponentPanel.tearDown
     rows = fixtures.TestComponentPanel.rows
     occurrence = fixtures.TestComponentPanel.occurrence
     external_fixture = TestUnusedModels.external_fixture
+
+    def test_drive_gearbox_shaft_child_matrix(self):
+        from freecad_plus import planes
+        import Sketcher
+        editing.edit((self.first,))
+        xy = next(p for p in self.parent.Origin.OriginFeatures if p.Role == 'XY_Plane')
+        datum = planes.save(self.doc, [(xy, '')], 13.)
+        wire, sheet, solid = content(self.parent)
+        sketch = self.parent.newObject('Sketcher::SketchObject', 'GearboxLayout')
+        sketch.addGeometry(Part.Circle(App.Vector(), App.Vector(0,0,1), 8), False)
+        datum.Visibility = sketch.Visibility = True
+        self.doc.recompute()
+        self.assertTrue(datum.Shape.Faces)
+        child_wire, child_sheet, child_solid = content(self.child)
+        drive = hierarchy.create_definition(self.doc, 'Drive assembly')
+        gearbox = hierarchy.add_instance(drive, self.parent)
+        placement = hierarchy.add_instance(self.root, drive)
+        top = (placement,)
+        first = top + (gearbox,)
+        route = first + (self.nested,)
+        def hidden(path):
+            return hierarchy.subname(path) in paths
+        display.set_state(drive, gearbox, part_type='Bodies Only')
+        for kind in display.TYPES:
+            display.set_state(self.parent, self.nested, part_type=kind)
+            for active, branch in ((drive, top), (self.parent, first)):
+                editing.edit(branch)
+                settle()
+                paths = display.hidden_paths(self.doc, active, branch)
+                self.assertEqual(display.state(self.nested)[0], kind)
+                for item in (datum, sketch, wire):
+                    self.assertEqual(hidden(first + (item,)), active == drive, (kind, item.Name, paths))
+                for item in (sheet, solid):
+                    self.assertFalse(hidden(first + (item,)))
+                self.assertEqual(hidden(route), kind == 'Empty' or (kind == 'Reference' and active == drive))
+                self.assertEqual(hidden(route + (child_wire,)), kind == 'Bodies Only')
+                for item in (child_sheet, child_solid):
+                    self.assertFalse(hidden(route + (item,)))
+        # Use the original two routes for independent native picking below.
+        editing.edit_file(self.doc)
+        display.set_state(self.root, placement, part_type='Empty')
+        # A native viewport ray over empty space intersects only the
+        # face-backed datum, never the sheet at z=1 or a body.
+        display.set_state(self.parent,self.nested,part_type='Full Component')
+        editing.edit_file(self.doc); settle()
+        view = Gui.activeDocument().activeView()
+        self.assertIsNone(hit(view, 4, 4))
+        self.assertIsNotNone(hit(view, 12.3, .3))
+        self.assertIsNotNone(hit(view, 16.3, .3))
+        display.set_state(self.root, self.first, part_type='Full Component'); settle()
+        self.assertIsNotNone(hit(view, 4, 4))
+        self.assertTrue(datum.Visibility and sketch.Visibility)
 
     def test_nested_edit_retains_ancestor_bodies_only_filter(self):
         wire, face, solid = content(self.parent)
@@ -73,12 +132,19 @@ class TestComponentBodiesOnly(unittest.TestCase):
         ids = {o.Name: o.ID for o in self.doc.Objects}; vis = visibility(self.doc)
         self.assertIsNotNone(hit(view, 8)); self.assertIsNotNone(hit(view, 5))
         self.assertIsNone(hit(view, 33)); self.assertIsNone(hit(view, 30))
-        display.set_state(self.child, part_type='Bodies Only'); settle()
+        editing.edit((self.first,)); settle()
+        display.set_state(self.parent, self.nested, part_type='Full Component'); settle()
+        for x in (5, 8, 30, 33): self.assertIsNotNone(hit(view, x))
+        display.set_state(self.parent, self.nested, part_type='Bodies Only'); settle()
         for x in (5, 8, 30, 33): self.assertIsNone(hit(view, x))
         for x in (.3, 12.3, 16.3, 25.3, 37.3, 41.3):
             self.assertIsNotNone(hit(view, x, .3))
         self.doc.undo(); self.doc.recompute(); settle()
         self.assertIsNotNone(hit(view, 8)); self.assertIsNotNone(hit(view, 5))
+        # Undo restored the saved Full Component choice. Start both views
+        # with the same saved filter and edit a different route in each.
+        display.set_state(self.parent, self.nested, part_type='Bodies Only')
+        editing.edit((self.first,self.nested)); settle()
         other = self.widget.open_row(self.occurrence((self.second, self.nested)).data(0, panel._ROLE)); settle()
         self.assertIsNotNone(hit(other, 33)); self.assertIsNone(hit(other, 8))
         self.assertIsNotNone(hit(view, 8)); self.assertIsNone(hit(view, 33))
@@ -95,7 +161,7 @@ class TestComponentBodiesOnly(unittest.TestCase):
 
     def test_bodies_only_native_sketch_editor(self):
         editing.edit((self.first, self.nested))
-        display.set_state(self.child, part_type='Bodies Only'); settle()
+        self.assertEqual(display.state(self.nested)[0], 'Bodies Only')
         gui = Gui.getDocument(self.doc.Name)
         path = hierarchy.subname((self.first, self.nested))
         body = self.pad.getParentGeoFeatureGroup()
@@ -112,8 +178,7 @@ class TestComponentBodiesOnly(unittest.TestCase):
 
     def test_persistence_native_visibility_and_cleanup(self):
         wire, face, solid = content(self.child)
-        editing.edit((self.first, self.nested)); settle()
-        display.set_state(self.child, part_type='Bodies Only'); settle()
+        editing.edit((self.first,)); settle()
         view = Gui.activeDocument().activeView()
         self.assertIsNone(hit(view, 8)); self.assertIsNotNone(hit(view, 16.3, .3))
         vis = visibility(self.doc); ids = {o.Name:o.ID for o in self.doc.Objects}
@@ -123,7 +188,7 @@ class TestComponentBodiesOnly(unittest.TestCase):
         (self.output/'expected.json').write_text(json.dumps(expected))
         count = self.widget.refresh_count
         QtTest.QTest.qWait(250); self.assertEqual(self.widget.refresh_count, count)
-        self.widget.close(); settle()
+        self.widget.dispose(); self.widget.close(); settle()
         self.assertIsNotNone(hit(view, 8)); self.assertIsNotNone(hit(view, 33))
         self.assertEqual(visibility(self.doc), vis)
         self.assertEqual({o.Name:o.ID for o in self.doc.Objects}, ids)
@@ -137,12 +202,14 @@ class TestComponentBodiesOnly(unittest.TestCase):
         view = Gui.activeDocument().activeView(); vis = visibility(self.doc)
         self.assertIsNotNone(hit(view, 8)); self.assertIsNone(hit(view, 33))
         self.assertIsNotNone(hit(view, 25.3, .3))
-        display.set_state(self.unused, part_type='Bodies Only'); settle()
-        self.assertIsNone(hit(view, 8)); self.assertIsNone(hit(view, 33))
+        with self.assertRaisesRegex(ValueError, 'direct child'):
+            display.set_state(self.unused, part_type='Bodies Only')
+        display.set_state(self.unused, child, part_type='Full Component'); settle()
+        self.assertIsNotNone(hit(view, 8)); self.assertIsNotNone(hit(view, 33))
         for x in (12.3, 16.3, 25.3, 37.3, 41.3): self.assertIsNotNone(hit(view, x, .3))
         self.doc.undo(); self.doc.recompute(); settle()
-        self.assertIsNotNone(hit(view, 8))
-        display.set_state(self.unused, child, part_type='Excluded'); settle()
+        self.assertIsNone(hit(view, 33))
+        display.set_state(self.unused, child, part_type='Empty'); settle()
         self.assertIsNone(hit(view, 25.3, .3))
         display.set_state(self.unused, child, part_type='Reference'); settle()
         self.assertIsNotNone(hit(view, 33))
@@ -157,12 +224,9 @@ class TestComponentBodiesOnly(unittest.TestCase):
         view = Gui.activeDocument().activeView(); vis = visibility(source)
         ids = {o.Name:o.ID for o in self.doc.Objects}
         self.assertIsNotNone(hit(view, 8))
-        display.set_state(definition, part_type='Bodies Only'); settle()
-        self.assertIsNone(hit(view, 8)); self.assertIsNotNone(hit(view, 16.3, .3))
-        source.undo(); source.recompute(); settle()
+        with self.assertRaisesRegex(ValueError, 'direct child'):
+            display.set_state(definition, part_type='Bodies Only')
         self.assertIsNotNone(hit(view, 8))
-        source.redo(); source.recompute(); settle()
-        self.assertIsNone(hit(view, 8))
         self.assertEqual(visibility(source), vis)
         self.assertEqual({o.Name:o.ID for o in self.doc.Objects}, ids)
         self.assertFalse(any('PlusSelfPartType' in o.PropertiesList for o in self.doc.Objects))
@@ -178,7 +242,7 @@ def verify_fresh_process(output):
     try:
         assert {o.Name:o.ID for o in doc.Objects} == expected['ids']
         assert visibility(doc) == expected['visibility']
-        editing.edit((doc.getObject(expected['first']), doc.getObject(expected['nested'])))
+        editing.edit((doc.getObject(expected['first']),))
         settle(); view = Gui.activeDocument().activeView()
         assert hit(view, 8) is None and hit(view, 33) is None
         for x in (.3, 12.3, 16.3, 25.3): assert hit(view, x, .3) is not None
@@ -187,8 +251,9 @@ def verify_fresh_process(output):
         view.setAnimationEnabled(False); view.viewTop(); view.fitAll()
         Gui.getMainWindow().hide(); Gui.getMainWindow().showNormal(); QtTest.QTest.qWait(200)
         capture(view, folder/'bodies_only.png')
-        display.set_state(doc.getObject(expected['child']), part_type='Full Component'); settle()
-        assert hit(view, 8) is not None and hit(view, 33) is None
+        display.set_state(doc.getObject(expected['first']).LinkedObject, doc.getObject(expected['nested']),
+                          part_type='Full Component'); settle()
+        assert hit(view, 8) is not None and hit(view, 33) is not None
         capture(view, folder/'full_component.png')
         assert visibility(doc) == expected['visibility']
     finally:

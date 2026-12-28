@@ -80,7 +80,7 @@ def _record_excluded(owner, ref, target_id, dependencies):
     if (ref.target.part_id != target_id or ref.target.part_id == owner.part_id
             or ref.target.document_uid == owner.document_uid
             or dependencies.setdefault(ref.path, ref.target) != ref.target):
-        raise ValueError("Invalid excluded component identity")
+        raise ValueError("Invalid Empty component identity")
 
 
 def validate_live(root, imports):
@@ -169,7 +169,7 @@ def validate_archive(filename, tree, root, uid, definitions, direct, dormant=Non
             key = link.get("name")
             mode = objects[name].find("./Properties/Property[@name='PlusChildPartType']/Integer")
             if (types.get(key) != "App::Part" or key not in objects or group(objects[key])
-                    or mode is None or mode.get('value') != str(component_display.TYPES.index('Excluded'))):
+                    or mode is None or mode.get('value') != str(component_display.TYPES.index('Empty'))):
                 raise ValueError("Invalid local split component target")
             ref = excluded.decode(_string(objects[key], excluded.MARKER))
             _record_excluded(owner, ref, _string(objects[name], "PlusTargetPartId"), dependencies)

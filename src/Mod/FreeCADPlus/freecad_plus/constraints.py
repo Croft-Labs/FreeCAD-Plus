@@ -124,8 +124,8 @@ def validate_refs(owner, refs):
         if ref[0].TypeId == 'App::Link':
             from .instance_patterns import check_independent
             check_independent(ref[0])
-        if ref[0].TypeId == 'App::Link' and display.state(ref[0])[0] in ('Reference', 'Excluded'):
-            raise ValueError('Reference or excluded components cannot participate in assembly constraints')
+        if ref[0].TypeId == 'App::Link' and display.state(ref[0])[0] in ('Reference', 'Empty'):
+            raise ValueError('Reference or Empty components cannot participate in assembly constraints')
 
 
 def remove(joint):

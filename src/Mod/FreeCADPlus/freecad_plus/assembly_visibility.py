@@ -24,8 +24,8 @@ def protected(panel, row):
 
 
 def guard(panel, row, *, shown=None, part_type=None):
-    if part_type == 'Excluded' and protected(panel, row):
-        raise ValueError('The active assembly cannot be Excluded')
+    if part_type == 'Empty' and protected(panel, row):
+        raise ValueError('The active assembly cannot be Empty')
     if shown is not None and row.kind in ('assembly','occurrence','instance_group'):
         blocked=blocking_parent(panel,row)
         if blocked:raise ValueError('Hidden by '+blocked+'. Show the parent to change this item.')
@@ -84,9 +84,9 @@ def details(panel, row, *, check=True, item=None):
     values = [display.state(child if child is not None else owner)
               for owner, child in (target(panel, member, check=check) for member in rows)]
     from .panel import aggregate_visibility
-    shown = aggregate_visibility(kind != 'Excluded' and visible for kind, visible in values)
-    enabled = shown is True or all(kind != 'Excluded' for kind, visible in values)
-    if not enabled:tip = 'Change Part Type before showing an Excluded component'
+    shown = aggregate_visibility(kind != 'Empty' and visible for kind, visible in values)
+    enabled = shown is True or all(kind != 'Empty' for kind, visible in values)
+    if not enabled:tip = 'Change Part Type before showing an Empty component'
     elif row.kind == 'instance_group':
         tip = ('Hide all instances' if shown is True else 'Show all instances')
         if shown == 'mixed':tip += ' (partially visible)'

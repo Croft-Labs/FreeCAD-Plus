@@ -82,11 +82,11 @@ def choose(task):
     entries=[]
     groups=[]
     from . import excluded, display
-    # An excluded occurrence can point to a local identity placeholder. It
+    # An Empty occurrence can point to a local identity placeholder. It
     # retains the dependency but does not have its own editable History.
     owners=[None] if local else [o for o in task.definition.Group if o.TypeId=='App::Link'
             and o.LinkedObject and not excluded.placeholder(o.LinkedObject)
-            and display.state(o)[0]!='Excluded']
+            and display.state(o)[0]!='Empty']
     for link in owners:
         owner=link.LinkedObject if link else task.definition
         if not owner:continue

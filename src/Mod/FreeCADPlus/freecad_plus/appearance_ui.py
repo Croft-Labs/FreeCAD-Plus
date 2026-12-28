@@ -7,7 +7,7 @@ PART_TYPE_HINTS = {
     'Full Component': 'Show all visible geometry, including sketches and construction planes.',
     'Bodies Only': 'Show only solid and sheet bodies. Hide sketches and construction geometry.',
     'Reference': 'Keep the part loaded. Show it only while editing its direct parent.',
-    'Excluded': 'Unload the part to save memory. Its cloned bodies stay in the parent.',
+    'Empty': 'Hide the component and release its file when unused. Its clones stay in the parent.',
 }
 
 
@@ -16,7 +16,7 @@ def part_type_action(menu, title, current, protected):
     action = menu.addAction(title)
     action.setCheckable(True)
     action.setChecked(title == current)
-    action.setEnabled(not (protected and title == 'Excluded'))
+    action.setEnabled(not (protected and title == 'Empty'))
     action.setToolTip(PART_TYPE_HINTS[title])
     return action
 
@@ -54,24 +54,25 @@ def parts_menu(panel, tree, point, item, row):
         _, owner = panel._checked(row)
         open_task(owner, initial)
     actions[menu.addAction(QtGui.QIcon(':/icons/Std_SetAppearance.svg'), 'Appearance\u2026')] = appearance
-    types = menu.addMenu('Part Type')
     visibility = menu.addMenu('Visibility')
     try:
         owner, child = panel._display_target(row)
         expected = (identity(owner), identity(child) if child is not None else None)
         part_type, shown = display.state(child if child is not None else owner)
     except ValueError as error:
-        for submenu in (types, visibility):
-            submenu.setEnabled(False);submenu.setToolTip(str(error))
+        visibility.setEnabled(False);visibility.setToolTip(str(error))
     else:
         from .assembly_visibility import protected
         is_root = protected(panel, row)
-        for title in display.TYPES:
-            action = part_type_action(types, title, part_type, is_root)
-            actions[action] = lambda r, value=title: panel.set_display(r, part_type=value, expected=expected)
+        if child is not None:
+            types = QtWidgets.QMenu('Part Type', menu)
+            menu.insertMenu(visibility.menuAction(), types)
+            for title in display.TYPES:
+                action = part_type_action(types, title, part_type, is_root)
+                actions[action] = lambda r, value=title: panel.set_display(r, part_type=value, expected=expected)
         for title, value in (('Shown', True), ('Hidden', False)):
             action = visibility.addAction(title); action.setCheckable(True); action.setChecked(value == shown)
-            action.setEnabled(not (value and part_type == 'Excluded'))
+            action.setEnabled(not (value and part_type == 'Empty'))
             actions[action] = lambda r, value=value: panel.set_display(r, shown=value, expected=expected)
     menu.addSeparator()
     from .file_actions_ui import run_action

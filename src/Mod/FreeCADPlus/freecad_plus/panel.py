@@ -1384,6 +1384,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
             return None, ()
         if parent == root and sub:
             definition, path = hierarchy.resolve(doc, sub.rstrip('.').split('.'))
+            editing.require_loaded(path)
             if resolved == definition:
                 return definition, path
         raise ValueError('Select Edit on the file or a component to establish an editing context')
@@ -1523,14 +1524,14 @@ class ComponentPanel(QtWidgets.QDockWidget):
                         item.setForeground(1, item.foreground(0))
                     if index == 1 and row.kind in ('occurrence', 'unused'):
                         obj = lookup(row.path[-1]) if row.path else lookup(row.ref)
-                        if row.path == target or row.kind == 'unused': obj = lookup(row.ref)
-                        direct = row.kind == 'unused' or row.path == target or (row.path[:-1] == target)
+                        # The saved Part Type always belongs to the incoming occurrence.
+                        direct = row.kind == 'unused' or row.path[:-1] == target
                         part_type, shown = display.state(obj)
                         effective, visible = display.resolved(obj, direct=direct)
                         info = item.data(0, _PLM_STATUS)
-                        item.setToolTip(0, (info + '\n' if info else '') + 'Part Type: ' + effective + (' (saved: ' + part_type + ')' if effective != part_type else '')
+                        item.setToolTip(0, (info + '\n' if info else '') + 'Part Type: ' + effective + (' (visible only while editing the direct parent)' if part_type == 'Reference' and not direct else '')
                                         + '\nVisibility: ' + ('Shown' if shown else 'Hidden')
-                                        + ('\nExcluded cannot be shown or used as geometry.' if effective == 'Excluded' else '')
+                                        + ('\nEmpty cannot be shown or used as geometry.' if effective == 'Empty' else '')
                                         + ('\nClone the whole object before using this geometry.' if part_type == 'Reference' else ''))
             self.layers.sync(current, active)
             if not drawing:
@@ -1660,7 +1661,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
         choices.header().setStretchLastSection(False)
         choices.header().setSectionResizeMode(0, QtWidgets.QHeaderView.Stretch)
         choices.header().setSectionResizeMode(1, QtWidgets.QHeaderView.ResizeToContents)
-        choices.headerItem().setToolTip(1, 'Component instances at all assembly levels; excludes reference-only and excluded components.')
+        choices.headerItem().setToolTip(1, 'Component instances at all assembly levels; omits Reference and Empty components.')
         choices.setRootIsDecorated(True)
         layout.addWidget(choices)
         buttons = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Cancel)
@@ -2173,11 +2174,73 @@ class ComponentPanel(QtWidgets.QDockWidget):
         self.refresh()
         return changed
 
-    def open_row(self, row):
-        doc, obj = self._checked(row)
+    def _activation_row(self, row):
+        """Resolve Empty on the exact owning link, even below the active part."""
         from . import excluded
-        if excluded.placeholder(obj):
-            raise ValueError('Change Part Type before opening an excluded component.')
+        doc, obj = self._checked(row)
+        member = self._assembly_edit_row(row) if row.kind == 'model' else row
+        path = member.path if member is not None else ()
+        if not path and row.kind == 'model':
+            path = self._model_route(row)
+        if not path:
+            if excluded.placeholder(obj):
+                raise ValueError('Choose the Empty occurrence in Assembly.')
+            return row
+        links = tuple(lookup(ref) for ref in path)
+        link = links[-1]
+        if any(display.state(parent)[0] == 'Empty' for parent in links[:-1]):
+            raise ValueError('Load the Empty parent first.')
+        if display.state(link)[0] != 'Empty':
+            return row
+        if link.LinkedObject != obj:
+            raise ValueError('The component changed. Select its occurrence in Assembly.')
+        self._clipboard_guard()
+        if Gui.Control.activeDialog():
+            raise ValueError('Finish the current task first')
+        if len(links) > 1:
+            owner = links[-2].LinkedObject
+        elif member and member.anchor:
+            owner = lookup(member.anchor)
+        else:
+            owner = document.validate(doc)
+        binding = self._binding
+        before = display.state(link)
+        if not self._confirm_empty(obj.Label, owner.Label):
+            return None
+        # A modal dialog can process a change of file or a replacement link.
+        self._checked(row)
+        if (self._current() != binding or binding != self._binding or display.state(link) != before
+                or link.LinkedObject != obj or link not in owner.Group):
+            raise ValueError('The component changed. Select it again.')
+        display.set_state(owner, link, part_type='Reference')
+        # Restoring a split file replaces the placeholder, including its object ID.
+        target = identity(link.LinkedObject)
+        self.refresh()
+        return replace(row, ref=target)
+
+    def _confirm_empty(self, name, parent):
+        box = QtWidgets.QMessageBox(self)
+        box.setWindowTitle('Empty component')
+        box.setIcon(QtWidgets.QMessageBox.Question)
+        box.setTextFormat(QtCore.Qt.PlainText)
+        box.setText(f'Load {name} as a Reference and make it active?')
+        box.setInformativeText(f'{name} is Empty. This changes its Part Type in {parent} to Reference.')
+        box.setStandardButtons(QtWidgets.QMessageBox.Cancel)
+        load = box.addButton('Load as Reference', QtWidgets.QMessageBox.AcceptRole)
+        box.setDefaultButton(QtWidgets.QMessageBox.Cancel)
+        box.setEscapeButton(QtWidgets.QMessageBox.Cancel)
+        try:
+            box.exec()
+            return box.clickedButton() == load
+        finally:
+            box.deleteLater()
+
+    def open_row(self, row):
+        if row.kind in ('model', 'occurrence', 'unused', 'assembly'):
+            row = self._activation_row(row)
+            if row is None:
+                return
+        doc, obj = self._checked(row)
         if row.kind not in ('model', 'occurrence', 'unused', 'assembly'):
             raise ValueError('Choose a component to open in a new window')
         if obj not in external.available_definitions(document.validate(doc)):
@@ -2254,10 +2317,11 @@ class ComponentPanel(QtWidgets.QDockWidget):
     def edit_row(self, row, mode=None):
         if row.kind in ('collection', 'member', 'offline'):
             return self.files.edit(row)
+        if row.kind in ('model', 'occurrence', 'unused', 'assembly'):
+            row = self._activation_row(row)
+            if row is None:
+                return
         doc, obj = self._checked(row)
-        from . import excluded
-        if excluded.placeholder(obj):
-            raise ValueError('Change Part Type before editing an excluded component.')
         if row.kind == 'constraint':
             constraints.open_task(joint=obj)
             return
@@ -2388,13 +2452,14 @@ class ComponentPanel(QtWidgets.QDockWidget):
         if row.kind in ('model', 'unused', 'assembly') and obj == active:
             return owner, None
         if row.kind == 'occurrence':
+            if row.path == refs and not row.anchor:
+                return owner, None
             if row.anchor:
                 anchor = lookup(row.anchor)
                 parent = assembly.resolve(anchor, tuple(lookup(ref) for ref in row.path[:-1]))
                 if parent == active:
                     return owner, lookup(row.path[-1])
                 raise ValueError('Edit the component or its immediate parent to change this setting')
-            if row.path == refs: return owner, None
             if row.path[:-1] == refs: return owner, lookup(row.path[-1])
         raise ValueError('Edit the component or its immediate parent to change this setting')
 
@@ -2545,11 +2610,11 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 except ValueError:
                     group_states = []
             menu.addSeparator()
-            types = menu.addMenu('Part Type')
-            if group is not None:
+            types = menu.addMenu('Part Type') if child is not None else None
+            if group is not None and types is not None:
                 types.setEnabled(bool(group_states))
             from .appearance_ui import part_type_action
-            for title in display.TYPES:
+            for title in display.TYPES if types is not None else ():
                 action = part_type_action(types, title, part_type, is_root)
                 actions[action] = lambda r, value=title: self.set_display(r, part_type=value, expected=expected)
                 if group is not None:
@@ -2563,12 +2628,12 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 visibility.setEnabled(bool(group_states))
             for title, value in (('Shown', True), ('Hidden', False)):
                 action = visibility.addAction(title); action.setCheckable(True); action.setChecked(value == shown)
-                action.setEnabled(not hidden_parent and not (value and part_type == 'Excluded'))
+                action.setEnabled(not hidden_parent and not (value and part_type == 'Empty'))
                 if hidden_parent:action.setToolTip('Hidden by '+hidden_parent+'. Show the parent to change this item.')
                 actions[action] = lambda r, value=value: self.set_display(r, shown=value, expected=expected)
                 if group is not None:
                     action.setChecked(all(visible == value for kind, visible in group_states))
-                    action.setEnabled(not hidden_parent and (not value or all(kind != 'Excluded' for kind, visible in group_states)))
+                    action.setEnabled(not hidden_parent and (not value or all(kind != 'Empty' for kind, visible in group_states)))
                     actions[action] = lambda unused, value=value: group_display(self, group, shown=value)
         if tree == self.trees[1] and not has_visibility and row is not None and row.kind in ('occurrence', 'assembly'):
             from .assembly_visibility import add_menu

@@ -635,7 +635,7 @@ class TestFeatureCenteredTargets(unittest.TestCase):
         before = self.snapshot()
         with messages() as errors:
             Gui.runCommand('PartDesign_Pocket'); QtTest.QTest.qWait(150)
-        self.assertTrue(any('Reference' in error or 'Excluded' in error for error in errors), errors)
+        self.assertTrue(any('Reference' in error or 'Empty' in error for error in errors), errors)
         self.assertEqual(self.snapshot(), before)
         self.assertFalse(Gui.Control.activeDialog())
 

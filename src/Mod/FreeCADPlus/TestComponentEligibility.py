@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""Reference/Excluded eligibility at actual component consumer boundaries."""
+"""Reference/Empty eligibility at actual component consumer boundaries."""
 import json
 from pathlib import Path
 import unittest
@@ -40,14 +40,17 @@ class TestComponentEligibility(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Reference'):
             geometry.require_access(self.doc, self.root)
         # A selected whole parent must not leak forbidden nested raw Link shapes.
-        display.set_state(self.parent, self.nested, part_type='Excluded')
-        with self.assertRaisesRegex(ValueError, 'Excluded'):
+        with self.assertRaisesRegex(ValueError,'Activate the parent'):
+            display.set_state(self.parent, self.nested, part_type='Empty')
+        editing.edit_file(self.doc)
+        display.set_state(self.parent, self.nested, part_type='Empty')
+        with self.assertRaisesRegex(ValueError, 'Empty'):
             geometry.require_access(self.doc, self.root, self.second.Name + '.')
         self.assertEqual(visibility(self.doc), vis)
         self.assertEqual({o.Name:o.ID for o in self.doc.Objects}, ids)
 
     def test_edit_override_owned_feature_and_no_foreign_bypass(self):
-        display.set_state(self.root, self.first, part_type='Excluded')
+        display.set_state(self.root, self.first, part_type='Empty')
         display.set_state(self.parent, self.nested, part_type='Reference')
         route = (self.first, self.nested)
         self.assertEqual(self.access(route, self.child, route), self.pad)
@@ -62,7 +65,7 @@ class TestComponentEligibility(unittest.TestCase):
         self.doc.recompute()
         self.assertEqual(geometry.require_access(self.doc, owned, 'Edge1',
                          active=self.parent, active_path=(self.first,)), owned)
-        self.assertEqual(display.state(self.first)[0], 'Excluded')
+        self.assertEqual(display.state(self.first)[0], 'Empty')
         self.assertEqual(display.state(self.nested)[0], 'Reference')
 
     def test_visibility_is_not_eligibility_and_persistence(self):
@@ -113,7 +116,7 @@ class TestComponentEligibility(unittest.TestCase):
         ids={o.Name:o.ID for o in self.doc.Objects};undo=self.doc.UndoCount
         with patch.object(movement.Part,'getShape',side_effect=AssertionError('Forbidden raw shape read')):
             for callback in (task.selected_line,task.selected_point,task.selected_frame):
-                with self.assertRaisesRegex(ValueError,'Reference|Excluded'):callback()
+                with self.assertRaisesRegex(ValueError,'Reference|Empty'):callback()
         self.assertEqual(task.refs, {})
         self.assertIsNone(task.pivot_snapshot)
         self.assertEqual(self.doc.UndoCount,undo)

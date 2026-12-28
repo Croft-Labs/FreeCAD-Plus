@@ -62,8 +62,8 @@ def whole_source(definition, ref, *, admission=True):
         raise ValueError('Clone accepts objects from direct child occurrences only')
     if any(Part.splitSubname(sub)[1:]):
         raise ValueError('Clone accepts whole objects only. Clone the body, then use Copy / Extract Bodies for faces.')
-    if admission and display.state(link)[0] == 'Excluded':
-        raise ValueError('Excluded children cannot supply new Clone inputs')
+    if admission and display.state(link)[0] == 'Empty':
+        raise ValueError('Empty children cannot supply new Clone inputs')
     obj = target(ref)
     route = document.owned_path(link.LinkedObject, obj)
     if not route or any(o.TypeId == 'App::Link' for o in route):

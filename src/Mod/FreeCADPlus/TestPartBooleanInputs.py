@@ -59,7 +59,7 @@ class TestPartBooleanInputs(unittest.TestCase):
         source=hierarchy.create_definition(self.doc,'Reference tool')
         foreign,_=self.boxes(source); link=hierarchy.add_instance(self.child,source)
         path=hierarchy.subname((self.second,self.nested,link))+foreign.Name+'.'
-        for kind in ('Reference','Excluded'):
+        for kind in ('Reference','Empty'):
             display.set_state(self.child,link,part_type=kind);settle()
             for command in ('Part_Cut','Part_Common','Part_Fuse'):
                 self.select(a);Gui.Selection.addSelection(self.doc.Name,self.root.Name,path)
@@ -152,7 +152,7 @@ class TestPartBooleanInputs(unittest.TestCase):
         source=hierarchy.create_definition(self.doc,'Reference section source')
         foreign,_=self.section_shapes(source);link=hierarchy.add_instance(self.child,source)
         path=hierarchy.subname((self.second,self.nested,link))+foreign.Name+'.'
-        for kind in ('Reference','Excluded'):
+        for kind in ('Reference','Empty'):
             display.set_state(self.child,link,part_type=kind);settle()
             self.select(b);Gui.Selection.addSelection(self.doc.Name,self.root.Name,path)
             before=self.snapshot()
@@ -220,7 +220,7 @@ class TestPartBooleanInputs(unittest.TestCase):
         source=hierarchy.create_definition(self.doc,'Compound source')
         foreign,_=self.boxes(source);link=hierarchy.add_instance(self.child,source)
         path=hierarchy.subname((self.second,self.nested,link))+foreign.Name+'.'
-        for kind in ('Reference','Excluded','Full Component'):
+        for kind in ('Reference','Empty','Full Component'):
             display.set_state(self.child,link,part_type=kind);settle()
             self.select(a);Gui.Selection.addSelection(self.doc.Name,self.root.Name,path)
             before=self.snapshot()
@@ -298,7 +298,7 @@ class TestPartBooleanInputs(unittest.TestCase):
         source=hierarchy.create_definition(self.doc,'Link source')
         foreign,_=self.boxes(source);link=hierarchy.add_instance(self.child,source)
         path=hierarchy.subname((self.second,self.nested,link))+foreign.Name+'.'
-        for kind in ('Reference','Excluded','Full Component'):
+        for kind in ('Reference','Empty','Full Component'):
             display.set_state(self.child,link,part_type=kind);settle()
             before=self.snapshot();links=list(result.Links)
             self.assertFalse(result.ViewObject.canDropObject(foreign,self.root,path,[]))
@@ -309,7 +309,7 @@ class TestPartBooleanInputs(unittest.TestCase):
         path=hierarchy.subname((self.first,self.nested))+b.Name+'.'
         self.assertFalse(result.ViewObject.canDropObject(b,self.root,path,[]))
         before=self.snapshot()
-        with self.assertRaisesRegex(Exception,'Reference|Excluded'):result.ViewObject.dropObject(b,self.root,path,[])
+        with self.assertRaisesRegex(Exception,'Reference|Empty'):result.ViewObject.dropObject(b,self.root,path,[])
         self.assertEqual(self.snapshot(),before)
         editing.edit_file(self.doc);before=self.snapshot()
         self.assertFalse(result.ViewObject.canDropObject(b))
@@ -448,7 +448,7 @@ class TestPartBooleanInputs(unittest.TestCase):
         foreign,_=self.boxes(source);link=hierarchy.add_instance(self.child,source)
         path=hierarchy.subname((self.second,self.nested,link))+foreign.Name+'.'
         commands=[c[0] for c in self.split_join_cases]+['Part_SliceApart']
-        for kind in ('Reference','Excluded','Full Component'):
+        for kind in ('Reference','Empty','Full Component'):
             display.set_state(self.child,link,part_type=kind);settle()
             for command in commands:
                 self.select(a);Gui.Selection.addSelection(self.doc.Name,self.root.Name,path)
@@ -663,7 +663,7 @@ class TestPartBooleanInputs(unittest.TestCase):
         source=hierarchy.create_definition(self.doc,'Foreign properties')
         foreign,_=self.boxes(source);link=hierarchy.add_instance(self.child,source)
         old=list(result.Tools)
-        for kind in ('Excluded','Full Component'):
+        for kind in ('Empty','Full Component'):
             display.set_state(self.child,link,part_type=kind);settle()
             dlg=self.open_compound_links(result,'Tools');self.choose_compound_links(dlg,[foreign]);before=self.snapshot()
             with messages() as errors:dlg.accept();settle()

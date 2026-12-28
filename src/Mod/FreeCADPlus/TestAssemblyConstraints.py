@@ -322,7 +322,10 @@ class TestAssemblyConstraints(unittest.TestCase):
     def test_reference_and_excluded_children_are_rejected(self):
         from freecad_plus import display
         # Exercise the shared saved state API rather than only the picker.
-        for kind in ('Reference','Excluded'):
+        with self.assertRaisesRegex(ValueError, 'Activate the parent'):
+            display.set_state(self.owner, self.link, part_type='Empty')
+        editing.edit((self.root.Group[0],))
+        for kind in ('Reference','Empty'):
             display.set_state(self.owner, self.link, part_type=kind)
             with self.assertRaises(ValueError): self.fixed()
 

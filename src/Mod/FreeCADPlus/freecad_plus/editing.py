@@ -35,6 +35,13 @@ def _view(doc):
     return Gui.activeDocument().activeView()
 
 
+def require_loaded(path):
+    from . import display, excluded
+    for link in path:
+        if display.state(link)[0] == 'Empty' or excluded.placeholder(link.LinkedObject):
+            raise ValueError('Load the Empty component as a Reference before editing it.')
+
+
 def edit(instance):
     path = tuple(instance) if isinstance(instance, (tuple, list)) else (instance,)
     if not path:
@@ -42,6 +49,7 @@ def edit(instance):
     doc = path[0].Document
     root = validate(doc)
     definition, path = hierarchy.resolve(doc, path)
+    require_loaded(path)
     view = _view(doc)
     if Gui.activeDocument().getInEdit():
         raise ValueError("Finish the native feature editor first")
@@ -207,6 +215,7 @@ def edit_in_assembly(doc, anchor, path=()):
     """Edit a relative occurrence while displaying an unplaced assembly root."""
     from .assembly import resolve
     definition = resolve(anchor, path)
+    require_loaded(path)
     edit_unused(doc, anchor, detached=True)
     view = _view(doc)
     session = isolation.current(view)
@@ -248,6 +257,7 @@ def context_path(doc, *, allow_native=False):
     if parent != root or not subname:
         raise ValueError("Explicitly Edit a component before creating modeling geometry")
     definition, path = hierarchy.resolve(doc, subname.rstrip(".").split("."))
+    require_loaded(path)
     if definition != resolved:
         raise ValueError("The component Edit context is stale")
     return definition, path
@@ -401,6 +411,7 @@ def open_component_view(doc, definition, path=(), *, detached=False):
         raise ValueError("The definition is not in this file catalog")
     if path:
         target, path = hierarchy.resolve(doc, path)
+        require_loaded(path)
         if target != definition:
             raise ValueError("The selected occurrence changed; select it again")
     elif not detached and isolation.occurrences(doc, definition):

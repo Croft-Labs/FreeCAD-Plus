@@ -15,7 +15,7 @@ def collect(definitions):
     def visit(part):
         from . import excluded
         if excluded.placeholder(part):
-            raise ValueError('Change the excluded child’s Part Type before exporting a self-contained part file.')
+            raise ValueError('Change the Empty child’s Part Type before exporting a self-contained part file.')
         source = part.Document
         if source not in catalogs:
             if source.HasPendingTransaction:

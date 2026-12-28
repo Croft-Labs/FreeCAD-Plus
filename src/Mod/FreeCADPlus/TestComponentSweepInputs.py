@@ -106,9 +106,9 @@ class TestComponentSweepInputs(unittest.TestCase):
 
     def test_loft_profile_sections_undo_and_reopen(self):
         self.fixture('Loft')
-        for kind in ('Reference', 'Excluded'):
+        for kind in ('Reference', 'Empty'):
             # Metadata changes belong outside the editor transaction; the fixture starts Reference.
-            if kind == 'Excluded':
+            if kind == 'Empty':
                 self.task_button(QtWidgets.QDialogButtonBox.Cancel)
                 display.set_state(self.root, self.first, part_type=kind)
                 editing.edit_feature(self.doc, self.target); settle()

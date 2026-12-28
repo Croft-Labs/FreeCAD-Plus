@@ -1,3 +1,24 @@
+## Development | December 28, 2026 | Direct child Part Types
+
+The direct owner saves each link's Full Component, Bodies Only, Reference
+or Empty choice. Ancestors read that choice. The eye is independent.
+An Empty activation offers Load as Reference with Cancel as the default.
+Split storage validates the source before restoring the selected occurrence.
+The single-file format keeps embedded data resident. Lightweight and selected
+loading remain deferred. No owner installation.
+
+Hidden, resource-limited development harness with independent watchdog and
+disposable files, no source overlay. Run 90ad5e8a passed 93 cases during
+development. Further runs reproduced intermittent native ray misses between
+tabs. Shared Coin bounds could cull an occurrence shown in only one view.
+Disabled bounds caching on filtered assembly roots and affected top-level
+links. Final runs 0eef6e21 (7) and f494525d (42) passed with zero skips,
+including the two-view checks, Empty prompt, sibling restore, ancestor edit,
+and three fresh-process fixture checks. These runs overlap. All 40 changed
+Python files matched the development build by SHA-256. Separate baseline
+checks reproduced earlier Boolean command and Chamfer editor failures and a
+native command input timeout before this change. These remain open.
+
 ## Working copy | December 28, 2026 | Reference image placement
 
 Owner authorized this installation. With the application closed, backed up

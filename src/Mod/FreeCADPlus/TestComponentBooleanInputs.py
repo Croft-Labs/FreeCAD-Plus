@@ -56,13 +56,13 @@ class TestComponentBooleanInputs(unittest.TestCase):
         # A valid first item must not be consumed when a later reference is refused.
         self.select(self.tool); Gui.Selection.addSelection(self.doc.Name, self.root.Name, path)
         self.command_denied('Clone the whole object')
-        display.set_state(self.child, self.reference_link, part_type='Excluded'); settle()
-        self.select(self.root, path); self.command_denied('Excluded')
+        display.set_state(self.child, self.reference_link, part_type='Empty'); settle()
+        self.select(self.root, path); self.command_denied('Empty')
         # The same tool definition selected through a forbidden shared occurrence
         # must not inherit permission from its currently edited occurrence.
-        display.set_state(self.root, self.first, part_type='Excluded'); settle()
+        display.set_state(self.root, self.first, part_type='Empty'); settle()
         self.select(self.root, hierarchy.subname((self.first,self.nested))+self.tool.Name+'.')
-        self.command_denied('Excluded')
+        self.command_denied('Empty')
 
     def test_empty_selection_requires_component_context(self):
         self.fixture(); view = Gui.activeDocument().activeView()

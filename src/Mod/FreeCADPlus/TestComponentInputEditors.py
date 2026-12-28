@@ -68,7 +68,7 @@ class TestComponentInputEditors(unittest.TestCase):
         self.select(self.root,self.sub(self.second,self.pad,face))
         Gui.Selection.addSelection(self.doc.Name,self.root.Name,self.sub(self.first,self.pad,face))
         ids={o.Name:o.ID for o in self.doc.Objects};undo=self.doc.UndoCount
-        with self.assertRaisesRegex(ValueError,'Reference|Excluded'):
+        with self.assertRaisesRegex(ValueError,'Reference|Empty'):
             Commands.editAttachment(plane,take_selection=True)
         self.assertFalse(Gui.Control.activeDialog());self.assertFalse(self.doc.HasPendingTransaction)
         self.assertEqual(self.doc.UndoCount,undo);self.assertEqual({o.Name:o.ID for o in self.doc.Objects},ids)

@@ -410,7 +410,7 @@ def contributions(owner,selected=None,assembly=True,frame=None,trail=()):
         rows[start].area=shape.Area
     if assembly and selected is None:
         for link in owner.Group:
-            if link.TypeId!='App::Link' or display.state(link)[0] in ('Reference','Excluded'):continue
+            if link.TypeId!='App::Link' or display.state(link)[0] in ('Reference','Empty'):continue
             child=link.LinkedObject
             if not child:raise ValueError('Missing component '+link.Label)
             placement=frame.multiply(link.LinkPlacement)

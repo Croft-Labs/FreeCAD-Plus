@@ -232,7 +232,7 @@ def component_mesh(part):
                 add(*face.tessellate(tolerance), finish)
         for link in owner.Group:
             if (link.TypeId == "App::Link" and link.LinkedObject is not None
-                    and display.state(link)[0] not in ("Reference", "Excluded")):
+                    and display.state(link)[0] not in ("Reference", "Empty")):
                 local = owner.getSubObject(link.Name + ".", 3)
                 visit(link.LinkedObject, transform.multiply(local), (*ancestors, owner))
 

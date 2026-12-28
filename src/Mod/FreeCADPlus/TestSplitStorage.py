@@ -73,6 +73,84 @@ class TestSplitStorage(unittest.TestCase):
         saved = document.validate(reopened).Definitions[0]
         self.assertEqual((str(reopened.Uid), saved.PlusPartId, saved.Label), (uid, part_id, "Hinge pin"))
 
+    def test_empty_activation_from_ancestor(self):
+        from PySide6 import QtCore, QtTest, QtWidgets
+        from freecad_plus import display, editing, excluded
+
+        frame, pin = self.assembly()
+        name = Path(frame.Document.FileName)
+        for link in links(frame):
+            display.set_state(frame, link, part_type='Empty')
+        document.save_document(frame.Document)
+        self.close_files()
+        doc = document.open_document(name)
+        root = document.validate(doc)
+        frame = root.Definitions[0]
+        first, second = links(frame)
+        editing.edit((root.Group[0],))
+        dock = panel.show_panel()
+        self.addCleanup(dock.close)
+        QtTest.QTest.qWait(180)
+        dock.activate_assembly(frame, (root.Group[0],))
+        dock.tabs.setCurrentIndex(1)
+        dock.refresh()
+        QtTest.QTest.qWait(200)
+        route = (root.Group[0], second)
+        refs = tuple(panel.identity(o) for o in route)
+        row = next(item.data(0, panel._ROLE) for item in dock._maps[1].values()
+                   if item.data(0, panel._ROLE).path == refs)
+        initial = editing.context_path(doc)
+        undo = doc.UndoCount
+        responses = []
+
+        def answer(accept):
+            def click():
+                box = QtWidgets.QApplication.activeModalWidget()
+                if not isinstance(box, QtWidgets.QMessageBox):
+                    return
+                responses.append((box.windowTitle(), box.defaultButton() == box.button(QtWidgets.QMessageBox.Cancel)))
+                if accept:
+                    next(b for b in box.buttons() if box.buttonRole(b) == QtWidgets.QMessageBox.AcceptRole).click()
+                else:
+                    QtTest.QTest.keyClick(box, QtCore.Qt.Key_Escape)
+            QtCore.QTimer.singleShot(100, click)
+            dock.edit_row(row)
+            QtTest.QTest.qWait(180)
+
+        answer(False)
+        self.assertEqual(responses, [('Empty component', True)])
+        self.assertEqual(editing.context_path(doc), initial)
+        self.assertEqual(doc.UndoCount, undo)
+        self.assertTrue(excluded.placeholder(second.LinkedObject))
+        self.assertEqual(set(App.listDocuments()) - self.before, {doc.Name})
+        source = self.out / 'M5.cadprt'
+        saved = source.read_bytes()
+        try:
+            change_string(source, 'PlusPartId', str(uuid4()))
+            with self.assertRaisesRegex(ValueError, 'identity'):
+                answer(True)
+            self.assertEqual(editing.context_path(doc), initial)
+            self.assertTrue(excluded.placeholder(second.LinkedObject))
+            self.assertEqual(doc.UndoCount, undo)
+            self.assertEqual(set(App.listDocuments()) - self.before, {doc.Name})
+        finally:
+            source.write_bytes(saved)
+        answer(True)
+        self.assertEqual(responses, [('Empty component', True)] * 3)
+        self.assertEqual(display.state(second), ('Reference', True))
+        self.assertEqual(display.state(first), ('Empty', True))
+        self.assertTrue(excluded.placeholder(first.LinkedObject))
+        self.assertFalse(excluded.placeholder(second.LinkedObject))
+        self.assertEqual(editing.context_path(doc), (second.LinkedObject, route))
+        with self.assertRaisesRegex(ValueError, 'Activate the parent'):
+            display.set_state(frame, second, part_type='Empty')
+        self.assertEqual(doc.UndoCount, undo + 1)
+        editing.edit((root.Group[0],))
+        doc.undo()
+        doc.recompute()
+        self.assertTrue(excluded.placeholder(second.LinkedObject))
+        self.assertEqual(display.state(second)[0], 'Empty')
+
     def test_unloaded_occurrences_restore_individually(self):
         from freecad_plus import display, excluded
         frame, pin = self.assembly()
@@ -80,14 +158,14 @@ class TestSplitStorage(unittest.TestCase):
         path = Path(parent.FileName)
         first, second = links(frame)
         originals = [(link.PlusOccurrenceId, link.LinkPlacement) for link in links(frame)]
-        display.set_state(frame, second, part_type="Excluded")
+        display.set_state(frame, second, part_type="Empty")
         self.assertTrue(excluded.placeholder(second.LinkedObject))
         self.assertEqual(first.LinkedObject, pin)
         self.assertEqual(document.validate(parent).Imports, [pin.Document.File])
         rows = panel.projection(parent, assembly_root=frame, condensed=True)[1]
         self.assertEqual(rows[0].children[0].kind, "instance_group")
         self.assertEqual(len(rows[0].children[0].children), 2)
-        display.set_state(frame, first, part_type="Excluded")
+        display.set_state(frame, first, part_type="Empty")
         self.assertEqual(document.validate(parent).Imports, [])
         with self.assertRaisesRegex(ValueError, 'Circular'):
             hierarchy.add_child(pin, frame)
@@ -112,7 +190,7 @@ class TestSplitStorage(unittest.TestCase):
         display.set_state(frame, first, part_type="Reference")
         self.assertTrue(excluded.placeholder(second.LinkedObject))
         self.assertNotEqual(first.LinkedObject.Document, parent)
-        self.assertEqual(display.resolved(first, direct=False), ("Excluded", False))
+        self.assertEqual(display.resolved(first, direct=False), ("Reference", False))
         display.set_state(frame, second, part_type="Full Component")
         self.assertEqual(first.LinkedObject, second.LinkedObject)
         self.assertFalse(any(excluded.placeholder(obj) for obj in parent.Objects))
@@ -161,8 +239,20 @@ class TestSplitStorage(unittest.TestCase):
             if kind:
                 self.assertEqual([display.state(link)[0] for link in links(frame)], [kind, kind])
 
-        menu(0, "model")
-        menu(1, "instance_group", "Excluded")
+        def check_definition_menu(popup, point):
+            titles = [menu.title() for menu in popup.findChildren(QtWidgets.QMenu)]
+            self.assertIn('Visibility', titles)
+            self.assertNotIn('Part Type', titles)
+
+        dock.tabs.setCurrentIndex(0)
+        dock.refresh()
+        QtTest.QTest.qWait(100)
+        tree = dock.trees[0]
+        item = next(i for i in dock._maps[0].values() if i.data(0,panel._ROLE).ref == panel.identity(frame))
+        tree.scrollToItem(item)
+        with patch.object(QtWidgets.QMenu, 'exec_', check_definition_menu):
+            dock._menu(tree, tree.visualItemRect(item).center())
+        menu(1, "instance_group", "Empty")
         self.assertEqual(set(App.listDocuments()) - self.before, {doc.Name})
         self.assertEqual(sum(excluded.placeholder(o) for o in doc.Objects), 1)
         menu(1, "instance_group", "Bodies Only")
@@ -178,7 +268,7 @@ class TestSplitStorage(unittest.TestCase):
         with document.transaction(child, "Pending edit"):
             pin.newObject("Part::Box", "PendingBox").Length = 7
         for link in links(frame):
-            display.set_state(frame, link, part_type="Excluded")
+            display.set_state(frame, link, part_type="Empty")
         self.assertIs(App.listDocuments().get(name), child)
         self.assertEqual(child.PendingBox.Length.Value, 7)
         self.assertEqual(document.validate(frame.Document).Imports, [])
@@ -193,8 +283,8 @@ class TestSplitStorage(unittest.TestCase):
         doc.UndoMode = 1
         owner = document.validate(doc).Definitions[0]
         first, second = links(owner)
-        display.set_state(owner, first, part_type="Excluded")
-        display.set_state(owner, second, part_type="Excluded")
+        display.set_state(owner, first, part_type="Empty")
+        display.set_state(owner, second, part_type="Empty")
         self.assertFalse(doc.OutList)
         doc.undo()
         document.validate(doc)
@@ -277,7 +367,7 @@ class TestSplitStorage(unittest.TestCase):
         doc.recompute()
         editing.edit((doc.File.Group[0],))
         clone,=derived_geometry.save(doc,[(a,'Source.'),(b,'Source.')],unite=True)
-        display.set_state(frame,a,part_type='Excluded')
+        display.set_state(frame,a,part_type='Empty')
         QtTest.QTest.qWait(150)
         task=clone_task.show()
         rows=[]
@@ -292,7 +382,7 @@ class TestSplitStorage(unittest.TestCase):
             self.assertEqual(rows,[1])
         finally:task.reject()
         self.assertAlmostEqual(sum(r.grams for r in pm.contributions(frame,assembly=False)),5.5)
-        display.set_state(frame,b,part_type='Excluded')
+        display.set_state(frame,b,part_type='Empty')
         path=document.save_document(doc)
         self.close_files()
         doc=document.open_document(path)
@@ -322,7 +412,7 @@ class TestSplitStorage(unittest.TestCase):
         doc.recompute()
         self.assertAlmostEqual(clone.Shape.Volume,2200)
         document.save_document(right.Document)
-        display.set_state(frame,b,part_type='Excluded')
+        display.set_state(frame,b,part_type='Empty')
         self.assertTrue(excluded.frozen(clone))
         self.assertNotIn(right.Document,doc.OutList)
         self.assertEqual(clone.SourceObject,left.Document.Base)
@@ -408,7 +498,7 @@ class TestSplitStorage(unittest.TestCase):
         check(doc)
         frame = doc.File.Definitions[0]
         link, = links(frame)
-        display.set_state(frame, link, part_type='Excluded')
+        display.set_state(frame, link, part_type='Empty')
         self.assertTrue(excluded.frozen(doc.Clone))
         self.assertFalse(doc.OutList)
         document.save_document(doc)
@@ -460,7 +550,7 @@ class TestSplitStorage(unittest.TestCase):
             pattern.MergeResults = True
         self.assertAlmostEqual(pattern.Shape.Volume, 2 * box.Shape.Volume)
         volume = box.Shape.Volume
-        display.set_state(frame, link, part_type='Excluded')
+        display.set_state(frame, link, part_type='Empty')
         self.assertTrue(excluded.frozen(clone))
         self.assertFalse(doc.OutList)
         path = document.save_document(doc)
@@ -488,7 +578,7 @@ class TestSplitStorage(unittest.TestCase):
         self.assertEqual(clone.SourceObject, link.LinkedObject.Document.StockBox)
         if App.GuiUp:
             doc.UndoMode = 1
-            display.set_state(frame, link, part_type='Excluded')
+            display.set_state(frame, link, part_type='Empty')
             self.assertEqual(set(App.listDocuments()) - self.before, {doc.Name})
             doc.undo()
             document.validate(doc)
@@ -523,7 +613,7 @@ class TestSplitStorage(unittest.TestCase):
         ids = clone.ID, pattern.ID
         names = clone.Name, pattern.Name
         if unload:
-            display.set_state(owner, link, part_type="Excluded")
+            display.set_state(owner, link, part_type="Empty")
         path = document.save_document(doc)
         App.closeDocument(doc.Name)
         with document.transaction(child.Document, 'Replace promoted stock in the next revision'):
@@ -590,7 +680,7 @@ class TestSplitStorage(unittest.TestCase):
         row, = transforms.save(doc, [(clone, '')], [step], True)
         grid, = transforms.save(doc, [(row, '')], [dict(step, axis=1)], True)
         names = [obj.Name for obj in [clone, row, grid]]
-        display.set_state(owner, link, part_type="Excluded")
+        display.set_state(owner, link, part_type="Empty")
         path = document.save_document(doc)
         self.close_files()
         doc = document.open_document(path)

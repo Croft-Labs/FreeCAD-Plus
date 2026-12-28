@@ -96,8 +96,8 @@ def reference_direction(owner, ref, members=()):
     if obj in members or any(member in obj.OutListRecursive for member in members):
         raise ValueError('A pattern cannot use its own members as direction references')
     for item in obj.getSubObjectList(subs[0]):
-        if item.TypeId == 'App::Link' and display.state(item)[0] in ('Reference', 'Excluded'):
-            raise ValueError('Reference or excluded geometry cannot drive an instance pattern')
+        if item.TypeId == 'App::Link' and display.state(item)[0] in ('Reference', 'Empty'):
+            raise ValueError('Reference or Empty geometry cannot drive an instance pattern')
     shape = Part.getShape(obj, subs[0], needSubElement=True)
     if shape.ShapeType != 'Edge' or not isinstance(shape.Curve, (Part.Line, Part.LineSegment)):
         raise ValueError('Choose a straight edge or axis')
@@ -238,7 +238,7 @@ def update(pattern, config, refs=()):
     from . import excluded, split_storage, file_contract
     owner, values, old_count, removed = check_edit(pattern, config, refs)
     if len(values) > old_count and any(excluded.placeholder(seed.LinkedObject) for seed in pattern.Seeds):
-        raise ValueError('Change the excluded seed’s Part Type before adding instances.')
+        raise ValueError('Change the Empty seed’s Part Type before adding instances.')
     with document.transaction(owner.Document, 'Edit instance pattern'):
         members = []
         for index, seed in enumerate(pattern.Seeds):

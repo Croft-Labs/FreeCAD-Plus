@@ -152,7 +152,7 @@ def _validate_local(doc, external_definitions=()):
                 and excluded.placeholder(instance.LinkedObject)):
             target = instance.LinkedObject
             if (target.Document != doc or target in [root, *definitions] or target.Group
-                    or getattr(instance, 'PlusChildPartType', '') != 'Excluded'):
+                    or getattr(instance, 'PlusChildPartType', '') not in ('Empty', 'Excluded')):
                 raise ValueError('Invalid unloaded component target')
             placeholders.add(target)
         if (instance.TypeId != "App::Link" or instance.Document != doc

@@ -59,12 +59,12 @@ class TestComponentModeling(unittest.TestCase):
     def test_profile_shared_occurrence_rejection_and_native_pad(self):
         Gui.activateWorkbench('PartDesignWorkbench')
         sketch=self.new_profile();body=sketch.getParentGeoFeatureGroup()
-        for kind in ('Reference','Excluded'):
+        for kind in ('Reference','Empty'):
             display.set_state(self.root,self.first,part_type=kind);settle()
             self.select(self.root,self.sub(self.first,sketch))
             ids={o.Name:o.ID for o in self.doc.Objects};undo=self.doc.UndoCount
             with messages() as errors:Gui.runCommand('PartDesign_Pad');settle()
-            self.assertTrue(any('Reference' in error or 'Excluded' in error for error in errors),errors)
+            self.assertTrue(any('Reference' in error or 'Empty' in error for error in errors),errors)
             self.assertIsNone(Gui.getDocument(self.doc.Name).getInEdit())
             self.assertEqual({o.Name:o.ID for o in self.doc.Objects},ids)
             self.assertEqual(self.doc.UndoCount,undo)
@@ -100,7 +100,7 @@ class TestComponentModeling(unittest.TestCase):
         before=list(target.ExternalGeometry);transaction=App.getActiveTransaction();undo=self.doc.UndoCount
         with patch.object(geometry,'require_modeling_inputs',side_effect=observe), messages():
             self.select(self.root,self.sub(self.first,self.pad,edge));settle()
-        self.assertTrue(any('Reference' in error or 'Excluded' in error for error in errors),(errors,calls))
+        self.assertTrue(any('Reference' in error or 'Empty' in error for error in errors),(errors,calls))
         self.assertEqual(list(target.ExternalGeometry),before)
         self.assertEqual(App.getActiveTransaction(),transaction);self.assertEqual(self.doc.UndoCount,undo)
         self.assertIsNotNone(Gui.getDocument(self.doc.Name).getInEdit())
