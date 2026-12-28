@@ -4262,7 +4262,13 @@ void ViewProviderSketch::deleteSelected()
     // including hidden helpers, rather than deleting only its highlighted edge.
     for (auto* widget = QApplication::focusWidget(); widget; widget = widget->parentWidget()) {
         auto* list = qobject_cast<QListWidget*>(widget);
-        if (!list || list->objectName() != QStringLiteral("listWidgetElements")) continue;
+        if (!list) continue;
+        // A viewport edge can remain selected alongside a highlighted constraint.
+        if (list->objectName() == QStringLiteral("listWidgetConstraints")) {
+            QMetaObject::invokeMethod(list, "deleteSelectedItems", Qt::DirectConnection);
+            return;
+        }
+        if (list->objectName() != QStringLiteral("listWidgetElements")) continue;
         const auto rows = list->selectedItems();
         if (std::any_of(rows.begin(), rows.end(), [](auto* row) {
                 return !row->data(Qt::UserRole + 1).toString().isEmpty();

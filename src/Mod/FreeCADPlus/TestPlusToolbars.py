@@ -2093,6 +2093,33 @@ class TestPlusToolbars(unittest.TestCase):
         self.assertEqual(click((-5, -5)), {'Edge1'})
         self.assertFalse(click((15, 10)))
 
+    def test_delete_constraint_rows_with_viewport_selection(self):
+        import Sketcher
+        sketch, _ = self.sketch_click_fixture()
+        sketch.addConstraint(Sketcher.Constraint('Horizontal', 0))
+        sketch.addConstraint(Sketcher.Constraint('Distance', 0, 20.0))
+        sketch.Document.recompute()
+        settle()
+        listing = Gui.getMainWindow().findChild(QtWidgets.QListWidget, 'listWidgetConstraints')
+        self.assertTrue(listing.isVisible())
+        first = listing.item(0)
+        listing.scrollToItem(first)
+        QtTest.QTest.mouseClick(listing.viewport(), QtCore.Qt.LeftButton, QtCore.Qt.NoModifier,
+                                listing.visualItemRect(first).center())
+        settle()
+        Gui.Selection.addSelection(sketch, 'Edge1')
+        settle()
+        self.assertEqual(listing.selectedItems(), [first])
+        self.assertIn('Edge1', Gui.Selection.getSelectionEx()[0].SubElementNames)
+        self.assertTrue(listing.hasFocus())
+        QtTest.QTest.keyClick(listing, QtCore.Qt.Key_Delete)
+        settle()
+        self.assertEqual(sketch.GeometryCount, 2)
+        self.assertEqual([c.Type for c in sketch.Constraints], ['Distance'])
+        sketch.Document.undo()
+        settle()
+        self.assertEqual([c.Type for c in sketch.Constraints], ['Horizontal', 'Distance'])
+
     def test_sketch_plain_constraint_click(self):
         import Sketcher
         sketch, view = self.sketch_click_fixture()

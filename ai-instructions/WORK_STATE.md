@@ -1,3 +1,18 @@
+## Sketcher Constraints list deletion | December 28, 2026
+
+With a horizontal constraint highlighted and its edge also selected, Delete
+removed the edge on the original installation (5f36ee9b). The list now sends
+its own constraint names to the edited sketch for keyboard and menu deletion.
+The supervised hidden-desktop harness with resource limits and watchdog passed
+the rebuilt SketcherGui module (73094a5a). Checks covered geometry retention,
+Undo, multi-row deletion, context-menu deletion, projection release, linked
+pattern Undo/Redo and a pattern row without solver constraints.
+
+Installed SketcherGui while closed and verified the backup and replacement
+by SHA-256. The installed module passed the same checks (c359a824). Backup
+in rollback/constraint-rows-20261228-0943. Resumed via the existing owner
+batch launcher because the desktop shortcut was unavailable.
+
 ## Spline draft controls and visible opens | December 28, 2026
 
 Implemented in 66b0552dcd. Built SketcherGui in the development tree. The

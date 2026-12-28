@@ -2997,6 +2997,10 @@ An ordinary named constraint has no variable marker; unnamed constraints retain 
 native `ConstraintN` fallback. Renaming a variable through the list changes its public
 variable name, preserving internal constraint/property identities and expression links.
 Checkboxes remain visibility controls and never rename a constraint or variable.
+With focus in the Constraints list, Delete and the row menu's Delete act on
+the highlighted rows only. Additional viewport selections cannot add geometry
+to that deletion. A multi-row deletion is one undo step. Pattern and projection
+rows retain their relationship-specific deletion behavior.
 The owner requested the marker as an addition to the earlier variable-name preview,
 then explicitly instructed implementation. Review `9ecc652f14e2` was recaptured with
 the marker; this authorizes the Constraints-list portion. Other property/completion

@@ -692,21 +692,26 @@ void ConstraintView::centerSelectedItems()
     Q_EMIT emitCenterSelectedItems();
 }
 
-void ConstraintView::deleteSelectedItems()
+static std::vector<std::string> selectedConstraintNames(const ConstraintView* list,
+                                                        const Sketcher::SketchObject* sketch)
 {
-    App::Document* doc = App::GetApplication().getActiveDocument();
-    if (!doc)
-        return;
-
-    doc->openTransaction("Delete constraint");
-    std::vector<Gui::SelectionObject> sel = Gui::Selection().getSelectionEx(doc->getName());
-    for (std::vector<Gui::SelectionObject>::iterator ft = sel.begin(); ft != sel.end(); ++ft) {
-        Gui::ViewProvider* vp = Gui::Application::Instance->getViewProvider(ft->getObject());
-        if (vp) {
-            vp->onDelete(ft->getSubNames());
+    std::vector<std::string> names;
+    std::vector<int> ids;
+    for (auto* row : list->selectedItems()) {
+        if (auto* constraint = dynamic_cast<ConstraintItem*>(row)) {
+            ids.push_back(constraint->ConstraintNbr);
+        }
+        else {
+            const auto group = row->data(Qt::UserRole + 1).toString();
+            if (!group.isEmpty()) {
+                names.push_back("Pattern" + group.toStdString());
+            }
         }
     }
-    doc->commitTransaction();
+    for (int id : sketch->expandPatternConstraints(ids)) {
+        names.push_back(Sketcher::PropertyConstraintList::getConstraintName(id));
+    }
+    return names;
 }
 
 void ConstraintView::swapNamedOfSelectedItems()
@@ -917,6 +922,17 @@ TaskSketcherConstraints::TaskSketcherConstraints(ViewProviderSketch* sketchView)
 
     // connect needed signals
 
+    connect(ui->listWidgetConstraints, &ConstraintView::deleteSelectedItems, this, [this, sketchView]() {
+        auto* sketch = sketchView->getSketchObject();
+        const auto names = selectedConstraintNames(ui->listWidgetConstraints, sketch);
+        if (names.empty()) {
+            return;
+        }
+        auto* doc = sketch->getDocument();
+        doc->openTransaction("Delete constraint");
+        sketchView->onDelete(names);
+        doc->commitTransaction();
+    });
     QObject::connect(ui->listWidgetConstraints,
                      &ConstraintView::itemSelectionChanged,
                      this,
@@ -1598,21 +1614,8 @@ void TaskSketcherConstraints::onListWidgetConstraintsItemSelectionChanged()
     bool block = this->blockSelection(true);// avoid to be notified by itself
     Gui::Selection().clearSelection();
 
-    std::vector<std::string> constraintSubNames;
-    std::vector<int> selectedIds;
-    QList<QListWidgetItem*> items = ui->listWidgetConstraints->selectedItems();
-    for (QList<QListWidgetItem*>::iterator it = items.begin(); it != items.end(); ++it) {
-        if (auto* constraint = dynamic_cast<ConstraintItem*>(*it))
-            selectedIds.push_back(constraint->ConstraintNbr);
-        else {
-            const auto group = (*it)->data(Qt::UserRole + 1).toString();
-            if (!group.isEmpty()) constraintSubNames.push_back("Pattern" + group.toStdString());
-        }
-    }
-    for (int id : sketchView->getSketchObject()->expandPatternConstraints(selectedIds)) {
-        constraintSubNames.push_back(Sketcher::PropertyConstraintList::getConstraintName(id));
-    }
-
+    const auto constraintSubNames = selectedConstraintNames(ui->listWidgetConstraints,
+                                                           sketchView->getSketchObject());
     if (!constraintSubNames.empty())
         Gui::Selection().addSelections(doc_name.c_str(), obj_name.c_str(), constraintSubNames);
 

@@ -66,6 +66,7 @@ protected:
 Q_SIGNALS:
     void onUpdateDrivingStatus(QListWidgetItem* item, bool status);
     void onUpdateActiveStatus(QListWidgetItem* item, bool status);
+    void deleteSelectedItems();
     void emitCenterSelectedItems();
     void emitHideSelection3DVisibility();
     void emitShowSelection3DVisibility();
@@ -74,7 +75,6 @@ protected Q_SLOTS:
     void modifyCurrentItem();
     void renameCurrentItem();
     void centerSelectedItems();
-    void deleteSelectedItems();
     void doSelectConstraints();
     void updateDrivingStatus();
     void updateActiveStatus();
