@@ -70,7 +70,7 @@ class Form(QtWidgets.QWidget):
         self.width = number(100, minimum=0.001); self.height = number(100, minimum=0.001)
         row.addWidget(QtWidgets.QLabel('Width')); row.addWidget(self.width,1)
         row.addWidget(QtWidgets.QLabel('Height')); row.addWidget(self.height,1); size.addLayout(row)
-        self.aspect = QtWidgets.QCheckBox('Keep aspect ratio'); self.aspect.setChecked(True)
+        self.aspect = QtWidgets.QCheckBox('Lock aspect ratio'); self.aspect.setChecked(True)
         row = QtWidgets.QHBoxLayout(); row.addWidget(self.aspect)
         self.calibrate = QtWidgets.QPushButton('Calibrate from 2 points…'); self.calibrate.setCheckable(True)
         row.addWidget(self.calibrate); size.addLayout(row)
@@ -83,7 +83,23 @@ class Form(QtWidgets.QWidget):
         self.pick_points = QtWidgets.QPushButton('Pick 2 points'); row.addWidget(self.pick_points)
         cal.addLayout(row); size.addWidget(self.calibration); self.calibration.hide()
         self.calibrate.toggled.connect(self.calibration.setVisible)
-        self.ratio=1.
+        self.ratio = 1.
+        self.proportion = QtWidgets.QDoubleSpinBox()
+        self.proportion.setDecimals(6)
+        self.proportion.setRange(.000001, 1000000)
+        self.proportion.setKeyboardTracking(False)
+        self.proportion.setEnabled(False)
+        self.proportion.setValue(1)
+        self.restore = QtWidgets.QPushButton('Restore original proportions')
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(QtWidgets.QLabel('Width : height'))
+        row.addWidget(self.proportion, 1)
+        row.addWidget(self.restore)
+        size.addLayout(row)
+        self.aspect.toggled.connect(self.lock_ratio)
+        self.proportion.valueChanged.connect(lambda ratio: self.height.setValue(self.width.value() / ratio))
+        self.width.committed.connect(lambda: self.sync_size(self.height, self.width.value() / self.ratio))
+        self.height.committed.connect(lambda: self.sync_size(self.width, self.height.value() * self.ratio))
         self.width.valueChanged.connect(lambda value: self.sync_size(self.height,value/self.ratio))
         self.height.valueChanged.connect(lambda value: self.sync_size(self.width,value*self.ratio))
 
@@ -143,6 +159,17 @@ class Form(QtWidgets.QWidget):
         placement.addWidget(self.free_row)
         self.precision_hint=note('Rotation step: 0.01°. U and V are along the attached plane.')
         placement.addWidget(self.precision_hint)
+        self.mirrors = []
+        row = QtWidgets.QHBoxLayout()
+        for title in ('Mirror horizontal', 'Mirror vertical'):
+            button = QtWidgets.QPushButton(title)
+            button.setCheckable(True)
+            self.mirrors.append(button)
+            row.addWidget(button)
+        placement.addLayout(row)
+        self.align = QtWidgets.QPushButton('Align two points…')
+        placement.addWidget(self.align)
+        placement.addWidget(note('Drag the image to move it. Resize and rotate about the anchor. Esc cancels a drag.'))
         self.plane.currentIndexChanged.connect(self.mode_changed)
 
         display = group('Display')
@@ -159,9 +186,21 @@ class Form(QtWidgets.QWidget):
         for button in (self.done,self.apply,self.cancel):row.addWidget(button)
         layout.addLayout(row); layout.addStretch()
 
+    def lock_ratio(self, locked):
+        self.proportion.setEnabled(not locked)
+        self.update_ratio()
+        if locked:
+            self.ratio = self.width.value() / self.height.value()
+
+    def update_ratio(self):
+        with QtCore.QSignalBlocker(self.proportion):
+            self.proportion.setValue(self.width.value() / self.height.value())
+
     def sync_size(self,other,value):
         if self.aspect.isChecked():
-            blocker=QtCore.QSignalBlocker(other); other.setValue(value)
+            with QtCore.QSignalBlocker(other):
+                other.setValue(value)
+        self.update_ratio()
 
     def mode_changed(self,index):
         free=self.plane.currentData() is None

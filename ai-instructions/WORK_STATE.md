@@ -1,3 +1,28 @@
+## Reference image placement | December 28, 2026
+
+The owner approved the image grips and task panel with alignment, mirrors,
+original proportions and Esc. Development copy only. Built FreeCADPlusScripts
+in the existing development tree. Hidden UI harness, disposable files,
+independent watchdog and job limits throughout.
+
+- 01cc0ace ran the rebuilt development modules with no source overlay. All
+  18 TestReferenceImage cases passed, zero skipped. Repeated native picking
+  and drag checks in a tall viewport, both passed. A tall-window capture
+  had exposed misplaced hits when the camera expanded the view volume.
+  Project the grips with native_preview.units_per_pixel so click rays and
+  grip positions agree in both projection modes. The new coverage includes
+  keyboard commits in U, V, angle and width, viewport move, custom anchor
+  resize, rotation, Esc and quantity metadata, alignment with a flipped normal,
+  aspect recovery, mirroring and re-editing a cropped image. The History test
+  now exercises current menu capitalization, grouping and Delete confirmation.
+- cca46f41 passed the separate crop workflow including four edges, transparent
+  margins, Undo, reopening the embedded original and a flipped attachment.
+- Initial checks reproduced stale position and size previews after entry. The
+  shared formula editor blocks valueChanged during commits. Image fields now
+  also listen to committed, and Return advances within the open task.
+  Mirror settings default to false for earlier files. The displayed raster
+  derives from the embedded original, with crop margins in displayed pixels.
+
 ## Modeling verification, section angles and strip detail | December 28, 2026
 
 Owner limited work to the development copy and approved the optional Loft

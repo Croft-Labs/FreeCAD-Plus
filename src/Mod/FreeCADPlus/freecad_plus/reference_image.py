@@ -44,7 +44,14 @@ def checked_state(state):
     if any(v<0 or v>1 for v in state['anchor']): raise ValueError('Pick a point inside the image')
     for key in ('custom','flip','aspect'):
         if not isinstance(state.get(key),bool): raise ValueError('Invalid reference image '+key)
+    for key in ('mirror_x', 'mirror_y'):
+        if not isinstance(state.get(key, False), bool):
+            raise ValueError('Invalid reference image mirror setting')
     return state
+
+
+def mirrors(state):
+    return state.get('mirror_x', False), state.get('mirror_y', False)
 
 
 def settings(feature):
@@ -174,7 +181,7 @@ def anchor_position(placement,width,height,anchor):
 def structural_check(owner,feature):
     if not is_image(feature):raise ValueError('Use the Reference image task to add images to a component')
     state = settings(feature)
-    if 'crop' in state and not getattr(feature, 'OriginalImageFile', ''):
+    if ('crop' in state or any(mirrors(state))) and not getattr(feature, 'OriginalImageFile', ''):
         raise ValueError('The embedded original reference image is missing.')
     if not feature.hasExtension('Part::AttachExtension'):
         raise ValueError('Reference image attachment data is missing')
@@ -230,7 +237,8 @@ def save(doc,filename,support,width,height,state,transparency=0,feature=None,res
     else:
         state.pop('crop', None)
         state.pop('source_pixels', None)
-    previous_crop = tuple(json.loads(feature.ImageSettings).get('crop', FULL_IMAGE)) if feature is not None else FULL_IMAGE
+    previous = json.loads(feature.ImageSettings) if feature is not None else {}
+    previous_crop = tuple(previous.get('crop', FULL_IMAGE))
     new_source = feature is None or str(filename) != source_file(feature)
     display_width, display_height, local = plane_geometry(width, height, state, support is not None)
     document.require_predecessors(owner,feature,[(support,'')] if support else [])
@@ -244,8 +252,10 @@ def save(doc,filename,support,width,height,state,transparency=0,feature=None,res
             feature.addProperty('App::PropertyString','ImageSettings','Reference image')
             feature.addProperty('App::PropertyString','ImageName','Reference image')
         result_names.assign(feature,result_name)
-        if new_source or margins != previous_crop:
-            _store_raster(feature, filename, image, rectangle, cropped, new_source)
+        if new_source or margins != previous_crop or mirrors(state) != mirrors(previous):
+            if any(mirrors(state)):
+                image = image.mirrored(*mirrors(state))
+            _store_raster(feature, filename, image, rectangle, cropped or any(mirrors(state)), new_source)
         feature.XSize=display_width;feature.YSize=display_height
         feature.ImageSettings=json.dumps(state,sort_keys=True)
         feature.MapMode='Deactivated'

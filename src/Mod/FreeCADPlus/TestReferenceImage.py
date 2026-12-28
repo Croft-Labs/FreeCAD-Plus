@@ -172,7 +172,7 @@ class TestReferenceImage(unittest.TestCase):
             before=task.world_placement();target=before.multVec(App.Vector(-20,12,0))
             task.start_pick('anchor');self.settle()
             viewport=view.graphicsView().viewport();ratio=viewport.devicePixelRatioF()
-            screen=view.getPointOnScreen(target)
+            screen=task.screen_point(target)
             point=QtCore.QPoint(round(screen[0]/ratio),viewport.height()-1-round(screen[1]/ratio))
             QtTest.QTest.mouseClick(viewport,QtCore.Qt.LeftButton,QtCore.Qt.NoModifier,point);self.settle()
             self.assertIsNone(task.pick_mode,mode+' '+task.form.status.text())
@@ -210,7 +210,7 @@ class TestReferenceImage(unittest.TestCase):
                 viewport = view.graphicsView().viewport()
                 aspect = viewport.width() / viewport.height()
                 self.assertAlmostEqual(fitted_height, max(80 / max(1., aspect),
-                                                          120 * min(1., aspect)) * 1.12, places=4)
+                                                          120 * min(1., aspect)) * 1.18, places=4)
                 task.form.anchor_buttons.button(4).click()
                 measured = []
                 for scale in (1., .25):
@@ -254,14 +254,132 @@ class TestReferenceImage(unittest.TestCase):
                 if menu is None:return
                 seen.extend(a.text() for a in menu.actions() if not a.isSeparator())
                 action=next(a for a in menu.actions() if a.text()==label)
+                if label == 'Delete':
+                    def confirm_delete():
+                        dialog = QtWidgets.QApplication.activeModalWidget()
+                        if dialog and dialog.windowTitle() == 'Delete selected features?':
+                            dialog.accept()
+                    QtCore.QTimer.singleShot(100, confirm_delete)
                 QtTest.QTest.mouseClick(menu,QtCore.Qt.LeftButton,QtCore.Qt.NoModifier,menu.actionGeometry(action).center())
             QtCore.QTimer.singleShot(100,click);widget._menu(tree,point);self.settle()
             return seen
-        self.assertEqual(choose('Hide'),['Edit reference image…','Hide','Delete']);self.assertFalse(feature.Visibility)
+        self.assertEqual(choose('Hide'),['Edit Reference Image…','Hide','Group History Items…','Delete']);self.assertFalse(feature.Visibility)
         choose('Show');self.assertTrue(feature.Visibility)
-        choose('Edit reference image…');self.assertEqual(tasks._active.feature,feature);tasks._active.reject()
+        choose('Edit Reference Image…');self.assertEqual(tasks._active.feature,feature);tasks._active.reject()
         name=feature.Name;choose('Delete');self.assertIsNone(self.doc.getObject(name))
         self.doc.undo();self.doc.recompute();self.assertIsNotNone(self.doc.getObject(name))
+
+    def test_image_editor_and_drag(self):
+        task = tasks.show(self.make())
+        self.settle()
+        self.assertTrue(task.overlay, task.form.status.text())
+        form = task.form
+        QtWidgets.QApplication.setActiveWindow(form.window())
+        for field, text in ((form.positions[0], '33'), (form.positions[1], '12'),
+                            (form.angle, '28'), (form.width, '150')):
+            editor = task.shared_panel.editors[field].formula
+            editor.setFocus()
+            self.settle()
+            self.assertTrue(editor.hasFocus(), text)
+            editor.selectAll()
+            QtTest.QTest.keyClicks(editor, text)
+            QtTest.QTest.keyClick(editor, QtCore.Qt.Key_Return)
+            self.settle()
+            self.assertFalse(task.closed)
+            self.assertAlmostEqual(field.value(), float(text))
+        self.assertAlmostEqual(form.height.value(), 100.)
+        self.assertIn('33', task.offsets.summary.text())
+        form.angle.setValue(0)
+        task.frame_pending = True
+        self.settle()
+        form.custom.setChecked(True)
+        task.set_anchor([.22, .38])
+        vp = task.viewport
+        def screen(x, y):
+            world = task.world_placement().multVec(App.Vector(x, y, 0))
+            u, v = task.screen_point(world)
+            ratio = vp.devicePixelRatioF()
+            return QtCore.QPoint(round(u / ratio), vp.height() - 1 - round(v / ratio))
+
+        mouse = QtTest.QTest
+        start = screen(0, 0)
+        end = screen(10, -7)
+        before = task.state()
+        mouse.mousePress(vp, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, start)
+        mouse.mouseMove(vp, end)
+        self.settle()
+        self.assertNotEqual(task.state()['position'], before['position'])
+        mouse.keyClick(vp, QtCore.Qt.Key_Escape)
+        mouse.mouseRelease(vp, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, end)
+        self.assertFalse(task.closed)
+        self.assertEqual(task.state(), before)
+        def drag(start, end):
+            mouse.mousePress(vp, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, start)
+            mouse.mouseMove(vp, end)
+            mouse.mouseRelease(vp, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, end)
+            self.settle()
+        drag(start, end)
+        self.assertNotEqual(task.state()['position'], before['position'])
+        fixed = task.state()['position']
+        form.aspect.setChecked(False)
+        drag(screen(75, 0), screen(67, 3))
+        self.assertLess(form.width.value(), 145)
+        self.assertAlmostEqual(form.height.value(), 100.)
+        self.assertEqual(task.state()['position'], fixed)
+        form.restore.click()
+        self.assertAlmostEqual(form.width.value() / form.height.value(), 1.5)
+        form.aspect.setChecked(True)
+        w, h = form.width.value(), form.height.value()
+        drag(screen(w/2, h/2), screen(w/2 - 7, h/2 - 7))
+        self.assertLess(form.width.value(), w)
+        self.assertAlmostEqual(form.width.value() / form.height.value(), 1.5)
+        self.assertEqual(task.state()['position'], fixed)
+        points = task.grips(task.bounds(), task.world_placement(), form.width.value(), form.height.value())
+        drag(screen(points[8].x, points[8].y), screen(30, 22))
+        self.assertGreater(abs(form.angle.value()), 2)
+        self.assertEqual(task.state()['position'], fixed)
+        task.reject()
+
+    def test_alignment_and_mirror(self):
+        task = tasks.show(self.make())
+        task.form.custom.setChecked(True)
+        task.set_anchor([.12, .7])
+        task.form.flip.setChecked(True)
+        before = task.world_placement()
+        task.form.align.click()
+        self.settle()
+        self.assertTrue(task.overlay, task.form.status.text())
+        for x, y in ((-10, 0), (10, 0), (20, 5), (20, 45)):
+            task.pick_world(before.multVec(App.Vector(x, y, 0)))
+            self.settle()
+            self.assertTrue(task.overlay, task.form.status.text())
+        self.assertIsNone(task.pick_mode)
+        after = task.world_placement()
+        for x, y in ((-20, 5), (20, 45)):
+            self.assertLess((after.multVec(App.Vector(x, 0, 0)) -
+                             before.multVec(App.Vector(20, y, 0))).Length, 1e-6)
+        task.form.aspect.setChecked(False)
+        task.form.proportion.setValue(2)
+        self.assertAlmostEqual(task.form.width.value() / task.form.height.value(), 2)
+        task.form.restore.click()
+        self.assertAlmostEqual(task.form.width.value() / task.form.height.value(), 1.5)
+        task.form.mirrors[1].click()
+        self.assertEqual(task.mirror_flags(), (False, True))
+        task.form.mirrors[1].click()
+        task.set_crop((10, 25, 6, 3))
+        task.form.mirrors[0].click()
+        self.assertEqual(task.margins(), (25, 10, 6, 3))
+        feature = task.feature
+        self.assertTrue(task.accept())
+        expected = images.read_image(str(self.file)).mirrored(True, False).copy(25, 6, 265, 191)
+        self.assertEqual(images.read_image(str(feature.ImageFile)), expected)
+        task = tasks.show(feature)
+        self.assertEqual(task.mirror_flags(), (True, False))
+        self.assertEqual(task.margins(), (25, 10, 6, 3))
+        task.form.mirrors[0].click()
+        task.set_crop(images.FULL_IMAGE)
+        self.assertTrue(task.accept())
+        self.assertEqual(images.read_image(str(feature.ImageFile)), images.read_image(str(self.file)))
 
     def test_gui_capture_history_and_entry(self):
         tasks.install();self.assertTrue(Gui.Command.get('Plus_ReferenceImage').isActive())

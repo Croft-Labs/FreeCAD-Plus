@@ -2953,6 +2953,27 @@ The retained pixels keep their model position and scale, including for rotated
 or attached images. The saved plane uses the cropped bounds. Done and Apply
 commit the crop in one native Undo step, and Cancel discards the draft.
 
+### Reference image placement — approved December 28, 2026
+
+In Create and Edit, expand Move and rotate. Committed dimensions, coordinates
+and angles update the preview. Enter commits the current number and keeps the
+task open. Lock aspect ratio starts checked for new images. Unlock it to edit
+width, height and their ratio independently. Restore original proportions keeps
+the width and uses the embedded source's pixel ratio.
+
+Drag the image interior to translate in its plane. Eight square handles on
+the retained rectangle resize around the selected preset or picked anchor.
+Unlocked side handles change just one dimension. The circular handle above
+the top edge rotates about the same anchor. Esc restores the state before a
+drag and leaves the task open. Crop replaces these handles with its own four
+edge handles. Point picking takes priority over dragging.
+
+Align two points uses two ordered image picks followed by the corresponding
+two target picks. Project model hits onto the current plane. Translate, rotate
+and scale uniformly to match both pairs. Keep known-distance calibration
+separate. Horizontal and vertical mirrors are independent toggles. Swap the
+affected crop margins and keep the embedded original for later edits.
+
 ### Linear-dimension entry across workflows — November 28, 2026
 
 Owner requires linear dimensions throughout Plus workflows to accept explicit

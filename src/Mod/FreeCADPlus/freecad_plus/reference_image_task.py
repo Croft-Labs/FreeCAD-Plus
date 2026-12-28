@@ -11,6 +11,7 @@ from PySide6 import QtCore, QtWidgets, QtGui
 from pivy import coin
 from . import document, editing, modeling, panel, reference_image as images
 from .reference_image_ui import Form
+from .task_panel.native_preview import units_per_pixel
 from .task_panel.placement import offset_summary, plane_point, viewport_plane_point
 from .quantity_fields import units, restore_units
 
@@ -24,6 +25,27 @@ def image_points(points, width, height):
 def rectangle_points(bounds):
     left, bottom, right, top = bounds
     return ((left, bottom), (right, bottom), (right, top), (left, top))
+
+
+def rotation_badge():
+    """Screen-sized rotation symbol, centered on the end of the stem."""
+    image = QtGui.QImage(27, 27, QtGui.QImage.Format_RGBA8888)
+    image.fill(QtCore.Qt.transparent)
+    painter = QtGui.QPainter(image)
+    painter.setRenderHint(QtGui.QPainter.Antialiasing)
+    painter.setPen(QtGui.QPen(QtGui.QColor('#97dcff'), 2))
+    painter.setBrush(QtGui.QColor('#096f9e'))
+    painter.drawEllipse(QtCore.QRectF(1, 1, 25, 25))
+    painter.setPen(QtGui.QPen(QtGui.QColor('white'), 1.7))
+    painter.drawArc(QtCore.QRectF(7.5, 7.5, 12, 12), 15 * 16, 275 * 16)
+    painter.drawPolyline(QtGui.QPolygonF([QtCore.QPointF(x, y) for x, y in
+                                         ((12, 16), (16, 19), (12, 22))]))
+    painter.end()
+    icon = coin.SoImage()
+    icon.image.setValue(coin.SbVec2s(27, 27), 4, bytes(image.mirrored().constBits()))
+    icon.horAlignment = coin.SoImage.CENTER
+    icon.vertAlignment = coin.SoImage.HALF
+    return icon
 
 
 class ImageTask(QtCore.QObject):
@@ -42,6 +64,9 @@ class ImageTask(QtCore.QObject):
         self.anchor=[.5,.5];self.filename='';self.image=None;self.old_placement=None
         self.frame_pending = False
         self.crop_fit_pending = False
+        self.drag = None
+        self.matches = []
+        self.rotation_badge = rotation_badge()
         self.crop_drag = None
         self.temp=tempfile.TemporaryDirectory(prefix='freecad-plus-image-')
         self.texture=None;self.mask=None
@@ -57,12 +82,17 @@ class ImageTask(QtCore.QObject):
         self.form.known.committed.connect(self.calibrate)
         self.form.custom.toggled.connect(self.change_anchor_mode)
         self.form.calibrate.toggled.connect(self.stop_pick)
+        self.form.align.clicked.connect(lambda: self.start_pick('align'))
+        self.form.restore.clicked.connect(self.restore_proportions)
+        for index, button in enumerate(self.form.mirrors):
+            button.toggled.connect(lambda checked, axis=index: self.mirror(axis))
         self.form.trim_crop.clicked.connect(self.trim_crop)
         self.form.reset_crop.clicked.connect(lambda: self.set_crop(images.FULL_IMAGE))
         for field in self.form.margins:
             field.valueChanged.connect(self.schedule)
         for field in [self.form.width,self.form.height,*self.form.positions,self.form.angle,*self.form.rotations]:
             field.valueChanged.connect(self.schedule)
+            field.committed.connect(self.schedule)
         for field in (self.form.alpha,self.form.flip,self.form.aspect,self.form.preview):
             (field.valueChanged if isinstance(field,QtWidgets.QSpinBox) else field.toggled).connect(self.schedule)
         self.form.done.clicked.connect(self.accept);self.form.apply.clicked.connect(self.apply);self.form.cancel.clicked.connect(self.reject)
@@ -81,10 +111,20 @@ class ImageTask(QtCore.QObject):
         self.crop_section = sections['Crop']
         self.crop_section.header.setChecked(False)
         self.crop_section.header.toggled.connect(self.change_crop_mode)
-        self.viewport.installEventFilter(self)
+        self.form.preview.toggled.connect(self.stop_pick)
+        QtWidgets.QApplication.instance().installEventFilter(self)
         self.offsets = sections['Offsets and rotation']
-        self.offsets.header.setChecked(False)
-        self.offsets.summary.show()
+        sections['Plane / attachment'].header.setChecked(False)
+        sections['Display'].header.setChecked(False)
+        self.anchor_section = sections['Placement']
+        self.anchor_section.header.setChecked(False)
+        self.offsets.header.setText('Move and rotate')
+        self.form.align.setToolTip('Pick two image points, then their two targets. Targets project onto the image plane.')
+        self.offsets.header.setChecked(True)
+        self.offsets.summary.hide()
+        self.form.align.setEnabled(bool(self.image))
+        self.form.restore.setEnabled(bool(self.image))
+        self.form.layout().setSizeConstraint(QtWidgets.QLayout.SetMinimumSize)
         self.offsets.header.toggled.connect(self.offsets.summary.setHidden)
         self.anchor_label()
         self.offset_summary()
@@ -130,6 +170,7 @@ class ImageTask(QtCore.QObject):
                     rotation=[f.value() for f in self.form.rotations] if free else [0.,0.,self.form.angle.value()],
                     flip=self.form.flip.isChecked(),aspect=self.form.aspect.isChecked(),
                     units=units(self.length_fields()),calibration_distance=self.form.known.value())
+        state['mirror_x'], state['mirror_y'] = self.mirror_flags()
         margins = self.margins()
         if margins != images.FULL_IMAGE:
             state['crop'] = list(margins)
@@ -140,6 +181,8 @@ class ImageTask(QtCore.QObject):
         self.set_file(images.source_file(feature),resize=False)
         if 'crop' in state and tuple(state['source_pixels']) != (self.image.width(), self.image.height()):
             raise ValueError('The embedded original image has different pixel dimensions.')
+        for button, checked in zip(self.form.mirrors, images.mirrors(state)):
+            button.setChecked(checked)
         self.set_crop(state.get('crop', images.FULL_IMAGE))
         self.form.file.setText(feature.ImageName)
         support=feature.AttachmentSupport[0][0] if feature.MapMode!='Deactivated' and feature.AttachmentSupport else None
@@ -177,6 +220,9 @@ class ImageTask(QtCore.QObject):
 
     def set_file(self,filename,resize=True):
         image=images.read_image(filename)
+        self.stop_pick()
+        for button in self.form.mirrors:
+            button.setChecked(False)
         self.filename=str(filename);self.image=image
         self.form.file.setText(Path(filename).name);self.form.file.setToolTip(str(filename))
         self.form.ratio=image.width()/image.height()
@@ -212,10 +258,25 @@ class ImageTask(QtCore.QObject):
             del blocker
         self.schedule()
 
+    def restore_proportions(self):
+        if self.image:
+            w = self.form.width.value()
+            self.set_size(w, w * self.image.height() / self.image.width())
+
+    def mirror_flags(self):
+        return tuple(button.isChecked() for button in self.form.mirrors)
+
+    def mirror(self, axis):
+        margins = list(self.margins())
+        i = 2 * axis
+        margins[i], margins[i + 1] = margins[i + 1], margins[i]
+        self.set_crop(margins)
+        self.stop_pick()
+
     def trim_crop(self):
         if self.image is None:
             return
-        rect = images.alpha_rectangle(self.image)
+        rect = images.alpha_rectangle(self.image.mirrored(*self.mirror_flags()))
         if rect is None:
             self.form.crop_status.setError('The source image is fully transparent.')
             self.form.crop_status.show()
@@ -237,6 +298,17 @@ class ImageTask(QtCore.QObject):
         center_x, center_y = (left + right) / 2, (bottom + top) / 2
         return ((left, center_y), (right, center_y), (center_x, top), (center_x, bottom))
 
+    def screen_point(self, world):
+        # Use the same adjusted camera volume as the viewport's mouse rays.
+        # The native world-to-screen helper omits the portrait adjustment.
+        camera = self.view.getCameraNode()
+        eye = App.Vector(*camera.position.getValue().getValue())
+        local = self.view.getCameraOrientation().inverted().multVec(world - eye)
+        scale = 1. / units_per_pixel(self.view, world)
+        ratio = self.viewport.devicePixelRatioF()
+        return (round((self.viewport.width() * .5 + local.x * scale) * ratio),
+                round((self.viewport.height() * .5 + local.y * scale) * ratio))
+
     def hit_crop_handle(self, position, ratio):
         bounds = images.crop_bounds(self.crop_rectangle(), self.image.width(), self.image.height())
         width, height = self.form.width.value(), self.form.height.value()
@@ -245,25 +317,240 @@ class ImageTask(QtCore.QObject):
         limit = 10 * ratio
         nearest, best = None, limit * limit
         for index, point in enumerate(image_points(self.crop_handles(bounds), width, height)):
-            px, py = self.view.getPointOnViewport(placement.multVec(App.Vector(*point)))
+            px, py = self.screen_point(placement.multVec(App.Vector(*point)))
             distance = (px - x) ** 2 + (py - y) ** 2
             if distance < best:
                 nearest, best = index, distance
         return nearest
 
+    def bounds(self):
+        return images.crop_bounds(self.crop_rectangle(), self.image.width(), self.image.height())
+
+    def grips(self, bounds, placement, width, height):
+        corners = rectangle_points(bounds)
+        sides = self.crop_handles(bounds)
+        points = [App.Vector(*xyz) for xyz in image_points(corners + sides, width, height)]
+        # Reproject the stem at the current zoom so its length stays in screen pixels.
+        screen = self.screen_point
+        x, y = screen(placement.multVec(points[6]))
+        cx, cy = screen(placement.multVec((points[0] + points[2]) * .5))
+        span = math.hypot(x - cx, y - cy)
+        if span > 1 and abs(self.view.getCameraOrientation().multVec(App.Vector(0, 0, 1)).dot(
+                placement.Rotation.multVec(App.Vector(0, 0, 1)))) > 1e-8:
+            length = 36 * self.viewport.devicePixelRatioF() / span
+            end = round(x + (x - cx) * length), round(y + (y - cy) * length)
+            points.append(placement.inverse().multVec(viewport_plane_point(self.view, end, placement)))
+        return points
+
+    def handles(self, bounds, placement, width, height):
+        overlay = coin.SoAnnotation()
+        overlay.addChild(coin.SoTexture2())
+        points = self.grips(bounds, placement, width, height)
+        color = coin.SoMaterial()
+        color.diffuseColor = (.08, .65, .95)
+        color.transparency = 0.
+        overlay.addChild(color)
+        coords = coin.SoCoordinate3()
+        outline = points[:4] + [points[0]]
+        if len(points) == 9:
+            outline.extend((points[6], points[8]))
+        coords.point.setValues(0, len(outline), [tuple(p) for p in outline])
+        overlay.addChild(coords)
+        style = coin.SoDrawStyle()
+        style.lineWidth = 2
+        overlay.addChild(style)
+        lines = coin.SoLineSet()
+        counts = [5, 2] if len(points) == 9 else [5]
+        lines.numVertices.setValues(0, len(counts), counts)
+        overlay.addChild(lines)
+        markers = coin.SoCoordinate3()
+        markers.point.setValues(0, len(points), [tuple(p) for p in points])
+        overlay.addChild(markers)
+        for rgb, size in (((.04, .54, .89), 9), ((1., 1., 1.), 5)):
+            ink = coin.SoMaterial()
+            ink.diffuseColor = rgb
+            overlay.addChild(ink)
+            pixels = coin.SoMarkerSet()
+            shapes = [getattr(coin.SoMarkerSet, f'SQUARE_FILLED_{size}_{size}')] * 8
+            if len(points) == 9:
+                shapes.append(getattr(coin.SoMarkerSet, f'CIRCLE_FILLED_{size}_{size}'))
+            pixels.markerIndex.setValues(0, len(points), shapes)
+            pixels.numPoints = len(points)
+            overlay.addChild(pixels)
+        if len(points) == 9:
+            shift = coin.SoTranslation()
+            shift.translation = tuple(points[8])
+            overlay.addChild(shift)
+            overlay.addChild(self.rotation_badge)
+        return overlay
+
+    def begin_drag(self, position, ratio):
+        placement = self.world_placement()
+        w, h = self.form.width.value(), self.form.height.value()
+        bounds = self.bounds()
+        points = self.grips(bounds, placement, w, h)
+        x, y = position
+        distances = []
+        for point in points:
+            px, py = self.screen_point(placement.multVec(point))
+            distances.append(math.hypot(px - x, py - y))
+        start = placement.inverse().multVec(viewport_plane_point(self.view, position, placement))
+        anchor = App.Vector(*image_points([self.anchor], w, h)[0])
+        handle = distances.index(min(distances))
+        if distances[handle] > (14 if handle == 8 else 9) * ratio:
+            left, bottom, right, top = bounds
+            if not (left <= start.x / w + .5 <= right and bottom <= start.y / h + .5 <= top):
+                return False
+            handle = None
+        elif (points[handle] - anchor).Length < 1e-9:
+            raise ValueError('This handle is at the anchor. Drag another handle.')
+        self.drag_origin = position
+        self.drag_moved = False
+        self.drag = (placement, start, anchor, handle, points, w, h, self.state())
+        return True
+
+    def set_size(self, w, h):
+        f = self.form
+        if not all(field.minimum() <= value <= field.maximum()
+                   for field, value in ((f.width, w), (f.height, h))):
+            raise ValueError('Image size is outside the supported range.')
+        with QtCore.QSignalBlocker(f.width), QtCore.QSignalBlocker(f.height):
+            f.width.setValue(w)
+            f.height.setValue(h)
+        f.update_ratio()
+        if f.aspect.isChecked():
+            f.ratio = w / h
+        self.schedule()
+
+    def transform(self, state, w, h, delta, angle, scale=None):
+        attached = self.support() is not None
+        rotation = images.local_placement(w, h, state, attached).Rotation
+        position = App.Vector(*state['position']) + rotation.multVec(delta)
+        if any(abs(value) > 100000 for value in position):
+            raise ValueError('Image position is outside the supported range.')
+        if scale is not None:
+            self.set_size(w * scale, h * scale)
+        for field, value in zip(self.form.positions, position):
+            if abs(value - field.value()) > 1e-10:
+                field.setValue(value)
+        if angle is not None:
+            if attached:
+                value = state['rotation'][2] + (-angle if state['flip'] else angle)
+                self.form.angle.setValue(math.fmod(value, 360.) if abs(value) > 360 else value)
+            else:
+                turned = rotation.multiply(App.Rotation(App.Vector(0, 0, 1), angle))
+                for field, value in zip(self.form.rotations, reversed(turned.getYawPitchRoll())):
+                    field.setValue(value)
+        self.schedule()
+
+    def drag_image(self, position):
+        placement, start, anchor, index, points, w, h, state = self.drag
+        current = placement.inverse().multVec(viewport_plane_point(self.view, position, placement))
+        delta = current - start
+        if index is None:
+            self.transform(state, w, h, delta, None)
+        elif index == 8:
+            angle = self.turn(start - anchor, current - anchor)
+            self.transform(state, w, h, App.Vector(), angle)
+        else:
+            lever = points[index] - anchor
+            horizontal = index not in (6, 7) and abs(lever.x) > 1e-9
+            vertical = index not in (4, 5) and abs(lever.y) > 1e-9
+            if not horizontal and not vertical:
+                raise ValueError('Choose a handle away from the anchor.')
+            if self.form.aspect.isChecked():
+                axis = App.Vector(lever.x if horizontal else 0, lever.y if vertical else 0, 0)
+                factor = 1 + delta.dot(axis) / axis.dot(axis)
+                self.set_size(w * factor, h * factor)
+            else:
+                self.set_size(w * (1 + delta.x / lever.x) if horizontal else w,
+                              h * (1 + delta.y / lever.y) if vertical else h)
+
+    @staticmethod
+    def turn(first, second):
+        if min(first.Length, second.Length) < 1e-9:
+            raise ValueError('Choose two distinct points.')
+        return math.degrees(math.atan2(first.cross(second).z, first.dot(second)))
+
+    def align_point(self, point):
+        if len(self.matches) in (1, 3):
+            if (point - self.matches[-1]).Length < 1e-9:
+                raise ValueError('Choose two distinct points.')
+        self.matches.append(point)
+        if len(self.matches) < 4:
+            self.form.status.setText(self.pick_hint())
+            self.schedule()
+            return
+        a, b, c, d = self.matches
+        angle = self.turn(b - a, d - c)
+        factor = (d - c).Length / (b - a).Length
+        w, h = self.form.width.value(), self.form.height.value()
+        anchor = App.Vector(*image_points([self.anchor], w, h)[0])
+        rotated = App.Rotation(App.Vector(0, 0, 1), angle)
+        delta = c + rotated.multVec(anchor - a) * factor - anchor
+        self.stop_pick()
+        state = self.state()
+        self.transform(state, w, h, delta, angle, factor)
+
+    def pick_hint(self):
+        if self.pick_mode == 'align':
+            return ('Pick the first image point.', 'Pick the second image point.',
+                    'Pick the first target on the plane.', 'Pick the second target on the plane.')[len(self.matches)]
+        if self.pick_mode == 'anchor':
+            return 'Click the anchor point on the image.'
+        return 'Click two image points, then enter their known distance.'
+
+    def cancel_drag(self):
+        if self.crop_drag is not None:
+            self.set_crop(self.initial_crop)
+        if self.drag and self.drag_moved:
+            state = self.drag[-1]
+            if self.drag[3] not in (None, 8):
+                self.set_size(*self.drag[5:7])
+            if self.drag[3] is None:
+                for field, value in zip(self.form.positions, state['position']):
+                    field.setValue(value)
+            elif self.drag[3] == 8:
+                if self.support() is None:
+                    for field, value in zip(self.form.rotations, state['rotation']):
+                        field.setValue(value)
+                else:
+                    self.form.angle.setValue(state['rotation'][2])
+            restore_units(self.length_fields(), state['units'])
+        self.stop_pick()
+        self.schedule()
+
     def eventFilter(self, watched, event):
-        if self.closed or watched != self.viewport:
+        if self.closed:
             return False
         event_type = event.type()
+        if event_type in (QtCore.QEvent.ShortcutOverride, QtCore.QEvent.KeyPress):
+            if event.key() == QtCore.Qt.Key_Escape and (self.drag or self.crop_drag is not None or self.pick_mode):
+                event.accept()
+                if event_type == QtCore.QEvent.KeyPress:
+                    self.cancel_drag()
+                return True
+            if event.key() in (QtCore.Qt.Key_Return, QtCore.Qt.Key_Enter) and not event.modifiers():
+                for editor in self.shared_panel.editors.values():
+                    if watched == editor.formula and not QtWidgets.QApplication.activePopupWidget():
+                        event.accept()
+                        if event_type == QtCore.QEvent.KeyPress and editor.commit():
+                            self.form.focusNextChild()
+                        return True
+        if watched == self.viewport and event_type in (QtCore.QEvent.Wheel, QtCore.QEvent.Resize,
+                                                        QtCore.QEvent.MouseButtonRelease):
+            self.schedule()
+        if watched != self.viewport or self.pick_mode:
+            return False
         move, release = QtCore.QEvent.MouseMove, QtCore.QEvent.MouseButtonRelease
         press = (QtCore.QEvent.MouseButtonPress, QtCore.QEvent.MouseButtonDblClick)
         if event_type not in (*press, move, release):
             return False
-        if not (self.image and self.form.preview.isChecked() and self.crop_section.header.isChecked()):
+        if not (self.image and self.form.preview.isChecked()):
             return False
         if event_type == move:
             if not event.buttons() & QtCore.Qt.LeftButton:
-                self.crop_drag = None
+                self.drag = self.crop_drag = None
                 return False
         elif event.button() != QtCore.Qt.LeftButton:
             return False
@@ -272,18 +559,32 @@ class ImageTask(QtCore.QObject):
         position = round(pos.x() * ratio), round((self.viewport.height() - pos.y()) * ratio) - 1
         try:
             if event_type in press:
+                self.check()
+                if not self.crop_section.header.isChecked():
+                    return self.begin_drag(position, ratio)
+                self.initial_crop = self.margins()
                 self.crop_drag = self.hit_crop_handle(position, ratio)
                 if self.crop_drag is not None:
                     self.check()
                     return True
+            elif self.drag:
+                self.check()
+                if position != self.drag_origin or self.drag_moved:
+                    self.drag_image(position)
+                    self.drag_moved = True
+                if event_type == release:
+                    self.drag = None
+                return True
             elif self.crop_drag is not None:
                 self.drag_crop(position)
                 if event_type == release:
                     self.crop_drag = None
                 return True
         except (ValueError, RuntimeError, ReferenceError) as error:
-            self.crop_drag = None
+            if event_type == release:
+                self.cancel_drag()
             self.form.status.setError(str(error))
+            return True
         return False
 
     def drag_crop(self, position):
@@ -300,6 +601,9 @@ class ImageTask(QtCore.QObject):
 
     def anchor_label(self):
         self.form.picker.show_point(self.anchor)
+        if hasattr(self, 'anchor_section'):
+            name = self.form.picker.location.text().split(':')[-1].strip()
+            self.anchor_section.header.setText(f'Anchor ({name.lower()})')
 
     def set_anchor(self,anchor):
         before=images.local_placement(self.form.width.value(),self.form.height.value(),self.state(),self.support() is not None)
@@ -325,7 +629,10 @@ class ImageTask(QtCore.QObject):
 
     def stop_pick(self,*args):
         self.pick_mode=None
+        self.drag=None
+        self.matches=[]
         self.crop_drag=None
+        self.schedule()
 
     def start_pick(self,mode):
         try:
@@ -333,19 +640,26 @@ class ImageTask(QtCore.QObject):
             if not self.image:raise ValueError('Choose an image first')
             if not self.form.preview.isChecked():raise ValueError('Enable Show preview before picking image points')
             self.crop_section.header.setChecked(False)
+            self.stop_pick()
             self.pick_mode=mode
+            self.schedule()
             if mode=='calibration':self.points=[];self.form.points.clear()
-            self.form.status.setText('Click the anchor point on the image.' if mode=='anchor' else 'Click two image points, then enter their known distance.')
+            self.form.status.setText(self.pick_hint())
         except (ValueError,RuntimeError) as error:self.form.status.setError(str(error))
 
     def pick_world(self,world):
         self.check()
         p=self.world_placement().inverse().multVec(world)
+        if self.pick_mode == 'align' and len(self.matches) >= 2:
+            self.align_point(App.Vector(p.x, p.y, 0))
+            return
         uv=[p.x/self.form.width.value()+.5,p.y/self.form.height.value()+.5]
         left, bottom, right, top = images.crop_bounds(self.crop_rectangle(), self.image.width(), self.image.height())
         if not left <= uv[0] <= right or not bottom <= uv[1] <= top:
             raise ValueError('Pick a point inside the retained image.')
-        if self.pick_mode=='anchor':self.set_anchor(uv);self.pick_mode=None
+        if self.pick_mode == 'align':
+            self.align_point(App.Vector(p.x, p.y, 0))
+        elif self.pick_mode=='anchor':self.set_anchor(uv);self.pick_mode=None
         elif self.pick_mode=='calibration':
             self.points.append(uv);self.form.points.addItem(f'Point {len(self.points)}: {uv[0]*100:.2f}%, {uv[1]*100:.2f}%')
             if len(self.points)==2:self.pick_mode=None;self.calibrate()
@@ -358,6 +672,11 @@ class ImageTask(QtCore.QObject):
         try:
             callback.setHandled()
             self.check()
+            if self.pick_mode == 'align' and len(self.matches) >= 2:
+                hit = self.view.getObjectInfo(tuple(event.getPosition().getValue()))
+                if hit and all(axis in hit for axis in 'xyz'):
+                    self.pick_world(App.Vector(*(hit[axis] for axis in 'xyz')))
+                    return
             self.pick_world(plane_point(self.view, event, self.world_placement()))
         except (ValueError,RuntimeError,ReferenceError) as error:self.form.status.setError(str(error))
 
@@ -382,7 +701,7 @@ class ImageTask(QtCore.QObject):
         ratio = viewport.devicePixelRatioF()
         pad = 12 * ratio
         for point in image_points(rectangle_points((0., 0., 1., 1.)), width, height):
-            x, y = self.view.getPointOnViewport(placement.multVec(App.Vector(*point)))
+            x, y = self.screen_point(placement.multVec(App.Vector(*point)))
             if not (pad <= x <= viewport.width() * ratio - pad and pad <= y <= viewport.height() * ratio - pad):
                 return False
         return True
@@ -418,6 +737,23 @@ class ImageTask(QtCore.QObject):
         camera.position = tuple(placement.Base + rotation.multVec(App.Vector(0, 0, distance)))
         camera.focalDistance = distance
         self.frame_pending = False
+
+    def alignment_markers(self):
+        overlay = coin.SoAnnotation()
+        overlay.addChild(coin.SoTexture2())
+        if self.matches:
+            coords = coin.SoCoordinate3()
+            coords.point.setValues(0, len(self.matches), [tuple(point) for point in self.matches])
+            overlay.addChild(coords)
+            color = coin.SoMaterial()
+            color.diffuseColor = (1., .67, .08)
+            color.transparency = 0.
+            overlay.addChild(color)
+            markers = coin.SoMarkerSet()
+            markers.markerIndex.setValue(coin.SoMarkerSet.CIRCLE_FILLED_9_9)
+            markers.numPoints = len(self.matches)
+            overlay.addChild(markers)
+        return overlay
 
     def anchor_marker(self, width, height):
         """Draw the selected anchor in screen pixels at its exact image position."""
@@ -489,6 +825,10 @@ class ImageTask(QtCore.QObject):
             self.check()
             self.offset_summary()
             ready=bool(self.filename)
+            self.form.align.setEnabled(ready)
+            self.form.restore.setEnabled(ready)
+            for button in self.form.mirrors:
+                button.setEnabled(ready)
             self.form.done.setEnabled(ready);self.form.apply.setEnabled(ready)
             if not ready:
                 self.form.crop_kept.clear()
@@ -509,7 +849,7 @@ class ImageTask(QtCore.QObject):
             bounds = images.crop_bounds(retained, self.image.width(), self.image.height())
             cropping = self.crop_section.header.isChecked()
             placement=self.world_placement()
-            self.form.status.setText('Ready. One Undo step.')
+            self.form.status.setText(self.pick_hint() if self.pick_mode else 'Ready. One Undo step.')
             if not self.form.preview.isChecked():return
             w, h = self.form.width.value(), self.form.height.value()
             if cropping and (self.crop_fit_pending or self.frame_pending):
@@ -517,7 +857,7 @@ class ImageTask(QtCore.QObject):
                     self.frame_image(placement, padding=1.3)
                 self.crop_fit_pending = False
             elif self.frame_pending:
-                self.frame_image(placement)
+                self.frame_image(placement, padding=1.18)
             root=coin.SoSeparator();pick=coin.SoPickStyle();pick.style=coin.SoPickStyle.UNPICKABLE;root.addChild(pick)
             transform=coin.SoTransform();transform.translation=tuple(placement.Base);transform.rotation=tuple(placement.Rotation.Q);root.addChild(transform)
             style=coin.SoDrawStyle();style.style=coin.SoDrawStyle.FILLED;style.setOverride(True);root.addChild(style)
@@ -526,14 +866,18 @@ class ImageTask(QtCore.QObject):
             root.addChild(self.texture)
             points = rectangle_points((0., 0., 1., 1.) if cropping else bounds)
             coords=coin.SoCoordinate3();coords.point.setValues(0,4,image_points(points,w,h));root.addChild(coords)
-            uv=coin.SoTextureCoordinate2();uv.point.setValues(0,4,points);root.addChild(uv)
+            uv=coin.SoTextureCoordinate2();mx, my = self.mirror_flags()
+            texture_points = [(1 - u if mx else u, 1 - v if my else v) for u, v in points]
+            uv.point.setValues(0,4,texture_points);root.addChild(uv)
             face=coin.SoFaceSet();face.numVertices=4;root.addChild(face)
             if cropping:
                 root.addChild(self.crop_overlay(bounds, w, h))
             else:
-                left, bottom, right, top = bounds
-                if left <= self.anchor[0] <= right and bottom <= self.anchor[1] <= top:
-                    root.addChild(self.anchor_marker(w, h))
+                if not self.pick_mode:
+                    root.addChild(self.handles(bounds, placement, w, h))
+                if self.pick_mode == 'align':
+                    root.addChild(self.alignment_markers())
+                root.addChild(self.anchor_marker(w, h))
             self.scene.addChild(root);self.overlay=root
             if self.mask:self.mask[0].whichChild=-1
         except (ValueError,RuntimeError,ReferenceError,TypeError) as error:
@@ -581,6 +925,8 @@ class ImageTask(QtCore.QObject):
             self.set_crop(images.FULL_IMAGE)
             self.crop_section.header.setChecked(False)
             self.form.crop_group.setEnabled(False)
+            for button in self.form.mirrors:
+                button.setChecked(False)
             self.populate_planes();self.form.aspect.setChecked(False);self.form.ratio=1
             for key, field in self.length_fields().items():
                 field.setSuffix('deg' if key in ('rx', 'ry', 'rz', 'angle') else 'mm')
@@ -605,7 +951,7 @@ class ImageTask(QtCore.QObject):
         if self.closed:return True
         self.closed=True;self.timer.stop();self.clear_preview();self.restore_mask()
         self.view.removeEventCallbackPivy(coin.SoMouseButtonEvent.getClassTypeId(),self.callback)
-        self.viewport.removeEventFilter(self)
+        QtWidgets.QApplication.instance().removeEventFilter(self)
         App.removeDocumentObserver(self);editing.remove_context_observer(self.schedule)
         if self.mdi:
             try:self.mdi.subWindowActivated.disconnect(self.schedule)
