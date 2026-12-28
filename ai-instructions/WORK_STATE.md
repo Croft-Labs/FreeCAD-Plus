@@ -1,3 +1,20 @@
+## Working copy | December 28, 2026 | Reference image placement
+
+Owner authorized this installation. With the application closed, backed up
+three image modules and TestReferenceImage.py under
+rollback/reference-placement-20261228-165443. Verified each original against
+its backup and each replacement against the tested development build and
+source 20fbd9c89b. Checked the existing FreeCAD Plus 2.0.0 shortcut target,
+working directory and launcher. Owner profile reserved for regular use.
+
+Verification ran on the hidden harness desktop with disposable documents,
+a separate watchdog, resource limits and no source overlay. The path log
+for 160ffa2a identified app/bin/FreeCADPlus.exe and all four files from
+app/Mod/FreeCADPlus. All 18 cases passed with no skips. Both additional
+portrait viewport checks passed. a3d826fc passed the dedicated drag, trim,
+Undo, embedded-original reopen and flipped attachment workflow. Excluded
+the initial build/bin run from installed verification.
+
 ## Reference image placement | December 28, 2026
 
 The owner approved the image grips and task panel with alignment, mirrors,
