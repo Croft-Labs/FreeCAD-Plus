@@ -2,19 +2,23 @@
 
 ## Project actions and child working copies
 
-Select the top-level part when creating a project. **Open Project** opens
-its latest checked-in assembly. **View Project** shows the structure.
-Choose **Latest** to return from a historical revision or serial range.
-FreeCAD resolves an active project's existing catalog reference through
-the stable part ID, including after renumbering. No repinning, catalog
-rewrite or schema upgrade is required. Archived projects retain their
-saved root until restored. An abandoned tip falls back to the last release
-when available. Shared catalog history and other clients keep their stored
-references.
+Select the top-level part when creating a project. **Open Project** and
+**View Project** use **Latest at all levels** for every active project.
+FreeCAD follows each stable part ID through renumbering and resolves the
+latest checked-in revision, including drafts, at every level. Each selected
+assembly supplies its own placements and quantities. An abandoned draft
+falls back to the last release when available.
+
+Use **Configuration** to select **As saved** for the current assembly's
+original components, an earlier revision or a serial range. These options
+and archived projects use exact saved references. Choose **Latest at all
+levels** to return to current work. Opening a project creates no revisions
+and requires no catalog migration. Refresh the project and reopen the
+assembly to pick up check-ins made while a document is open.
 
 Select a component in **Component Structure**. The upper actions apply
-to its current revision or active checkout. The lower controls inspect
-the exact revision in the assembly. Check Out opens the current draft.
+to its current revision or active checkout. Open in FreeCAD and Quick
+Preview use the selected configuration. Check Out opens the current draft.
 For released files use **Check Out for New Revision** to choose the
 working scope. **More Actions** contains Edit Part Number, End Checkout
 or Abandon Draft when applicable. Save a changed number and check it in
@@ -28,8 +32,12 @@ In Parts, the checkout marker identifies your checkout or another member's.
 The document tab follows the active part. In a protected project, the first
 save of an unowned edit offers checkout. Subsequent saves write your working
 file. Open Project restores saved edits from your own matching checkout.
-Check In records a draft. Release approves that draft. Existing assemblies
-keep their pinned revisions until explicitly updated.
+Check In records a draft. To record a new assembly snapshot with updated
+components, check out the assembly from Latest and include the affected
+intermediate assemblies in Check In. Release approves an exact checked-in
+snapshot. Compare, Where Used and historical exports retain the recorded
+references. Existing working copies keep their files until you finish
+or end the checkout.
 
 ## Croft PLM document workspace · December 17, 2026
 
@@ -41,8 +49,8 @@ workspace. Check Out and Revise still open an editable CAD working
 document through the existing checkout service.
 
 Create a project explicitly around a saved CAD assembly. The Part Tree
-shows per-parent counts and the Bill of Materials totals the exact
-revision throughout the project. Under **Legacy groups**, copy earlier
+shows per-parent counts and the Bill of Materials totals the selected
+configuration throughout the project. Under **Legacy groups**, copy earlier
 check-in memberships into a collection or assign a verified root.
 Archiving a project preserves the catalog and its historical references.
 

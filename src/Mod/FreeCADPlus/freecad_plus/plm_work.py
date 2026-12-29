@@ -491,8 +491,10 @@ class Library:
             return None
         return head
 
-    def graph(self, revision, path):
+    def graph(self, revision, path, *, configuration=None):
         result = {}
+        source = configuration or self.catalog
+
         def visit(rid, filename):
             filename = filename.resolve()
             if filename in result:
@@ -500,20 +502,22 @@ class Library:
                     raise ValueError("Conflicting checkout paths")
                 return
             result[filename] = rid
-            for relative, child in self.catalog.placements(rid).values():
+            for relative, child in source.placements(rid).values():
                 visit(child, filename.parent / relative)
         visit(revision, Path(path))
         return result
 
-    def checkout(self, revision, destination, *, edit_part=None):
+    def checkout(self, revision, destination, *, edit_part=None, configuration=None):
         part = self.catalog.revision(revision)["part_id"]
         if part in self.catalog.checkouts():
             raise ValueError("Already checked out. Resume or end the existing checkout first.")
-        path = self.catalog.checkout(revision, destination)
-        self.bind(revision, path, edit_part)
+        path = (configuration or self.catalog).checkout(revision, destination)
+        if configuration:
+            self.validate_snapshot(revision, path, configuration=configuration)
+        self.bind(revision, path, edit_part, configuration=configuration)
         return path
 
-    def resume_snapshot(self, graph):
+    def resume_snapshot(self, graph, *, configuration=None):
         """Overlay owned edits only on a private project copy, never the vault."""
         active = self.catalog.checkouts()
         edits = {}
@@ -527,7 +531,7 @@ class Library:
                 raise ValueError(f"Close the separate working copy of {row['part_number']} before resuming here.")
             before = digest(path)
             files = external.archive_graph(path, include_excluded=True)
-            expected = self.graph(revision, path)
+            expected = self.graph(revision, path, configuration=configuration)
             header = files[path]
             if (header.get("part_id") != row["part_id"] or header["uid"] != row["document_uid"]
                     or not files.keys() <= expected.keys()):
@@ -541,7 +545,7 @@ class Library:
             edits[source] = (revision, (path, before, work["id"]))
         return edits
 
-    def save_snapshot_edit(self, doc, revision, head, *, previous=None):
+    def save_snapshot_edit(self, doc, revision, head, *, previous=None, configuration=None):
         """Write the live owner into its checkout while its read-only tab stays open."""
         from .assembly_bundle import relocated_part
 
@@ -563,7 +567,7 @@ class Library:
             previous = (Path(active["working_path"]).resolve(), row["sha256"], active["id"])
         if previous is None:
             folder = self.folder()
-            path = self.catalog.checkout(revision, folder)
+            path = (configuration or self.catalog).checkout(revision, folder)
             fingerprint = digest(path)
         else:
             path, fingerprint, token = previous
@@ -577,8 +581,8 @@ class Library:
         if not path.is_file() or digest(path) != fingerprint:
             raise ValueError("The working copy changed on disk. Open it to review those changes.")
 
-        originals = self.graph(revision, source)
-        working = self.graph(revision, path)
+        originals = self.graph(revision, source, configuration=configuration)
+        working = self.graph(revision, path, configuration=configuration)
         links = {original: (path.parent / os.path.relpath(original, source.parent)).resolve()
                  for original in originals}
         if {target: originals[original] for original, target in links.items()} != working:
@@ -606,7 +610,7 @@ class Library:
                     raise ValueError("The saved edit could not preserve the component identity and dependencies.")
                 saved_hash = digest(stage)
                 if previous is None:
-                    self.bind(revision, path, expected_head=head)
+                    self.bind(revision, path, expected_head=head, configuration=configuration)
                     acquired = self.binding(path)["token"]
                 else:
                     acquired = token
@@ -660,8 +664,8 @@ class Library:
         self.persist()
         return document.validate(source).Definitions[0]
 
-    def verify_working(self, revision, path):
-        expected = self.graph(revision, Path(path))
+    def verify_working(self, revision, path, *, configuration=None):
+        expected = self.graph(revision, Path(path), configuration=configuration)
         if set(expected) != set(external.archive_graph(path, include_excluded=True)):
             raise ValueError("Close the open assembly before switching revisions.")
         plm._saved(expected)
@@ -669,9 +673,9 @@ class Library:
             raise ValueError("The open files differ from this snapshot. Save your work and close them first.")
         return expected
 
-    def bind(self, revision, path, edit_part=None, *, expected_head=None):
+    def bind(self, revision, path, edit_part=None, *, expected_head=None, configuration=None):
         c = self.catalog
-        graph = self.verify_working(revision, path)
+        graph = self.verify_working(revision, path, configuration=configuration)
         editing = {revision}
         if edit_part:
             children = {key for key in graph.values() if c.revision(key)["part_id"] == edit_part}
@@ -679,7 +683,8 @@ class Library:
                 raise ValueError("Component is not in the selected assembly revision")
             if revision not in children:
                 editing.update(children)
-                editing.update(c.affected_assemblies(c.dependency_graph(revision), children))
+                dependencies = (configuration or c).dependency_graph(revision)
+                editing.update(c.affected_assemblies(dependencies, children))
         pending, entries = {}, []
         for filename, rid in graph.items():
             part = c.revision(rid)["part_id"]
@@ -689,6 +694,8 @@ class Library:
             if rid in editing:
                 entries.append((filename, rid, head))
             pending[str(filename)] = dict(part=part, revision=rid, expected=head, edit=False)
+            if configuration and rid in configuration.changed_owners and rid not in editing:
+                pending[str(filename)]["updated_children"] = True
         c.begin_work(entries)
         self.files.update(pending)
         self.sync_work()
@@ -779,6 +786,9 @@ class Library:
         c = self.catalog
         work = self.binding(child.path)
         if work:
+            if work.get("updated_children"):
+                raise ValueError(f"Include {child.number} and its updated subassemblies in Check In "
+                                 "to record the latest component revisions.")
             return work["revision"]
         base = self.binding(parent.path)
         previous = base["revision"] if base else parent.expected_head
@@ -872,10 +882,10 @@ class Library:
             path = c.checkout(rid, Path(tmp) / "candidate")
             self.validate_snapshot(rid, path)
 
-    def validate_snapshot(self, rid, path):
+    def validate_snapshot(self, rid, path, *, configuration=None):
         """Cross-check all native owners, placement IDs and links before use."""
         c = self.catalog
-        expected = self.graph(rid, path)
+        expected = self.graph(rid, path, configuration=configuration)
         batch = plm.prepare(c, path, include_dependencies=True)
         if {snap.path for snap in batch} != set(expected):
             raise ValueError("The native file dependencies differ from the proposed assembly.")
@@ -883,7 +893,7 @@ class Library:
             key = expected[snap.path]
             row = c.revision(key)
             edges = {occ: (relative, c.revision(child)["part_id"])
-                     for occ, (relative, child) in c.placements(key).items()}
+                     for occ, (relative, child) in (configuration or c).placements(key).items()}
             native = {p.placement_id: (p.locator, p.child_part) for p in snap.placements}
             if (snap.part_id != row["part_id"] or snap.document_uid != row["document_uid"]
                     or snap.sha256 != row["sha256"] or edges != native
@@ -986,11 +996,11 @@ def working_filename(value):
     return f"{stem}-{uuid4().hex[:8]}.cadprt"
 
 
-def open_owner(library, rid):
+def open_owner(library, rid, *, configuration=None):
     filename = library.catalog.revision(rid)["filename"].casefold()
     for doc in App.listDocuments().values():
         if doc.FileName and Path(doc.FileName).name.casefold() == filename:
-            library.verify_working(rid, doc.FileName)
+            library.verify_working(rid, doc.FileName, configuration=configuration)
             return doc
     return None
 
@@ -1011,7 +1021,7 @@ def private_document(path, graph, *, hidden=True):
                 App.closeDocument(name)
 
 
-def inspect_revision(library, rid, read, *, with_count=False, on_snapshot=None):
+def inspect_revision(library, rid, read, *, with_count=False, on_snapshot=None, configuration=None):
     """Read the pinned geometry and appearance before closing the private files."""
     def detached(root):
         part = document.validate(root).Definitions[0]
@@ -1021,13 +1031,13 @@ def inspect_revision(library, rid, read, *, with_count=False, on_snapshot=None):
             return result, assembly.counts([part])[part]
         return result
 
-    existing = open_owner(library, rid)
+    existing = open_owner(library, rid, configuration=configuration)
     if existing:
         return detached(existing)
     with tempfile.TemporaryDirectory() as tmp:
-        path = library.catalog.checkout(rid, Path(tmp) / "inspection")
-        library.validate_snapshot(rid, path)
-        graph = library.graph(rid, path)
+        path = (configuration or library.catalog).checkout(rid, Path(tmp) / "inspection")
+        library.validate_snapshot(rid, path, configuration=configuration)
+        graph = library.graph(rid, path, configuration=configuration)
         check_snapshot_paths(graph)
         with private_document(path, graph) as doc:
             result = detached(doc)

@@ -10,7 +10,7 @@ from shiboken6 import isValid
 
 from croft_plm.widget import form
 
-from . import diagnostics, plm_viewer, procurement, procurement_ui
+from . import diagnostics, plm_viewer, plm_work, procurement, procurement_ui
 from .plm_catalog import (Collections, ProjectWorkspace, SerialEffectivity, file_edit_timestamp,
                           recent_files, retired_project_ids)
 from .plm_dialogs import Compare, button, heading, hint, horizontal, state, title
@@ -195,7 +195,9 @@ class CatalogTab(W.QWidget):
         self.focus = self.selection = None
         self.detail_page = "Overview"
         self.mode = self.PROJECT_VIEWS[0]
-        self.configuration_choices = {}
+        self.configuration_choice = "latest"
+        self.latest_context = False
+        self.preview_paths = None
         self.bom_summary = ""
         self.busy = False
         self.last_change = None
@@ -254,7 +256,7 @@ class CatalogTab(W.QWidget):
         self.tools = W.QHBoxLayout()
         fields.addLayout(self.tools)
         self.configuration = W.QComboBox()
-        self.configuration.setAccessibleName("Saved configuration")
+        self.configuration.setAccessibleName("Configuration")
         self.configuration.setSizeAdjustPolicy(W.QComboBox.AdjustToContents)
         self.configuration.setMinimumContentsLength(13)
         self.effectivity = W.QDateEdit(C.QDate.currentDate())
@@ -262,7 +264,7 @@ class CatalogTab(W.QWidget):
         self.effectivity.setDisplayFormat("yyyy-MM-dd")
         self.effectivity.setAccessibleName("Effectivity date")
         self.project_context = W.QWidget()
-        context = horizontal(W.QLabel("Saved configuration"), self.configuration,
+        context = horizontal(W.QLabel("Configuration"), self.configuration,
                              W.QLabel("Effectivity date"), self.effectivity, None)
         context.setContentsMargins(0, 0, 0, 0)
         self.project_context.setLayout(context)
@@ -580,13 +582,14 @@ class CatalogTab(W.QWidget):
     def saved_state(self):
         return (self.route, self.search.text(), self.kind.currentText(), self.lifecycle.currentText(),
                 self.procurement.currentText(), self.nested.isChecked(), self.mode,
-                self.focus, self.detail_page, self.expanded_nodes())
+                self.focus, self.detail_page, self.expanded_nodes(), self.latest_context, self.configuration_choice)
 
     @staticmethod
     def node_path(node):
         path = []
         while node:
-            path.append(node.data(0, C.Qt.UserRole)["id"])
+            row = node.data(0, C.Qt.UserRole)
+            path.append(row.get("part_id") or row["id"])
             node = node.parent()
         return tuple(reversed(path))
 
@@ -600,12 +603,14 @@ class CatalogTab(W.QWidget):
             iterator += 1
         return result
 
-    def go(self, view, target=None):
+    def go(self, view, target=None, *, latest=False):
         route = (view, target)
         if route == self.route:
             return
         self.history.append(self.saved_state())
         self.route = route
+        self.latest_context = latest
+        self.configuration_choice = "latest"
         self.mode = self.PROJECT_VIEWS[0]
         self.detail_page = "Overview"
         self.message("")
@@ -626,7 +631,7 @@ class CatalogTab(W.QWidget):
 
     def restore_state(self, saved):
         (self.route, search, kind, lifecycle, buying, nested,
-         self.mode, key, self.detail_page, nodes) = saved
+         self.mode, key, self.detail_page, nodes, self.latest_context, self.configuration_choice) = saved
         self.focus = key
         self.message("")
         self.busy = True
@@ -690,11 +695,21 @@ class CatalogTab(W.QWidget):
                 self.selection = self.w.item(self.focus)
                 self.inspector()
                 self.last_change = self.version()
-                if reset or self.mesh is None:
+                config = self.w.configuration(target) if self.latest_context else None
+                paths = config.paths if config else None
+                if reset or self.mesh is None or paths != self.preview_paths:
                     self.preview.set_mesh(None)
                     self.mesh = None
                     self.loaded_preview = None
-                    self.mesh, count = plm_viewer.load_mesh(self.ctrl.library, target, with_count=True)
+                    # A saved mesh is keyed only by root revision. Never reuse or
+                    # overwrite it with geometry from a different child layout.
+                    if config and config.changed:
+                        self.mesh, count = plm_work.inspect_revision(
+                            self.ctrl.library, target, plm_viewer.component_mesh, with_count=True,
+                            configuration=config)
+                    else:
+                        self.mesh, count = plm_viewer.load_mesh(self.ctrl.library, target, with_count=True)
+                    self.preview_paths = paths
                     self.preview.set_mesh(self.mesh)
                     self.preview.set_orientation(self.orientation.currentText())
                     self.loaded_preview = (target, count)
@@ -707,11 +722,11 @@ class CatalogTab(W.QWidget):
             if expanded is None:
                 expanded = set() if reset else self.expanded_nodes()
             previous = self.tree.currentItem()
-            # Check In / Release can report a new revision that is deliberately
-            # absent from this assembly. Keep the saved occurrence selected.
+            selected_part = None
             if previous and not reset and view in ("Project", "Assembly", "Projects"):
                 selected = previous.data(0, C.Qt.UserRole)
                 key = selected["id"]
+                selected_part = selected.get("part_id")
             if previous and not reset and not key:
                 key = previous.data(0, C.Qt.UserRole)["id"]
             self.detach_rows()
@@ -733,7 +748,9 @@ class CatalogTab(W.QWidget):
             if key:
                 iterator = W.QTreeWidgetItemIterator(self.tree)
                 while iterator.value():
-                    if iterator.value().data(0, C.Qt.UserRole)["id"] == key:
+                    row = iterator.value().data(0, C.Qt.UserRole)
+                    if row["id"] == key or (selected_part and self.follow_components()
+                                            and row.get("part_id") == selected_part):
                         self.tree.setCurrentItem(iterator.value())
                         break
                     iterator += 1
@@ -744,6 +761,11 @@ class CatalogTab(W.QWidget):
             self.last_change = self.version()
             self.status.setText(self.bom_summary or f"{self.tree.topLevelItemCount()} "
                                 + ("root rows" if self.tree.rootIsDecorated() else "rows"))
+        except ValueError:
+            if view in ("Project", "Assembly"):
+                self.selection = self.focus = None
+                self.details.setWidget(W.QWidget())
+            raise
         finally:
             self.busy = False
         self.select()
@@ -911,7 +933,7 @@ class CatalogTab(W.QWidget):
             if not root:
                 return
             if structure:
-                self.graph = self.w.structure(root)
+                self.graph = self.w.latest_structure(root) if self.follow_components() else self.w.structure(root)
                 for key, row in self.graph.items():
                     if self.matches_component(row) or self.visible_branches.intersection(row["children"]):
                         self.visible_branches.add(key)
@@ -951,8 +973,25 @@ class CatalogTab(W.QWidget):
 
     def change_configuration(self):
         if not self.busy and self.configuration.currentData():
-            self.configuration_choices[self.route] = self.configuration.currentData()
+            self.configuration_choice = self.configuration.currentData()
+            self.message("")
             self.safe(self.refresh)
+
+    def follow_components(self):
+        if self.view == "Projects":
+            return bool(self.selection and not self.selection.get("archived", True))
+        if self.view == "Open":
+            return self.latest_context and self.focus == self.route[1]
+        return self.view in ("Project", "Assembly") and self.configuration.currentData() == "latest"
+
+    def component_configuration(self, key):
+        if not self.follow_components():
+            return None
+        if self.view in ("Project", "Assembly"):
+            item = self.tree.currentItem()
+            if not item or item.data(0, C.Qt.UserRole)["id"] != key:
+                return None
+        return self.w.configuration(key)
 
     def configured_root(self, root):
         with C.QSignalBlocker(self.configuration):
@@ -965,7 +1004,12 @@ class CatalogTab(W.QWidget):
                 self.configuration.setItemData(self.configuration.count() - 1, revision, C.Qt.UserRole + 1)
 
             pinned = self.c.revision(root)
-            choice("Latest" if self.view == "Project" else pinned["label"], "latest", root)
+            if ((self.view == "Project" and not self.project(self.route[1])["archived"])
+                    or (self.view == "Assembly" and self.latest_context)):
+                choice("Latest at all levels", "latest", root)
+                choice(pinned["label"] + " · As saved", root, root)
+            else:
+                choice(pinned["label"], root, root)
             if self.view == "Project":
                 eligible = self.serial_effectivity.revisions(root)
                 for first, last, name, revision in self.serial_effectivity.ranges(self.route[1]):
@@ -976,8 +1020,7 @@ class CatalogTab(W.QWidget):
             for rev in reversed(self.c.history(pinned["part_id"])):
                 if rev["id"] != root and rev["disposition"] != "abandoned":
                     choice(rev["label"], rev["id"], rev["id"])
-            self.configuration.setCurrentIndex(max(0, self.configuration.findData(
-                self.configuration_choices.get(self.route, "latest"))))
+            self.configuration.setCurrentIndex(max(0, self.configuration.findData(self.configuration_choice)))
             return self.configuration.currentData(C.Qt.UserRole + 1)
 
     def edit_serial_ranges(self, project):
@@ -1078,8 +1121,9 @@ class CatalogTab(W.QWidget):
     def populate_bom(self, root):
         records = self.buying
         purchases = procurement.plm_purchasing.purchases(self.c)
+        source = self.w.configuration(root) if self.follow_components() else self.c
         entries = [(self.w.item(key), qty, parents)
-                   for key, (qty, parents) in procurement.project_bom(self.c, root, records).items()]
+                   for key, (qty, parents) in procurement.project_bom(source, root, records).items()]
         total, unpriced, lines = 0, 0, 0
 
         def money(value):
@@ -1164,10 +1208,10 @@ class CatalogTab(W.QWidget):
         elif row.get("entry") == "folder":
             self.go("Collection", row["id"])
         elif row.get("part_id"):
-            self.open_revision(row["id"])
+            self.open_revision(row["id"], latest=self.follow_components())
 
-    def open_revision(self, key):
-        self.go("Open", key)
+    def open_revision(self, key, *, latest=False):
+        self.go("Open", key, latest=latest)
         if self.mesh is not None:
             self.ctrl.library.remember(key)
 
@@ -1194,7 +1238,7 @@ class CatalogTab(W.QWidget):
             self.go("Projects")
             self.message("Select a project or top-level component to view its bill of materials.")
             return
-        self.go("Assembly", key)
+        self.go("Assembly", key, latest=self.follow_components())
         self.set_mode("Bill of Materials")
 
     def inspector(self):
@@ -1234,7 +1278,7 @@ class CatalogTab(W.QWidget):
             controls.addWidget(heading(row["name"]))
             if row["root_id"] and self.w.item(row["root_id"])["kind"] == "Assembly":
                 root = row["root_id"]
-                action("Open Project", lambda: self.ctrl.open_project(root), True)
+                action("Open Project", lambda: self.ctrl.open_project(root, latest=not row["archived"]), True)
                 action("View Project", lambda: self.go("Project", row["id"]))
                 add = project_tools()
                 add("View Project BOM", lambda: self.show_bom(root))
@@ -1270,8 +1314,10 @@ class CatalogTab(W.QWidget):
             add = project_tools()
             root = self.configuration.currentData(C.Qt.UserRole + 1) if view == "Project" else project["root_id"]
             if root:
-                add("Open Top-level Component", lambda: self.ctrl.open_project(root))
-                add("Edit Top-level Part Number...", lambda: self.ctrl.edit_part_number(root), writable=True)
+                latest = self.follow_components() if view == "Project" else not project["archived"]
+                add("Open Top-level Component", lambda: self.ctrl.open_project(root, latest=latest))
+                add("Edit Top-level Part Number...", lambda: self.ctrl.edit_part_number(
+                    root, configuration=self.w.configuration(root) if latest else None), writable=True)
             if view != "Project" or self.mode != "Bill of Materials":
                 add("View Project BOM", lambda: self.show_bom(project["root_id"]))
             if view == "Project":
@@ -1358,28 +1404,36 @@ class CatalogTab(W.QWidget):
         selected = self.tree.currentItem()
         in_assembly = (self.view == "Project" and selected and selected.data(0, C.Qt.UserRole)["id"] == key
                        and key != self.configuration.currentData(C.Qt.UserRole + 1))
-        context = "In assembly" if in_assembly else "Saved revision"
+        context = "As saved" if in_assembly else "Saved revision"
         if current_id != key:
             controls.addWidget(heading(f"{context}   {row['label']}   ·   {state(self.c, row)}", 14))
-        pending = self.ctrl.thumbnail_queue.pending(key) if row.get("sha256") else False
+        try:
+            config = self.component_configuration(key) if row["children"] else None
+            projected = config and config.changed
+        except ValueError:
+            # Keep View Project accessible so a conflicting layout can be opened As saved.
+            projected = True
+        pending = self.ctrl.thumbnail_queue.pending(key) if row.get("sha256") and not projected else False
         photo = W.QLabel("Generating thumbnail…" if pending else "No saved thumbnail")
         photo.setAccessibleName("Saved revision image")
         photo.setAlignment(C.Qt.AlignCenter)
         photo.setFixedHeight(140)
         photo.setStyleSheet("QLabel { border: 1px solid rgba(110, 134, 157, 105); border-radius: 5px;"
                             " background: rgba(110, 134, 157, 20); }")
-        pixmap = self.cached_thumbnail(row)
+        pixmap = None if projected else self.cached_thumbnail(row)
         if pixmap is not None or pending:
             controls.addWidget(photo)
         if pixmap is not None:
             self.apply_thumbnail(photo, pixmap)
-        elif row.get("sha256") and not pending:
+        elif row.get("sha256") and not pending and not projected:
             action("Generate Thumbnail", lambda: self.generate_thumbnail(row))
         saved = W.QHBoxLayout()
         if not project:
-            saved.addWidget(button("Open in FreeCAD", lambda: self.safe(lambda: self.ctrl.open_saved_document(key))))
+            saved.addWidget(button("Open in FreeCAD", lambda: self.safe(
+                lambda: self.ctrl.open_saved_document(key, configuration=self.component_configuration(key)))))
         if self.view != "Open":
-            saved.addWidget(button("Quick Preview", lambda: self.safe(lambda: self.open_revision(key))))
+            saved.addWidget(button("Quick Preview", lambda: self.safe(
+                lambda: self.open_revision(key, latest=self.component_configuration(key) is not None))))
         controls.addLayout(saved)
         project_root = self.project(self.route[1])["root_id"] if self.view == "Project" else None
         if not project and row["kind"] == "Assembly" and key != project_root and self.route != ("Assembly", key):
@@ -1479,7 +1533,8 @@ class CatalogTab(W.QWidget):
                 menu.addAction(label, lambda: self.safe(operation))
 
         if draft or owns:
-            entry("Edit Part Number…", lambda: self.ctrl.edit_part_number(current["id"]), True)
+            entry("Edit Part Number…", lambda: self.ctrl.edit_part_number(
+                current["id"], configuration=self.component_configuration(current["id"])), True)
             entry(("End Checkout" if owns else "Abandon Draft") + " " + current["label"] + "…",
                   lambda: run_current("Abandon"), True)
             menu.addSeparator()
@@ -1502,7 +1557,11 @@ class CatalogTab(W.QWidget):
         controls.addWidget(more)
 
     def execute(self, action, key):
-        self.ctrl.execute(action, key, None, True)
+        config = self.component_configuration(key) if action in ("Check Out", "Revise", "Release") else None
+        if action == "Release" and config and config.changed:
+            raise ValueError("This assembly has newer components. Check in the updated assembly first, "
+                             "or select As saved to review the exact revision for release.")
+        self.ctrl.execute(action, key, None, True, configuration=config)
 
     def show_detail(self, page):
         self.detail_page = page

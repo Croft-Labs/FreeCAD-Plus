@@ -91,7 +91,7 @@ class TestCroftPLM(unittest.TestCase):
             collections.add(child, revision)
         self.assertEqual(collections.folders()[child]["edited_at"], second)
 
-    def test_existing_project_follows_top_level_part_only(self):
+    def test_existing_project_follows_parts_without_rewriting_history(self):
         from croft_plm.workspace import Workspace
         from freecad_plus.plm_catalog import ProjectWorkspace
 
@@ -112,6 +112,7 @@ class TestCroftPLM(unittest.TestCase):
             project, = workspace.projects()
             self.assertEqual((project["id"], project["root_id"]), (pid, current))
             self.assertEqual(workspace.current_component(leaf.part_id)["id"], updated)
+            self.assertEqual(workspace.latest_structure(current)[current]["children"], {updated: 2})
             self.assertEqual(catalog.bom(current), {child: 2})
         self.assertEqual(legacy.projects()[0]["root_id"], old)
         self.assertEqual(project["seq"], legacy.projects()[0]["seq"])
@@ -119,8 +120,70 @@ class TestCroftPLM(unittest.TestCase):
         newer = self.save(self.edit(parent, b"fourth"))
         archived, = workspace.projects()
         self.assertEqual(archived["root_id"], current)
+        self.assertEqual(workspace.structure(current)[current]["children"], {child: 2})
         workspace.pin("Carrier", current, archived)
         self.assertEqual(workspace.projects()[0]["root_id"], newer)
+
+    def test_latest_project_rebuilds_nested_occurrences_bom_and_native_paths(self):
+        from freecad_plus.plm_catalog import ProjectWorkspace
+        from freecad_plus.procurement import project_bom
+
+        wing, pin = self.assembly()
+        plane = self.part("Plane", "Plane", b"root")
+        pair = tuple(Placement(uid(), "Airframe/Wing.cadprt", wing.part_id) for _ in range(2))
+        plane = replace(plane, placements=pair)
+        catalog = self.service
+        first = catalog.check_in([plane, wing, pin])
+        root, old_wing, old_pin = (first[s.part_id] for s in (plane, wing, pin))
+        workspace = ProjectWorkspace(catalog)
+        self.assertFalse(workspace.configuration(root).changed)
+        latest_pin = self.save(replace(self.edit(pin, b"new pin"), number="RENAMED"))
+        before = workspace.configuration(root)
+        self.assertEqual(before.changed_owners, {root, old_wing})
+        self.assertEqual(project_bom(before, root, {})[latest_pin], (4, {old_wing: 4}))
+        link = replace(wing.placements[0], revision_id=old_pin)
+        latest_wing = self.save(replace(self.edit(wing, b"new wing"), placements=(link,)))
+        config = workspace.configuration(root)
+        self.assertTrue(config.changed)
+        self.assertEqual(config.placements(latest_wing), {link.placement_id: (link.locator, latest_pin)})
+        self.assertEqual(project_bom(config, root, {}), {
+            latest_wing: (2, {root: 2}), latest_pin: (2, {latest_wing: 2})})
+        self.assertEqual(config.paths, {"Plane.cadprt": root, "Airframe/Wing.cadprt": latest_wing,
+                                        "Library/PIN-01.cadprt": latest_pin})
+        local = config.checkout(root, self.root / "latest")
+        self.assertEqual((local.parent / "Airframe/Wing.cadprt").read_bytes(), b"new wing")
+        self.assertEqual((local.parent / "Library/PIN-01.cadprt").read_bytes(), b"new pin")
+        self.assertEqual(catalog.bom(root, recursive=True), {old_wing: 2, old_pin: 4})
+        self.assertEqual(before.placements(root), catalog.placements(root))
+
+    def test_latest_rejects_circular_replacements_without_losing_saved_layout(self):
+        from freecad_plus.plm_catalog import ProjectWorkspace
+
+        a, b = self.part("A"), self.part("B")
+        first_a, first_b = self.save(a), self.save(b)
+        root = self.save(replace(self.edit(a, b"assembly A"), placements=(
+            Placement(uid(), "B.cadprt", b.part_id, first_b),)))
+        self.save(replace(self.edit(b, b"assembly B"), placements=(
+            Placement(uid(), "A.cadprt", a.part_id, first_a),)))
+        with self.assertRaisesRegex(ValueError, "Circular"):
+            ProjectWorkspace(self.service).configuration(root)
+        self.assertEqual(self.service.bom(root), {first_b: 1})
+
+    def test_latest_rejects_conflicting_native_paths_across_assemblies(self):
+        from freecad_plus.plm_catalog import ProjectWorkspace
+
+        plane, wing = self.part("Plane"), self.part("Wing")
+        first, second = self.part("A"), self.part("B")
+        plane = replace(plane, placements=(Placement(uid(), "Wing.cadprt", wing.part_id),
+                                           Placement(uid(), "Shared.cadprt", first.part_id)))
+        saved = self.service.check_in([plane, wing, first])
+        revision = self.save(second)
+        self.save(replace(self.edit(wing, b"new"), placements=(
+            Placement(uid(), "Shared.cadprt", second.part_id, revision),)))
+        root = saved[plane.part_id]
+        with self.assertRaisesRegex(ValueError, "Conflicting"):
+            ProjectWorkspace(self.service).configuration(root)
+        self.assertTrue(self.service.checkout(root, self.root / "saved").is_file())
 
     def test_project_falls_back_to_release_after_abandonment(self):
         from freecad_plus.plm_catalog import ProjectWorkspace
@@ -140,6 +203,10 @@ class TestCroftPLM(unittest.TestCase):
         catalog.abandon(draft)
         self.assertEqual(workspace.projects()[0]["root_id"], root)
         self.assertEqual(catalog.bom(root), {child: 2})
+        edited = self.save(self.edit(leaf, b"follow-up"))
+        self.assertEqual(workspace.latest_structure(root)[root]["children"], {edited: 2})
+        catalog.abandon(edited)
+        self.assertFalse(workspace.configuration(root).changed)
 
     def test_project_serial_ranges_keep_exact_released_configuration(self):
         from croft_plm.workspace import Workspace

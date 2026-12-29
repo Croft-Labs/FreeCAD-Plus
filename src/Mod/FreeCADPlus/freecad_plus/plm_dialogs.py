@@ -348,9 +348,19 @@ class Release(Form):
         elif focus is None and len(drafts) == 1:
             initial = set(by_id)
         workspace = ProjectWorkspace(self.c)
-        self.projects = {p["name"]: {row["part_id"] for row in workspace.structure(p["root_id"]).values()}
-                         for p in workspace.projects() if p["root_id"] and not p["archived"]
-                         and workspace.item(p["root_id"])["kind"] == "Assembly"}
+        self.projects = {}
+        for project in workspace.projects():
+            root = project["root_id"]
+            if not root or project["archived"] or workspace.item(root)["kind"] != "Assembly":
+                continue
+            try:
+                members = workspace.latest_structure(root)
+            except ValueError as error:
+                # A conflicting project must not prevent releases elsewhere.
+                from . import diagnostics
+                diagnostics.report(error, event="plm_project_filter_failed", operation="Release")
+                continue
+            self.projects[project["name"]] = {row["part_id"] for row in members.values()}
         self.filters = []
         for r in drafts:
             key = r["id"]

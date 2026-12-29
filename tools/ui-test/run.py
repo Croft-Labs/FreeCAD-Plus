@@ -213,7 +213,8 @@ def run(args, reports):
     if args.plm_startup:
         from launch_checks import seed
         seed(args.executable.resolve(), profile, output, args.plm_startup, args.fixture,
-             first_project=args.p51_first_project, project_actions=args.plm_project_actions)
+             first_project=args.p51_first_project, project_actions=args.plm_project_actions,
+             latest_child=args.latest_child)
     if args.p51_plm_profile:
         from p51_plm_setup import seed_profile
         seed_profile(args.p51_plm_profile, profile, output, live=args.p51_live_revision is not None)
@@ -347,6 +348,8 @@ def main():
                         help="Test Croft PLM/Start startup and the document-tab plus button")
     parser.add_argument("--fixture", type=Path, metavar="CADPRT",
                         help="Saved CAD archive for a disposable configured PLM catalog")
+    parser.add_argument("--latest-child", type=Path, metavar="CADPRT",
+                        help="Later version of the same child for --plm-project-actions")
     parser.add_argument("--plm-checkout-readonly", action="store_true",
                         help="Check Out a disposable revision after opening it read-only")
     parser.add_argument("--plm-child-sketch", action="store_true",
@@ -385,6 +388,8 @@ def main():
             parser.error("--module-path requires an existing directory")
         if args.p51_first_project and args.plm_startup != "configured":
             parser.error("--p51-first-project requires --plm-startup configured and a saved P-51 --fixture")
+        if args.latest_child and (not args.plm_project_actions or not args.latest_child.is_file()):
+            parser.error("--latest-child requires --plm-project-actions and an existing file")
         if args.plm_project_actions and (args.plm_startup != "configured" or args.p51_first_project
                                           or args.plm_child_sketch or args.plm_save_snapshot
                                           or args.plm_checkout_readonly):

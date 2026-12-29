@@ -175,20 +175,27 @@ source `4d59062c11`, isolated UI snapshot `2ae3457e45`. Local reviews
 `6a9a150f61da` (Projects), `88324f284819` (Component Structure) and
 `03852161d939` (checkout states) share the same proposed panel source.
 
-Identify active projects by top-level part number. **Latest** follows
-the current top-level revision, including checked-in drafts. Explicit
-historical and serial choices still show exact saved configurations.
+The owner approved the follow-up screenshots in chat on December 29 and
+requested **Latest at all levels** by default for all active projects.
+Source `f3f5db304d`, isolated baseline `6f2959f1df`, direct screenshot
+reviews `8101ec72a61b` (Latest) and `8f58fcbbbde3` (As saved).
+
+Identify active projects by top-level part number. Follow the current
+revision at each level, including checked-in drafts. Component Structure,
+Component List, Bill of Materials, Quick Preview, native opening and new
+checkouts follow the selected configuration. Offer **As saved** for the
+current root. Historical, serial and archived views keep exact references.
 Keep the ribbon layout fixed. Put the current revision and its available
 actions first. A draft offers **Check Out** and **Release**. An owned
 checkout offers **Check In** and **Open Working Copy**. A release offers
 **Check Out for New Revision**. Explain other owners and read-only access.
 
-When an assembly uses an earlier revision, show **In assembly** with
-that revision and its status. Keep Open in FreeCAD, Quick Preview,
-thumbnail, comparison and details tied to the selected snapshot.
+When reviewing a superseded saved child, show **As saved** with that
+revision and its status. Suppress cached assembly thumbnails when the
+visible components differ from the snapshot. Keep comparisons exact.
 Group secondary commands under **More Actions** and **Project Actions**.
 
-**Open in FreeCAD** opens the selected revision and its pinned
+**Open in FreeCAD** opens the selected revision and its configured
 dependencies from a protected local copy in a native `.cadprt` tab.
 Close that tab with its **×** to return to the PLM workspace.
 If a protected read-only tab blocks Check Out or Open in FreeCAD, Croft

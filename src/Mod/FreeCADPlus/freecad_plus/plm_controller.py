@@ -30,6 +30,7 @@ class Controller:
         self.previews = {}
         self.saved_documents = {}
         self.saved_graphs = {}
+        self.saved_configurations = {}
         self.saved_edits = {}
         self.working_document = None
         self.thumbnail_queue = ThumbnailQueue(library, self.window)
@@ -267,7 +268,7 @@ class Controller:
         except Exception as exc:
             W.QMessageBox.warning(self.window, "Croft PLM", str(exc))
 
-    def execute(self, action, rid, component, browser):
+    def execute(self, action, rid, component, browser, *, configuration=None):
         if action in plm_ui.WRITE_ACTIONS:
             self.c.require_writer()
         if action == "Save Collection…":
@@ -386,9 +387,10 @@ class Controller:
             form = Revise(self, row, parent)
             if form.exec():
                 mode, key, child = form.result_data
-                self.working_copy(key, child, duplicate=mode == "duplicate")
+                self.working_copy(key, child, duplicate=mode == "duplicate",
+                                  configuration=configuration if key == rid else None)
         elif action in ("Check Out", "Duplicate"):
-            self.working_copy(rid, duplicate=action == "Duplicate")
+            self.working_copy(rid, duplicate=action == "Duplicate", configuration=configuration)
         elif action in ("Abandon", "Obsolete"):
             self.retire(row, action)
         elif action in ("Available Updates", "Replace Revision"):
@@ -663,7 +665,10 @@ class Controller:
 
         def submit(check_in, note):
             nonlocal previous, revision
-            previous = self.library.save_snapshot_edit(selected, revision, head, previous=previous)
+            configuration = self.saved_configurations.get(key)
+            previous = self.library.save_snapshot_edit(
+                selected, revision, head, previous=previous,
+                configuration=configuration if revision == graph[source] else None)
             self.saved_edits[source] = (revision, previous)
             gui = Gui.getDocument(selected.Name)
             if gui is not None:
@@ -721,7 +726,7 @@ class Controller:
             plm_work.check_snapshot_paths(graph)
         return True
 
-    def working_copy(self, key, child=None, duplicate=False):
+    def working_copy(self, key, child=None, duplicate=False, *, configuration=None):
         row = self.c.revision(key)
         if duplicate:
             name, ok = W.QInputDialog.getText(self.window, "Duplicate", "New independent part name")
@@ -752,32 +757,35 @@ class Controller:
                                                "Resume a working copy", active, 0, False)
             if not ok:
                 return
-            if self.library.plan([path]).get(row["part_id"]) is None:
+            plan = self.library.plan([path])
+            if row["part_id"] not in plan:
                 raise ValueError("The working file has been replaced.")
-            if not self.prepare_snapshot_open(self.library.graph(key, path), "Check Out"):
+            # Resume the existing working files without replacing any local edits.
+            if not self.prepare_snapshot_open({snap.path: part for part, snap in plan.items()}, "Check Out"):
                 return
         elif existing and self.library.binding(existing.FileName):
             path = Path(existing.FileName).resolve()
-            self.library.verify_working(key, path)
+            self.library.verify_working(key, path, configuration=configuration)
             if W.QMessageBox.question(self.window, "Check Out", "Continue in the verified working file?\n"
                                       + str(path)) != W.QMessageBox.Yes:
                 return
-            self.library.bind(key, path, child)
+            self.library.bind(key, path, child, configuration=configuration)
         else:
             folder = self.library.folder()
-            if not self.prepare_snapshot_open(self.library.graph(key, folder / row["filename"]), "Check Out"):
+            graph = self.library.graph(key, folder / row["filename"], configuration=configuration)
+            if not self.prepare_snapshot_open(graph, "Check Out"):
                 return
-            path = self.library.checkout(key, folder, edit_part=child)
-        return self.open_working(path, key, child)
+            path = self.library.checkout(key, folder, edit_part=child, configuration=configuration)
+        return self.open_working(path, key, child, configuration=configuration)
 
-    def open_working(self, path, key, child=None):
+    def open_working(self, path, key, child=None, *, configuration=None):
         doc = document.open_document(path)
         from .collection_panel import _visible
         _visible(doc)
         if self.browser:
             self.browser.hide()
         if child:
-            graph = self.library.graph(key, path)
+            graph = self.library.graph(key, path, configuration=configuration)
             target = next(p for p in App.listDocuments().values() if p.FileName and
                           (self.library.binding(p.FileName) or {}).get("part") == child
                           and Path(p.FileName).resolve() in graph)
@@ -792,7 +800,7 @@ class Controller:
             self.changed(f"Working copy    /    {path}")
         return doc
 
-    def edit_part_number(self, key):
+    def edit_part_number(self, key, *, configuration=None):
         from . import part_identity
 
         row = self.c.revision(key)
@@ -809,7 +817,7 @@ class Controller:
         reserved = self.c.by_number(value.strip()) if value.strip() else None
         if not value.strip() or (reserved and reserved["part_id"] != row["part_id"]):
             raise ValueError("Enter an available part number.")
-        doc = self.working_copy(key)
+        doc = self.working_copy(key, configuration=configuration)
         if doc is not None:
             part = document.validate(doc).Definitions[0]
             if part.PlusPartId != row["part_id"]:
@@ -817,28 +825,33 @@ class Controller:
             part_identity.renumber(part, value.strip())
             self.changed("Part number edited. Save the working copy, then Check In to record it.")
 
-    def open_project(self, key):
-        self.open_saved_document(key, resume=True)
+    def open_project(self, key, *, latest=True):
+        from .plm_catalog import ProjectWorkspace
 
-    def open_saved_document(self, key, *, resume=False):
-        """Open a protected local copy of the pinned .cadprt and its dependency files."""
+        configuration = ProjectWorkspace(self.c).configuration(key) if latest else None
+        self.open_saved_document(key, resume=latest, configuration=configuration)
+
+    def open_saved_document(self, key, *, resume=False, configuration=None):
+        """Reuse a protected tab only when its entire configuration still matches."""
         area = self.window.findChild(W.QMdiArea)
         if area is None:
             raise ValueError("FreeCAD document area is unavailable.")
-        if key in self.saved_documents:
+        previous = self.saved_configurations.get(key)
+        if (key in self.saved_documents and
+                getattr(previous, "paths", None) == getattr(configuration, "paths", None)):
             sub = self.saved_documents[key]
             area.setActiveSubWindow(sub)
             return
         revision = self.c.revision(key)
         temp = TemporaryDirectory(prefix="CroftReadOnly-")
         try:
-            path = self.c.checkout(key, Path(temp.name) / "Snapshot")
-            self.library.validate_snapshot(key, path)
-            graph = self.library.graph(key, path)
+            path = (configuration or self.c).checkout(key, Path(temp.name) / "Snapshot")
+            self.library.validate_snapshot(key, path, configuration=configuration)
+            graph = self.library.graph(key, path, configuration=configuration)
             if not self.prepare_snapshot_open(graph, "Open in FreeCAD"):
                 temp.cleanup()
                 return
-            edits = self.library.resume_snapshot(graph) if resume else {}
+            edits = self.library.resume_snapshot(graph, configuration=configuration) if resume else {}
             for filename in graph:
                 filename.chmod(S_IREAD)
         except BaseException:
@@ -858,6 +871,7 @@ class Controller:
                 return
             self.saved_documents.pop(key, None)
             self.saved_graphs.pop(key, None)
+            self.saved_configurations.pop(key, None)
             for member in graph:
                 self.saved_edits.pop(member, None)
             try:
@@ -871,6 +885,8 @@ class Controller:
                 raise ValueError("FreeCAD did not create a native document tab for this revision.")
             self.saved_documents[key] = sub
             self.saved_graphs[key] = (graph, cleanup)
+            if configuration:
+                self.saved_configurations[key] = configuration
             self.saved_edits.update(edits)
             sub.setProperty("FreeCADPlusSavedRevision", True)
             # Match private_document's cleanup set, including components that
@@ -879,7 +895,7 @@ class Controller:
                        if d.FileName and Path(d.FileName).resolve() in graph]
             sub.setProperty("FreeCADPlusSavedMembers", members)
             sub.setWindowTitle(f"{revision['part_number']} · {revision['label']} · Read-only")
-            sub.setToolTip("Saved .cadprt revision · Read-only")
+            sub.setToolTip("Latest at all levels · Read-only" if configuration else "Saved .cadprt revision · Read-only")
             tabs = area.findChild(W.QTabBar, "mdiAreaTabBar") or area.findChild(W.QTabBar)
             if tabs is not None and tabs.currentIndex() >= 0:
                 close = W.QToolButton(tabs)

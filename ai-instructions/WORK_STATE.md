@@ -1,3 +1,28 @@
+## Latest at all levels · December 29, 2026
+
+Installed and hash-verified five FreeCAD Plus PLM modules. The existing
+desktop shortcut and working directory were verified. Local rollback
+folder `plm-latest-levels-20261229-111526`. No shared schema change.
+Read-only verification of the installed resolver against the local catalog
+confirmed P-51 V00-C resolves to OML V01-F and retains V01-E As saved.
+
+All 60 TestCroftPLM and TestPLMPurchasing tests passed, including nested
+quantities, renumbering, changed structure, cycles and conflicting paths.
+The installed application passed these hidden harness runs with disposable
+data, independent watchdog, resource caps and no source overlay. Each
+also passed the File menu smoke test.
+
+- `5d227065` verified the opened child hashes in Latest and As saved,
+  scene bounds and camera fit, history, lists, BOM, checkout, child check-in
+  and release, parent checkout, new parent check-in and preserved old pins.
+  The V01-F archive includes a shadowed sketch edge reference that logged
+  a subname warning. The hidden desktop viewport capture showed artifacts.
+  This test did not validate sketch constraints or visual fidelity.
+- `7006ffde` verified first project creation, native opening and framing,
+  collections and recent files.
+- `cbdb5751` verified child save, resume, separate check-in, parent edit
+  preservation and top-level number editing.
+
 ## PLM project revisions · December 29, 2026
 
 Installed the approved FreeCAD project resolver, release filter and

@@ -1,13 +1,90 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """FreeCAD catalog folder organization, independent of assembly occurrences."""
+from collections import Counter
+from graphlib import TopologicalSorter
 from uuid import uuid4
 
 from croft_plm.engine import _now
+from croft_plm.vault import resolve_paths
 from croft_plm.workspace import Workspace
 
 
+class LatestConfiguration:
+    """Resolve each part once per operation. Keep occurrence IDs and native link paths."""
+
+    def __init__(self, workspace, root):
+        catalog = workspace.c
+        self.catalog = catalog
+        self.root = root
+        self.revision = catalog.revision
+        self.links = {}
+        self.changed_owners = set()
+        resolved = {catalog.revision(root)["part_id"]: root}
+        pending = [root]
+        while pending:
+            owner = pending.pop()
+            if owner in self.links:
+                continue
+            links = self.links[owner] = {}
+            for occurrence, (path, saved) in catalog.placements(owner).items():
+                child = catalog.revision(saved)
+                part = child["part_id"]
+                if part not in resolved:
+                    current = workspace.current_component(part)
+                    if not current:
+                        raise ValueError(f"{child['part_number']} has no current revision. "
+                                         "Choose As saved or restore the component.")
+                    resolved[part] = current["id"]
+                target = resolved[part]
+                if target != saved:
+                    self.changed_owners.add(owner)
+                links[occurrence] = (path, target)
+                pending.append(target)
+        self.paths, self.filename = resolve_paths(root, self.revision, self.placements)
+        # A change below an intermediate assembly also needs each ancestor
+        # if the user later chooses to record this exact tree in history.
+        if self.changed_owners:
+            for owner, children in self.dependency_graph(root).items():
+                if self.changed_owners.intersection(children):
+                    self.changed_owners.add(owner)
+
+    @property
+    def changed(self):
+        return bool(self.changed_owners)
+
+    def placements(self, owner):
+        return self.links[owner]
+
+    def dependency_graph(self, root):
+        edges = {}
+        pending = [root]
+        while pending:
+            key = pending.pop()
+            if key not in edges:
+                edges[key] = Counter(child for _, child in self.links[key].values())
+                pending.extend(edges[key])
+        return {key: dict(edges[key]) for key in TopologicalSorter(edges).static_order()}
+
+    def checkout(self, key, destination):
+        if key == self.root:
+            paths, filename = self.paths, self.filename
+        else:
+            paths, filename = resolve_paths(key, self.revision, self.placements)
+        self.catalog.vault.bind(self.catalog.workspace)
+        layout = {path: self.revision(rid)["sha256"] for path, rid in paths.items()}
+        return self.catalog.vault.checkout(layout, filename, destination)
+
+
 class ProjectWorkspace(Workspace):
-    """Resolve FreeCAD project roots by stable part identity, never child occurrences."""
+    """Resolve active FreeCAD projects without writing to assembly history."""
+
+    def configuration(self, root):
+        return LatestConfiguration(self, root)
+
+    def latest_structure(self, root):
+        config = self.configuration(root)
+        return {key: dict(self.item(key), children=children)
+                for key, children in config.dependency_graph(root).items()}
 
     def current_component(self, part_id):
         head = self.c.head(part_id)

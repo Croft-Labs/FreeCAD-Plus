@@ -56,9 +56,14 @@ menu smoke check.
 Run `--hidden --plm-startup configured --plm-project-actions --fixture <assembly.cadprt>`
 with a saved assembly and its single relative child. The disposable catalog
 starts with a V00-B project assignment, a V00-C root and a superseded child.
-The run checks the latest project, checks out the current child from its
-saved occurrence, cancels and retries Check In, releases the new draft and
-opens then cancels the next revision dialog. Only fixture copies are used.
+The run checks **Latest at all levels**, **As saved**, a historical revision,
+the component list and the BOM. Add `--latest-child <later-child.cadprt>`
+to supply a different archive of the same part. The test models V01-E
+and V01-F and compares the opened files against their expected hashes.
+It checks out the child, cancels and retries Check In, releases the new
+draft and cancels the next revision dialog. It then checks out and checks
+in the root, verifying both the new and original pins. All changes use
+disposable copies.
 
 To verify how the saved P-51 assembly opens, pass its top-level `.cadprt`
 and retain the linked airframe at its saved relative path. The harness

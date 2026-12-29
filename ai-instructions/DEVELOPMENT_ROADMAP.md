@@ -1,5 +1,7 @@
 ## December 29, 2026 | PLM project revisions
 
+- [x] Default all active projects to [Latest at all levels](CROFT_PLM.md#project-actions-and-child-working-copies)
+  with an explicit As saved choice. See [installation checks](WORK_STATE.md#latest-at-all-levels--december-29-2026).
 - [x] Approved and installed [part-based projects and current revision actions](ui-ux-specs/COMPONENT_PANEL.md#project-revisions-and-plm-actions--december-29-2026).
   [Working installation checks](WORK_STATE.md#plm-project-revisions--december-29-2026).
 

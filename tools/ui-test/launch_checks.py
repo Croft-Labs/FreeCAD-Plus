@@ -9,7 +9,8 @@ import sys
 from xml.etree import ElementTree as ET
 
 
-def seed(executable, profile, output, state, fixture, *, first_project=False, project_actions=False):
+def seed(executable, profile, output, state, fixture, *, first_project=False, project_actions=False,
+         latest_child=None):
     target = profile / "user.cfg"
     tree = ET.parse(target) if target.exists() else ET.ElementTree(ET.Element("FCParameters"))
 
@@ -55,7 +56,18 @@ def seed(executable, profile, output, state, fixture, *, first_project=False, pr
                 batch = plm.prepare(catalog, [source])
                 part = batch[0].part_id
                 old = catalog.check_in(batch, note="Disposable original")[part]
-                recent_batch = plm.prepare(catalog, [source], bases={part: old})
+                later = source
+                if latest_child:
+                    # Model the P-51 sequence in the disposable catalog. Only the
+                    # two versions compared below need distinct native archives.
+                    old = catalog.release([old])[old]
+                    for _ in range(5):
+                        draft = plm.prepare(catalog, [source], bases={part: old})
+                        old = catalog.check_in(draft, note="Disposable history")[part]
+                    later = output / "follow-up" / source.name
+                    later.parent.mkdir()
+                    shutil.copyfile(latest_child, later)
+                recent_batch = plm.prepare(catalog, [later], bases={part: old})
                 new = catalog.check_in(recent_batch, note="Disposable follow-up")[part]
                 assert old != new
                 recent = catalog.revision(new)
@@ -65,6 +77,14 @@ def seed(executable, profile, output, state, fixture, *, first_project=False, pr
                     from croft_plm.workspace import Workspace
 
                     assert assembly, "Provide a saved assembly with one child."
+                    expected["saved_sha"] = catalog.revision(old)["sha256"]
+                    expected["latest_sha"] = recent["sha256"]
+                    expected["saved_label"] = catalog.revision(old)["label"]
+                    expected["latest_label"] = recent["label"]
+                    expected["next_label"] = "V01-G" if latest_child else "V00-C"
+                    expected["release_label"] = "V02" if latest_child else "V01"
+                    if latest_child:
+                        assert expected["saved_sha"] != expected["latest_sha"]
 
                     def save_root(base=None):
                         batch = plm.prepare(catalog, assembly, pins={part: old}, bases=base)
@@ -354,7 +374,9 @@ def check_launch(ui, output, progress, route):
             assert ui.main.grab().save(str(output / "projects.png"))
             ui.click(action(catalog.details, "View Project"))
             QtTest.QTest.qWait(150)
-            assert catalog.configuration.currentText() == "Latest"
+            latest = "Latest at all levels"
+            saved_label, latest_label = expected["saved_label"], expected["latest_label"]
+            assert catalog.configuration.currentText() == latest
             assert tree.topLevelItem(0).text(2) == "V00-C"
             assert tree.topLevelItem(0).data(0, C.Qt.UserRole)["id"] == root
             step("inspect-history-and-return-to-latest")
@@ -375,21 +397,59 @@ def check_launch(ui, output, progress, route):
                 ui.dialog_after(lambda: ui.click(configuration), select, popup=True)
                 QtTest.QTest.qWait(100)
 
+            def verify_files(code):
+                import FreeCAD as App
+                from croft_plm import digest
+
+                step("open-project-" + code)
+                menu_command("Project Actions", "Open Top-level Component")
+                QtTest.QTest.qWait(500)
+                assert area.activeSubWindow().property("FreeCADPlusSavedRevision"), catalog.note.text()
+                assert expected[code] in {digest(Path(d.FileName)) for d in App.ActiveDocument.getDependentDocuments()
+                                          if d.FileName}, "The requested child file was not opened"
+                if code == "latest_sha" and expected["number"] == "P51D-72-OML":
+                    verify_p51_snapshot(ui, area, output)
+                close, = (button for button in tabs.findChildren(W.QToolButton)
+                          if button.accessibleName() == "Close read-only part tab" and button.isVisible())
+                ui.click(close)
+                QtTest.QTest.qWait(200)
+                idx = next(i for i in range(tabs.count()) if tabs.tabText(i) == "Croft PLM")
+                ui.click(tabs, tabs.tabRect(idx))
+                QtTest.QTest.qWait(350)
+                assert not any(d.FileName for d in App.listDocuments().values())
+
+            assert tree.topLevelItem(0).child(0).text(2) == latest_label
+            verify_files("latest_sha")
+            choose_configuration("V00-C · As saved")
+            assert tree.topLevelItem(0).child(0).text(2) == saved_label
+            saved_node = tree.topLevelItem(0).child(0)
+            ui.click(tree.viewport(), tree.visualItemRect(saved_node).intersected(tree.viewport().rect()))
+            assert saved_node.text(5) == "Superseded" and action(catalog.details, "Check Out").isEnabled()
+            assert ui.main.grab().save(str(output / "as-saved.png"))
+            verify_files("saved_sha")
             choose_configuration("V00-B")
             assert configuration.currentText() == "V00-B" and tree.topLevelItem(0).text(2) == "V00-B"
-            choose_configuration("Latest")
-            assert configuration.currentText() == "Latest" and tree.topLevelItem(0).text(2) == "V00-C"
+            assert tree.topLevelItem(0).child(0).text(2) == saved_label
+            choose_configuration(latest)
+            assert configuration.currentText() == latest and tree.topLevelItem(0).text(2) == "V00-C"
+            for label in ("Bill of Materials", "Component List", "Component Structure"):
+                ui.click(action(catalog.tools.parentWidget(), label))
+                QtTest.QTest.qWait(150)
+                node = tree.topLevelItem(0)
+                if label != "Bill of Materials":
+                    node = node.child(0)
+                assert node.text(2) == latest_label, label
 
-            def inspect_child():
+            def inspect_child(revision=latest_label):
                 node = tree.currentItem()
                 assert node.parent() and node.text(0) == expected["number"]
-                assert node.text(2) == "V00-A" and node.text(5) == "Superseded"
+                assert node.text(2) == revision, node.text(2)
                 return [w.text() for w in catalog.details.findChildren(W.QLabel) if w.isVisible()]
 
-            step("checkout-latest-from-superseded-child")
+            step("checkout-latest-project-child")
             node = tree.topLevelItem(0).child(0)
             ui.click(tree.viewport(), tree.visualItemRect(node).intersected(tree.viewport().rect()))
-            assert any("Latest" in s and "V00-B" in s for s in inspect_child())
+            assert any("Latest" in s and latest_label in s for s in inspect_child())
             assert ui.main.grab().save(str(output / "structure.png"))
             ui.click(action(catalog.details, "Check Out"))
             QtTest.QTest.qWait(500)
@@ -397,7 +457,7 @@ def check_launch(ui, output, progress, route):
             idx = next(i for i in range(tabs.count()) if tabs.tabText(i) == "Croft PLM")
             ui.click(tabs, tabs.tabRect(idx))
             QtTest.QTest.qWait(200)
-            assert any("Checked out by you" in s and "V00-B" in s for s in inspect_child())
+            assert any("Checked out by you" in s and latest_label in s for s in inspect_child())
             assert ui.main.grab().save(str(output / "owned.png"))
             step("cancel-check-in-and-retry")
             ui.dialog_after(lambda: ui.click(action(catalog.details, "Check In")),
@@ -406,7 +466,8 @@ def check_launch(ui, output, progress, route):
 
             def check_in(dialog):
                 table = dialog.findChild(W.QTableWidget)
-                assert table.item(0, 1).text() == expected["number"] and table.item(0, 3).text() == "V00-C"
+                assert table.item(0, 1).text() == expected["number"]
+                assert table.item(0, 3).text() == expected["next_label"]
                 name = next(e for e in dialog.findChildren(W.QLineEdit) if e.placeholderText() == "Change set title")
                 ui.click(name)
                 QtTest.QTest.keyClicks(name, "Disposable child revision")
@@ -414,7 +475,7 @@ def check_launch(ui, output, progress, route):
 
             ui.dialog_after(lambda: ui.click(action(catalog.details, "Check In")), check_in)
             QtTest.QTest.qWait(200)
-            assert any("Latest" in s and "V00-C" in s for s in inspect_child())
+            assert any("Latest" in s and expected["next_label"] in s for s in inspect_child(expected["next_label"]))
             step("release-new-child-and-review-next-checkout")
 
             def release(dialog):
@@ -425,12 +486,55 @@ def check_launch(ui, output, progress, route):
 
             ui.dialog_after(lambda: ui.click(action(catalog.details, "Release…")), release)
             QtTest.QTest.qWait(150)
-            assert any("V01" in s and "Released" in s for s in inspect_child())
+            released = expected["release_label"]
+            assert any(released in s and "Released" in s for s in inspect_child(released))
             assert ui.main.grab().save(str(output / "released.png"))
             ui.dialog_after(lambda: ui.click(action(catalog.details, "Check Out for New Revision…")),
                             lambda dialog: ui.click(action(dialog, "Cancel")))
             assert tree.topLevelItem(0).text(2) == "V00-C"
             assert action(catalog.details, "Check Out for New Revision…").isEnabled()
+            step("checkout-project-root-and-verify-released-child")
+            import FreeCAD as App
+            from croft_plm import digest
+
+            if any(d.FileName for d in App.listDocuments().values()):
+                idx = next(i for i in range(tabs.count()) if tabs.tabText(i) not in ("Croft PLM", "Start", "+"))
+                ui.click(tabs, tabs.tabRect(idx))
+                ui.click(tabs.tabButton(idx, W.QTabBar.RightSide))
+                QtTest.QTest.qWait(250)
+                idx = next(i for i in range(tabs.count()) if tabs.tabText(i) == "Croft PLM")
+                ui.click(tabs, tabs.tabRect(idx))
+                QtTest.QTest.qWait(300)
+            assert not any(d.FileName for d in App.listDocuments().values())
+            top = tree.topLevelItem(0)
+            ui.click(tree.viewport(), tree.visualItemRect(top).intersected(tree.viewport().rect()))
+            ui.click(action(catalog.details, "Check Out"))
+            QtTest.QTest.qWait(500)
+            assert not area.activeSubWindow().property("FreeCADPlusSavedRevision")
+            work = catalog.ctrl.library
+            assert work.binding(App.ActiveDocument.FileName)["revision"] == root, catalog.note.text()
+            child, = (d for d in App.ActiveDocument.getDependentDocuments() if d != App.ActiveDocument and d.FileName)
+            assert digest(Path(child.FileName)) == expected["latest_sha"]
+            child_revision = work.binding(child.FileName)["revision"]
+            assert work.catalog.revision(child_revision)["label"] == released
+            assert work.catalog.bom(root) == {expected["old"]: 1}
+            step("record-new-parent-without-rewriting-prior-revision")
+            idx = next(i for i in range(tabs.count()) if tabs.tabText(i) == "Croft PLM")
+            ui.click(tabs, tabs.tabRect(idx))
+            QtTest.QTest.qWait(300)
+
+            def check_in_root(dialog):
+                table = dialog.findChild(W.QTableWidget)
+                checked = [i for i in range(table.rowCount()) if table.item(i, 0).checkState() == C.Qt.Checked]
+                assert len(checked) == 1 and table.item(checked[0], 1).text() == expected["root_number"]
+                ui.click(action(dialog, "Check In (1)"))
+
+            ui.dialog_after(lambda: ui.click(action(catalog.details, "Check In")), check_in_root)
+            QtTest.QTest.qWait(200)
+            current = tree.topLevelItem(0)
+            assert current.text(2) == "V00-D" and current.child(0).text(2) == released
+            assert work.catalog.bom(current.data(0, C.Qt.UserRole)["id"]) == {child_revision: 1}
+            assert work.catalog.bom(root) == {expected["old"]: 1}
         except Exception:
             ui.main.grab().save(str(output / "project-failure.png"))
             raise
