@@ -1,3 +1,9 @@
+## Reference image transparency | December 29, 2026
+
+- [x] Make [reference image transparency](ui-ux-specs/TASK_PANEL.md) default
+  to zero and keep the editor usable across 0-100% at high zoom. Test a
+  fully transparent saved reference and restoration in the same session.
+
 ## Sketch selection on press | December 29, 2026
 
 - [x] Recheck [symbol and geometry picks](ui-ux-specs/MODEL_VIEW_WINDOW.md)

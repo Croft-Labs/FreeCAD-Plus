@@ -1,3 +1,15 @@
+## Reference image transparency | December 29, 2026
+
+Reference image changes now update the current preview material. The rotation
+grip skips native projection when either coordinate exceeds the signed 16-bit
+range. New tasks explicitly use zero. Edit restores saved transparency.
+Owner traces in ImageTask.refresh pointed to grips and getPoint. The isolated
+31df4e90 fixture reproduced the failure at a projected height of 54,008 px.
+Overlay 09bf5c4f and installed e2f32c46 passed the private desktop crop and
+transparency suite, including real slider drags, numeric input, Apply, reopen,
+Done, Undo and Redo. Both installed hashes match. The installation backup is
+image-transparency-20261229-180123.
+
 ## Sketch selection on press | December 29, 2026
 
 A press on Line 7 after hovering Block 4 picked the stale constraint when no

@@ -2953,8 +2953,12 @@ Mark the anchor at a fixed screen size. Show its preset name or `Picked point`
 and the coordinates measured from the image's lower-left corner.
 Attached images rotate within their plane; all rotation fields display two decimal
 places and step by 0.01 degrees. Transparency uses a synchronized slider and percent
-field. Preview is temporary; Done commits and closes, Apply commits and clears the
-task to defaults for another image, and Cancel discards unapplied changes. Buttons
+field. New images and the next image after Apply start at 0% transparency.
+Editing restores the saved percentage. At 100% the raster disappears and the
+editing controls stay usable. Dragging back restores the image in the same
+session, including when zoomed in. Preview is temporary. Done commits and
+closes, Apply commits and resets the task for another image, and Cancel
+discards unapplied changes. Buttons
 are below all fields. Invalid inputs retain fields and use the shared error display.
 
 Each image appears in component History. Double-click and Edit reference image

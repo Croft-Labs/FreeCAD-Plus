@@ -71,6 +71,8 @@ class ImageTask(QtCore.QObject):
         self.temp=tempfile.TemporaryDirectory(prefix='freecad-plus-image-')
         self.texture=None;self.mask=None
         self.form=Form(self.owner)
+        self.preview_material = None
+        self.form.alpha.setValue(0)  # New images are opaque. load() restores edits.
         self.names=result_names.add_before(self.form,self.owner,'Reference image',feature,self.form.status)
         self.timer=QtCore.QTimer(self);self.timer.setSingleShot(True);self.timer.timeout.connect(self.refresh)
         self.populate_planes()
@@ -93,8 +95,9 @@ class ImageTask(QtCore.QObject):
         for field in [self.form.width,self.form.height,*self.form.positions,self.form.angle,*self.form.rotations]:
             field.valueChanged.connect(self.schedule)
             field.committed.connect(self.schedule)
-        for field in (self.form.alpha,self.form.flip,self.form.aspect,self.form.preview):
-            (field.valueChanged if isinstance(field,QtWidgets.QSpinBox) else field.toggled).connect(self.schedule)
+        self.form.alpha.valueChanged.connect(self.update_transparency)
+        for field in (self.form.flip, self.form.aspect, self.form.preview):
+            field.toggled.connect(self.schedule)
         self.form.done.clicked.connect(self.accept);self.form.apply.clicked.connect(self.apply);self.form.cancel.clicked.connect(self.reject)
         if feature:
             try:self.load(feature)
@@ -339,7 +342,10 @@ class ImageTask(QtCore.QObject):
                 placement.Rotation.multVec(App.Vector(0, 0, 1)))) > 1e-8:
             length = 36 * self.viewport.devicePixelRatioF() / span
             end = round(x + (x - cx) * length), round(y + (y - cy) * length)
-            points.append(placement.inverse().multVec(viewport_plane_point(self.view, end, placement)))
+            # View3DInventorPy.getPoint accepts signed 16-bit screen coordinates.
+            # At high zoom the rotation grip can lie far beyond the viewport.
+            if all(-32768 <= pixel <= 32767 for pixel in end):
+                points.append(placement.inverse().multVec(viewport_plane_point(self.view, end, placement)))
         return points
 
     def handles(self, bounds, placement, width, height):
@@ -814,7 +820,13 @@ class ImageTask(QtCore.QObject):
         overlay.addChild(handles)
         return overlay
 
+    def update_transparency(self, percent):
+        # Changing opacity does not require rebuilding the texture or handles.
+        if not self.closed and not self.busy and self.preview_material is not None:
+            self.preview_material.transparency = percent / 100.
+
     def clear_preview(self):
+        self.preview_material = None
         if self.overlay:
             self.scene.removeChild(self.overlay);self.overlay=None
 
@@ -879,6 +891,7 @@ class ImageTask(QtCore.QObject):
                     root.addChild(self.alignment_markers())
                 root.addChild(self.anchor_marker(w, h))
             self.scene.addChild(root);self.overlay=root
+            self.preview_material = material
             if self.mask:self.mask[0].whichChild=-1
         except (ValueError,RuntimeError,ReferenceError,TypeError) as error:
             self.form.done.setEnabled(False);self.form.apply.setEnabled(False);self.form.status.setError(str(error))
