@@ -1,3 +1,9 @@
+## Constraint hover and selection | December 29, 2026
+
+- [x] [Constraint hover](ui-ux-specs/MODEL_VIEW_WINDOW.md) previews geometry
+  for the duration of the hover. Picking keeps only the constraint selected
+  and clears the temporary preview without requiring pointer movement.
+
 ## Sketch constraint coverage | December 29, 2026
 
 - [x] Cover all 19 native constraint types in the

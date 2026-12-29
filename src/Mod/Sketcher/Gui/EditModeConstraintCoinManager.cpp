@@ -23,6 +23,7 @@
 #include <FCConfig.h>
 #include <Gui/QuantityPresentation.h>
 
+#include <QApplication>
 #include <QPainter>
 #include <QRegularExpression>
 #include <limits>
@@ -1740,8 +1741,9 @@ void EditModeConstraintCoinManager::updateConstraintColor(
     const std::vector<Sketcher::Constraint*>& constraints
 )
 {
-    // Because coincident constraints are selected using the point color, we need to edit the point
-    // materials.
+    // In Plus the geometry pass owns all point and curve colors. Classic
+    // uses the geometry itself to mark constraints without a separate icon.
+    const bool paintSelectedGeometry = !qApp->property("FreeCADPlusSplineCreation").toBool();
 
     std::vector<int> PtNum;
     std::vector<SbColor*> pcolor;  // point color
@@ -1840,11 +1842,11 @@ void EditModeConstraintCoinManager::updateConstraintColor(
             else if (hasMaterial) {
                 m->diffuseColor = drawingParameters.SelectColor;
             }
-            else if (type == Sketcher::Coincident) {
+            else if (paintSelectedGeometry && type == Sketcher::Coincident) {
                 selectpoint(constraint->First, constraint->FirstPos);
                 selectpoint(constraint->Second, constraint->SecondPos);
             }
-            else if (type == Sketcher::InternalAlignment) {
+            else if (paintSelectedGeometry && type == Sketcher::InternalAlignment) {
                 switch (constraint->AlignmentType) {
                     case EllipseMajorDiameter:
                     case EllipseMinorDiameter:

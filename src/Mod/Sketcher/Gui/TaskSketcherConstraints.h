@@ -62,6 +62,7 @@ public:
 
 protected:
     void contextMenuEvent(QContextMenuEvent* event) override;
+    void leaveEvent(QEvent* event) override;
 
 Q_SIGNALS:
     void onUpdateDrivingStatus(QListWidgetItem* item, bool status);

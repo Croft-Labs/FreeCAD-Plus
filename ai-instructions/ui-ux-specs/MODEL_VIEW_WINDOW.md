@@ -170,6 +170,11 @@ Include Internal Alignment by subtype on its associated geometry. Make Weight
 available on the spline when its pole circles are hidden. Hovering a constraint
 previews each referenced point or curve, including the third reference of
 symmetry and refraction. Clicking selects the original constraint by number.
+Use the preselection color for the attached geometry while hovering over a
+symbol, constraint row or Select menu entry. Leaving cancels the preview.
+Selecting the constraint immediately restores the geometry's prior appearance,
+even with the cursor still over the symbol. The constraint stays selected.
+Selecting a vertex itself retains its normal selection highlight.
 Keep solver relationships and visibility settings intact.
 
 Review eb4fbf0bbb6c used an isolated snapshot from 14168a0fb5, current and

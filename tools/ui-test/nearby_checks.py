@@ -52,9 +52,9 @@ def check_nearby_selection(ui, output, progress):
             d = vp.devicePixelRatioF()
             return QtCore.QPoint(round(px / d), round(vp.height() - (py + 1) / d))
 
-        def move(pt):
-            move = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(pt), QtCore.QPointF(vp.mapToGlobal(pt)), QtCore.Qt.NoButton, QtCore.Qt.NoButton, QtCore.Qt.NoModifier)
-            QtWidgets.QApplication.sendEvent(vp, move)
+        def move(pt, widget=vp):
+            move = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(pt), QtCore.QPointF(widget.mapToGlobal(pt)), QtCore.Qt.NoButton, QtCore.Qt.NoButton, QtCore.Qt.NoModifier)
+            QtWidgets.QApplication.sendEvent(widget, move)
             wait(130)
 
         def sample(pt, tag):
@@ -119,9 +119,10 @@ def check_nearby_selection(ui, output, progress):
                     if probe:
                         if tag in ('InternalAlignment', 'Weight', 'SnellsLaw'):
                             ui.screenshot().save(str(output / (tag + '-preview.png')))
-                        targets, baseline = probe
-                        changes = [sum(a != b for a, b in zip(base, pixels(pt)))
-                                   for pt, base in zip(targets, baseline)]
+                        targets, baseline, previews = probe
+                        previews.extend(pixels(pt) for pt in targets)
+                        changes = [sum(a != b for a, b in zip(base, preview))
+                                   for preview, base in zip(previews, baseline)]
                         with (output / 'matrix.txt').open('a') as report:
                             print(tag, title_match, changes, file=report)
                         assert all(changes[:-1]) and not changes[-1], (tag, 'hover', changes)
@@ -182,14 +183,14 @@ def check_nearby_selection(ui, output, progress):
         assert sample(joint, 'joint-click') != idle
         assert choose(joint, 'Constraint3', 'joint') == ['Constraint3']
         move(project(-25, 28))
-        assert sample(joint, 'joint-selected') != idle
+        assert sample(joint, 'joint-selected') == idle
         Gui.Selection.clearSelection()
         move(project(-25, 28))
         assert choose(joint, 'Point 7', 'endpoint') == ['Vertex7']
         move(project(-25, 28))
         assert sample(joint, 'endpoint-selected') != idle
         Gui.Selection.clearSelection()
-        def click_block(anchor, expected):
+        def click_block(anchor, expected, probe):
             # Find the red icon in the live framebuffer near its intended anchor.
             Gui.Selection.clearSelection()
             move(project(-25, 28))
@@ -206,18 +207,29 @@ def check_nearby_selection(ui, output, progress):
             assert hits, (expected, anchor)
             offset = QtCore.QPoint(*(round(sum(values) / len(hits)) for values in zip(*hits)))
             target = anchor + offset
+            rest = sample(probe, expected + '-rest')
             move(target)
+            preview = sample(probe, expected + '-hover')
+            assert preview != rest, (expected, 'hover', rest, preview)
+            ui.screenshot().save(str(output / (expected + '-highlight.png')))
             ui.click(vp, QtCore.QRect(target, QtCore.QSize(1, 1)))
             wait(200)
             picked = [n.split('.')[-1] for entry in Gui.Selection.getSelectionEx()
                       for n in entry.SubElementNames]
             assert picked == [expected], (expected, picked, offset)
+            # Do not move off the symbol before checking restoration.
+            clicked = sample(probe, expected + '-clicked')
+            assert clicked == rest, (expected, 'after click', rest, clicked)
+            ui.screenshot().save(str(output / (expected + '-picked.png')))
 
-        click_block(line, 'Constraint4')
-        click_block(project(9, 20), 'Constraint5')
+        click_block(line, 'Constraint4', project(-18, 17))
+        knots = spline.getKnots()
+        mid = spline.value((knots[0] + knots[-1]) / 2)
+        click_block(project(9, 20), 'Constraint5', project(mid.x, mid.y))
         Gui.Selection.clearSelection()
         move(project(-25, 28))
         assert choose(line, 'Constraint4', 'block') == ['Constraint4']
+        assert sample(line, 'line-selected') == line_idle
         assert choose(project(9.3, 20.4), 'Constraint5', 'spline-block') == ['Constraint5']
         move(project(-25, 28))
         ui.screenshot().save(str(output / 'blocked-sketch.png'))
@@ -304,8 +316,6 @@ def check_nearby_selection(ui, output, progress):
         view.fitAll()
         wait(500)
         ui.screenshot().save(str(output / 'matrix.png'))
-        failures = []
-
         def pixels(xy):
             frame = view.getViewer().grabFramebuffer()
             pos = project(*xy)
@@ -314,21 +324,53 @@ def check_nearby_selection(ui, output, progress):
             return [frame.pixelColor(x + dx, y + dy).rgb() for dx in range(-3, 4)
                     for dy in range(-3, 4)]
 
-        for kind, index, anchor, probes in cases:
+        def check_pick(kind, index, anchor, probes):
             Gui.Selection.clearSelection()
             move(project(34, 32))
+            wait(180)
             targets = (*probes, (23, -36))
             before = [pixels(pt) for pt in targets]
             target = 'Constraint' + str(index + 1)
-            try:
-                picked = choose(project(*anchor), target, kind, (targets, before))
-                assert picked == [target], (target, picked)
-                progress(output, 'step', action='verified-' + kind)
-            except AssertionError as exc:
-                failures.append((kind, str(exc)))
-                progress(output, 'step', action='failed-' + kind)
+            previews = []
+            picked = choose(project(*anchor), target, kind, (targets, before, previews))
+            assert picked == [target], (target, picked)
+            after = [pixels(pt) for pt in targets]
+            return before == after
+
+        # Dimension arrows and selected constraint symbols can overlap the
+        # measured pixels. Repeat those picks on the same disposable geometry
+        # with only the overlay hidden, and require an exact color match.
+        repeat = []
+        for fixture in cases:
+            if not check_pick(*fixture):
+                repeat.append(fixture)
+        if repeat:
+            Gui.Selection.clearSelection()
+            s.setVisibility([item[1] for item in repeat], False)
+            doc.recompute()
+            wait(450)
+            for fixture in repeat:
+                assert check_pick(*fixture), (fixture[0], 'geometry kept the preview')
+        Gui.Selection.clearSelection()
+        move(project(34, 32))
+        listing = ui.main.findChild(QtWidgets.QListWidget, 'listWidgetConstraints')
+        assert listing
+        row = listing.item(0)
+        listing.scrollToItem(row)
+        wait(250)
+        cell = listing.visualItemRect(row)
+        assert listing.isVisible() and cell.isValid() and not row.isHidden()
+        spot = (-70, 55)
+        normal = pixels(spot)
+        move(cell.center(), listing.viewport())
+        wait(200)
+        assert pixels(spot) != normal, 'Vertical constraint row hover'
+        ui.click(listing.viewport(), cell)
+        wait(250)
+        assert pixels(spot) == normal, 'Vertical constraint row click'
+        assert any(n.endswith('Constraint1') for e in Gui.Selection.getSelectionEx()
+                   for n in e.SubElementNames)
         gui.resetEdit()
-        assert not failures, failures
     finally:
         App.closeDocument(doc.Name)
 

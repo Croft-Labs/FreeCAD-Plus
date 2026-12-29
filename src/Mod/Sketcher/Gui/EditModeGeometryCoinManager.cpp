@@ -159,7 +159,9 @@ void EditModeGeometryCoinManager::updateGeometryColor(
     using Endpoint = std::pair<int, Sketcher::PointPos>;
     std::map<Endpoint, std::vector<Endpoint>> links;
     std::map<Endpoint, int> highlights;
+    const bool plus = qApp->property("FreeCADPlusSplineCreation").toBool();
     std::set<int> previewCurves;
+    constexpr int constraintHover = 4;
     constexpr int hover = 1;
     constexpr int selectedPoint = 2;
     const auto constraints = ViewProviderSketchCoinAttorney::getConstraints(viewProvider);
@@ -168,14 +170,15 @@ void EditModeGeometryCoinManager::updateGeometryColor(
         const auto* c = constraints[index];
         const Endpoint first{c->First, c->FirstPos};
         const Endpoint second{c->Second, c->SecondPos};
-        const bool preview = ViewProviderSketchCoinAttorney::isConstraintPreselected(viewProvider, index);
+        const bool preview =
+            ViewProviderSketchCoinAttorney::isConstraintPreselected(viewProvider, index);
         if (c->Type == Coincident) {
             links[first].push_back(second);
             links[second].push_back(first);
             if (preview) {
-                highlights[first] |= hover;
+                highlights[first] |= constraintHover;
             }
-            if (ViewProviderSketchCoinAttorney::isConstraintSelected(viewProvider, index)) {
+            if (!plus && ViewProviderSketchCoinAttorney::isConstraintSelected(viewProvider, index)) {
                 highlights[first] |= selectedPoint;
             }
         }
@@ -193,7 +196,8 @@ void EditModeGeometryCoinManager::updateGeometryColor(
                     previewCurves.insert(element.GeoId);
                 }
                 if (element.Pos != Sketcher::PointPos::none) {
-                    highlights[{element.GeoId, element.Pos}] |= hover;
+                    const Endpoint point{element.GeoId, element.Pos};
+                    highlights[point] |= constraintHover;
                 }
             }
             if (c->Type == Weight) {
@@ -296,7 +300,8 @@ void EditModeGeometryCoinManager::updateGeometryColor(
 
     // Origin point
     auto preselectcross = ViewProviderSketchCoinAttorney::getPreselectCross(viewProvider);
-    if (preselectcross == 0) {  // 0 means the RootPoint is preselected
+    const auto origin = highlights.find({Sketcher::GeoEnum::RtPnt, Sketcher::PointPos::start});
+    if (preselectcross == 0 || (origin != highlights.end() && (origin->second & constraintHover))) {
         editModeScenegraphNodes.OriginPointMaterial->diffuseColor = drawingParameters.PreselectColor;
     }
     else {
@@ -526,9 +531,13 @@ void EditModeGeometryCoinManager::updateGeometryColor(
                 || id.fieldIndex >= PtNum) {
                 continue;
             }
-            pcolor[id.fieldIndex] = state == hover ? drawingParameters.PreselectColor
-                : state == selectedPoint ? drawingParameters.SelectColor
-                                         : drawingParameters.PreselectSelectedColor;
+            if ((state & constraintHover) || state == hover) {
+                pcolor[id.fieldIndex] = drawingParameters.PreselectColor;
+            }
+            else {
+                pcolor[id.fieldIndex] = state == selectedPoint ? drawingParameters.SelectColor
+                                                              : drawingParameters.PreselectSelectedColor;
+            }
             raisePoint(pverts[id.fieldIndex], viewOrientationFactor * drawingParameters.zHighlight);
         }
 
@@ -577,9 +586,11 @@ void EditModeGeometryCoinManager::updateGeometryColor(
                 bool isExternal = GeoId < -1;
 
                 if (selected || preselected) {
-                    color[i] = selected ? (preselected ? drawingParameters.PreselectSelectedColor
-                                                       : drawingParameters.SelectColor)
-                                        : drawingParameters.PreselectColor;
+                    color[i] = drawingParameters.PreselectColor;
+                    if (selected && !previewCurves.contains(GeoId)) {
+                        color[i] = preselected ? drawingParameters.PreselectSelectedColor
+                                               : drawingParameters.SelectColor;
+                    }
 
                     for (int k = j; j < k + indexes; j++) {
                         verts[j].getValue(x, y, z);
@@ -667,7 +678,7 @@ void EditModeGeometryCoinManager::updateGeometryColor(
             if (ViewProviderSketchCoinAttorney::isCurveSelected(viewProvider, Sketcher::GeoEnum::HAxis)) {
                 crosscolor[0] = drawingParameters.SelectColor;
             }
-            else if (preselectcross == 1) {  // cross only in layer 0
+            else if (preselectcross == 1 || previewCurves.contains(Sketcher::GeoEnum::HAxis)) {  // cross only in layer 0
                 crosscolor[0] = drawingParameters.PreselectColor;
             }
             else {
@@ -677,7 +688,7 @@ void EditModeGeometryCoinManager::updateGeometryColor(
             if (ViewProviderSketchCoinAttorney::isCurveSelected(viewProvider, Sketcher::GeoEnum::VAxis)) {
                 crosscolor[1] = drawingParameters.SelectColor;
             }
-            else if (preselectcross == 2) {
+            else if (preselectcross == 2 || previewCurves.contains(Sketcher::GeoEnum::VAxis)) {
                 crosscolor[1] = drawingParameters.PreselectColor;
             }
             else {

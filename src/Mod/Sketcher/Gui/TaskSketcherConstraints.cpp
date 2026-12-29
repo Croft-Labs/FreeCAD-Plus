@@ -20,6 +20,7 @@
  *                                                                         *
  ***************************************************************************/
 
+#include <QApplication>
 #include <QContextMenuEvent>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -528,6 +529,32 @@ ConstraintView::ConstraintView(QWidget* parent)
 {
     ExpressionDelegate* delegate = new ExpressionDelegate(this);
     setItemDelegate(delegate);
+    if (qApp->property("FreeCADPlusSplineCreation").toBool()) {
+        setMouseTracking(true);
+        connect(this, &ConstraintView::itemEntered, this, [](QListWidgetItem* row) {
+            Gui::Selection().rmvPreselect();
+            if (!row->data(Qt::UserRole + 1).toString().isEmpty()) {
+                return;  // Pattern rows have their own selection identity.
+            }
+            const auto* item = static_cast<ConstraintItem*>(row);
+            const auto* sketch = item->sketchView->getSketchObject();
+            const auto name = Sketcher::PropertyConstraintList::getConstraintName(item->ConstraintNbr);
+            Gui::Selection().setPreselect(
+                sketch->getDocument()->getName(), sketch->getNameInDocument(), name.c_str()
+            );
+        });
+        connect(this, &ConstraintView::viewportEntered, this, [] {
+            Gui::Selection().rmvPreselect();
+        });
+    }
+}
+
+void ConstraintView::leaveEvent(QEvent* event)
+{
+    if (hasMouseTracking() && qApp->property("FreeCADPlusSplineCreation").toBool()) {
+        Gui::Selection().rmvPreselect();
+    }
+    QListWidget::leaveEvent(event);
 }
 
 ConstraintView::~ConstraintView()

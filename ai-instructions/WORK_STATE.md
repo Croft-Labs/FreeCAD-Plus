@@ -1,3 +1,15 @@
+## Constraint hover and selection | December 29, 2026
+
+The Plus constraint preview ends when the constraint is selected, including
+while the mouse remains over a symbol. The normal geometry pass preserves
+independent vertex and curve selections. Row hover sends native preselection.
+The hidden nearby-selection suite checks direct Block clicks, menu picks and
+a Vertical row. It compares the original and restored framebuffer, repeating
+occluded probes with annotation visibility off in the disposable fixture.
+Development run 9b4638c1 and installed run bb2bfc8f passed the exact-color
+checks. Both direct Block picks restored the original geometry color with the
+pointer still over the icon. Installation backup constraint-hover-20261229-160435.
+
 ## Sketch constraint coverage | December 29, 2026
 
 Select follows spline control-circle weights back to the visible spline and

@@ -2581,11 +2581,26 @@ void ViewProviderSketch::onSelectionChanged(const Gui::SelectionChanges& msg)
                         int PtIndex = std::atoi(&shapetype[6]) - 1;
                         setPreselectPoint(PtIndex);
                     }
+                    else if (shapetype.starts_with("Constraint") && shapetype.size() > 10
+                             && qApp->property("FreeCADPlusSplineCreation").toBool()) {
+                        const auto index = Sketcher::PropertyConstraintList::getIndexFromConstraintName(shapetype);
+                        if (index >= 0 && index < getSketchObject()->Constraints.getSize()) {
+                            resetPreselectPoint();
+                            preselection.PreselectConstraintSet.insert(index);
+                            editCoinManager->drawConstraintIcons();
+                            updateColor();
+                        }
+                    }
                 }
             }
         }
         else if (msg.Type == Gui::SelectionChanges::RmvPreselect) {
+            const bool wasConstraint = !preselection.PreselectConstraintSet.empty();
             resetPreselectPoint();
+            if (wasConstraint && qApp->property("FreeCADPlusSplineCreation").toBool()) {
+                editCoinManager->drawConstraintIcons();
+                updateColor();
+            }
         }
     }
 }
@@ -5009,7 +5024,10 @@ bool ViewProviderSketch::isConstraintPreselected(int constraintId) const
         return constraintId < int(display.size())
             && preselection.PreselectCurve == display[constraintId]->First;
     }
-    return preselection.PreselectConstraintSet.count(constraintId);
+    // A click ends the preview even if the pointer stays on the symbol.
+    return preselection.PreselectConstraintSet.contains(constraintId)
+        && (!qApp->property("FreeCADPlusSplineCreation").toBool()
+            || !selection.SelConstraintSet.contains(constraintId));
 }
 
 bool ViewProviderSketch::isPointSelected(int pointId) const
