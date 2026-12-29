@@ -1,3 +1,13 @@
+## Cached sketch intersections | December 29, 2026
+
+A deleted source can leave an apparently healthy section with a cached point.
+Installed harness 8968481d reported the damaged FS A source once across load
+and two recomputes. Overlay f1d9c03f passed 18 TestDiagnostics checks including
+source deletion, repair and recurrence. Recovery 538d4840 produced no missing
+intersection warnings. Full recompute a8fd6464 kept 11 linked station planes,
+one solid, the same volume, and a fully constrained FS A. Verified installed
+diagnostics.py against source. Backup intersection-warning-20261229-182309.
+
 ## Persisted sketch identities and OML recovery | December 29, 2026
 
 The working backup already pointed every Revolve pick at g258. Harness

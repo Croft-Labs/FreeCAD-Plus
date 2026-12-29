@@ -109,6 +109,14 @@ native crash dump or hang detector; a hard crash can omit the final messages, an
 a blocked GUI cannot poll its native log. Absence of `session_end` indicates an
 unclean or incomplete session, not a diagnosis of its cause.
 
+## Cached sketch intersections
+
+On restore and recompute the recorder reads PlusIntersectionSources for
+native missing-element markers. A missing source raises a console warning
+and a missing_intersection record naming the section and source sketch.
+The warning repeats after repair if another deletion breaks the link.
+This check reads link metadata and leaves the solver and cached points alone.
+
 ## Maintenance
 
 Keep Plus tasks on `TaskStatus.setError` and shared transactions/Apply handling.

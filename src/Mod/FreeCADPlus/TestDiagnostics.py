@@ -172,6 +172,28 @@ class TestDiagnostics(unittest.TestCase):
         self.assertTrue(any(e['event']=='plus_feature_error' and e['feature']['name']==obj.Name
                             and 'missing source face' in e['message'] for e in self.entries()))
 
+    def test_missing_intersection_reports_once_until_repaired(self):
+        import Part
+        doc = self.document()
+        source = doc.addObject('Sketcher::SketchObject', 'Source')
+        section = doc.addObject('Sketcher::SketchObject', 'Section')
+        section.addProperty('App::PropertyLinkSubListGlobal', 'PlusIntersectionSources')
+        edge = Part.LineSegment(App.Vector(), App.Vector(10, 0, 0))
+        for expected in (1, 2):
+            source.addGeometry(edge)
+            doc.recompute()
+            section.PlusIntersectionSources = [(source, ['Edge1'])]
+            doc.recompute()
+            self.writer.slotRecomputedDocument(doc)
+            source.delGeometry(0)
+            doc.recompute()
+            self.writer.slotFinishRestoreDocument(doc)
+            self.writer.slotRecomputedDocument(doc)
+            warnings = [e for e in self.entries() if e['event'] == 'missing_intersection']
+            self.assertEqual(len(warnings), expected, section.PlusIntersectionSources)
+            self.assertEqual(warnings[-1]['feature']['name'], section.Name)
+            self.assertIn(source.Label, warnings[-1]['message'])
+
     def test_real_recompute_reports_plus_error_and_native_invalid_object(self):
         doc = self.document()
         obj = doc.addObject('PartDesign::FeaturePython', 'Fixture')

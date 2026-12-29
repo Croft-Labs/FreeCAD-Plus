@@ -131,6 +131,7 @@ class Recorder:
         self.recent = deque(maxlen=15)
         self.seen = OrderedDict()
         self.failed_objects = {}
+        self.missing_intersections = {}
         self.native_path = None
         self.native_offset = 0
         self.native_pending = ''
@@ -238,11 +239,38 @@ class Recorder:
                 self.record('plus_feature_error', message, obj=obj, operation=prop)
 
     @safe
+    def check_intersections(self, obj):
+        # Native Sketcher may retain the last computed point after its edge
+        # disappears. Never interpret the placeholder as a new numbered edge.
+        key = (str(obj.Document.Uid), obj.ID)
+        lost = sorted({source.Label for source, subs in obj.PlusIntersectionSources
+                       if any(sub.startswith('?') for sub in subs)})
+        if not lost:
+            self.missing_intersections.pop(key, None)
+            return
+        message = (f'{obj.Label} lost an intersection with {", ".join(lost)}. '
+                   'The displayed intersection may be out of date. '
+                   'Undo the deletion or reconnect the intersection before using this section.')
+        if self.missing_intersections.get(key) != message:
+            self.missing_intersections[key] = message
+            self.record('missing_intersection', message, obj=obj, operation='PlusIntersectionSources',
+                        level='warning', infer=False, deduplicate=False)
+            App.Console.PrintWarning(message + '\n')
+
+    @safe
+    def slotFinishRestoreDocument(self, doc):
+        for obj in doc.Objects:
+            if hasattr(obj, 'PlusIntersectionSources'):
+                self.check_intersections(obj)
+
+    @safe
     def slotRecomputedDocument(self, doc):
         # Native state checking only: no shape validity tests, recursive graph
         # validation or additional recomputes are introduced by diagnostics.
         failed = {}
         for obj in doc.Objects:
+            if hasattr(obj, 'PlusIntersectionSources'):
+                self.check_intersections(obj)
             if 'Invalid' not in obj.State:
                 continue
             key = (str(doc.Uid), obj.ID)
@@ -267,6 +295,8 @@ class Recorder:
 
     @safe
     def slotDeletedDocument(self, doc):
+        self.missing_intersections = {key: value for key, value in self.missing_intersections.items()
+                                      if key[0] != str(doc.Uid)}
         self.failed_objects = {key: value for key, value in self.failed_objects.items() if key[0] != str(doc.Uid)}
 
     @safe

@@ -1,3 +1,8 @@
+## Cached intersection diagnostics | December 29, 2026
+
+- [x] Warn on restore and recompute for missing saved intersection curves,
+  including apparently healthy section sketches. Reset after repair.
+
 ## Sketch reference loss | December 29, 2026
 
 - [x] Warn before [sketch deletion](ui-ux-specs/MODEL_VIEW_WINDOW.md) breaks
