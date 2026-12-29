@@ -1791,6 +1791,14 @@ def check_spline_creation(ui, output, progress):
             ui.click(viewport, QtCore.QRect(point, QtCore.QSize(1, 1)), double=double)
             QtTest.QTest.qWait(50)
 
+        def check_editor(mode, count):
+            listing = widget(QtWidgets.QListWidget, "BSplineCreationPoints")
+            assert listing.count() == count, (mode, listing.count(), count)
+            selected = [w.text() for w in ui.main.findChildren(QtWidgets.QRadioButton)
+                        if isValid(w) and w.isVisible() and w.isChecked()
+                        and w.text() in ("Through points", "By poles")]
+            assert selected == [mode], selected
+
         def check_resting_splines(count):
             scene = spline_scene_counts(view)
             # This fixture contains only open splines and their support geometry.
@@ -1957,6 +1965,7 @@ def check_spline_creation(ui, output, progress):
             curve = sketch.Geometry[-1]
             assert (project(curve.value(knots[2])) - goal).manhattanLength() <= 6
             expected_poles = curve.getPoles()
+            expected_anchors = [curve.value(k) for k in knots]
             controls = widget(QtWidgets.QDialogButtonBox, "SketchOperationControls")
             ui.click(controls.button(QtWidgets.QDialogButtonBox.Close))
             QtTest.QTest.qWait(300)
@@ -1978,13 +1987,55 @@ def check_spline_creation(ui, output, progress):
             assert not sketch.Shape.isNull()
             curve = sketch.Geometry[-1]
             assert curve.getKnots() == knots
+            key = "SketcherBSplineThroughPointCount"
+            assert curve.getExtensionOfName(key).Value == len(saved)
+            by_poles = next(g for g in sketch.Geometry if g.TypeId == "Part::GeomBSplineCurve")
+            assert by_poles.getExtensionOfName(key).Value == 0
+            for anchor, knot in zip(expected_anchors, knots, strict=True):
+                assert (anchor - curve.value(knot)).Length < 1e-10
             for before_save, reopened in zip(expected_poles, curve.getPoles(), strict=True):
                 assert (before_save - reopened).Length < 1e-10, route
-            if route == "menu":
-                edit_sketch(ui, doc, name=sketch_name)
-                gui_doc = Gui.activeDocument()
-                view = gui_doc.activeView()
-                viewport = view.graphicsView().viewport()
+            edit_sketch(ui, doc, name=sketch_name)
+            gui_doc = Gui.activeDocument()
+            view = gui_doc.activeView()
+            viewport = view.graphicsView().viewport()
+            if route == "shortcut":
+                # The two curves overlap in projection. Target the exact Elements row.
+                tree = widget(QtWidgets.QListWidget, "listWidgetElements")
+
+                def edit_curve(menu):
+                    action = next(a for a in menu.actions() if a.text().replace("&", "") == "Edit")
+                    ui.click(menu, menu.actionGeometry(action))
+
+                def open_editor(index):
+                    item = next(tree.item(i) for i in range(tree.count())
+                                if tree.item(i).data(QtCore.Qt.UserRole) == index)
+                    rect = visible_row(tree, item)
+                    rect.setLeft(rect.center().x())
+                    ui.dialog_after(lambda: ui.context_menu(tree.viewport(), rect.center()),
+                                    edit_curve, popup=True)
+                    QtTest.QTest.qWait(180)
+
+                open_editor(sketch.GeometryCount - 1)
+                check_editor("Through points", len(saved))
+                ui.screenshot().save(str(output / "through-points-reopened.png"))
+                ui.shortcut(QtCore.Qt.Key_Escape, QtCore.Qt.NoModifier)
+                QtTest.QTest.qWait(200)
+                # A four-pole cubic has the same shape in either mode.
+                pole_index = next(i for i, g in enumerate(sketch.Geometry)
+                                  if g.TypeId == "Part::GeomBSplineCurve")
+                open_editor(pole_index)
+                check_editor("By poles", 4)
+                ui.click(next(w for w in ui.main.findChildren(QtWidgets.QRadioButton)
+                              if isValid(w) and w.isVisible() and w.text() == "Through points"))
+                check_editor("Through points", 2)
+                ui.click(widget(QtWidgets.QPushButton, "BSplineFinish"))
+                QtTest.QTest.qWait(200)
+                assert sketch.Geometry[pole_index].getExtensionOfName(key).Value == 2
+                open_editor(pole_index)
+                check_editor("Through points", 2)
+                ui.shortcut(QtCore.Qt.Key_Escape, QtCore.Qt.NoModifier)
+                QtTest.QTest.qWait(200)
     except Exception:
         ui.screenshot().save(str(output / "spline-creation-failure.png"))
         raise

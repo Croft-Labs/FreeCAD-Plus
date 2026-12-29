@@ -64,7 +64,11 @@ sits immediately below them.
 ## B-spline creation
 
 Create and Edit show **Through points** then **By poles** as mutually exclusive
-radio buttons. Edit retains the representation of the selected spline. The
+radio buttons. Each new open sketch spline remembers its creation mode.
+Through points stores the ordered anchors in the native cubic curve and records
+their count on the geometry. Reopening uses the current solved positions, including
+after Apply and save. By poles records zero. Older curves without a mode use
+their knot structure and control geometry. The
 saved curve starts hidden on each edit. **Show previous curve** overlays it for
 comparison during that edit. Apply and Cancel restore normal sketch display.
 

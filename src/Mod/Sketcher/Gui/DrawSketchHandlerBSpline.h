@@ -52,6 +52,7 @@
 #include <Gui/Command.h>
 #include <Gui/CommandT.h>
 #include <Gui/InputHint.h>
+#include <Mod/Part/App/GeometryDefaultExtension.h>
 #include <Mod/Sketcher/App/SketchObject.h>
 
 #include "DrawSketchDefaultWidgetController.h"
@@ -255,13 +256,18 @@ public:
         const auto weights = spline.getWeights();
         canUseThroughPoints = !periodic && spline.getDegree() <= 3
             && std::adjacent_find(weights.begin(), weights.end(), std::not_equal_to<>()) == weights.end();
-        // Multi-span through splines may expose a subset of their poles for
-        // snap constraints. Their internal joins still have multiplicity three.
+        // The saved anchors are poles 0, 3, ... of the piecewise cubic. Read
+        // their live coordinates so solver updates survive editing and reload.
+        // Only infer the mode for legacy curves or changed topology.
+        const auto count = savedAnchorCount(spline);
+        const bool preferThrough = count == spline.countKnots()
+            || (count != 0 && (!hasControlPoles || spline.countKnots() > 2));
         if (canUseThroughPoints && spline.getDegree() == 3 && spline.countKnots() >= 2
-            && (!hasControlPoles || spline.countKnots() > 2)) {
+            && preferThrough) {
             const auto mults = spline.getMultiplicities();
             if (std::all_of(mults.begin() + 1, mults.end() - 1, [](int m) { return m == 3; })) {
                 readThroughSpline(spline);
+                initialThroughPoints = true;
             }
         }
     }
@@ -349,6 +355,9 @@ private:
                 commandAddShapeGeometryAndConstraints();
 
                 int currentgeoid = getHighestCurveIndex();
+                if (useCreationPanel && !periodic) {
+                    rememberCreationMode(currentgeoid);
+                }
 
                 // autoconstraints were added to the circles of the poles or knots, which is ok
                 // because they must go to the right position, or the user will freak-out if they
@@ -934,6 +943,7 @@ private:
     int editIndex = -1;
     bool showPreviousCurve = false;
     std::unique_ptr<Part::GeomBSplineCurve> originalSpline;
+    bool initialThroughPoints = false;
     bool editedPoles = false;
     std::unique_ptr<Part::GeomBSplineCurve> poleBaseline;
     bool throughPoints = useCreationPanel && !periodic;
@@ -962,6 +972,39 @@ private:
     // Original knot index for a saved through point. Inserted anchors have no
     // solver references. Draft splines carry their own per-point suggestions.
     std::vector<int> sourceRows;
+
+    static constexpr const char* anchorKey = "SketcherBSplineThroughPointCount";
+
+    static long savedAnchorCount(const Part::GeomBSplineCurve& spline)
+    {
+        if (spline.hasExtension(anchorKey)) {
+            const auto ext = std::dynamic_pointer_cast<const Part::GeometryIntExtension>(
+                spline.getExtension(anchorKey).lock()
+            );
+            if (ext) {
+                return ext->getValue();
+            }
+        }
+        return -1;
+    }
+
+    // Zero explicitly identifies the By poles editor, including cubic Beziers.
+    void rememberMode(Part::Geometry& curve) const
+    {
+        curve.setExtension(std::make_unique<Part::GeometryIntExtension>(
+            throughPoints ? static_cast<long>(points.size()) : 0L, anchorKey
+        ));
+    }
+
+    void rememberCreationMode(int index) const
+    {
+        auto* sketch = sketchgui->getSketchObject();
+        std::unique_ptr<Part::Geometry> curve(sketch->getGeometry(index)->clone());
+        rememberMode(*curve);
+        if (sketch->setGeometry(index, curve.get()) != 0) {
+            throw Base::RuntimeError("Cannot store the spline creation mode");
+        }
+    }
 
     void readThroughSpline(const Part::GeomBSplineCurve& spline)
     {
@@ -2123,7 +2166,7 @@ private:
 
     bool commitExistingDraft()
     {
-        if (!editedPoles) {
+        if (!editedPoles && throughPoints == initialThroughPoints) {
             return true;
         }
         if (ShapeGeometry.empty()) {
@@ -2132,6 +2175,7 @@ private:
         auto* sketch = sketchgui->getSketchObject();
         Gui::Command::openCommand(QT_TRANSLATE_NOOP("Command", "Edit Sketch B-Spline"));
         try {
+            rememberMode(*ShapeGeometry.front());
             if (sketch->setGeometry(editIndex, ShapeGeometry.front().get()) != 0) {
                 throw Base::RuntimeError("The spline is no longer available to edit");
             }
@@ -2170,6 +2214,7 @@ private:
         if (throughPoints) {
             try {
                 commandAddShapeGeometryAndConstraints();
+                rememberCreationMode(getHighestCurveIndex());
                 constrainThroughPoints(getHighestCurveIndex());
                 sketchgui->getSketchObject()->recomputeFeature(true);
                 Gui::Command::commitCommand();

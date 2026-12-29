@@ -1,3 +1,9 @@
+## Sketch spline editing | December 29, 2026
+
+- [x] Remember the [spline editing mode](ui-ux-specs/TASK_PANEL.md#b-spline-creation)
+  and ordered through points across editing, saving and reopening. Approved
+  for the working installation with disposable sketch verification.
+
 ## December 29, 2026 | Sketch selection and History labels
 
 - [x] Approved in chat with distances omitted. Implemented and installed

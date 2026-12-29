@@ -1,3 +1,14 @@
+## Sketch spline editing | December 29, 2026
+
+Open sketch B-splines now retain their editor mode on the geometry.
+Each through point is an ordered cubic anchor. Apply records the mode even
+when the user changes only the representation. Legacy curves retain the
+existing structural fallback. The guarded spline suite exercised both save
+routes, anchor and pole coordinates, reopened Elements editing, a mode-only
+two-point conversion, snapping and point reordering in disposable documents.
+Development run e19584d5 and working installation run cdce7a90. Backup
+spline-mode-20261229-150132 covers SketcherGui and the harness check.
+
 ## Nearby selection and labels · December 29, 2026
 
 Native SketcherGui uses all nearby picks from the active sketch, including
