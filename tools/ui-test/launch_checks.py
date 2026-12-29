@@ -142,6 +142,34 @@ def seed_p51_assembly(catalog, source, output, part, revision):
     return catalog.check_in(batch, note="Disposable project assembly")[root_id]
 
 
+def verify_selected_tabs(ui, screenshot, output):
+    """Catch solid-color labels in the saved screenshot, away from borders and icons."""
+    from PySide6 import QtCore, QtGui, QtWidgets
+
+    scale = ui.main.devicePixelRatioF()
+    samples = []
+    for bar in ui.main.findChildren(QtWidgets.QTabBar):
+        index = bar.currentIndex()
+        if not bar.isVisible() or bar.window() != ui.main or index < 0 or not bar.tabText(index).strip():
+            continue
+        rect = bar.tabRect(index)
+        if not bar.visibleRegion().contains(rect.center()):
+            continue
+        origin = bar.mapTo(ui.main, rect.topLeft()) * scale
+        tab = screenshot.copy(QtCore.QRect(origin, rect.size() * scale))
+        w, h = tab.width(), tab.height()
+        middle = tab.copy(w // 4, h // 4, w // 2, h // 2).convertToFormat(QtGui.QImage.Format_Grayscale8)
+        rows = middle.constBits()
+        stride = middle.bytesPerLine()
+        pixels = b"".join(rows[y:y + middle.width()] for y in range(0, len(rows), stride))
+        samples.append({"rect": [origin.x(), origin.y(), w, h], "min": min(pixels), "max": max(pixels)})
+
+    (output / "selected-tabs.json").write_text(json.dumps(samples, indent=2), encoding="utf-8")
+    assert samples, "No selected tabs visible in the P-51 window"
+    for sample in samples:
+        assert sample["max"] > sample["min"], f"Selected tab label area is a solid color: {sample}"
+
+
 def verify_p51_snapshot(ui, area, output):
     import FreeCAD as App
     import FreeCADGui as Gui
@@ -165,7 +193,8 @@ def verify_p51_snapshot(ui, area, output):
     path = output / "plm-p51-open.png"
     assert ui.screenshot().save(str(path))
     after = view.getViewer().grabFramebuffer()
-    captured = QtGui.QImage(str(path)).copy(QtCore.QRect(origin, frame.size()))
+    screenshot = QtGui.QImage(str(path))
+    captured = screenshot.copy(QtCore.QRect(origin, frame.size()))
     scan = coin.SoGetBoundingBoxAction(coin.SbViewportRegion(800, 600))
     scan.apply(view.getSceneGraph())
     extent = tuple(scan.getBoundingBox().getSize())
@@ -178,6 +207,7 @@ def verify_p51_snapshot(ui, area, output):
                     "frame_unchanged": after == frame}, indent=2), encoding="utf-8")
     assert captured == frame, "Saved P-51 screenshot differs from the native viewport"
     assert after == frame, "Screenshot changed the P-51 framebuffer"
+    verify_selected_tabs(ui, screenshot, output)
     assert max(extent) > 100, f"The saved P-51 airframe is missing from the scene: {extent}"
     assert height is None or height > 100, f"Fit All did not frame the P-51 airframe: {height}"
     # A late-loaded source can resolve successfully after an erroneous first

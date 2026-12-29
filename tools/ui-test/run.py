@@ -3,7 +3,6 @@
 
 import argparse
 from contextlib import ExitStack, contextmanager
-from copy import deepcopy
 from datetime import datetime, timezone
 import json
 import os
@@ -182,18 +181,48 @@ def supervise(command, output, env, cancellation, args, report):
 
 
 def seed_theme(source, target):
-    groups = ("Root", "BaseApp", "Preferences", "MainWindow")
-    source_group = ET.parse(source).find("/".join(f"FCParamGroup[@Name='{name}']" for name in groups))
-    if source_group is None:
+    """Merge only appearance values into the disposable profile."""
+    groups = ("Root", "BaseApp", "Preferences")
+    prefs = ET.parse(source).find("/".join(f"FCParamGroup[@Name='{name}']" for name in groups))
+    if prefs is None or prefs.find("FCParamGroup[@Name='MainWindow']") is None:
         raise RuntimeError("The selected preferences file has no MainWindow group")
-    tree = group = ET.Element("FCParameters")
+
+    # Both FreeCAD themes derive the selected tab fill from View/BackgroundColor.
+    # Leave navigation, graphics hardware, window state and PLM settings alone.
+    fields = (
+        ("MainWindow", "FCText", ("Theme", "QtStyle", "StyleSheet", "OverlayActiveStyleSheet")),
+        ("Themes", "FCUInt", ("ThemeAccentColor1", "ThemeAccentColor2", "ThemeAccentColor3")),
+        ("View", "FCUInt", (
+            "BackgroundColor", "BackgroundColor2", "BackgroundColor3", "BackgroundColor4",
+            "SketchEdgeColor", "SketchVertexColor", "DefaultShapeLineColor", "DefaultShapeVertexColor",
+            "ConstructionColor", "CreateLineColor", "EditedEdgeColor", "EditedVertexColor",
+        )),
+        ("View", "FCBool", ("Simple", "Gradient", "RadialGradient", "UseBackgroundColorMid")),
+    )
+    tree = ET.parse(target) if target.exists() else ET.ElementTree(ET.Element("FCParameters"))
+
+    def group(parent, name):
+        child = parent.find(f"FCParamGroup[@Name='{name}']")
+        return child if child is not None else ET.SubElement(parent, "FCParamGroup", Name=name)
+
+    dest = tree.getroot()
     for name in groups:
-        group = ET.SubElement(group, "FCParamGroup", Name=name)
-    for name in ("Theme", "StyleSheet", "OverlayActiveStyleSheet"):
-        setting = source_group.find(f"FCText[@Name='{name}']")
-        if setting is not None:
-            group.append(deepcopy(setting))
-    ET.ElementTree(tree).write(target, encoding="utf-8", xml_declaration=True)
+        dest = group(dest, name)
+    for section, tag, names in fields:
+        for name in names:
+            key = f"{tag}[@Name='{name}']"
+            setting = prefs.find(f"FCParamGroup[@Name='{section}']/{key}")
+            if setting is None:
+                continue
+            parent = group(dest, section)
+            item = parent.find(key)
+            if item is None:
+                item = ET.SubElement(parent, tag, Name=name)
+            if tag == "FCText":
+                item.text = setting.text
+            else:
+                item.set("Value", setting.attrib["Value"])
+    tree.write(target, encoding="utf-8", xml_declaration=True)
 
 
 def run(args, reports):
@@ -202,8 +231,6 @@ def run(args, reports):
     output.mkdir(parents=True)
     profile = output / "profile"
     profile.mkdir()
-    if args.appearance_from is not None:
-        seed_theme(args.appearance_from, profile / "user.cfg")
     temporary = profile / "temp"
     temporary.mkdir()
     model = None
@@ -218,6 +245,8 @@ def run(args, reports):
     if args.p51_plm_profile:
         from p51_plm_setup import seed_profile
         seed_profile(args.p51_plm_profile, profile, output, live=args.p51_live_revision is not None)
+    if args.appearance_from is not None:
+        seed_theme(args.appearance_from, profile / "user.cfg")
     macro = output / "run.FCMacro"
     source = Path(__file__).resolve().parent
     macro.write_text(

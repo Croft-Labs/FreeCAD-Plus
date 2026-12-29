@@ -1,3 +1,22 @@
+## Harness appearance import · December 29, 2026
+
+FreeCAD Light uses View/BackgroundColor for selected tabs. The previous
+import omitted it and produced black labels on black tabs. The harness
+now merges only the requested appearance values after PLM setup, including
+the matching sketch and line colors. The P-51 screenshot check records
+the label regions and fails on a solid fill. See the [harness guide](../tools/ui-test/README.md).
+
+The source checks passed with the light profile (`1d43e5ce`) and default
+dark theme (`fe0b5cc8`). Updated three bundled harness files with backup
+`harness-appearance-20261229-120410`. All 15 bundled files match source.
+The installed harness passed project actions (`012946eb`) using disposable
+P-51 revisions on a private desktop with resource limits and watchdog.
+All four selected labels showed black text on #f7f7f7. The viewport matched
+the saved-settings reference pixel for pixel. Import checks covered profile
+isolation, catalog preservation, repeated imports, bad input and recovery.
+Owner settings, application binary and original OML V01-F hashes stayed
+unchanged.
+
 ## P-51 viewport screenshots · December 29, 2026
 
 The UI harness now reads FreeCAD's active native framebuffer and renders

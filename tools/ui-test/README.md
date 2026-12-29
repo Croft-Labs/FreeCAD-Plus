@@ -27,7 +27,11 @@ For the P-51 modeling check, pass the current `P51D-72-OML - Wingspan Reference.
 checkout to `--p51-copy-of`. The harness copies it before opening FreeCAD, displays
 its own pointer, and targets a construction line in the fuselage side-contour sketch.
 Pass the working profile's `user.cfg` to `--appearance-from` to use its theme in the
-disposable session. The harness copies only the appearance settings from that file.
+disposable session. The import copies the theme and Qt styles, theme accents,
+view background colors and modes, and sketch and line colors so geometry
+remains visible against the background. FreeCAD uses the view background for
+selected tabs. The harness applies those settings after project setup, leaving
+the disposable catalog configuration and navigation settings in place.
 
 Use `--p51-copy-of <OML.cadprt> --p51-point-roundtrip` with the 76-constraint
 P-51 fuselage side contours fixture. The harness frames Edge 28 and edits its
@@ -75,6 +79,10 @@ frame (`p51-viewport.png`) and `p51-view-diagnostics.json`. The check compares
 the saved PNG's viewport pixels with that frame and verifies the framebuffer
 was unchanged by capture. The diagnostics give the physical pixel rectangle
 as x, y, width, height, the display scale and the scene dimensions.
+For a light-mode regression run, add `--appearance-from <light-user.cfg>`.
+The P-51 check records selected tab rectangles and the darkest and lightest
+grayscale values in each label area in `selected-tabs.json`. A solid label
+area fails the check. Inspect the full window PNG for text and contrast.
 
 Use `ui.screenshot()` for main-window evidence. It reads the active 3D view
 through FreeCAD's viewer and renders the surrounding controls separately.
