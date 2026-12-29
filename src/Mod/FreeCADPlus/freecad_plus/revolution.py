@@ -51,6 +51,21 @@ def validate(definition, refs, links, values, feature=None, *, stored=False):
                          ('end2', ENDS), ('axis', AXES)):
         if v[key] not in choices:
             raise ValueError('Unsupported Revolve setting: ' + key)
+    # Deleted picks can all become ?Edge1. Check before canonicalization deduplicates them.
+    missing = {}
+    def check_pick(role, source, sub):
+        if sub and Part.splitSubname(sub)[2].startswith('?'):
+            missing.setdefault(source.Label, set()).add(role)
+
+    for source, sub in refs:
+        check_pick('profile', source, sub)
+    if v['axis'] == 'Selected axis / line' and 'axis' in links:
+        check_pick('axis', *links['axis'])
+    if missing:
+        details = '; '.join(f"{label} ({' and '.join(sorted(roles))})"
+                            for label, roles in missing.items())
+        raise ValueError(f'Revolve lost references to {details}. '
+                         'Undo the source edit or edit Revolve and reselect the missing inputs.')
     refs = [profile_reference(ref) for ref in planes.canonical(definition, refs, stored=stored)]
     validate_profiles(definition, refs, v['output'])
     if v['output'] == 'Sheet':

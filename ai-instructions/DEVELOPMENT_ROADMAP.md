@@ -1,3 +1,8 @@
+## Sketch reference loss | December 29, 2026
+
+- [x] Warn before [sketch deletion](ui-ux-specs/MODEL_VIEW_WINDOW.md) breaks
+  downstream subelement links and identify missing Revolve profile and axis picks.
+
 ## Reference image transparency | December 29, 2026
 
 - [x] Make [reference image transparency](ui-ux-specs/TASK_PANEL.md) default

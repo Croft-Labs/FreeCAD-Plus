@@ -1,5 +1,13 @@
 # Model view window
 
+## Deleting referenced sketch geometry
+
+In Plus sketch edit mode, deleting internal geometry used by a downstream
+feature opens the dependency warning before changing the sketch. List affected
+features once each. Default to No and retain the selection on cancellation.
+Allow explicit deletion. When saved Revolve inputs are missing, name the source
+and the affected profile or axis so the owner can reselect them.
+
 ## Active plane preview
 
 During plane creation and editing, draw the active origin and axes over the plane outline and translucent face. Draw the plane over other geometry, including any previous position shown for comparison. Keep the underlying geometry available for reference picks.

@@ -1,3 +1,19 @@
+## Sketch references | December 29, 2026
+
+Session 6c4a9d reported missing sketch links after geometry deletion. The saved
+working copy had three missing Revolve profile picks, a missing axis and a
+missing FS A Section intersection source. The earlier open-wire report
+predated deletion. No geometry was reassigned.
+
+SketcherGui built with Ninja. Private desktop feda4efe reproduced unguarded
+deletion. Development 35f077ed verified cancellation and unrelated deletion,
+c336c168 verified confirmation. Installed fb369f96 checked several linked edges
+and preserved 29 elements and 76 constraints on cancellation. Installed c3e0c60f
+recomputed a disposable affected draft and identified both missing inputs.
+Both installed files matched verified hashes. Backup sketch-dependencies-20261229-181159.
+The working draft and vault hashes matched their initial values. The desktop
+shortcut still resolves to the working launcher.
+
 ## Reference image transparency | December 29, 2026
 
 Reference image changes now update the current preview material. The rotation

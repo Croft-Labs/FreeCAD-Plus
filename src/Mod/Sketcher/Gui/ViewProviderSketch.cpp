@@ -61,6 +61,7 @@
 #include <Gui/Control.h>
 #include <Gui/ComponentModeling.h>
 #include <App/DependentRecompute.h>
+#include <App/PropertyLinks.h>
 #include <Gui/Document.h>
 #include <Gui/MainWindow.h>
 #include <Gui/MenuManager.h>
@@ -4370,6 +4371,56 @@ void ViewProviderSketch::deleteSelected()
     }
 }
 
+// Use the sketch's current subelement names, including construction geometry.
+// Shape edge numbers can differ from the indices used by the sketch editor.
+static bool confirmReferencedGeometryDeletion(Sketcher::SketchObject* sketch,
+                                              const std::set<int>& geometry)
+{
+    std::set<App::DocumentObject*> checked;
+    QStringList dependents;
+    for (auto* obj : sketch->getInList()) {
+        if (!obj || !checked.insert(obj).second) {
+            continue;
+        }
+        std::vector<App::Property*> properties;
+        obj->getPropertyList(properties);
+        for (auto* property : properties) {
+            auto* link = dynamic_cast<App::PropertyLinkBase*>(property);
+            if (!link) {
+                continue;
+            }
+            std::vector<App::DocumentObject*> objects;
+            std::vector<std::string> subs;
+            link->getLinks(objects, true, &subs, false);
+            bool affected = false;
+            for (size_t i = 0; i < subs.size() && i < objects.size(); ++i) {
+                int id;
+                if (objects[i] == sketch && !subs[i].empty()
+                    && !Data::hasMissingElement(subs[i].c_str())
+                    && sketch->geoIdFromShapeType(subs[i].c_str(), id) && geometry.contains(id)) {
+                    affected = true;
+                    break;
+                }
+            }
+            if (affected) {
+                dependents.append(QString::fromUtf8(obj->Label.getValue()));
+                break;
+            }
+        }
+    }
+    if (dependents.isEmpty()) {
+        return true;
+    }
+
+    QMessageBox box(QMessageBox::Warning, qApp->translate("Std_Delete", "Object dependencies"),
+                    QObject::tr("Deleting the selected geometry will break references in:\n%1\n\nDelete anyway?")
+                        .arg(dependents.join(QStringLiteral("\n"))),
+                    QMessageBox::Yes | QMessageBox::No, Gui::getMainWindow());
+    box.setTextFormat(Qt::PlainText);
+    box.setDefaultButton(QMessageBox::No);
+    return box.exec() == QMessageBox::Yes;
+}
+
 bool ViewProviderSketch::onDelete(const std::vector<std::string>& subList)
 {
     if (isInEditMode()) {
@@ -4405,9 +4456,6 @@ bool ViewProviderSketch::onDelete(const std::vector<std::string>& subList)
             signalElementsChanged();
             return false;
         }
-
-        Gui::Selection().clearSelection();
-        resetPreselectPoint();
 
         std::set<int> delInternalGeometries, delExternalGeometries, delCoincidents, delConstraints;
         // go through the selected subelements
@@ -4447,6 +4495,14 @@ bool ViewProviderSketch::onDelete(const std::vector<std::string>& subList)
                 delConstraints.insert(ConstrId);
             }
         }
+
+        if (!delInternalGeometries.empty() && qApp->property("FreeCADPlusSplineCreation").toBool()
+            && !confirmReferencedGeometryDeletion(getSketchObject(), delInternalGeometries)) {
+            return false;
+        }
+
+        Gui::Selection().clearSelection();
+        resetPreselectPoint();
 
         // We stored the vertices, but is there really a coincident constraint? Check
         const std::vector<Sketcher::Constraint*>& vals = getSketchObject()->Constraints.getValues();
