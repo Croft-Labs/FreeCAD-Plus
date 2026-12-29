@@ -891,8 +891,23 @@ class Controller:
             sub.setProperty("FreeCADPlusSavedRevision", True)
             # Match private_document's cleanup set, including components that
             # acquire an editing view while the assembly tab is open.
-            members = [d.Name for d in doc.getDependentDocuments()
-                       if d.FileName and Path(d.FileName).resolve() in graph]
+            members = []
+            for member in doc.getDependentDocuments():
+                if not member.FileName:
+                    continue
+                filename = Path(member.FileName).resolve()
+                if filename not in graph:
+                    continue
+                members.append(member.Name)
+                # Native restore marks an assembly modified when a link's time
+                # stamp changes. A deliberate Latest substitution is the initial
+                # state of this new private view. Never reset on reuse or close.
+                if (configuration and graph[filename] in configuration.changed_owners
+                        and filename not in edits and not member.HasPendingTransaction
+                        and not member.UndoCount):
+                    view = Gui.getDocument(member.Name)
+                    if view and view.Modified:
+                        view.Modified = False
             sub.setProperty("FreeCADPlusSavedMembers", members)
             sub.setWindowTitle(f"{revision['part_number']} · {revision['label']} · Read-only")
             sub.setToolTip("Latest at all levels · Read-only" if configuration else "Saved .cadprt revision · Read-only")

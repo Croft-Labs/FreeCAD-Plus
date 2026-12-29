@@ -16,6 +16,12 @@ levels** to return to current work. Opening a project creates no revisions
 and requires no catalog migration. Refresh the project and reopen the
 assembly to pick up check-ins made while a document is open.
 
+When opening a fresh read-only project, a newer linked revision can
+trigger FreeCAD's link timestamp warning. The updated assembly is the
+starting view for Latest. Closing that view without editing it requires
+no save. Later edits still use the normal save and discard prompts.
+Reactivating an open tab preserves its existing edit state.
+
 Select a component in **Component Structure**. The upper actions apply
 to its current revision or active checkout. Open in FreeCAD and Quick
 Preview use the selected configuration. Check Out opens the current draft.

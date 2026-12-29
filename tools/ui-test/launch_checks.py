@@ -340,6 +340,33 @@ def edit_child_spline(ui, dock, sketch, step, offset=None, *, save_in_sketch=Fal
     return viewport
 
 
+def rename_component(ui, tree, component, value):
+    from PySide6 import QtCore as C, QtTest, QtWidgets as W
+    from freecad_plus import part_identity
+    from component_checks import item_for
+
+    row = item_for(tree, component)
+    rect = tree.visualItemRect(row)
+
+    def choose(menu):
+        command = next(a for a in menu.actions() if a.text() == "Rename")
+        ui.click(menu, menu.actionGeometry(command))
+
+    def enter(dialog):
+        assert dialog.windowTitle() == "Rename Component", dialog.windowTitle()
+        field = dialog.findChild(W.QLineEdit)
+        ui.click(field)
+        QtTest.QTest.keyClick(field, C.Qt.Key_A, C.Qt.ControlModifier)
+        QtTest.QTest.keyClicks(field, value)
+        buttons = dialog.findChild(W.QDialogButtonBox)
+        ui.click(buttons.button(W.QDialogButtonBox.Ok))
+
+    ui.dialog_after(lambda: ui.dialog_after(
+        lambda: ui.context_menu(tree.viewport(), rect.center()), choose, popup=True), enter)
+    QtTest.QTest.qWait(150)
+    assert part_identity.name(component) == value
+
+
 def check_launch(ui, output, progress, route):
     from PySide6 import QtCore as C, QtTest, QtWidgets as W
 
@@ -464,10 +491,20 @@ def check_launch(ui, output, progress, route):
                 ui.dialog_after(lambda: ui.click(configuration), select, popup=True)
                 QtTest.QTest.qWait(100)
 
-            def verify_files(code):
-                import FreeCAD as App
-                from croft_plm import digest
+            from freecad_plus import document, panel
+            import FreeCAD as App
+            import FreeCADGui as Gui
+            from croft_plm import digest
 
+            def rename_active(value):
+                dock = panel._panel
+                tab = dock.tabs.tabBar()
+                ui.click(tab, tab.tabRect(1))
+                QtTest.QTest.qWait(250)
+                part = document.validate(App.ActiveDocument).Definitions[0]
+                rename_component(ui, dock.trees[1], part, value)
+
+            def verify_files(code, *, edit_parent=False):
                 step("open-project-" + code)
                 menu_command("Project Actions", "Open Top-level Component")
                 QtTest.QTest.qWait(500)
@@ -478,7 +515,25 @@ def check_launch(ui, output, progress, route):
                     verify_p51_snapshot(ui, area, output)
                 close, = (button for button in tabs.findChildren(W.QToolButton)
                           if button.accessibleName() == "Close read-only part tab" and button.isVisible())
-                ui.click(close)
+                if code == "checked_in_sha":
+                    step("close-edited-parent" if edit_parent else "close-untouched-latest-parent")
+                    assert not Gui.activeDocument().Modified, "Latest child marked the read-only parent modified"
+                    if edit_parent:
+                        rename_active("Disposable parent edit")
+                        assert Gui.activeDocument().Modified
+
+                        def discard(dialog):
+                            assert isinstance(dialog, W.QMessageBox)
+                            assert App.ActiveDocument.Label in dialog.text(), dialog.text()
+                            assert dialog.grab().save(str(output / "edited-parent-prompt.png"))
+                            ui.click(dialog.button(W.QMessageBox.Discard))
+
+                        ui.dialog_after(lambda: ui.click(close), discard)
+                    else:
+                        assert ui.screenshot().save(str(output / "latest-after-check-in.png"))
+                        ui.click(close)
+                else:
+                    ui.click(close)
                 QtTest.QTest.qWait(200)
                 idx = next(i for i in range(tabs.count()) if tabs.tabText(i) == "Croft PLM")
                 ui.click(tabs, tabs.tabRect(idx))
@@ -521,6 +576,13 @@ def check_launch(ui, output, progress, route):
             ui.click(action(catalog.details, "Check Out"))
             QtTest.QTest.qWait(500)
             assert area.activeSubWindow().windowTitle() != "Croft PLM", catalog.note.text()
+            distinct_child = expected["latest_sha"] != expected["saved_sha"]
+            if distinct_child:
+                # A real save gives the child a new native link timestamp.
+                assert Path(App.ActiveDocument.FileName).resolve().is_relative_to(output.resolve())
+                rename_active("Disposable child edit")
+                ui.menu("&File", "Std_Save")
+                QtTest.QTest.qWait(500)
             idx = next(i for i in range(tabs.count()) if tabs.tabText(i) == "Croft PLM")
             ui.click(tabs, tabs.tabRect(idx))
             QtTest.QTest.qWait(200)
@@ -543,6 +605,25 @@ def check_launch(ui, output, progress, route):
             ui.dialog_after(lambda: ui.click(action(catalog.details, "Check In")), check_in)
             QtTest.QTest.qWait(200)
             assert any("Latest" in s and expected["next_label"] in s for s in inspect_child(expected["next_label"]))
+            checked_in = tree.topLevelItem(0).child(0).data(0, C.Qt.UserRole)["id"]
+            expected["checked_in_sha"] = catalog.ctrl.c.revision(checked_in)["sha256"]
+            if any(d.FileName for d in App.listDocuments().values()):
+                idx = next(i for i in range(tabs.count()) if tabs.tabText(i) not in ("Croft PLM", "Start", "+"))
+                ui.click(tabs, tabs.tabRect(idx))
+                ui.click(tabs.tabButton(idx, W.QTabBar.RightSide))
+                QtTest.QTest.qWait(250)
+                idx = next(i for i in range(tabs.count()) if tabs.tabText(i) == "Croft PLM")
+                ui.click(tabs, tabs.tabRect(idx))
+                QtTest.QTest.qWait(300)
+            assert not any(d.FileName for d in App.listDocuments().values())
+            if distinct_child:
+                assert expected["checked_in_sha"] != expected["latest_sha"]
+                verify_files("checked_in_sha")
+                verify_files("checked_in_sha", edit_parent=True)
+                assert catalog.ctrl.c.bom(root) == {expected["old"]: 1}
+                assert not catalog.ctrl.c.checkouts()
+                node = tree.topLevelItem(0).child(0)
+                ui.click(tree.viewport(), tree.visualItemRect(node).intersected(tree.viewport().rect()))
             step("release-new-child-and-review-next-checkout")
 
             def release(dialog):
@@ -561,18 +642,6 @@ def check_launch(ui, output, progress, route):
             assert tree.topLevelItem(0).text(2) == "V00-C"
             assert action(catalog.details, "Check Out for New Revision…").isEnabled()
             step("checkout-project-root-and-verify-released-child")
-            import FreeCAD as App
-            from croft_plm import digest
-
-            if any(d.FileName for d in App.listDocuments().values()):
-                idx = next(i for i in range(tabs.count()) if tabs.tabText(i) not in ("Croft PLM", "Start", "+"))
-                ui.click(tabs, tabs.tabRect(idx))
-                ui.click(tabs.tabButton(idx, W.QTabBar.RightSide))
-                QtTest.QTest.qWait(250)
-                idx = next(i for i in range(tabs.count()) if tabs.tabText(i) == "Croft PLM")
-                ui.click(tabs, tabs.tabRect(idx))
-                QtTest.QTest.qWait(300)
-            assert not any(d.FileName for d in App.listDocuments().values())
             top = tree.topLevelItem(0)
             ui.click(tree.viewport(), tree.visualItemRect(top).intersected(tree.viewport().rect()))
             ui.click(action(catalog.details, "Check Out"))
@@ -581,11 +650,17 @@ def check_launch(ui, output, progress, route):
             work = catalog.ctrl.library
             assert work.binding(App.ActiveDocument.FileName)["revision"] == root, catalog.note.text()
             child, = (d for d in App.ActiveDocument.getDependentDocuments() if d != App.ActiveDocument and d.FileName)
-            assert digest(Path(child.FileName)) == expected["latest_sha"]
+            assert digest(Path(child.FileName)) == expected["checked_in_sha"]
             child_revision = work.binding(child.FileName)["revision"]
             assert work.catalog.revision(child_revision)["label"] == released
             assert work.catalog.bom(root) == {expected["old"]: 1}
             step("record-new-parent-without-rewriting-prior-revision")
+            if Gui.activeDocument().Modified:
+                # The writable checkout must still save its new link stamp.
+                assert Path(App.ActiveDocument.FileName).resolve().is_relative_to(output.resolve())
+                ui.menu("&File", "Std_Save")
+                QtTest.QTest.qWait(500)
+                assert not Gui.activeDocument().Modified
             idx = next(i for i in range(tabs.count()) if tabs.tabText(i) == "Croft PLM")
             ui.click(tabs, tabs.tabRect(idx))
             QtTest.QTest.qWait(300)
@@ -921,28 +996,7 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
     expand_chain()
 
     def rename(value, *, component=None):
-        if component is None:
-            component = definition
-        row = item_for(tree, component)
-        rect = tree.visualItemRect(row)
-
-        def choose(menu):
-            command = next(a for a in menu.actions() if a.text() == "Rename")
-            ui.click(menu, menu.actionGeometry(command))
-
-        def enter(dialog):
-            assert dialog.windowTitle() == "Rename Component", dialog.windowTitle()
-            field = dialog.findChild(W.QLineEdit)
-            ui.click(field)
-            QtTest.QTest.keyClick(field, C.Qt.Key_A, C.Qt.ControlModifier)
-            QtTest.QTest.keyClicks(field, value)
-            buttons = dialog.findChild(W.QDialogButtonBox)
-            ui.click(buttons.button(W.QDialogButtonBox.Ok))
-
-        ui.dialog_after(lambda: ui.dialog_after(
-            lambda: ui.context_menu(tree.viewport(), rect.center()), choose, popup=True), enter)
-        QtTest.QTest.qWait(150)
-        assert part_identity.name(component) == value
+        rename_component(ui, tree, definition if component is None else component, value)
 
     def save(button, note=""):
         def choose(dialog):

@@ -1,3 +1,29 @@
+## Closing read-only Latest assemblies · December 29, 2026
+
+On first open, a protected project treats a deliberate component update
+as its starting state. The PLM controller limits this to assembly owners
+identified by the Latest configuration in the new private graph. It skips
+resumed edits, pending transactions and undo history. It never clears
+changes when a tab is reactivated or closed. The native link timestamp
+warnings remain available.
+
+Run `37499959` previously prompted twice for an untouched P-51 V00-C
+following a disposable V01-G. With the controller overlay, `12a33c52`
+loaded V01-G twice with zero prompts and verified V01-E As saved.
+The extended project test initially needed an explicit save for the later
+writable checkout. The updated test passed (`86a5b5e5`), as did the
+separate child save and resume workflow (`f550b9a3`).
+
+Installed the controller, launch checks and harness guide after backup
+in `rollback/plm-latest-close-20261229-121754`. Verified file hashes and
+the owner shortcut. Installed tests without overlays passed project actions
+(`9d8bce60`) and child saves (`3f637f3f`). Both used disposable catalogs,
+the hidden desktop, resource caps and the independent watchdog. The project
+test verified the checked-in child bytes, silent close, a prompt after an
+actual parent rename and the original pins. Existing panel context and
+thumbnail worker diagnostics also appeared in the project test. The live
+catalog, owner preferences and original P-51 and OML hashes were unchanged.
+
 ## Harness appearance import · December 29, 2026
 
 FreeCAD Light uses View/BackgroundColor for selected tabs. The previous

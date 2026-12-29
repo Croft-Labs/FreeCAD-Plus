@@ -64,8 +64,13 @@ The run checks **Latest at all levels**, **As saved**, a historical revision,
 the component list and the BOM. Add `--latest-child <later-child.cadprt>`
 to supply a different archive of the same part. The test models V01-E
 and V01-F and compares the opened files against their expected hashes.
-It checks out the child, cancels and retries Check In, releases the new
-draft and cancels the next revision dialog. It then checks out and checks
+It checks out the child and cancels and retries Check In. With a distinct
+later child, it renames and saves the disposable child before check-in so
+the assembly encounters a changed link timestamp. It opens the resulting
+draft twice under Latest. An untouched read-only assembly must close silently.
+An intentional parent rename must still prompt before discard. The check
+verifies the original pins before continuing to release the new draft and
+cancel the next revision dialog. It then checks out and checks
 in the root, verifying both the new and original pins. All changes use
 disposable copies.
 
