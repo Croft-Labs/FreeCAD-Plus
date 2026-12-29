@@ -1,3 +1,8 @@
+## December 29, 2026 | Sketch reference loading
+
+- [x] Defer the premature geometry lookup when a linked sketch loads after
+  its dependent. [Verified in the working installation](WORK_STATE.md#sketch-reference-loading--december-29-2026).
+
 ## December 29, 2026 | PLM project revisions
 
 - [x] Default all active projects to [Latest at all levels](CROFT_PLM.md#project-actions-and-child-working-copies)

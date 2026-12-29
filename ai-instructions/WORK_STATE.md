@@ -1,3 +1,30 @@
+## Sketch reference loading · December 29, 2026
+
+When a dependent restores before its source sketch, registration can
+request a mapped edge before the source has a geometry map. Sketcher
+now defers the optional geometry lookup during that early registration.
+The existing dependency-ordered restore pass still checks the link.
+No changes to document storage, sketch constraints or rendering.
+
+The regression check reproduced the warning on the prior installation
+(`a1826f7a`). The incremental Sketcher build passed `07df6390` using
+the installed Plus Python module as a test overlay. Installed only
+`Sketcher.pyd`, verified its hash and the owner shortcut, and retained
+the previous module in `rollback/sketch-restore-order-20261229-112919`.
+
+The installed application passed first project and reopen (`480ac488`)
+and latest versus saved project actions (`69bee295`) without overlays.
+Both hidden runs used the bounded harness, independent watchdog and
+disposable catalogs. Both restored the two sketch links without errors.
+On a V01-F copy, FS A Section stayed fully constrained and its intersection
+with Sketch_01 agreed with the independently computed crossing within
+1e-8 mm before and after recompute. The original vault hash was unchanged.
+
+A synthetic forward reference loaded cleanly. A missing geometry ID
+still produced the missing-reference diagnostic. The solver suite had
+14 passes and one existing secant skip. An isolated run also exercised
+the Part Design cases using the legacy test flag for BUILD_PART_DESIGN.
+
 ## Latest at all levels · December 29, 2026
 
 Installed and hash-verified five FreeCAD Plus PLM modules. The existing

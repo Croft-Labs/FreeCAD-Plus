@@ -71,6 +71,10 @@ copies both archives into its disposable catalog, opens the top-level
 component from Projects, checks that it stays out of recovery and that the
 native viewport frames the airframe, then closes the read-only tab. The
 run directory includes the viewport capture and scene dimensions.
+For the sketch restore regression, use an assembly with the V01-F airframe.
+The harness checks that the sketch intersections resolve through native
+external geometry and fails on a Sketcher `cannot find subname` diagnostic.
+`sketch-restore.json` records the loaded module and resolved links.
 
 On Windows, pass `--hidden` to run FreeCAD on a private desktop. The
 supervisor attaches the process to a Windows job before resuming it. The

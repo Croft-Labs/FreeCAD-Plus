@@ -143,7 +143,9 @@ def seed_p51_assembly(catalog, source, output, part, revision):
 
 
 def verify_p51_snapshot(ui, area, output):
+    import FreeCAD as App
     import FreeCADGui as Gui
+    import Sketcher
     from freecad_plus import panel
     from pivy import coin
 
@@ -162,6 +164,25 @@ def verify_p51_snapshot(ui, area, output):
         json.dumps({"camera_height": height, "scene_extent": extent}, indent=2), encoding="utf-8")
     assert max(extent) > 100, f"The saved P-51 airframe is missing from the scene: {extent}"
     assert height is None or height > 100, f"Fit All did not frame the P-51 airframe: {height}"
+    # A late-loaded source can resolve successfully after an erroneous first
+    # lookup. Inspect both the restore diagnostics and the final native links.
+    links = []
+    for doc in App.ActiveDocument.getDependentDocuments():
+        for sketch in doc.Objects:
+            if not sketch.isDerivedFrom("Sketcher::SketchObject"):
+                continue
+            for source, subs in getattr(sketch, "PlusIntersectionSources", ()):
+                if not source.isDerivedFrom("Sketcher::SketchObject"):
+                    continue
+                assert "Invalid" not in sketch.State and "Invalid" not in source.State
+                for sub in subs:
+                    assert any(owner == source and sub in elements for owner, elements in sketch.ExternalGeometry)
+                    assert source.getSubObject(sub) is not None
+                    links.append([sketch.Name, source.Name, sub])
+    (output / "sketch-restore.json").write_text(
+        json.dumps({"module": str(Sketcher.__file__), "links": links}, indent=2), encoding="utf-8")
+    messages = (output / "freecad.log").read_text(encoding="utf-8", errors="replace")
+    assert "cannot find subname" not in messages, "Sketcher reported an unresolved subname during project open"
 
 
 def seed_through_component(catalog, output, expected):

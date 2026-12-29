@@ -11846,6 +11846,14 @@ App::ElementNamePair SketchObject::getElementName(
         // identity against the current exposed shape, never an old edge index.
         const char* mapped = Data::isMappedElement(name);
         if (mapped && mapped[0] == 'g' && marker > mapped) {
+            // Link lists register their saved names while reading the referencing
+            // object, possibly before this sketch has loaded its geometry. The
+            // dependency-ordered onContainerRestored pass retries registration
+            // after all objects have been read, including genuinely empty sketches.
+            if (type == ElementNameType::Export && geoMap.empty()
+                && std::ranges::any_of(getInList(), &App::DocumentObject::isRestoring)) {
+                return resolved;
+            }
             const std::string identity(mapped, marker - mapped);
             const auto index = checkSubName(name);
             const auto& shape = Shape.getShape();
