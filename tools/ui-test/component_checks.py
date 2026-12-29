@@ -126,7 +126,7 @@ def check_batch(ui, output, progress, route):
         assert all(doc.getObject(name) is not None for name in definitions)
         assert item_for(tree, objects[-1]).isSelected() is False
     except Exception:
-        ui.main.grab().save(str(directory / "failure.png"))
+        ui.screenshot().save(str(directory / "failure.png"))
         raise
     finally:
         App.closeDocument(doc.Name)

@@ -346,7 +346,7 @@ def create_sections(ui, output, progress, doc, plan_path, *, require_complete=Fa
         try:
             attach_reference(ui, doc, label, plane, sign, spec, asset)
         except Exception:
-            ui.main.grab().save(str(output / "station-reference-failure.png"))
+            ui.screenshot().save(str(output / "station-reference-failure.png"))
             raise
         progress(output, "step", action=f"trace-and-mirror-station-{label}")
         sketch = section_sketch(ui, doc, label, plane)

@@ -146,22 +146,38 @@ def verify_p51_snapshot(ui, area, output):
     import FreeCAD as App
     import FreeCADGui as Gui
     import Sketcher
+    from PySide6 import QtCore, QtGui
     from freecad_plus import panel
     from pivy import coin
 
     sub = area.activeSubWindow()
     assert sub.property("FreeCADPlusSavedRevision"), sub.windowTitle()
-    assert ui.main.grab().save(str(output / "plm-p51-open.png"))
     assert panel._panel is not None and panel._panel.recovery_actions.isHidden(), (
         panel._panel.message.text() if panel._panel else "Components panel unavailable")
     view = Gui.activeDocument().activeView()
+    viewport = view.graphicsView().viewport()
+    scale = viewport.devicePixelRatioF()
+    origin = viewport.mapTo(ui.main, QtCore.QPoint()) * scale
+    frame = view.getViewer().grabFramebuffer()
+    expected = QtCore.QSize(int(viewport.width() * scale), int(viewport.height() * scale))
+    assert not frame.isNull() and frame.size() == expected, (frame.size(), expected)
+    assert frame.save(str(output / "p51-viewport.png"))
+    path = output / "plm-p51-open.png"
+    assert ui.screenshot().save(str(path))
+    after = view.getViewer().grabFramebuffer()
+    captured = QtGui.QImage(str(path)).copy(QtCore.QRect(origin, frame.size()))
     scan = coin.SoGetBoundingBoxAction(coin.SbViewportRegion(800, 600))
     scan.apply(view.getSceneGraph())
     extent = tuple(scan.getBoundingBox().getSize())
     camera = view.getCameraNode()
     height = camera.height.getValue() if hasattr(camera, "height") else None
     (output / "p51-view-diagnostics.json").write_text(
-        json.dumps({"camera_height": height, "scene_extent": extent}, indent=2), encoding="utf-8")
+        json.dumps({"camera_height": height, "scene_extent": extent,
+                    "viewport_pixels": [origin.x(), origin.y(), frame.width(), frame.height()],
+                    "device_pixel_ratio": scale, "screenshot_matches": captured == frame,
+                    "frame_unchanged": after == frame}, indent=2), encoding="utf-8")
+    assert captured == frame, "Saved P-51 screenshot differs from the native viewport"
+    assert after == frame, "Screenshot changed the P-51 framebuffer"
     assert max(extent) > 100, f"The saved P-51 airframe is missing from the scene: {extent}"
     assert height is None or height > 100, f"Fit All did not frame the P-51 airframe: {height}"
     # A late-loaded source can resolve successfully after an erroneous first
@@ -392,7 +408,7 @@ def check_launch(ui, output, progress, route):
             project = tree.topLevelItem(0)
             assert project.text(1) == expected["root_number"]
             ui.click(tree.viewport(), tree.visualItemRect(project).intersected(tree.viewport().rect()))
-            assert ui.main.grab().save(str(output / "projects.png"))
+            assert ui.screenshot().save(str(output / "projects.png"))
             ui.click(action(catalog.details, "View Project"))
             QtTest.QTest.qWait(150)
             latest = "Latest at all levels"
@@ -446,7 +462,7 @@ def check_launch(ui, output, progress, route):
             saved_node = tree.topLevelItem(0).child(0)
             ui.click(tree.viewport(), tree.visualItemRect(saved_node).intersected(tree.viewport().rect()))
             assert saved_node.text(5) == "Superseded" and action(catalog.details, "Check Out").isEnabled()
-            assert ui.main.grab().save(str(output / "as-saved.png"))
+            assert ui.screenshot().save(str(output / "as-saved.png"))
             verify_files("saved_sha")
             choose_configuration("V00-B")
             assert configuration.currentText() == "V00-B" and tree.topLevelItem(0).text(2) == "V00-B"
@@ -471,7 +487,7 @@ def check_launch(ui, output, progress, route):
             node = tree.topLevelItem(0).child(0)
             ui.click(tree.viewport(), tree.visualItemRect(node).intersected(tree.viewport().rect()))
             assert any("Latest" in s and latest_label in s for s in inspect_child())
-            assert ui.main.grab().save(str(output / "structure.png"))
+            assert ui.screenshot().save(str(output / "structure.png"))
             ui.click(action(catalog.details, "Check Out"))
             QtTest.QTest.qWait(500)
             assert area.activeSubWindow().windowTitle() != "Croft PLM", catalog.note.text()
@@ -479,7 +495,7 @@ def check_launch(ui, output, progress, route):
             ui.click(tabs, tabs.tabRect(idx))
             QtTest.QTest.qWait(200)
             assert any("Checked out by you" in s and latest_label in s for s in inspect_child())
-            assert ui.main.grab().save(str(output / "owned.png"))
+            assert ui.screenshot().save(str(output / "owned.png"))
             step("cancel-check-in-and-retry")
             ui.dialog_after(lambda: ui.click(action(catalog.details, "Check In")),
                             lambda dialog: ui.click(action(dialog, "Cancel")))
@@ -509,7 +525,7 @@ def check_launch(ui, output, progress, route):
             QtTest.QTest.qWait(150)
             released = expected["release_label"]
             assert any(released in s and "Released" in s for s in inspect_child(released))
-            assert ui.main.grab().save(str(output / "released.png"))
+            assert ui.screenshot().save(str(output / "released.png"))
             ui.dialog_after(lambda: ui.click(action(catalog.details, "Check Out for New Revision…")),
                             lambda dialog: ui.click(action(dialog, "Cancel")))
             assert tree.topLevelItem(0).text(2) == "V00-C"
@@ -557,7 +573,7 @@ def check_launch(ui, output, progress, route):
             assert work.catalog.bom(current.data(0, C.Qt.UserRole)["id"]) == {child_revision: 1}
             assert work.catalog.bom(root) == {expected["old"]: 1}
         except Exception:
-            ui.main.grab().save(str(output / "project-failure.png"))
+            ui.screenshot().save(str(output / "project-failure.png"))
             raise
         return
     if route in ("launch-save-snapshot", "launch-child-sketch"):
@@ -643,7 +659,7 @@ def check_launch(ui, output, progress, route):
             ui.click(tree.viewport(), tree.visualItemRect(project).intersected(tree.viewport().rect()))
             for label in ("View Project", "Check Out", "More Actions", "Release…"):
                 action(ui.main, label)
-            assert ui.main.grab().save(str(output / "project-actions.png"))
+            assert ui.screenshot().save(str(output / "project-actions.png"))
 
         def open_project():
             select_project()
@@ -695,7 +711,7 @@ def check_launch(ui, output, progress, route):
             verify_snapshot_save(ui, area, catalog.ctrl, expected, output, step, open_project,
                                  check_in_child, edit_root_number, sketch_fixture=route == "launch-child-sketch")
         except Exception:
-            ui.main.grab().save(str(output / "snapshot-save-failure.png"))
+            ui.screenshot().save(str(output / "snapshot-save-failure.png"))
             raise
         finally:
             for name in list(App.listDocuments()):
@@ -734,7 +750,7 @@ def check_launch(ui, output, progress, route):
         row = catalog.tree.topLevelItem(0)
         assert row.text(0) == "P-51" and row.data(0, C.Qt.UserRole)["root_id"] == root
         assert row.text(edited_column()) == C.QDateTime.currentDateTimeUtc().date().toString("yyyy-MM-dd")
-        assert ui.main.grab().save(str(output / "plm-projects.png"))
+        assert ui.screenshot().save(str(output / "plm-projects.png"))
 
         step("verify-collection-last-edited")
         navigate("Collections")
@@ -742,7 +758,7 @@ def check_launch(ui, output, progress, route):
         assert catalog.tree.topLevelItemCount() > 0
         assert catalog.tree.topLevelItem(0).text(edited_column()) == (
             C.QDateTime.currentDateTimeUtc().date().toString("yyyy-MM-dd"))
-        assert ui.main.grab().save(str(output / "plm-collections.png"))
+        assert ui.screenshot().save(str(output / "plm-collections.png"))
 
     step("open-recent-files")
     navigate("Recent Files")
@@ -753,7 +769,7 @@ def check_launch(ui, output, progress, route):
                catalog.tree.topLevelItem(i).data(0, C.Qt.UserRole)["recorded_at"][:10]
                for i in range(catalog.tree.topLevelItemCount()))
     if root:
-        assert ui.main.grab().save(str(output / "plm-recent-files.png"))
+        assert ui.screenshot().save(str(output / "plm-recent-files.png"))
     step("open-current-revision-in-freecad")
     navigate("All Components")
     tree = catalog.tree
@@ -956,7 +972,7 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
     assert item_for(parts, released).toolTip(0) == "Released"
     assert item_for(parts, draft).toolTip(0) == "Draft"
     assert dock.plm_legend.isVisible()
-    ui.main.grab().save(str(output / "parts-checkout.png"))
+    ui.screenshot().save(str(output / "parts-checkout.png"))
     assert area.activeSubWindow() is readonly
     ui.click(tab, tab.tabRect(1))
     QtTest.QTest.qWait(150)
@@ -964,7 +980,7 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
     assert "Released" in item_for(tree, released).toolTip(0)
     assert "Draft" in item_for(tree, draft).toolTip(0)
     assert dock.plm_legend.isVisible()
-    ui.main.grab().save(str(output / "assembly-status-icons.png"))
+    ui.screenshot().save(str(output / "assembly-status-icons.png"))
 
     step("history-component-lifecycle-icons")
     history = dock.trees[2]
@@ -1074,7 +1090,7 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
         tabs.tabText(tabs.currentIndex()), area.activeSubWindow().windowTitle(),
         area.activeSubWindow().widget().windowTitle())
     assert controller.c.revision(original)["label"] in tabs.tabText(tabs.currentIndex())
-    ui.main.grab().save(str(output / "active-child.png"))
+    ui.screenshot().save(str(output / "active-child.png"))
 
     step("keep-document-after-history-component-header")
     history = dock.trees[2]

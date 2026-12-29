@@ -1,3 +1,23 @@
+## P-51 viewport screenshots · December 29, 2026
+
+The UI harness now reads FreeCAD's active native framebuffer and renders
+the surrounding controls separately. The P-51 check reopens the saved PNG,
+compares its viewport with the original frame and checks that capture left
+the buffer unchanged. A fractional display size exposed a one-pixel rounding
+difference. The check now follows QuarterWidget's truncation at 150% scale.
+
+Updated only the bundled `tools/ui-test` directory after source tests.
+Rollback folder `harness-viewport-20261229-114203`. All 15 bundled files
+match source. Rechecked the installed PLM modules, Sketcher binary, owner
+shortcut, preferences and original OML V01-F hash. No runtime change.
+
+The bundled harness passed first project and reopen (`f9b62b53`) and
+project actions (`29de7c02`, `0a18d513`) with disposable catalogs on the
+private desktop, resource limits and independent watchdog. No overlay.
+Both 1809 × 1059 and 1809 × 1060 captures had zero differing viewport pixels.
+The appearance-import run had unreadable selected tabs in light mode, also
+present on the PLM page without a viewport. Default-theme labels were legible.
+
 ## Sketch reference loading · December 29, 2026
 
 When a dependent restores before its source sketch, registration can

@@ -10,6 +10,42 @@ class Ui:
         self.main = main_window
         self.show_pointer = show_pointer
 
+    def screenshot(self):
+        """Capture the main window without asking Qt to repaint the GL viewport."""
+        import FreeCADGui as Gui
+
+        doc = Gui.activeDocument()
+        view = doc.activeView() if doc else None
+        if not hasattr(view, "getViewer") or not hasattr(view, "graphicsView"):
+            return self.main.grab().toImage()
+        viewport = view.graphicsView().viewport()
+        if not viewport.isVisible() or viewport.window() != self.main:
+            return self.main.grab().toImage()
+
+        # QWidget.grab() forces a GL paint before FreeCAD's queued redraw.
+        # Read the existing native frame and let Qt draw only the surrounding UI.
+        origin = viewport.mapTo(self.main, QtCore.QPoint())
+        visible = viewport.visibleRegion().translated(origin)
+        frame = view.getViewer().grabFramebuffer()
+        if frame.isNull():
+            raise AssertionError("FreeCAD returned an empty viewport framebuffer")
+        scale = self.main.devicePixelRatioF()
+        image = QtGui.QImage(self.main.size() * scale, QtGui.QImage.Format_RGB32)
+        image.setDevicePixelRatio(scale)
+        image.fill(QtCore.Qt.black)
+        surrounding = QtGui.QRegion(self.main.rect()).subtracted(visible)
+        self.main.render(image, QtCore.QPoint(), surrounding)
+        # QuarterWidget truncates fractional dimensions. Keep the native
+        # pixel grid even when Qt rounds the widget size up by one pixel.
+        frame.setDevicePixelRatio(scale)
+        painter = QtGui.QPainter(image)
+        try:
+            painter.setClipRegion(visible)
+            painter.drawImage(origin, frame)
+        finally:
+            painter.end()
+        return image
+
     def click(self, widget, rect=None, *, double=False, modifiers=QtCore.Qt.NoModifier,
               button=QtCore.Qt.LeftButton):
         if not widget.isVisible() or not widget.isEnabled():

@@ -137,7 +137,7 @@ def check_reference_crop(ui, output, progress):
         ui.drag(viewport, point(16 / 64), point(21 / 64))
         QtTest.QTest.qWait(160)
         assert task.margins() == (21, 16, 8, 8), (task.margins(), task.form.status.text())
-        ui.main.grab().save(str(output / 'reference-crop-controls.png'))
+        ui.screenshot().save(str(output / 'reference-crop-controls.png'))
         view.saveImage(str(output / 'reference-crop-viewport.png'), 1000, 640, 'Current')
         top = task.form.margins[2]
         click(top.lineEdit())
@@ -214,7 +214,7 @@ def check_reference_crop(ui, output, progress):
         assert feature.MapMode == 'ObjectXY' and feature.AttachmentSupport[0][0] == yz
         assert_crop(margins)
     except Exception:
-        ui.main.grab().save(str(output / 'reference-crop-failure.png'))
+        ui.screenshot().save(str(output / 'reference-crop-failure.png'))
         raise
     finally:
         if reference_image_task._active is not None:

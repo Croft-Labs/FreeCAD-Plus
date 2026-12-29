@@ -70,7 +70,18 @@ and retain the linked airframe at its saved relative path. The harness
 copies both archives into its disposable catalog, opens the top-level
 component from Projects, checks that it stays out of recovery and that the
 native viewport frames the airframe, then closes the read-only tab. The
-run directory includes the viewport capture and scene dimensions.
+run directory includes the full window (`plm-p51-open.png`), FreeCAD's native
+frame (`p51-viewport.png`) and `p51-view-diagnostics.json`. The check compares
+the saved PNG's viewport pixels with that frame and verifies the framebuffer
+was unchanged by capture. The diagnostics give the physical pixel rectangle
+as x, y, width, height, the display scale and the scene dimensions.
+
+Use `ui.screenshot()` for main-window evidence. It reads the active 3D view
+through FreeCAD's viewer and renders the surrounding controls separately.
+Grabbing the whole window or the OpenGL widget directly through Qt can
+introduce stripes before FreeCAD's queued redraw. Standalone dialogs and
+individual controls without a 3D view can still use `grab()`.
+
 For the sketch restore regression, use an assembly with the V01-F airframe.
 The harness checks that the sketch intersections resolve through native
 external geometry and fails on a Sketcher `cannot find subname` diagnostic.

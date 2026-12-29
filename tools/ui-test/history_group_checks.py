@@ -188,7 +188,7 @@ def check_history_groups(ui, output, progress):
         dock_bottom = listing._fit_host.contentsRect().bottom()
         footer_bottom = create.mapTo(listing._fit_host, QtCore.QPoint(0, create.height())).y()
         assert 0 <= dock_bottom - footer_bottom <= 80, (dock_bottom, footer_bottom)
-        ui.main.grab().save(str(output / 'history-group-list-fit.png'))
+        ui.screenshot().save(str(output / 'history-group-list-fit.png'))
         cancel = next(b for b in form.findChildren(QtWidgets.QPushButton) if b.text() == 'Cancel')
         ui.click(cancel)
         QtTest.QTest.qWait(150)
@@ -215,7 +215,7 @@ def check_history_groups(ui, output, progress):
         color = sample.pixelColor(round((row_rect.left() + .8 * row_rect.width()) * scale),
                                   round(row_rect.center().y() * scale))
         assert color.red() > color.green() and color.red() > color.blue(), color.name()
-        ui.main.grab().save(str(output / 'history-group-blocked.png'))
+        ui.screenshot().save(str(output / 'history-group-blocked.png'))
         QtTest.QTest.keyClick(listing, QtCore.Qt.Key_Delete)
         assert listing.count() == 3
         QtTest.QTest.qWait(100)
@@ -302,7 +302,7 @@ def check_history_groups(ui, output, progress):
         assert item_for(station).isSelected()
         assert tree.visualItemRect(item_for(station)).intersects(tree.viewport().rect())
         assert tree.verticalScrollBar().value() > 0
-        ui.main.grab().save(str(output / 'history-sketch-selection.png'))
+        ui.screenshot().save(str(output / 'history-sketch-selection.png'))
 
         step('viewport-and-history-image-selection')
         prefs = App.ParamGet('User parameter:BaseApp/Preferences/View')
@@ -332,7 +332,7 @@ def check_history_groups(ui, output, progress):
         QtTest.QTest.qWait(150)
         assert item_for(images[1]).isSelected()
         assert dock._image_outline.frames and dock._image_outline.frames != first
-        ui.main.grab().save(str(output / 'history-image-selection.png'))
+        ui.screenshot().save(str(output / 'history-image-selection.png'))
         capture = str(output / 'history-image-viewport.png')
         view.saveImage(capture, 800, 520, 'Current')
         pixels = QtGui.QImage(capture).convertToFormat(QtGui.QImage.Format_RGBA8888)
@@ -712,7 +712,7 @@ def check_history_groups(ui, output, progress):
         QtTest.QTest.qWait(800)
         assert not Gui.activeDocument().getInEdit()
     except Exception:
-        ui.main.grab().save(str(output / 'history-group-failure.png'))
+        ui.screenshot().save(str(output / 'history-group-failure.png'))
         raise
     finally:
         if panel._panel._history_group_task is not None:

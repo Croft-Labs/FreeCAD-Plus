@@ -346,7 +346,7 @@ def check_oml_attachment(ui, output, progress):
                 choose(doc.getObject(target), QtCore.Qt.ControlModifier)
             task = attachment(doc.getObject(target))
             assert task.valid, task.status.text()
-            ui.main.grab().save(str(output / (target + '-panel.png')))
+            ui.screenshot().save(str(output / (target + '-panel.png')))
             if target == 'Plane001':
                 ui.click(task.completion.apply)
                 wait(600)
@@ -480,7 +480,7 @@ def check_oml_point_type(ui, output, progress):
             labels = [a.text() for a in menu.actions()]
             assert menu.objectName() == "BSplinePointMenu", labels
             assert [a.text() for a in menu.actions() if a.isChecked()] == [expected], labels
-            ui.main.grab().save(str(output / (expected + "-panel.png")))
+            ui.screenshot().save(str(output / (expected + "-panel.png")))
             menu.grab().save(str(output / (expected + "-menu.png")))
             if target:
                 action = next(a for a in menu.actions() if a.text() == target)
@@ -542,7 +542,7 @@ def check_oml_point_type(ui, output, progress):
         edit_point(doc, "Smooth", None)
         step("verified-oml-smooth-and-76-constraints")
     except Exception:
-        ui.main.grab().save(str(output / "oml-point-failure.png"))
+        ui.screenshot().save(str(output / "oml-point-failure.png"))
         raise
     finally:
         if App.ActiveDocument:
@@ -734,10 +734,10 @@ def check_through_spline_editor(ui, output, progress):
         ui.click(points.viewport(), points.visualItemRect(points.item(1)))
         point_type = control("BSplinePointType", QtWidgets.QComboBox)
         assert point_type.currentText() == "Corner Point" and not point_type.isEnabled()
-        ui.main.grab().save(str(output / "p51-straight-join.png"))
+        ui.screenshot().save(str(output / "p51-straight-join.png"))
         ui.click(control("BSplineFinish"))
     except Exception:
-        ui.main.grab().save(str(output / "p51-spline-failure.png"))
+        ui.screenshot().save(str(output / "p51-spline-failure.png"))
         raise
     finally:
         App.closeDocument(doc.Name)
@@ -814,7 +814,7 @@ def inspect_plm_side_profile(ui, output, progress, *, route="p51-plm-profile"):
         info = {"part": record["part_number"], "revision_id": record["id"],
                 "redundant_constraints": redundant, "curves": curves}
         (output / "p51-side-profile.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
-        ui.main.grab().save(str(output / "p51-side-profile.png"))
+        ui.screenshot().save(str(output / "p51-side-profile.png"))
     finally:
         if doc.Name in App.listDocuments():
             App.closeDocument(doc.Name)
@@ -1216,7 +1216,7 @@ def check_sketch_scene(ui, output, progress):
         check_guides()
         if index:
             assert not b.Visibility and img.Visibility and not doc.LaterSketch.Visibility, 'Sketch edit leaked modeling visibility'
-        ui.main.grab().save(str(output/('view'+str(index)+'.png')))
+        ui.screenshot().save(str(output/('view'+str(index)+'.png')))
         box=next(w for w in ui.main.findChildren(W.QDialogButtonBox,"SketchOperationControls") if w.isVisible())
         ui.click(box.button(W.QDialogButtonBox.Close))
         wait(830)
@@ -1487,7 +1487,7 @@ def check_spline_snaps(ui, output, progress):
         ui.click(up)
         assert listing.currentRow() == 1
         step("check-reordered-directions")
-        ui.main.grab().scaledToWidth(1250).save(str(output / "relations.png"))
+        ui.screenshot().scaledToWidth(1250).save(str(output / "relations.png"))
         from pivy import coin
 
         def colors(key):
@@ -1758,7 +1758,7 @@ def check_spline_creation(ui, output, progress):
             ui.click(points.viewport(), points.visualItemRect(points.item(1)))
             QtTest.QTest.keyClick(points, QtCore.Qt.Key_Delete)
             assert points.count() == 4, f"{mode}: Delete did not remove an interior entry"
-            ui.main.grab().save(str(output / (slug + ".png")))
+            ui.screenshot().save(str(output / (slug + ".png")))
             ui.click(finish)
             QtTest.QTest.qWait(160)
             curves = [curve for curve in sketch.Geometry if curve.TypeId == "Part::GeomBSplineCurve"]
@@ -1915,7 +1915,7 @@ def check_spline_creation(ui, output, progress):
                 view = gui_doc.activeView()
                 viewport = view.graphicsView().viewport()
     except Exception:
-        ui.main.grab().save(str(output / "spline-creation-failure.png"))
+        ui.screenshot().save(str(output / "spline-creation-failure.png"))
         raise
     finally:
         if App.ActiveDocument is not None:

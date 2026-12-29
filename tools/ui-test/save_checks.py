@@ -289,7 +289,7 @@ def run(output, routes, stall, p51):
                     check_save(ui, output / route, route)
             except Exception as error:
                 if route == "launch-checkout-readonly":
-                    ui.main.grab().save(str(output / (route + "-failure.png")))
+                    ui.screenshot().save(str(output / (route + "-failure.png")))
                 check.update(status="fail", error=traceback.format_exc())
                 progress(output, "action_failed", action=route, error_type=type(error).__name__)
             else:

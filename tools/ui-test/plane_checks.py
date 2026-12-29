@@ -104,7 +104,7 @@ def check_planes(ui, output, progress):
                 assert task.revisions >= 2, (task.status.text(), method, field.hasFocus(), ui.main.isActiveWindow())
             wait(400)
             if index == 0:
-                ui.main.grab().save(str(output / 'panel.png'))
+                ui.screenshot().save(str(output / 'panel.png'))
             assert task.valid and task.completion.done.isEnabled(), (task.status.text(), task.refs)
             verify(task.preview_placement, normal, through)
             ui.click(task.completion.done)
