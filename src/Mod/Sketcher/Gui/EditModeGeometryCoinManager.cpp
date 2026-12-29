@@ -215,9 +215,14 @@ void EditModeGeometryCoinManager::updateGeometryColor(
             ? SbColor(0.0f, 0.0f, 0.0f)
             : drawingParameters.FullyConstraintElementColor;
     }
+    // Ray picking uses the nearest depth even when the overlay ignores depth.
+    // Keep the exposed origin ahead of the axes but behind even the lowest curve.
+    const float originHeight = qApp->property("FreeCADPlusSplineCreation").toBool()
+        ? (drawingParameters.zCross + drawingParameters.zLowLines) * 0.5f
+        : drawingParameters.zRootPoint;
     editModeScenegraphNodes.OriginPointCoordinate->point.set1Value(
         0,
-        SbVec3f(0, 0, viewOrientationFactor * drawingParameters.zRootPoint)
+        SbVec3f(0, 0, viewOrientationFactor * originHeight)
     );
 
     for (auto l = 0; l < geometryLayerParameters.getCoinLayerCount(); l++) {

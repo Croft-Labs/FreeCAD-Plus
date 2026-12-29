@@ -1673,6 +1673,77 @@ def check_spline_snaps(ui, output, progress):
             App.closeDocument(App.ActiveDocument.Name)
 
 
+def check_sketch_guide_priority(ui, output, progress):
+    """Click through coincident sketch guides, then verify the exposed guides."""
+    import Part
+    from freecad_plus import editing
+
+    doc = document.new_document("Sketch guide priority")
+    try:
+        owner = editing.edit((document.validate(doc).Group[0],))
+        sketch = owner.newObject("Sketcher::SketchObject", "Sketch")
+        vector = App.Vector
+        sketch.addGeometry(Part.LineSegment(vector(-40, 0, 0), vector(40, 0, 0)), False)
+        sketch.addGeometry(Part.LineSegment(vector(0, 10, 0), vector(0, 35, 0)), True)
+        sketch.addGeometry(Part.LineSegment(vector(0, -24, 0), vector(24, -24, 0)), False)
+        gui = Gui.activeDocument()
+        view = gui.activeView()
+        viewport = view.graphicsView().viewport()
+
+        def enter():
+            doc.recompute()
+            assert gui.setEdit(sketch.Name)
+            QtTest.QTest.qWait(700)
+            view.fitAll()
+            QtTest.QTest.qWait(400)
+
+        def pick(x, y, expected):
+            progress(output, "step", action=f"pick-{expected}-at-{x}-{y}")
+            Gui.Selection.clearSelection()
+            px, py = view.getPointOnViewport(gui.EditingTransform.multVec(vector(x, y, 0)))
+            ratio = viewport.devicePixelRatioF()
+            point = QtCore.QPoint(round(px / ratio), round(viewport.height() - (py + 1) / ratio))
+            move = QtGui.QMouseEvent(
+                QtCore.QEvent.MouseMove, QtCore.QPointF(point),
+                QtCore.QPointF(viewport.mapToGlobal(point)),
+                QtCore.Qt.NoButton, QtCore.Qt.NoButton, QtCore.Qt.NoModifier,
+            )
+            QtWidgets.QApplication.sendEvent(viewport, move)
+            QtTest.QTest.qWait(150)
+            ui.click(viewport, QtCore.QRect(point, QtCore.QSize(1, 1)))
+            QtTest.QTest.qWait(200)
+            hits = [name.split(".")[-1] for entry in Gui.Selection.getSelectionEx()
+                    for name in entry.SubElementNames]
+            with (output / "picks.txt").open("a") as report:
+                print(x, y, expected, hits, file=report)
+            assert hits == [expected], (x, y, expected, hits)
+
+        enter()
+        frame = ui.screenshot()
+        ratio = viewport.devicePixelRatioF()
+        middle = viewport.mapTo(ui.main, viewport.rect().center())
+        frame.copy(round(middle.x() * ratio) - 430, round(middle.y() * ratio) - 260,
+                   860, 520).save(str(output / "overlap.png"))
+        pick(18, 0, "Edge1")
+        pick(0, 0, "Edge1")
+        pick(0, 21, "Edge2")
+        pick(0, -24, "Vertex5")
+        pick(0, -12, "V_Axis")
+        gui.resetEdit()
+        sketch.addGeometry(Part.Point(vector(0, 0, 0)), False)
+        enter()
+        pick(0, 0, "Vertex7")
+        gui.resetEdit()
+        sketch.delGeometry(3)
+        sketch.delGeometry(0)
+        enter()
+        pick(0, 0, "RootPoint")
+        pick(14, 0, "H_Axis")
+        gui.resetEdit()
+    finally:
+        App.closeDocument(doc.Name)
+
+
 def check_spline_creation(ui, output, progress):
     from freecad_plus import editing
     from shiboken6 import isValid

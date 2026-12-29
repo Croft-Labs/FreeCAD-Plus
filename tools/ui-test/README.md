@@ -154,6 +154,11 @@ Use `--plane-methods` to exercise the nine New Plane choices with disposable
 reference geometry. Covers both parallel-plane pick orders, invalid inputs,
 preview, creation, save/reopen, editing, recomputation and sketch placement.
 
+Use `--hidden --sketch-guide-priority` to check normal and construction
+edges over the axes, a line and a point over the origin, and exposed guides.
+The harness records the clicked subelements in `picks.txt` and captures
+the overlapping sketch in `overlap.png` in its disposable run directory.
+
 Use `--spline-creation` to place, drag, and delete draft entries in both modes,
 verify the finished geometry, and cancel a draft. The snap fixture checks
 the Through points default, endpoint and last-row deletion, the two-point

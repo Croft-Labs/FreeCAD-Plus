@@ -279,6 +279,9 @@ def run(output, routes, stall, p51):
                 elif route == "plane-methods":
                     from plane_checks import check_planes
                     check_planes(ui, output, progress)
+                elif route == "sketch-guide-priority":
+                    from p51_checks import check_sketch_guide_priority
+                    check_sketch_guide_priority(ui, output, progress)
                 elif route == "spline-creation":
                     from p51_checks import check_spline_creation
                     check_spline_creation(ui, output, progress)

@@ -43,6 +43,7 @@
 
 #include <Base/Exception.h>
 #include <Gui/Inventor/MarkerBitmaps.h>
+#include <Gui/Inventor/SmSwitchboard.h>
 #include <Gui/Inventor/SoFCBoundingBox.h>
 #include <Mod/Sketcher/App/Constraint.h>
 #include <Mod/Sketcher/App/GeoList.h>
@@ -989,6 +990,15 @@ void EditModeCoinManager::createEditModeInventorNodes()
     editModeScenegraphNodes.OriginPointSet->markerIndex
         = Gui::Inventor::MarkerBitmaps::getMarkerIndex("CIRCLE_FILLED", drawingParameters.markerSize);
     originPointRoot->addChild(editModeScenegraphNodes.OriginPointSet);
+
+    if (guides != editModeScenegraphNodes.EditRoot) {
+        // SoAnnotation draws after the depth-tested scene. Draw the sketch in
+        // that same pass, over the guides, with vertices over their curves.
+        for (auto* group : {editModeScenegraphNodes.CurvesGroup, editModeScenegraphNodes.PointsGroup}) {
+            guides->addChild(group);
+            editModeScenegraphNodes.EditRoot->removeChild(group);
+        }
+    }
 
     // stuff for the EditCurves +++++++++++++++++++++++++++++++++++++++
     SoSeparator* editCurvesRoot = new SoSeparator;

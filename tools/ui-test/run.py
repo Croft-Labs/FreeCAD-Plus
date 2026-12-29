@@ -335,6 +335,8 @@ def main():
                         help="Parent directory for retained test runs")
     parser.add_argument("--report-root", type=Path, default=TEMP_ROOT / "ui-harness-reports")
     parser.add_argument("--smoke", action="store_true", help="Open and dismiss the real File menu")
+    parser.add_argument("--sketch-guide-priority", action="store_true",
+                        help="Pick sketch geometry overlapping the axes and origin in a disposable document")
     parser.add_argument("--external-intersection", action="store_true",
                         help="Check linked intersections at crossings and endpoints in a disposable sketch")
     parser.add_argument("--plane-methods", action="store_true", help="Check all nine plane definitions")
@@ -465,6 +467,10 @@ def main():
             parser.error("A configured startup check requires an existing --fixture")
         if args.plm_startup and (args.smoke or args.controlled_stall or args.components_batch or args.spline_toolbar):
             parser.error("--plm-startup requires a dedicated run")
+        if args.sketch_guide_priority and (args.external_intersection or args.reference_crop
+                                          or args.p51_copy_of or args.plm_startup or args.p51_plm_profile
+                                          or args.controlled_stall or args.components_batch):
+            parser.error("--sketch-guide-priority requires a dedicated disposable document")
         if args.external_intersection and any((
             args.smoke, args.controlled_stall, args.components_batch, args.reference_crop,
             args.plane_methods, args.task_footer, args.spline_toolbar, args.property_editor,
@@ -478,6 +484,8 @@ def main():
             args.routes = ("file-menu-smoke", "assembly-batch", "history-batch", "history-groups")
         elif args.reference_crop:
             args.routes = ("file-menu-smoke", "reference-crop")
+        elif args.sketch_guide_priority:
+            args.routes = ("file-menu-smoke", "sketch-guide-priority")
         elif args.smoke:
             args.routes = ("file-menu-smoke",)
         elif args.external_intersection:

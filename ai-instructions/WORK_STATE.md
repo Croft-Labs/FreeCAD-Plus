@@ -1,3 +1,19 @@
+## Sketch geometry over guides · December 29, 2026
+
+In Plus sketch editing, render the axes and origin above the reference
+image, then draw curves and vertices in that order. Use the depth between
+the axes and the lowest line layer for the origin so exposed guides can
+still be picked. The owner requested immediate implementation.
+
+The bounded hidden harness with an independent watchdog caught an exposed
+origin tying with the horizontal axis in e383620c. The corrected development
+build passed File menu and all eight click checks in 46277da4. Run
+`--hidden --sketch-guide-priority` to reproduce this on a disposable sketch.
+Installed SketcherGui.pyd with verified backup under
+`rollback/sketch-guide-priority-20261229-141446`. Restart to load the new
+module in an existing session. The installed executable passed the smoke
+check and all eight picks in 50b9fec3 with the owner appearance imported.
+
 ## Sketch table units · December 29, 2026
 
 The Dimensions and variables table now records the explicit unit on the
