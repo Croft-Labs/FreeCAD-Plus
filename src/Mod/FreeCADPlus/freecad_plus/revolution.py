@@ -66,6 +66,11 @@ def validate(definition, refs, links, values, feature=None, *, stored=False):
                             for label, roles in missing.items())
         raise ValueError(f'Revolve lost references to {details}. '
                          'Undo the source edit or edit Revolve and reselect the missing inputs.')
+    if stored and v['axis'] == 'Selected axis / line' and 'axis' in links:
+        source, axis = links['axis']
+        if axis and refs and all(obj == source and sub == axis for obj, sub in refs):
+            raise ValueError(f'Revolve profile and axis both resolve to the same edge in {source.Label}. '
+                             'Edit Revolve and reselect the profile and straight axis.')
     refs = [profile_reference(ref) for ref in planes.canonical(definition, refs, stored=stored)]
     validate_profiles(definition, refs, v['output'])
     if v['output'] == 'Sheet':

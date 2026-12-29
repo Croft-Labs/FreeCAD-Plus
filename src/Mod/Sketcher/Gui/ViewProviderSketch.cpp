@@ -4371,8 +4371,8 @@ void ViewProviderSketch::deleteSelected()
     }
 }
 
-// Use the sketch's current subelement names, including construction geometry.
-// Shape edge numbers can differ from the indices used by the sketch editor.
+// Resolve persistent geometry IDs. Public shape numbering skips construction
+// elements and can differ from the editor indices even before a deletion.
 static bool confirmReferencedGeometryDeletion(Sketcher::SketchObject* sketch,
                                               const std::set<int>& geometry)
 {
@@ -4391,7 +4391,7 @@ static bool confirmReferencedGeometryDeletion(Sketcher::SketchObject* sketch,
             }
             std::vector<App::DocumentObject*> objects;
             std::vector<std::string> subs;
-            link->getLinks(objects, true, &subs, false);
+            link->getLinks(objects, true, &subs, true);
             bool affected = false;
             for (size_t i = 0; i < subs.size() && i < objects.size(); ++i) {
                 int id;

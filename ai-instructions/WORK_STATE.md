@@ -1,3 +1,20 @@
+## Persisted sketch identities and OML recovery | December 29, 2026
+
+The working backup already pointed every Revolve pick at g258. Harness
+dab6d44b verified the saved same-edge diagnostic. Native deletion now consults
+mapped names because shape edge numbers skip construction geometry. Ninja
+rebuilt SketcherGui. Development 1edf980e and installed 68261d9d checked
+Revolve on editor edges 5, 8 and 9, Station A on 10, FS A Section on 11
+and Station B on 12. Unreferenced construction deletion remained available.
+Working backup sketch-identity-20261229-181918 covers both verified files.
+
+Installed 3ed49d4f split the replacement spline at the first station on a
+disposable working draft, restored the affected constraints, linked the forward
+portion to FS A Section and rebuilt the nose profile about its baseline.
+Save, reopen and forced recompute returned one valid solid and five section
+constraints. The standalone recovery is outside PLM. Draft and vault hashes
+matched the initial values.
+
 ## Sketch references | December 29, 2026
 
 Session 6c4a9d reported missing sketch links after geometry deletion. The saved
