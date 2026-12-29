@@ -166,6 +166,12 @@ previews the corresponding point, curve or constraint in the viewport. Use the
 horizontal/vertical symbol offset for Block on a line. Anchor a spline's Block
 symbol beside its first point, perpendicular to the starting tangent.
 
+Include Internal Alignment by subtype on its associated geometry. Make Weight
+available on the spline when its pole circles are hidden. Hovering a constraint
+previews each referenced point or curve, including the third reference of
+symmetry and refraction. Clicking selects the original constraint by number.
+Keep solver relationships and visibility settings intact.
+
 Review eb4fbf0bbb6c used an isolated snapshot from 14168a0fb5, current and
 proposed images baseline-80089bf5 and candidate-7ea37e2d, and an isolated
 test-menu fixture. The owner approved in chat with the explicit removal of

@@ -1,3 +1,9 @@
+## Sketch constraint coverage | December 29, 2026
+
+- [x] Cover all 19 native constraint types in the
+  [nearby selection](ui-ux-specs/MODEL_VIEW_WINDOW.md) suite. Include hidden
+  spline Weight, Internal Alignment and three-reference previews.
+
 ## Sketch constraint selection | December 29, 2026
 
 - [x] Fix [nearby sketch selection](ui-ux-specs/MODEL_VIEW_WINDOW.md)

@@ -65,7 +65,7 @@ def check_nearby_selection(ui, output, progress):
             crop.save(str(output / (tag + '.png')))
             return crop.pixelColor(10, 10).name()
 
-        def choose(pt, title, tag):
+        def choose(pt, title, tag, probe=None):
             progress(output, 'step', action=tag)
             move(pt)
 
@@ -116,6 +116,15 @@ def check_nearby_selection(ui, output, progress):
                         assert sample(pt, 'joint-hover') != idle
                     if tag == 'block':
                         assert sample(pt, 'block-hover') != line_idle
+                    if probe:
+                        if tag in ('InternalAlignment', 'Weight', 'SnellsLaw'):
+                            ui.screenshot().save(str(output / (tag + '-preview.png')))
+                        targets, baseline = probe
+                        changes = [sum(a != b for a, b in zip(base, pixels(pt)))
+                                   for pt, base in zip(targets, baseline)]
+                        with (output / 'matrix.txt').open('a') as report:
+                            print(tag, title_match, changes, file=report)
+                        assert all(changes[:-1]) and not changes[-1], (tag, 'hover', changes)
                     ui.click(sub, sub.actionGeometry(action))
             ui.dialog_after(lambda: ui.click(vp, QtCore.QRect(pt, QtCore.QSize(1, 1)), button=QtCore.Qt.RightButton), inspect, popup=True)
             wait(300)
@@ -213,6 +222,113 @@ def check_nearby_selection(ui, output, progress):
         move(project(-25, 28))
         ui.screenshot().save(str(output / 'blocked-sketch.png'))
         gui.resetEdit()
+        s.Visibility = False
+        s = owner.newObject('Sketcher::SketchObject', 'ConstraintMatrix')
+
+        def segment(x, y, x2, y2):
+            return s.addGeometry(Part.LineSegment(v(x, y, 0), v(x2, y2, 0)), False)
+
+        def circle(x, y, radius):
+            return s.addGeometry(Part.Circle(v(x, y, 0), v(0, 0, 1), radius), False)
+
+        cases = []
+
+        def case(kind, args, pick, *targets):
+            index = s.addConstraint(Sketcher.Constraint(kind, *args))
+            cases.append((kind, index, pick, targets))
+
+        # Each fixture has a distinct body and a known probe away from its icon.
+        a = segment(-70, 42, -70, 58)
+        case('Vertical', (a,), (-70, 45), (-70, 55))
+        a = segment(-45, 43, -29, 51)
+        b = segment(-45, 51, -29, 59)
+        case('Parallel', (a, b), (-41, 45), (-33, 49), (-33, 57))
+        a = circle(-7, 50, 6)
+        b = segment(-17, 44, 4, 44)
+        case('Tangent', (a, b), (-14, 44), (-7, 56), (1, 44))
+        a = segment(17, 42, 33, 50)
+        case('DistanceX', (a, 1, a, 2, 16.), (17, 42), (33, 50))
+        a = segment(48, 42, 54, 58)
+        case('DistanceY', (a, 1, a, 2, 16.), (48, 42), (54, 58))
+        a = segment(-75, 13, -59, 29)
+        case('Angle', (a, .7853981633974483), (-71, 17), (-63, 25))
+        a = segment(-46, 14, -30, 14)
+        b = segment(-36, 19, -36, 30)
+        case('Perpendicular', (a, b), (-43, 14), (-33, 14), (-36, 25))
+        a = circle(-9, 21, 7)
+        case('Radius', (a, 7.), (-16, 21), (-9, 28))
+        a = segment(15, 15, 27, 15)
+        b = segment(15, 24, 27, 24)
+        case('Equal', (a, b), (18, 15), (24, 15), (24, 24))
+        a = segment(48, 21, 56, 29)
+        b = segment(43, 21, 62, 21)
+        case('PointOnObject', (a, 1, b), (48, 21), (48, 21), (57, 21))
+        a = segment(-74, -18, -73, -10)
+        b = segment(-56, -18, -55, -10)
+        c = segment(-65, -18, -66, -25)
+        case('Symmetric', (a, 1, b, 1, c, 1), (-74, -18), (-56, -18), (-65, -18))
+        a = circle(-36, -16, 7)
+        case('Diameter', (a, 14.), (-43, -16), (-36, -9))
+        a = segment(-15, -24, -9, -16)
+        b = segment(-9, -16, -3, -8)
+        c = segment(-19, -16, 2, -16)
+        s.addConstraint(Sketcher.Constraint('Coincident', a, 2, b, 1))
+        s.addConstraint(Sketcher.Constraint('PointOnObject', a, 2, c))
+        case('SnellsLaw', (a, 2, b, 1, c, 1.), (-12, -20), (-12, -20), (-6, -12), (-16, -16))
+        ellipse = s.addGeometry(Part.Ellipse(v(21, -16, 0), 9, 5), False)
+        s.exposeInternalGeometry(ellipse)
+        align = next(i for i, con in enumerate(s.Constraints)
+                     if con.Type == 'InternalAlignment' and con.Second == ellipse)
+        # Use distinct locations on the ellipse and its major axis, away
+        # from the overlapping minor-axis endpoint used for right-click.
+        cases.append(('InternalAlignment', align, (21, -11), [(26.4, -12), (15, -16)]))
+        spline = Part.BSplineCurve()
+        spline.buildFromPolesMultsKnots([v(43, -23, 0), v(49, -9, 0), v(57, -9, 0),
+                                         v(63, -23, 0)], [4, 4], [0., 1.], False, 3)
+        curve = s.addGeometry(spline, False)
+        s.exposeInternalGeometry(curve)
+        helper = next(i for i in range(curve + 1, s.GeometryCount)
+                      if s.Geometry[i].TypeId == 'Part::GeomCircle')
+        weights = [i for i, con in enumerate(s.Constraints) if con.Type == 'Weight']
+        weight = weights[0] if weights else s.addConstraint(Sketcher.Constraint('Weight', helper, 1.))
+        center = spline.value(.5)
+        cases.append(('Weight', weight, (43, -23), [(center.x, center.y)]))
+        # Keep one unrelated curve under observation for every preview.
+        segment(15, -36, 31, -36)
+        doc.recompute()
+        assert s.solve() == 0
+        assert gui.setEdit(s.Name)
+        wait(700)
+        view = gui.activeView()
+        vp = view.graphicsView().viewport()
+        view.fitAll()
+        wait(500)
+        ui.screenshot().save(str(output / 'matrix.png'))
+        failures = []
+
+        def pixels(xy):
+            frame = view.getViewer().grabFramebuffer()
+            pos = project(*xy)
+            scale = vp.devicePixelRatioF()
+            x, y = round(pos.x() * scale), round(pos.y() * scale)
+            return [frame.pixelColor(x + dx, y + dy).rgb() for dx in range(-3, 4)
+                    for dy in range(-3, 4)]
+
+        for kind, index, anchor, probes in cases:
+            Gui.Selection.clearSelection()
+            move(project(34, 32))
+            targets = (*probes, (23, -36))
+            before = [pixels(pt) for pt in targets]
+            target = 'Constraint' + str(index + 1)
+            try:
+                picked = choose(project(*anchor), target, kind, (targets, before))
+                assert picked == [target], (target, picked)
+                progress(output, 'step', action='verified-' + kind)
+            except AssertionError as exc:
+                failures.append((kind, str(exc)))
+                progress(output, 'step', action='failed-' + kind)
+        gui.resetEdit()
+        assert not failures, failures
     finally:
         App.closeDocument(doc.Name)
 

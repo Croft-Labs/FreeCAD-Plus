@@ -1,3 +1,13 @@
+## Sketch constraint coverage | December 29, 2026
+
+Select follows spline control-circle weights back to the visible spline and
+includes Internal Alignment with its subtype. Point references preview their
+endpoints. Snell's law previews both rays and the interface. The protected
+nearby-selection harness now checks the 15 additional native types for
+specific hover and selection IDs, changes at target locations and a stable
+unrelated line. Development run 0632e687 and installed run 19005db6 passed
+on disposable fixtures. Working backup constraint-coverage-20261229-155341.
+
 ## Sketch constraint selection | December 29, 2026
 
 Coincident vertices share highlight state across linked endpoints. Selection

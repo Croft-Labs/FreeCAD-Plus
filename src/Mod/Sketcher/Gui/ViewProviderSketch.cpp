@@ -5340,6 +5340,16 @@ bool ViewProviderSketch::generateContextMenu(const Gui::View3DInventorViewer* vi
         const auto& hits = ray.getPickedPointList();
         const auto display = getDisplayConstraints();
         std::map<std::string, Candidate> nearest;
+        const auto& constraints = getSketchObject()->Constraints.getValues();
+        // Plus hides control circles. Their weight belongs to the visible
+        // spline for picking, but the menu must keep the real constraint ID.
+        std::map<int, int> poleOwners;
+        for (const auto* c : constraints) {
+            if (c->Type == Sketcher::InternalAlignment
+                && c->AlignmentType == Sketcher::BSplineControlPoint) {
+                poleOwners.emplace(c->First, c->Second);
+            }
+        }
         for (int i = 0; i < hits.getLength(); ++i) {
             auto* hit = hits[i];
             auto result = editCoinManager->detectPreselection(hit);
@@ -5355,24 +5365,28 @@ bool ViewProviderSketch::generateContextMenu(const Gui::View3DInventorViewer* vi
                     nearest.insert_or_assign(sub, Candidate{sub, title, distance, point, guide});
                 }
             };
-            const int count = getSketchObject()->Constraints.getSize();
             auto offerConstraint = [&](int index) {
-                const auto* constraint = getSketchObject()->Constraints.getValues()[index];
+                const auto* constraint = constraints[index];
+                auto label = QString::fromStdString(constraint->typeToString());
+                if (constraint->Type == Sketcher::InternalAlignment) {
+                    label = tr("Internal alignment (%1)").arg(
+                        QString::fromStdString(constraint->internalAlignmentTypeToString())
+                    );
+                }
                 offer(Sketcher::PropertyConstraintList::getConstraintName(index),
-                      tr("%1 (Constraint %2)").arg(QString::fromStdString(constraint->typeToString()))
-                          .arg(index + 1));
+                      tr("%1 (Constraint %2)").arg(label).arg(index + 1));
             };
-            // Coincidences have no icon. Other constraints can also be picked
-            // from the geometry they act on, even when their icons overlap.
+            // Include constraints without icons and those obscured by other symbols.
             auto offerAttached = [&](int geo, Sketcher::PointPos pos) {
-                for (int index = 0; index < count; ++index) {
-                    const auto* constraint = getSketchObject()->Constraints.getValues()[index];
-                    if (constraint->Type == Sketcher::InternalAlignment) {
-                        continue;  // Hidden solver helpers for poles and knots.
-                    }
-                    if (pos == Sketcher::PointPos::none
-                            ? constraint->involvesGeoId(geo)
-                            : constraint->involvesGeoIdAndPosId(geo, pos)) {
+                for (int index = 0; index < static_cast<int>(constraints.size()); ++index) {
+                    const auto* constraint = constraints[index];
+                    const bool attached = pos == Sketcher::PointPos::none
+                        ? constraint->involvesGeoId(geo)
+                        : constraint->involvesGeoIdAndPosId(geo, pos)
+                            || constraint->involvesGeoIdAndPosId(geo, Sketcher::PointPos::none);
+                    if (attached || (constraint->Type == Sketcher::Weight
+                                     && poleOwners.contains(constraint->First)
+                                     && poleOwners.at(constraint->First) == geo)) {
                         offerConstraint(index);
                     }
                 }

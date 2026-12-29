@@ -163,6 +163,7 @@ void EditModeGeometryCoinManager::updateGeometryColor(
     constexpr int hover = 1;
     constexpr int selectedPoint = 2;
     const auto constraints = ViewProviderSketchCoinAttorney::getConstraints(viewProvider);
+    std::set<int> previewPoles;
     for (int index = 0; index < static_cast<int>(constraints.size()); ++index) {
         const auto* c = constraints[index];
         const Endpoint first{c->First, c->FirstPos};
@@ -179,10 +180,32 @@ void EditModeGeometryCoinManager::updateGeometryColor(
             }
         }
         else if (preview) {
-            for (auto geo : {c->First, c->Second, c->Third}) {
-                if (geo != Sketcher::GeoEnum::GeoUndef) {
-                    previewCurves.insert(geo);
+            // A referenced endpoint is its own pick target. Preview the
+            // whole curve only for references without a point position.
+            for (size_t i = 0; i < c->getElementsSize(); ++i) {
+                const auto element = c->getElement(i);
+                if (element.GeoId == Sketcher::GeoEnum::GeoUndef) {
+                    continue;
                 }
+                // Refraction references ray endpoints for incidence, but the
+                // directions of both complete rays and the interface matter.
+                if (element.Pos == Sketcher::PointPos::none || c->Type == SnellsLaw) {
+                    previewCurves.insert(element.GeoId);
+                }
+                if (element.Pos != Sketcher::PointPos::none) {
+                    highlights[{element.GeoId, element.Pos}] |= hover;
+                }
+            }
+            if (c->Type == Weight) {
+                previewPoles.insert(c->First);
+            }
+        }
+    }
+    if (!previewPoles.empty()) {
+        for (const auto* c : constraints) {
+            if (c->Type == InternalAlignment && c->AlignmentType == BSplineControlPoint
+                && previewPoles.contains(c->First)) {
+                previewCurves.insert(c->Second);
             }
         }
     }
@@ -210,7 +233,11 @@ void EditModeGeometryCoinManager::updateGeometryColor(
             const auto key = pending.back();
             pending.pop_back();
             const int state = highlights.at(key);
-            for (const auto& other : links.at(key)) {
+            const auto joint = links.find(key);
+            if (joint == links.end()) {
+                continue;
+            }
+            for (const auto& other : joint->second) {
                 if ((highlights[other] & state) != state) {
                     highlights[other] |= state;
                     pending.push_back(other);
