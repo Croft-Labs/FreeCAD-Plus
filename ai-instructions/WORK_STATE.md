@@ -1,3 +1,33 @@
+## Sketch table units · December 29, 2026
+
+The Dimensions and variables table now records the explicit unit on the
+native constraint in the value transaction. The table also keeps the unit
+on a published dimension and updates the datum dialog's existing unit entry.
+No file migration or solver change. A dimension without a recorded unit
+needs an explicit value edit to establish one.
+
+The owner approved the behavior shown by Edit Value in comparison run
+`5f8e07eb`. The P-51 table test passed with the proposed module (`d554f4a5`).
+All 40 current local dimension and reference variable checks passed with
+the default theme (`583824e8`). They include equal-length unit changes,
+mixed units, invalid input, linked variables, radius and angle constraints,
+Undo/Redo, reordering and reopening. The earlier light-profile suite
+(`0d5c1c49`) exposed low contrast on read-only ID cells and an older
+installed pattern test that checked Apply before the preview ran. Both
+reproduced on the unchanged installation (`5c53d7b1`). The current pattern
+test waits for the preview. The separate ID color issue remains open.
+
+Backed up the installed module under `rollback/sketch-table-units-20261229-140028`.
+Replaced only `freecad_plus/local_dimensions.py` and verified its hash
+and the owner shortcut. Kept the running owner session open. Run `953a0c03`
+loaded the installed module without an overlay using the owner's light
+appearance. It entered 72 in through the table, checked Undo and Redo,
+saved and reopened a disposable Wingspan sketch, and verified the native
+L3 leader at 72.000 in, L1 at -914.40 mm and the dialog at 72 in.
+The sketch remained fully constrained. All UI checks used a hidden desktop,
+resource caps and an independent watchdog. The P-51 assembly, OML V01-F
+vault objects and owner preferences matched their previous hashes.
+
 ## Closing read-only Latest assemblies · December 29, 2026
 
 On first open, a protected project treats a deliberate component update

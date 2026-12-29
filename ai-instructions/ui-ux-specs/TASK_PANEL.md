@@ -613,6 +613,14 @@ for longer IDs such as `L100`. The other columns split the remaining table width
 40/60, with room for both headers. Hovering over each heading explains the scope
 of the ID, the part-wide name, or the values and formulas the field accepts.
 
+On December 29, 2026 the owner approved matching the table to the existing
+Edit Value dialog after reviewing the P-51 L3 comparison in run `5f8e07eb`.
+Entering a length such as `72 in` in **Dimensions and variables** sets the
+display unit of that dimension alone. The leader shows inches at the configured
+precision while other dimensions keep their own units. A bare number uses
+the dimension's current unit. Formulas retain that display unit. The unit
+and value share one Undo step and survive saving and reopening the sketch.
+
 The serial continues past 99 and is shared across dimension types in each sketch.
 An optional variable name makes the dimension available throughout the part and
 keeps its local ID. An expression can reference IDs in this sketch and previously

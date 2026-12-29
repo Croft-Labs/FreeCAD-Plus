@@ -72,12 +72,18 @@ def edit_dimension(sketch,index,text=None,name=None):
     """Atomic table edit. Native datum popup uses the same alias/publication services."""
     doc=sketch.Document;c=sketch.Constraints[index];shared=shared_row(sketch,index)
     draft=variables.Draft(doc);expression=None;value=None
+    key='Constraints['+str(index)+']'
+    saved=getattr(sketch,'QuantityPresentationUnits',{})
+    unit=c.PresentationUnit or saved.get(key,'')
+    entered_unit=None
     if name and (not shared or shared['name']!=name):variables.check_name(name)
     if text is not None:
         if not c.Driving:raise ValueError('Measured dimensions are controlled by geometry.')
-        unit=c.PresentationUnit or ('deg' if sketch.getDatum(index).Unit==App.Units.Angle else 'mm')
-        value,expression,_=variables.dimension_expression(draft,text,unit,sketch.getDatum(index).Unit,sketch)
-        refs.validate_expression(sketch,'Constraints['+str(index)+']',expression)
+        dimension=sketch.getDatum(index).Unit
+        default=unit or ('deg' if dimension==App.Units.Angle else 'mm')
+        value,expression,_=variables.dimension_expression(draft,text,default,dimension,sketch)
+        refs.validate_expression(sketch,key,expression)
+        entered_unit=variables.literal_unit(text,dimension)
     doc.openTransaction('Edit sketch dimension')
     try:
         if shared and not shared.get('dimension') and not shared.get('reference'):
@@ -88,13 +94,22 @@ def edit_dimension(sketch,index,text=None,name=None):
             draft.apply(sketch)
         else:
             if text is not None:
-                sketch.setExpression('Constraints['+str(index)+']',None)
+                sketch.setExpression(key,None)
                 sketch.setDatum(index,value)
-                sketch.setExpression('Constraints['+str(index)+']',expression)
-            if name:
-                refs.publish(sketch,index,name,allow_driving=True)
+                sketch.setExpression(key,expression)
+            if name or (name is None and entered_unit and shared and shared.get('dimension')):
+                refs.publish(sketch,index,name or shared['name'],notes=shared['notes'] if shared else '',
+                             unit=entered_unit or unit or (shared['unit'] if shared else ''),allow_driving=True)
             elif name=='' and shared:
                 draft.rows=[r for r in draft.rows if r['id']!=shared['id']];draft.apply()
+        # The viewport reads the native constraint, not the expression's unit.
+        # Fetch fresh copies after any datum, binding or name changes.
+        if entered_unit and entered_unit!=c.PresentationUnit:
+            constraints=sketch.Constraints
+            constraints[index].PresentationUnit=entered_unit
+            sketch.Constraints=constraints
+        if entered_unit and key in saved and saved[key]!=entered_unit:
+            sketch.QuantityPresentationUnits={**saved,key:entered_unit}
         doc.recompute()
         if 'Invalid' in sketch.State:raise ValueError('The dimension could not be solved. Check its dependencies.')
         doc.commitTransaction()

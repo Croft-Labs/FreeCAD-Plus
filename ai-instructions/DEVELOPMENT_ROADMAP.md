@@ -1,3 +1,8 @@
+## December 29, 2026 | Sketch dimension units
+
+- [x] Preserve [units entered in the sketch table](ui-ux-specs/TASK_PANEL.md#sketch-local-dimensions-and-shared-variables--december-4-2026)
+  on individual constraints. [Installed P-51 checks](WORK_STATE.md#sketch-table-units--december-29-2026).
+
 ## December 29, 2026 | Sketch reference loading
 
 - [x] Defer the premature geometry lookup when a linked sketch loads after

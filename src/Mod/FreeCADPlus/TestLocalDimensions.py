@@ -15,6 +15,72 @@ class LocalDimensions(unittest.TestCase):
             self.sketch.addConstraint(Sketcher.Constraint('Distance',i,float(length)))
         self.doc.recompute()
     def tearDown(self):App.closeDocument(self.doc.Name)
+
+    def test_per_dimension_units_undo_and_reopen(self):
+        def units():return [c.PresentationUnit for c in self.sketch.Constraints]
+        local.edit_dimension(self.sketch,0,text='200 mm')
+        local.edit_dimension(self.sketch,1,text='2cm')
+        local.edit_dimension(self.sketch,2,text='1828.8 mm')
+        local.edit_dimension(self.sketch,2,text='72 in')
+        self.assertEqual(units(),['mm','cm','in'])
+        self.assertAlmostEqual(self.sketch.getDatum(2).Value,1828.8)
+        self.doc.undo()
+        self.assertEqual(units(),['mm','cm','mm'])
+        self.doc.redo()
+        self.assertEqual(units(),['mm','cm','in'])
+        with self.assertRaises(ValueError):local.edit_dimension(self.sketch,2,text='72 deg')
+        self.assertEqual(units(),['mm','cm','in'])
+        path=Path(os.environ['PLUS_TEST_DIR'])/'local-units.FCStd'
+        self.doc.saveAs(str(path));App.closeDocument(self.doc.Name)
+        self.doc=App.openDocument(str(path));self.sketch=self.doc.getObject('Sketch')
+        self.assertEqual(units(),['mm','cm','in'])
+        self.assertEqual(local.rows(self.sketch)[2]['value'],'72 in')
+        local.edit_dimension(self.sketch,2,text='2')
+        self.assertAlmostEqual(self.sketch.getDatum(2).Value,50.8)
+        local.edit_dimension(self.sketch,2,text='L1 / 2')
+        self.assertAlmostEqual(self.sketch.getDatum(2).Value,100)
+        self.assertEqual(units(),['mm','cm','in'])
+        self.sketch.delConstraint(1)
+        self.assertEqual(local.names(self.sketch),['L1','L3'])
+        self.assertEqual(units(),['mm','in'])
+
+    def test_published_dimension_units_and_binding(self):
+        local.edit_dimension(self.sketch,0,text='2 in',name='WingChord')
+        local.edit_dimension(self.sketch,1,text='WingChord / 2')
+        local.edit_dimension(self.sketch,0,name='RootChord')
+        self.assertEqual(local.shared_row(self.sketch,0)['unit'],'in')
+        local.edit_dimension(self.sketch,0,text='10 cm')
+        self.assertEqual(local.shared_row(self.sketch,0)['unit'],'cm')
+        self.assertEqual(self.sketch.Constraints[0].PresentationUnit,'cm')
+        self.assertAlmostEqual(self.sketch.getDatum(1).Value,50)
+        self.assertEqual(local.names(self.sketch),['L1','L2','L3'])
+
+    def test_bound_value_keeps_variable_and_dialog_units(self):
+        draft=variables.Draft(self.doc)
+        row=draft.add('SpanLength','50.8 mm')
+        draft.apply()
+        binding=row['object']+'.'+row['property']
+        self.sketch.setExpression('Constraints[0]',binding)
+        self.sketch.addProperty('App::PropertyMap','QuantityPresentationUnits')
+        self.sketch.QuantityPresentationUnits={'Constraints[0]':'mm','Constraints[1]':'cm'}
+        self.doc.recompute()
+        local.edit_dimension(self.sketch,0,text='2 in')
+        self.assertEqual(self.sketch.Constraints[0].PresentationUnit,'in')
+        self.assertEqual(self.sketch.QuantityPresentationUnits,{'Constraints[0]':'in','Constraints[1]':'cm'})
+        self.assertEqual(local.shared_row(self.sketch,0)['unit'],'in')
+        self.assertIn(binding,dict(self.sketch.ExpressionEngine).values())
+        self.assertAlmostEqual(self.sketch.getDatum(0).Value,50.8)
+
+    def test_table_angle_and_radius_units(self):
+        i=self.sketch.addGeometry(Part.Circle(App.Vector(0,60,0),App.Vector(0,0,1),4))
+        self.sketch.addConstraint(Sketcher.Constraint('Radius',i,4.0))
+        self.sketch.addConstraint(Sketcher.Constraint('Angle',0,0.0))
+        local.edit_dimension(self.sketch,3,text='0.25 in')
+        local.edit_dimension(self.sketch,4,text='30 deg')
+        self.assertEqual([c.PresentationUnit for c in self.sketch.Constraints][3:],['in','deg'])
+        self.assertAlmostEqual(self.sketch.getDatum(3).Value,6.35)
+        self.assertAlmostEqual(self.sketch.getDatum(4).Value,30)
+
     def test_local_formula_and_identity(self):
         self.assertEqual(local.names(self.sketch),['L1','L2','L3'])
         local.edit_dimension(self.sketch,1,text='0.10 * L1')
