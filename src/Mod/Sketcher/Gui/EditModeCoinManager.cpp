@@ -793,6 +793,12 @@ EditModeCoinManager::PreselectionResult EditModeCoinManager::detectPreselection(
     return result;
 }
 
+std::map<int, float>
+EditModeCoinManager::constraintIconsAt(float x, float y, float scale, float radius) const
+{
+    return pEditModeConstraintCoinManager->constraintIconsAt(x, y, scale, radius);
+}
+
 SoGroup* EditModeCoinManager::getSelectedConstraints()
 {
     SoGroup* group = new SoGroup();

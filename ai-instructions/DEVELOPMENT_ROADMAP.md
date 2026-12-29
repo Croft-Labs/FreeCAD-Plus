@@ -1,3 +1,10 @@
+## Constraint symbol picking | December 29, 2026
+
+- [x] Give visible symbols priority over sketch strokes in
+  [nearby selection](ui-ux-specs/MODEL_VIEW_WINDOW.md). Verify overlapping
+  spline symbols in disposable copies at two magnifications and preserve
+  the separate geometry and constraint choices.
+
 ## Constraint hover and selection | December 29, 2026
 
 - [x] [Constraint hover](ui-ux-specs/MODEL_VIEW_WINDOW.md) previews geometry

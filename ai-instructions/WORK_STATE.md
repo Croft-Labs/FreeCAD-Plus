@@ -1,3 +1,17 @@
+## Constraint symbol picking | December 29, 2026
+
+Sketch editing tests the displayed symbol in screen space before resolving
+point and curve hits. The symbol's own layout separates stacked constraint
+types. A shared glyph offers a single direct pick and keeps every member in
+Select. Developer desktop 6648f404 verified Block over a crossing line and
+underlying line selection. The protected V01-F overlap harness reproduced
+the earlier Line 23 and empty-space picks on disposable data. Development
+d630b25f and installation 9f15557a picked Block 75 and PointOnObject 72 at
+both zooms, restored the curve colors and retained the unchanged document hash.
+The installed menu picked both 75 and 76 by ID. Installed run 9931b005
+also passed the crossing-line fixture and nearby-selection suite.
+Backup symbol-priority-20261229-174148.
+
 ## Constraint hover and selection | December 29, 2026
 
 The Plus constraint preview ends when the constraint is selected, including

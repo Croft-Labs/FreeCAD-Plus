@@ -2192,6 +2192,86 @@ QString EditModeConstraintCoinManager::getPresentationString(
     return fixedValueStr;
 }
 
+// Coin renders these images as screen overlays. A geometry ray may hit the
+// stroke underneath, or miss the image entirely on a rotated sketch plane.
+std::map<int, float>
+EditModeConstraintCoinManager::constraintIconsAt(float x, float y, float scale, float radius) const
+{
+    std::map<int, float> hits;
+    auto* group = editModeScenegraphNodes.constrGroup;
+    if (!group || editModeScenegraphNodes.constrGrpSelect->style.getValue() == SoPickStyle::UNPICKABLE) {
+        return hits;
+    }
+    using Position = ConstraintNodePosition;
+    const int count = std::min(group->getNumChildren(), group->enable.getNum());
+    for (int i = 0; i < count; ++i) {
+        if (!group->enable[i]) {
+            continue;
+        }
+        auto* sep = dynamic_cast<SoSeparator*>(group->getChild(i));
+        if (!sep) {
+            continue;
+        }
+        SbVec3f center(0, 0, 0);
+        for (auto slot : {Position::FirstIconIndex, Position::SecondIconIndex}) {
+            const int index = static_cast<int>(slot);
+            if (index + 1 >= sep->getNumChildren()) {
+                break;
+            }
+            const auto* image = dynamic_cast<SoImage*>(sep->getChild(index));
+            const auto* info = dynamic_cast<SoInfo*>(sep->getChild(index + 1));
+            const auto* translation = dynamic_cast<SoTranslation*>(sep->getChild(index - 1));
+            if (!image || !info || !translation) {
+                break;
+            }
+            // A paired symbol's second transform is relative to the first.
+            if (const auto* zoom = dynamic_cast<const SoZoomTranslation*>(translation)) {
+                center += zoom->abPos.getValue() + zoom->getScaleFactor() * zoom->translation.getValue();
+            }
+            else {
+                center += translation->translation.getValue();
+            }
+            const auto size = getDisplayedSize(image);
+            if (size[0] <= 0 || size[1] <= 0) {
+                continue;  // Hidden and merged-away images.
+            }
+            const auto screen = ViewProviderSketchCoinAttorney::getScreenCoordinates(
+                viewProvider, SbVec2f(center[0], center[1])
+            );
+            const float localX = x - screen[0] * scale + size[0] * .5f;
+            const float localY = screen[1] * scale - y + size[1] * .5f;
+            if (localX < -radius || localX >= size[0] + radius
+                || localY < -radius || localY >= size[1] + radius) {
+                continue;
+            }
+            auto test = [&](const QRect& box, int id) {
+                const float dx = std::max({float(box.left()) - localX, 0.f, localX - box.right() - 1});
+                const float dy = std::max({float(box.top()) - localY, 0.f, localY - box.bottom() - 1});
+                const float distance = std::hypot(dx, dy);
+                if (distance <= radius && (!hits.contains(id) || distance < hits.at(id))) {
+                    hits[id] = distance;
+                }
+            };
+            const QString ids = QString::fromLatin1(info->string.getValue().getString());
+            if (auto found = combinedConstrBoxes.find(ids); found != combinedConstrBoxes.end()) {
+                for (const auto& [box, indices] : found->second) {
+                    for (int id : indices) {
+                        test(box, id);
+                    }
+                }
+            }
+            else {
+                bool valid = false;
+                const int id = ids.toInt(&valid);
+                if (valid) {
+                    test(QRect(0, 0, size[0], size[1]), id);
+                }
+            }
+        }
+    }
+    return hits;
+}
+
 std::set<int> EditModeConstraintCoinManager::detectPreselectionConstr(const SoPickedPoint* Point)
 {
     std::set<int> constrIndices;

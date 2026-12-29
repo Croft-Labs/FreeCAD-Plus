@@ -177,6 +177,12 @@ even with the cursor still over the symbol. The constraint stays selected.
 Selecting a vertex itself retains its normal selection highlight.
 Keep solver relationships and visibility settings intact.
 
+A visible constraint symbol under the pointer takes precedence over underlying
+geometry for hover and direct click. When multiple constraints share a glyph,
+use a stable single target for the direct click. Select lists the individual
+constraint numbers and the geometry behind the glyph. Respect the sketch's
+temporary constraint selection bypass.
+
 Review eb4fbf0bbb6c used an isolated snapshot from 14168a0fb5, current and
 proposed images baseline-80089bf5 and candidate-7ea37e2d, and an isolated
 test-menu fixture. The owner approved in chat with the explicit removal of

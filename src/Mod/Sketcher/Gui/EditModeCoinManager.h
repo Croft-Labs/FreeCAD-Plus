@@ -24,6 +24,8 @@
 #define SKETCHERGUI_EditModeCoinManager_H
 
 #include <functional>
+
+#include <map>
 #include <vector>
 
 #include <App/Application.h>
@@ -227,6 +229,8 @@ public:
 
     /** @name handle preselection and selection of points */
     //@{
+    std::map<int, float> constraintIconsAt(float x, float y, float scale, float radius) const;
+
     PreselectionResult detectPreselection(SoPickedPoint* Point);
     /// The client is responsible for unref-ing the SoGroup to release the memory.
     SoGroup* getSelectedConstraints();

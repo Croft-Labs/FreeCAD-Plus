@@ -134,6 +134,8 @@ public:
     void setConstraintSelectability(bool enabled = true);
     //@}
 
+    std::map<int, float> constraintIconsAt(float x, float y, float scale, float radius) const;
+
     std::set<int> detectPreselectionConstr(const SoPickedPoint* Point);
 
     SoSeparator* getConstraintIdSeparator(int i);

@@ -811,7 +811,8 @@ private:
     /** @name preselection functions */
     //@{
     /// helper to detect preselection
-    bool detectAndShowPreselection(SoPickedPoint* Point);
+    int constraintIconAt(const SbVec2s& pixel, const Gui::View3DInventorViewer* viewer) const;
+    bool detectAndShowPreselection(SoPickedPoint* Point, int symbol = -1);
     int getPreselectPoint() const;
     int getPreselectCurve() const;
     int getPreselectCross() const;

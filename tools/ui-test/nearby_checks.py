@@ -107,7 +107,10 @@ def check_nearby_selection(ui, output, progress):
                     pre = Gui.Selection.getPreselection()
                     with (output / 'choices.txt').open('a') as f:
                         print('hover', pre.SubElementNames, file=f)
-                    expected = {'Circle 3': 'Edge3', 'Horizontal axis': 'H_Axis', 'Origin': 'RootPoint', 'Point 7': 'Vertex7'}.get(title, title)
+                    expected = {
+                        'Circle 3': 'Edge3', 'Line 7': 'Edge7', 'Point 7': 'Vertex7',
+                        'Horizontal axis': 'H_Axis', 'Origin': 'RootPoint',
+                    }.get(title, title)
                     assert sub.activeAction() == action
                     assert any((name.split('.')[-1] == expected for name in pre.SubElementNames)), (pre.SubElementNames, expected)
                     if tag == 'endpoint':
@@ -115,7 +118,7 @@ def check_nearby_selection(ui, output, progress):
                     if tag == 'joint':
                         assert sample(pt, 'joint-hover') != idle
                     if tag == 'block':
-                        assert sample(pt, 'block-hover') != line_idle
+                        assert sample(line_probe, 'block-hover') != line_idle
                     if probe:
                         if tag in ('InternalAlignment', 'Weight', 'SnellsLaw'):
                             ui.screenshot().save(str(output / (tag + '-preview.png')))
@@ -162,6 +165,8 @@ def check_nearby_selection(ui, output, progress):
         spline.interpolate([v(9, 20, 0), v(17, 24, 0), v(28, 16, 0), v(36, 20, 0)])
         s.addGeometry(spline, False)
         s.addConstraint(Sketcher.Constraint('Block', 5))
+        # Put another stroke directly under the Block glyph at both zooms.
+        s.addGeometry(Part.LineSegment(v(-23, 10, 0), v(-23, 24, 0)), False)
         doc.recompute()
         assert gui.setEdit(s.Name)
         wait(650)
@@ -174,7 +179,8 @@ def check_nearby_selection(ui, output, progress):
         move(project(-25, 28))
         ui.screenshot().save(str(output / 'constraints-rest.png'))
         idle = sample(joint, 'joint-rest')
-        line_idle = sample(line, 'line-rest')
+        line_probe = project(-18, 17)
+        line_idle = sample(line_probe, 'line-rest')
         move(joint)
         assert sample(joint, 'joint-direct') != idle
         ui.click(vp, QtCore.QRect(joint, QtCore.QSize(1, 1)))
@@ -210,6 +216,8 @@ def check_nearby_selection(ui, output, progress):
             rest = sample(probe, expected + '-rest')
             move(target)
             preview = sample(probe, expected + '-hover')
+            pre = Gui.Selection.getPreselection()
+            assert [n.split('.')[-1] for n in pre.SubElementNames] == [expected], expected
             assert preview != rest, (expected, 'hover', rest, preview)
             ui.screenshot().save(str(output / (expected + '-highlight.png')))
             ui.click(vp, QtCore.QRect(target, QtCore.QSize(1, 1)))
@@ -221,15 +229,22 @@ def check_nearby_selection(ui, output, progress):
             clicked = sample(probe, expected + '-clicked')
             assert clicked == rest, (expected, 'after click', rest, clicked)
             ui.screenshot().save(str(output / (expected + '-picked.png')))
+            return target
 
-        click_block(line, 'Constraint4', project(-18, 17))
+        symbol = click_block(line, 'Constraint4', project(-18, 17))
+        Gui.Selection.clearSelection()
+        move(project(-25, 28))
+        assert choose(symbol, 'Constraint4', 'symbol-over-line') == ['Constraint4']
+        assert choose(symbol, 'Line 7', 'line-under-symbol') == ['Edge7']
+        Gui.Selection.clearSelection()
+        move(project(-25, 28))
         knots = spline.getKnots()
         mid = spline.value((knots[0] + knots[-1]) / 2)
         click_block(project(9, 20), 'Constraint5', project(mid.x, mid.y))
         Gui.Selection.clearSelection()
         move(project(-25, 28))
         assert choose(line, 'Constraint4', 'block') == ['Constraint4']
-        assert sample(line, 'line-selected') == line_idle
+        assert sample(line_probe, 'line-selected') == line_idle
         assert choose(project(9.3, 20.4), 'Constraint5', 'spline-block') == ['Constraint5']
         move(project(-25, 28))
         ui.screenshot().save(str(output / 'blocked-sketch.png'))

@@ -1078,6 +1078,12 @@ bool ViewProviderSketch::mouseButtonPressed(int Button, bool pressed, const SbVe
             // Do things depending on the mode of the user interaction
             switch (Mode) {
                 case STATUS_NONE: {
+                    // A press need not have a preceding mouse move.
+                    const int symbol = constraintIconAt(cursorPos, viewer);
+                    if (symbol >= 0 && detectAndShowPreselection(pp.get(), symbol)) {
+                        editCoinManager->drawConstraintIcons();
+                        updateColor();
+                    }
                     bool done = false;
                     if (preselection.isPreselectPointValid()) {
                         // Base::Console().log("start dragging, point:%d\n",this->DragPoint);
@@ -1205,7 +1211,8 @@ bool ViewProviderSketch::mouseButtonPressed(int Button, bool pressed, const SbVe
                     return true;
                 }
                 case STATUS_SELECT_Constraint: {
-                    if (pp) {
+                    // Overlay images can be picked in empty space with no 3D hit.
+                    if (pp || qApp->property("FreeCADPlusSplineCreation").toBool()) {
                         auto sels = preselection.PreselectConstraintSet;
                         for (int id : sels) {
                             std::stringstream ss;
@@ -1471,6 +1478,9 @@ bool ViewProviderSketch::editBSplineAt(const QWidget* receiver, const QPoint& po
     SbVec2s pixel(local.x(), viewport->height() - local.y() - 1);
     pixel *= dpr;
     std::unique_ptr<SoPickedPoint> picked(getPointOnRay(pixel, viewer));
+    if (constraintIconAt(pixel, viewer) >= 0) {
+        return false;
+    }
     const auto hit = editCoinManager->detectPreselection(picked.get());
     if (hit.GeoIndex >= 0) {
         return editBSpline(hit.GeoIndex);
@@ -1649,7 +1659,7 @@ bool ViewProviderSketch::mouseMove(const SbVec2s& cursorPos, Gui::View3DInventor
 
         std::unique_ptr<SoPickedPoint> Point(this->getPointOnRay(cursorPos, viewer));
 
-        preselectChanged = detectAndShowPreselection(Point.get());
+        preselectChanged = detectAndShowPreselection(Point.get(), constraintIconAt(cursorPos, viewer));
         if (preselection.isPreselectCurveValid()) {
             splineHoverGeometry = preselection.PreselectCurve;
             splineHoverPosition = cursorPos;
@@ -2605,13 +2615,34 @@ void ViewProviderSketch::onSelectionChanged(const Gui::SelectionChanges& msg)
     }
 }
 
-bool ViewProviderSketch::detectAndShowPreselection(SoPickedPoint* Point)
+int ViewProviderSketch::constraintIconAt(
+    const SbVec2s& pixel, const Gui::View3DInventorViewer* viewer
+) const
+{
+    if (!qApp->property("FreeCADPlusSplineCreation").toBool() || sketchHandler) {
+        return -1;
+    }
+    const auto hits = editCoinManager->constraintIconsAt(
+        pixel[0], pixel[1], viewer->getGLWidget()->devicePixelRatioF(), 0.f
+    );
+    // Identical symbols can share one glyph. A normal click picks a single
+    // stable constraint. Select lists every member separately.
+    return hits.empty() ? -1 : hits.begin()->first;
+}
+
+bool ViewProviderSketch::detectAndShowPreselection(SoPickedPoint* Point, int symbol)
 {
     assert(isInEditMode());
 
-    if (Point) {
-
-        EditModeCoinManager::PreselectionResult result = editCoinManager->detectPreselection(Point);
+    if (Point || symbol >= 0) {
+        EditModeCoinManager::PreselectionResult result;
+        const SbVec3f pos = Point ? Point->getPoint() : SbVec3f(0, 0, 0);
+        if (symbol >= 0) {
+            result.ConstrIndices.insert(symbol);
+        }
+        else {
+            result = editCoinManager->detectPreselection(Point);
+        }
 
         const auto display = getDisplayConstraints();
         for (auto it = result.ConstrIndices.begin(); it != result.ConstrIndices.end();) {
@@ -2628,7 +2659,7 @@ bool ViewProviderSketch::detectAndShowPreselection(SoPickedPoint* Point)
             ss << "Vertex" << result.PointIndex + 1;
             bool accepted =
                 setPreselect(
-                    ss.str(), Point->getPoint()[0], Point->getPoint()[1], Point->getPoint()[2])
+                    ss.str(), pos[0], pos[1], pos[2])
                 != 0;
             preselection.blockedPreselection = !accepted;
             if (accepted) {
@@ -2648,7 +2679,7 @@ bool ViewProviderSketch::detectAndShowPreselection(SoPickedPoint* Point)
                         + 1;// convert index start from -3 to 1
             bool accepted =
                 setPreselect(
-                    ss.str(), Point->getPoint()[0], Point->getPoint()[1], Point->getPoint()[2])
+                    ss.str(), pos[0], pos[1], pos[2])
                 != 0;
             preselection.blockedPreselection = !accepted;
             if (accepted) {
@@ -2677,7 +2708,7 @@ bool ViewProviderSketch::detectAndShowPreselection(SoPickedPoint* Point)
             }
             bool accepted =
                 setPreselect(
-                    ss.str(), Point->getPoint()[0], Point->getPoint()[1], Point->getPoint()[2])
+                    ss.str(), pos[0], pos[1], pos[2])
                 != 0;
             preselection.blockedPreselection = !accepted;
             if (accepted) {
@@ -2703,7 +2734,7 @@ bool ViewProviderSketch::detectAndShowPreselection(SoPickedPoint* Point)
 
                 accepted &=
                     setPreselect(
-                        ss.str(), Point->getPoint()[0], Point->getPoint()[1], Point->getPoint()[2])
+                        ss.str(), pos[0], pos[1], pos[2])
                     != 0;
 
                 preselection.blockedPreselection = !accepted;
@@ -2730,7 +2761,7 @@ bool ViewProviderSketch::detectAndShowPreselection(SoPickedPoint* Point)
             return true;
         }
         Gui::Selection().setPreselectCoord(
-            Point->getPoint()[0], Point->getPoint()[1], Point->getPoint()[2]);
+            pos[0], pos[1], pos[2]);
     }
     else if (preselection.isPreselectCurveValid() || preselection.isPreselectPointValid()
              || !preselection.PreselectConstraintSet.empty() || preselection.isCrossPreselected()
@@ -5368,6 +5399,32 @@ bool ViewProviderSketch::generateContextMenu(const Gui::View3DInventorViewer* vi
                 poleOwners.emplace(c->First, c->Second);
             }
         }
+        auto offersAt = [&](float distance, SbVec3f point) {
+            return [&, distance, point](const std::string& sub, const QString& title, bool guide = false) {
+                auto found = nearest.find(sub);
+                if (found == nearest.end() || distance < found->second.distance) {
+                    nearest.insert_or_assign(sub, Candidate{sub, title, distance, point, guide});
+                }
+            };
+        };
+        auto constraintTitle = [&](int index) {
+                const auto* constraint = constraints[index];
+                auto label = QString::fromStdString(constraint->typeToString());
+                if (constraint->Type == Sketcher::InternalAlignment) {
+                    label = tr("Internal alignment (%1)").arg(
+                        QString::fromStdString(constraint->internalAlignmentTypeToString())
+                    );
+                }
+            return tr("%1 (Constraint %2)").arg(label).arg(index + 1);
+        };
+        const auto icons = editCoinManager->constraintIconsAt(pixel[0], pixel[1], scale, radius);
+        for (const auto& [index, distance] : icons) {
+            if (index >= 0 && index < int(constraints.size())) {
+                offersAt(distance, SbVec3f(0, 0, 0))(
+                    Sketcher::PropertyConstraintList::getConstraintName(index), constraintTitle(index)
+                );
+            }
+        }
         for (int i = 0; i < hits.getLength(); ++i) {
             auto* hit = hits[i];
             auto result = editCoinManager->detectPreselection(hit);
@@ -5377,22 +5434,9 @@ bool ViewProviderSketch::generateContextMenu(const Gui::View3DInventorViewer* vi
             if (distance > radius) {
                 continue;
             }
-            auto offer = [&](const std::string& sub, const QString& title, bool guide = false) {
-                auto found = nearest.find(sub);
-                if (found == nearest.end() || distance < found->second.distance) {
-                    nearest.insert_or_assign(sub, Candidate{sub, title, distance, point, guide});
-                }
-            };
+            auto offer = offersAt(distance, point);
             auto offerConstraint = [&](int index) {
-                const auto* constraint = constraints[index];
-                auto label = QString::fromStdString(constraint->typeToString());
-                if (constraint->Type == Sketcher::InternalAlignment) {
-                    label = tr("Internal alignment (%1)").arg(
-                        QString::fromStdString(constraint->internalAlignmentTypeToString())
-                    );
-                }
-                offer(Sketcher::PropertyConstraintList::getConstraintName(index),
-                      tr("%1 (Constraint %2)").arg(label).arg(index + 1));
+                offer(Sketcher::PropertyConstraintList::getConstraintName(index), constraintTitle(index));
             };
             // Include constraints without icons and those obscured by other symbols.
             auto offerAttached = [&](int geo, Sketcher::PointPos pos) {
@@ -5529,7 +5573,12 @@ void ViewProviderSketch::preselectToSelection(const std::stringstream& ss,
     }
     // add to selection
     else {
-        addSelection2(ss.str(), pp->getPoint()[0], pp->getPoint()[1], pp->getPoint()[2]);
+        if (pp) {
+            addSelection2(ss.str(), pp->getPoint()[0], pp->getPoint()[1], pp->getPoint()[2]);
+        }
+        else {
+            addSelection2(ss.str());
+        }
         drag.resetIds();
     }
 }
