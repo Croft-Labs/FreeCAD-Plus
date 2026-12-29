@@ -234,6 +234,26 @@ def check_nearby_selection(ui, output, progress):
         symbol = click_block(line, 'Constraint4', project(-18, 17))
         Gui.Selection.clearSelection()
         move(project(-25, 28))
+        # No mouse move between the preview and the next press.
+        # Exercise both directions as well as a click on empty canvas.
+        crossing = project(-23, 12)
+        blank = project(-25, 28)
+        for previous, anchor, before, expected in (
+            (symbol, crossing, 'Constraint4', ['Edge7']),
+            (crossing, symbol, 'Edge7', ['Constraint4']),
+            (symbol, blank, 'Constraint4', []),
+        ):
+            ui_click = QtCore.QRect(anchor, QtCore.QSize(1, 1))
+            move(previous)
+            pre = Gui.Selection.getPreselection()
+            assert any(s.endswith('.' + before) or s == before for s in pre.SubElementNames), before
+            ui.click(vp, ui_click)
+            wait(250)
+            picked = [n.split('.')[-1] for e in Gui.Selection.getSelectionEx()
+                      for n in e.SubElementNames]
+            assert picked == expected, (before, expected, picked)
+            Gui.Selection.clearSelection()
+            move(blank)
         assert choose(symbol, 'Constraint4', 'symbol-over-line') == ['Constraint4']
         assert choose(symbol, 'Line 7', 'line-under-symbol') == ['Edge7']
         Gui.Selection.clearSelection()

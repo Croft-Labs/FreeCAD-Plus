@@ -1,3 +1,8 @@
+## Sketch selection on press | December 29, 2026
+
+- [x] Recheck [symbol and geometry picks](ui-ux-specs/MODEL_VIEW_WINDOW.md)
+  on mouse press when hover is stale. Cover crossing strokes and blank space.
+
 ## Constraint symbol picking | December 29, 2026
 
 - [x] Give visible symbols priority over sketch strokes in

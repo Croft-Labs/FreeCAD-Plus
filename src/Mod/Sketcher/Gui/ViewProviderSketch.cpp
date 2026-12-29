@@ -1078,9 +1078,10 @@ bool ViewProviderSketch::mouseButtonPressed(int Button, bool pressed, const SbVe
             // Do things depending on the mode of the user interaction
             switch (Mode) {
                 case STATUS_NONE: {
-                    // A press need not have a preceding mouse move.
-                    const int symbol = constraintIconAt(cursorPos, viewer);
-                    if (symbol >= 0 && detectAndShowPreselection(pp.get(), symbol)) {
+                    // A press can follow a viewport change without a mouse move.
+                    // Re-pick in both directions so an old symbol cannot steal an edge.
+                    if (!sketchHandler && qApp->property("FreeCADPlusSplineCreation").toBool()
+                        && detectAndShowPreselection(pp.get(), constraintIconAt(cursorPos, viewer))) {
                         editCoinManager->drawConstraintIcons();
                         updateColor();
                     }
@@ -5408,13 +5409,13 @@ bool ViewProviderSketch::generateContextMenu(const Gui::View3DInventorViewer* vi
             };
         };
         auto constraintTitle = [&](int index) {
-                const auto* constraint = constraints[index];
-                auto label = QString::fromStdString(constraint->typeToString());
-                if (constraint->Type == Sketcher::InternalAlignment) {
-                    label = tr("Internal alignment (%1)").arg(
-                        QString::fromStdString(constraint->internalAlignmentTypeToString())
-                    );
-                }
+            const auto* constraint = constraints[index];
+            auto label = QString::fromStdString(constraint->typeToString());
+            if (constraint->Type == Sketcher::InternalAlignment) {
+                label = tr("Internal alignment (%1)").arg(
+                    QString::fromStdString(constraint->internalAlignmentTypeToString())
+                );
+            }
             return tr("%1 (Constraint %2)").arg(label).arg(index + 1);
         };
         const auto icons = editCoinManager->constraintIconsAt(pixel[0], pixel[1], scale, radius);

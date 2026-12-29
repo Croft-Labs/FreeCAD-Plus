@@ -1,3 +1,13 @@
+## Sketch selection on press | December 29, 2026
+
+A press on Line 7 after hovering Block 4 picked the stale constraint when no
+mouse move preceded the press. Hidden desktop fc45253d reproduced it. Idle
+Plus sketches now resolve the press against the current pointer. Regression
+fixtures cover both directions and empty canvas. Development 84347693 and
+installed 40add9f8 passed nearby selection. Backup symbol-press-20261229-174906.
+Installed disposable overlap check 44f3baa6 passed with Line 23 and both Block IDs
+in Select at the symbol, three zoom levels, and 225% display scaling.
+
 ## Constraint symbol picking | December 29, 2026
 
 Sketch editing tests the displayed symbol in screen space before resolving
