@@ -1,3 +1,8 @@
+## December 29, 2026 | PLM project revisions
+
+- [x] Approved and installed [part-based projects and current revision actions](ui-ux-specs/COMPONENT_PANEL.md#project-revisions-and-plm-actions--december-29-2026).
+  [Working installation checks](WORK_STATE.md#plm-project-revisions--december-29-2026).
+
 ## December 28, 2026 | Relationships
 
 - [x] Approved and delivered [adjustable columns and linked History and viewport selection](ui-ux-specs/COMPONENT_PANEL.md#inspect-a-related-item).

@@ -91,6 +91,56 @@ class TestCroftPLM(unittest.TestCase):
             collections.add(child, revision)
         self.assertEqual(collections.folders()[child]["edited_at"], second)
 
+    def test_existing_project_follows_top_level_part_only(self):
+        from croft_plm.workspace import Workspace
+        from freecad_plus.plm_catalog import ProjectWorkspace
+
+        parent, leaf = self.assembly()
+        catalog = self.service
+        original = catalog.check_in([parent, leaf])
+        old, child = original[parent.part_id], original[leaf.part_id]
+        legacy = Workspace(catalog)
+        pid = legacy.pin("Carrier", old)
+        workspace = ProjectWorkspace(catalog)
+        project, = workspace.projects()
+        self.assertEqual(project["root_part_id"], parent.part_id)
+        updated = self.save(self.edit(leaf, b"new child"))
+        links = tuple(replace(p, revision_id=child) for p in parent.placements)
+        parent = replace(parent, placements=links, number="Wing-2")
+        for content in (b"second", b"third"):
+            current = self.save(self.edit(parent, content))
+            project, = workspace.projects()
+            self.assertEqual((project["id"], project["root_id"]), (pid, current))
+            self.assertEqual(workspace.current_component(leaf.part_id)["id"], updated)
+            self.assertEqual(catalog.bom(current), {child: 2})
+        self.assertEqual(legacy.projects()[0]["root_id"], old)
+        self.assertEqual(project["seq"], legacy.projects()[0]["seq"])
+        workspace.pin("Carrier", current, project, archived=True)
+        newer = self.save(self.edit(parent, b"fourth"))
+        archived, = workspace.projects()
+        self.assertEqual(archived["root_id"], current)
+        workspace.pin("Carrier", current, archived)
+        self.assertEqual(workspace.projects()[0]["root_id"], newer)
+
+    def test_project_falls_back_to_release_after_abandonment(self):
+        from freecad_plus.plm_catalog import ProjectWorkspace
+
+        parent, leaf = self.assembly()
+        catalog = self.service
+        first = catalog.check_in([parent, leaf])
+        workspace = ProjectWorkspace(catalog)
+        workspace.pin("Carrier", first[parent.part_id])
+        released = catalog.release(list(first.values()), on="2026-01-01")
+        root = released[first[parent.part_id]]
+        child = released[first[leaf.part_id]]
+        self.assertEqual(workspace.projects()[0]["root_id"], root)
+        links = tuple(replace(p, revision_id=child) for p in parent.placements)
+        draft = self.save(replace(self.edit(parent, b"draft"), placements=links))
+        self.assertEqual(workspace.projects()[0]["root_id"], draft)
+        catalog.abandon(draft)
+        self.assertEqual(workspace.projects()[0]["root_id"], root)
+        self.assertEqual(catalog.bom(root), {child: 2})
+
     def test_project_serial_ranges_keep_exact_released_configuration(self):
         from croft_plm.workspace import Workspace
         from freecad_plus.plm_catalog import SerialEffectivity

@@ -1,3 +1,28 @@
+## PLM project revisions · December 29, 2026
+
+Installed the approved FreeCAD project resolver, release filter and
+workspace actions. Verified the three Python files against source, the
+existing launcher shortcut and its working directory. Local rollback
+directory `plm-project-actions-20261229-105223`. No catalog migration.
+
+All 57 TestCroftPLM and TestPLMPurchasing cases passed. Hidden native
+harness runs on the installation without a source overlay passed the
+File menu smoke check and these disposable workflows with resource caps,
+watchdog and cleanup verified:
+
+- `5ce5a6bd` checked Latest, history and back, checkout from a superseded
+  child, Check In cancellation and retry, release and cancellation of
+  the next revision. The saved assembly retained its original child.
+- `5ea5ab19` verified project creation, protected assembly opening and
+  framing, collection dates and Recent Files with a verified copy of
+  the saved assembly. An earlier development fixture had no visible scene.
+- `96ecf078` checked save, reopen, resume, separate child check-in and
+  top-level number editing through More Actions.
+
+The installed resolver was also checked against the local catalog in
+read-only mode. All lifecycle writes for validation used disposable data.
+No hosted matrix or release.
+
 ## Development | December 28, 2026 | Reference image double-click
 
 Viewport picks on owned Plus reference images now use the existing History

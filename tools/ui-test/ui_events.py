@@ -2,6 +2,7 @@
 """Send Qt input to visible controls in the disposable application's windows."""
 
 from PySide6 import QtCore, QtGui, QtTest, QtWidgets
+from shiboken6 import isValid
 
 
 class Ui:
@@ -121,13 +122,14 @@ class Ui:
                 if dialog is None:
                     raise AssertionError("No popup opened" if popup else "No modal dialog opened")
                 interact(dialog)
-                if dialog.isVisible():
+                # Commands that rebuild a dock can destroy the originating menu.
+                if isValid(dialog) and dialog.isVisible():
                     raise AssertionError(f"Dialog remained open: {dialog.windowTitle()}")
             except Exception as error:
                 result.append(error)
                 if isinstance(dialog, QtWidgets.QDialog):
                     dialog.reject()
-                elif dialog is not None and popup:
+                elif dialog is not None and popup and isValid(dialog):
                     dialog.close()
             else:
                 result.append(None)

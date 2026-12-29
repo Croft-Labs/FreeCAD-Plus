@@ -167,11 +167,26 @@ their modeled children. Separately installed children still count.
 Save the listed CAD revisions as a collection snapshot
 from All Components or an open collection.
 
-Keep the ribbon layout fixed. PLM Actions shows the selected revision's
-image above the lifecycle buttons. Revise, Check Out, Check In and
-Release remain visible, with availability determined by revision
-state, checkout ownership and catalog permissions. The current user's
-checkout also offers Open Working Copy and End Checkout.
+### Project revisions and PLM Actions · December 29, 2026
+
+Owner approved the three direct screenshot previews in chat on December 29
+and requested implementation, testing and installation. FreeCAD Plus
+source `4d59062c11`, isolated UI snapshot `2ae3457e45`. Local reviews
+`6a9a150f61da` (Projects), `88324f284819` (Component Structure) and
+`03852161d939` (checkout states) share the same proposed panel source.
+
+Identify active projects by top-level part number. **Latest** follows
+the current top-level revision, including checked-in drafts. Explicit
+historical and serial choices still show exact saved configurations.
+Keep the ribbon layout fixed. Put the current revision and its available
+actions first. A draft offers **Check Out** and **Release**. An owned
+checkout offers **Check In** and **Open Working Copy**. A release offers
+**Check Out for New Revision**. Explain other owners and read-only access.
+
+When an assembly uses an earlier revision, show **In assembly** with
+that revision and its status. Keep Open in FreeCAD, Quick Preview,
+thumbnail, comparison and details tied to the selected snapshot.
+Group secondary commands under **More Actions** and **Project Actions**.
 
 **Open in FreeCAD** opens the selected revision and its pinned
 dependencies from a protected local copy in a native `.cadprt` tab.

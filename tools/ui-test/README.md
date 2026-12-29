@@ -53,6 +53,13 @@ and verifies the pinned assembly and model, the Last Edited columns, and
 the Recent Files ordering after reopening the model. It also runs the File
 menu smoke check.
 
+Run `--hidden --plm-startup configured --plm-project-actions --fixture <assembly.cadprt>`
+with a saved assembly and its single relative child. The disposable catalog
+starts with a V00-B project assignment, a V00-C root and a superseded child.
+The run checks the latest project, checks out the current child from its
+saved occurrence, cancels and retries Check In, releases the new draft and
+opens then cancels the next revision dialog. Only fixture copies are used.
+
 To verify how the saved P-51 assembly opens, pass its top-level `.cadprt`
 and retain the linked airframe at its saved relative path. The harness
 copies both archives into its disposable catalog, opens the top-level

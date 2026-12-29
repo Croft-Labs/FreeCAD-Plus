@@ -2,12 +2,27 @@
 
 ## Project actions and child working copies
 
-Select a project and use **Open Project** to open its CAD assembly. **View
-Project** shows the project structure. The top-level file section identifies
-the part and revision targeted by Check Out, Check In and Release. To change
-its part number, select **Edit Part Number...** on the project or component.
-This edits the working file. Save it, then check it in to record the number.
-Revise released files before editing them.
+Select the top-level part when creating a project. **Open Project** opens
+its latest checked-in assembly. **View Project** shows the structure.
+Choose **Latest** to return from a historical revision or serial range.
+FreeCAD resolves an active project's existing catalog reference through
+the stable part ID, including after renumbering. No repinning, catalog
+rewrite or schema upgrade is required. Archived projects retain their
+saved root until restored. An abandoned tip falls back to the last release
+when available. Shared catalog history and other clients keep their stored
+references.
+
+Select a component in **Component Structure**. The upper actions apply
+to its current revision or active checkout. The lower controls inspect
+the exact revision in the assembly. Check Out opens the current draft.
+For released files use **Check Out for New Revision** to choose the
+working scope. **More Actions** contains Edit Part Number, End Checkout
+or Abandon Draft when applicable. Save a changed number and check it in
+to record it. Use **Project Actions** for project settings and serial ranges.
+If another member has the checkout, use **Refresh Status** after they finish.
+When the selected action becomes stale, review the refreshed target and
+retry. The workspace reports errors in its message area and diagnostics
+under `plm_workspace_error`.
 
 In Parts, the checkout marker identifies your checkout or another member's.
 The document tab follows the active part. In a protected project, the first

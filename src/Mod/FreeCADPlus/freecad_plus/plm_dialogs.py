@@ -334,7 +334,7 @@ class SaveSnapshotEdit(W.QDialog):
 class Release(Form):
     def __init__(self, controller, drafts, focus=None):
         super().__init__(controller, "Release revisions", "Freeze the exact checked-in snapshots.", 1010, 704)
-        from croft_plm.workspace import Workspace
+        from .plm_catalog import ProjectWorkspace
 
         from . import procurement
         self.buying=procurement.read(self.c)
@@ -347,7 +347,7 @@ class Release(Form):
             initial.update(set(self.c.bom(focus, recursive=True)) & by_id.keys())
         elif focus is None and len(drafts) == 1:
             initial = set(by_id)
-        workspace = Workspace(self.c)
+        workspace = ProjectWorkspace(self.c)
         self.projects = {p["name"]: {row["part_id"] for row in workspace.structure(p["root_id"]).values()}
                          for p in workspace.projects() if p["root_id"] and not p["archived"]
                          and workspace.item(p["root_id"])["kind"] == "Assembly"}

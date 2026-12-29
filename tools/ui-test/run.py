@@ -213,7 +213,7 @@ def run(args, reports):
     if args.plm_startup:
         from launch_checks import seed
         seed(args.executable.resolve(), profile, output, args.plm_startup, args.fixture,
-             first_project=args.p51_first_project)
+             first_project=args.p51_first_project, project_actions=args.plm_project_actions)
     if args.p51_plm_profile:
         from p51_plm_setup import seed_profile
         seed_profile(args.p51_plm_profile, profile, output, live=args.p51_live_revision is not None)
@@ -355,6 +355,8 @@ def main():
                         help="Save an edited child from a disposable read-only assembly")
     parser.add_argument("--p51-first-project", action="store_true",
                         help="Create the first project around a disposable assembly containing the P-51 fixture")
+    parser.add_argument("--plm-project-actions", action="store_true",
+                        help="Exercise rolling project roots and checkout from a superseded assembly child")
     parser.add_argument("--hidden", action="store_true", help="Run Windows GUI input on a private desktop")
     parser.add_argument("--module-path", type=Path, help="Copy a module into the disposable profile as a source overlay")
     parser.add_argument("--appearance-from", type=Path, metavar="USER.CFG",
@@ -383,6 +385,10 @@ def main():
             parser.error("--module-path requires an existing directory")
         if args.p51_first_project and args.plm_startup != "configured":
             parser.error("--p51-first-project requires --plm-startup configured and a saved P-51 --fixture")
+        if args.plm_project_actions and (args.plm_startup != "configured" or args.p51_first_project
+                                          or args.plm_child_sketch or args.plm_save_snapshot
+                                          or args.plm_checkout_readonly):
+            parser.error("--plm-project-actions requires a dedicated --plm-startup configured run")
         if args.plm_checkout_readonly and args.plm_startup != "configured":
             parser.error("--plm-checkout-readonly requires --plm-startup configured and --fixture")
         if args.plm_child_sketch and (args.plm_startup != "configured" or args.plm_save_snapshot
@@ -466,6 +472,8 @@ def main():
                 args.routes = ("file-menu-smoke", "launch-child-sketch")
             if args.plm_save_snapshot:
                 args.routes = ("file-menu-smoke", "launch-save-snapshot")
+            if args.plm_project_actions:
+                args.routes = ("file-menu-smoke", "launch-project-actions")
         elif args.p51_attach:
             args.routes = ("p51-attach",)
         elif args.p51_copy_of is not None:

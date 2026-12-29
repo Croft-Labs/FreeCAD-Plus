@@ -6,6 +6,32 @@ from croft_plm.engine import _now
 from croft_plm.workspace import Workspace
 
 
+class ProjectWorkspace(Workspace):
+    """Resolve FreeCAD project roots by stable part identity, never child occurrences."""
+
+    def current_component(self, part_id):
+        head = self.c.head(part_id)
+        if head and head["disposition"] == "abandoned":
+            return self.c._find(part_id, "draft=0")
+        return head
+
+    def projects(self):
+        # The shared project_state record remains an immutable compatibility
+        # anchor. Its part ID survives renumbering and works for legacy pins.
+        projects = super().projects()
+        for project in projects:
+            root = project["root_id"]
+            if not root or project["archived"]:
+                continue
+            anchor = self.db.execute("SELECT part_id FROM revision WHERE id=?", (root,)).fetchone()
+            if anchor:
+                project["root_part_id"] = anchor[0]
+                current = self.current_component(anchor[0])
+                if current:
+                    project["root_id"] = current["id"]
+        return projects
+
+
 def recent_files(workspace, revisions):
     """Resolve opened snapshots to the latest catalog entry for each file."""
     catalog = workspace.c

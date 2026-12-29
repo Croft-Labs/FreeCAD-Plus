@@ -9,7 +9,7 @@ import sys
 from xml.etree import ElementTree as ET
 
 
-def seed(executable, profile, output, state, fixture, *, first_project=False):
+def seed(executable, profile, output, state, fixture, *, first_project=False, project_actions=False):
     target = profile / "user.cfg"
     tree = ET.parse(target) if target.exists() else ET.ElementTree(ET.Element("FCParameters"))
 
@@ -41,7 +41,7 @@ def seed(executable, profile, output, state, fixture, *, first_project=False):
             from croft_plm import Catalog
             from freecad_plus import external, plm
             fixture = fixture.resolve()
-            graph = external.archive_graph(fixture) if first_project else {fixture: {}}
+            graph = external.archive_graph(fixture) if first_project or project_actions else {fixture: {}}
             for path in graph:
                 copied = output / path.relative_to(fixture.parent)
                 copied.parent.mkdir(parents=True, exist_ok=True)
@@ -61,7 +61,23 @@ def seed(executable, profile, output, state, fixture, *, first_project=False):
                 recent = catalog.revision(new)
                 expected = {"old": old, "new": new, "number": recent["part_number"]}
                 opened = [old]
-                if first_project:
+                if project_actions:
+                    from croft_plm.workspace import Workspace
+
+                    assert assembly, "Provide a saved assembly with one child."
+
+                    def save_root(base=None):
+                        batch = plm.prepare(catalog, assembly, pins={part: old}, bases=base)
+                        rid = batch[0].part_id
+                        return rid, catalog.check_in(batch, note="Disposable assembly")[rid]
+
+                    top, a = save_root()
+                    _, b = save_root({top: a})
+                    Workspace(catalog).pin("P-51", b)
+                    _, root = save_root({top: b})
+                    expected["project_root"] = root
+                    expected["root_number"] = catalog.revision(root)["part_number"]
+                elif first_project:
                     if assembly:
                         batch = plm.prepare(catalog, assembly, pins={part: new})
                         root = catalog.check_in(batch, note="Disposable project assembly")[batch[0].part_id]
@@ -246,7 +262,8 @@ def check_launch(ui, output, progress, route):
     area = ui.main.findChild(W.QMdiArea)
     plus = ui.main.findChild(W.QToolButton, "newStartTabButton")
     assert area is not None and plus is not None
-    configured = route in ("launch-configured", "launch-checkout-readonly", "launch-save-snapshot", "launch-child-sketch")
+    configured = route in ("launch-configured", "launch-checkout-readonly", "launch-save-snapshot",
+                           "launch-child-sketch", "launch-project-actions")
     expected = "Croft PLM" if configured else "Start"
     step("inspect-startup-document-tab")
     deadline = C.QDeadlineTimer(9000)
@@ -298,6 +315,13 @@ def check_launch(ui, output, progress, route):
         button, = (w for w in parent.findChildren(W.QPushButton) if w.isVisible() and w.text() == label)
         return button
 
+    def menu_command(button, label):
+        def choose(menu):
+            item, = (a for a in menu.actions() if a.text() == label and a.isEnabled())
+            ui.click(menu, menu.actionGeometry(item))
+
+        ui.dialog_after(lambda: ui.click(action(catalog.details, button)), choose, popup=True)
+
     def type_and_save(dialog, field_label, name, save_label, revision=None):
         form = dialog.layout()
         field = next(form.itemAt(i, W.QFormLayout.FieldRole).widget() for i in range(form.rowCount())
@@ -318,6 +342,99 @@ def check_launch(ui, output, progress, route):
         ui.click(action(dialog, save_label))
 
     root = expected.get("project_root")
+    if route == "launch-project-actions":
+        try:
+            step("inspect-rolling-project")
+            navigate("Projects")
+            tree = catalog.tree
+            assert tree.headerItem().text(1) == "Top-level part number"
+            project = tree.topLevelItem(0)
+            assert project.text(1) == expected["root_number"]
+            ui.click(tree.viewport(), tree.visualItemRect(project).intersected(tree.viewport().rect()))
+            assert ui.main.grab().save(str(output / "projects.png"))
+            ui.click(action(catalog.details, "View Project"))
+            QtTest.QTest.qWait(150)
+            assert catalog.configuration.currentText() == "Latest"
+            assert tree.topLevelItem(0).text(2) == "V00-C"
+            assert tree.topLevelItem(0).data(0, C.Qt.UserRole)["id"] == root
+            step("inspect-history-and-return-to-latest")
+            configuration = catalog.configuration
+
+            def choose_configuration(label):
+                def select(popup):
+                    options = configuration.view()
+                    choice = configuration.findText(label)
+                    assert choice >= 0 and options.window() == popup
+                    assert options.hasFocus()
+                    QtTest.QTest.keyClick(options, C.Qt.Key_Home)
+                    for _ in range(choice):
+                        QtTest.QTest.keyClick(options, C.Qt.Key_Down)
+                    assert options.currentIndex().data() == label
+                    QtTest.QTest.keyClick(options, C.Qt.Key_Return)
+
+                ui.dialog_after(lambda: ui.click(configuration), select, popup=True)
+                QtTest.QTest.qWait(100)
+
+            choose_configuration("V00-B")
+            assert configuration.currentText() == "V00-B" and tree.topLevelItem(0).text(2) == "V00-B"
+            choose_configuration("Latest")
+            assert configuration.currentText() == "Latest" and tree.topLevelItem(0).text(2) == "V00-C"
+
+            def inspect_child():
+                node = tree.currentItem()
+                assert node.parent() and node.text(0) == expected["number"]
+                assert node.text(2) == "V00-A" and node.text(5) == "Superseded"
+                return [w.text() for w in catalog.details.findChildren(W.QLabel) if w.isVisible()]
+
+            step("checkout-latest-from-superseded-child")
+            node = tree.topLevelItem(0).child(0)
+            ui.click(tree.viewport(), tree.visualItemRect(node).intersected(tree.viewport().rect()))
+            assert any("Latest" in s and "V00-B" in s for s in inspect_child())
+            assert ui.main.grab().save(str(output / "structure.png"))
+            ui.click(action(catalog.details, "Check Out"))
+            QtTest.QTest.qWait(500)
+            assert area.activeSubWindow().windowTitle() != "Croft PLM", catalog.note.text()
+            idx = next(i for i in range(tabs.count()) if tabs.tabText(i) == "Croft PLM")
+            ui.click(tabs, tabs.tabRect(idx))
+            QtTest.QTest.qWait(200)
+            assert any("Checked out by you" in s and "V00-B" in s for s in inspect_child())
+            assert ui.main.grab().save(str(output / "owned.png"))
+            step("cancel-check-in-and-retry")
+            ui.dialog_after(lambda: ui.click(action(catalog.details, "Check In")),
+                            lambda dialog: ui.click(action(dialog, "Cancel")))
+            assert action(catalog.details, "Open Working Copy").isEnabled()
+
+            def check_in(dialog):
+                table = dialog.findChild(W.QTableWidget)
+                assert table.item(0, 1).text() == expected["number"] and table.item(0, 3).text() == "V00-C"
+                name = next(e for e in dialog.findChildren(W.QLineEdit) if e.placeholderText() == "Change set title")
+                ui.click(name)
+                QtTest.QTest.keyClicks(name, "Disposable child revision")
+                ui.click(action(dialog, "Check In (1)"))
+
+            ui.dialog_after(lambda: ui.click(action(catalog.details, "Check In")), check_in)
+            QtTest.QTest.qWait(200)
+            assert any("Latest" in s and "V00-C" in s for s in inspect_child())
+            step("release-new-child-and-review-next-checkout")
+
+            def release(dialog):
+                table = dialog.findChild(W.QTableWidget)
+                checked = [i for i in range(table.rowCount()) if table.item(i, 0).checkState() == C.Qt.Checked]
+                assert len(checked) == 1 and table.item(checked[0], 1).text() == expected["number"]
+                ui.click(action(dialog, "Release (1)"))
+
+            ui.dialog_after(lambda: ui.click(action(catalog.details, "Release…")), release)
+            QtTest.QTest.qWait(150)
+            assert any("V01" in s and "Released" in s for s in inspect_child())
+            assert ui.main.grab().save(str(output / "released.png"))
+            ui.dialog_after(lambda: ui.click(action(catalog.details, "Check Out for New Revision…")),
+                            lambda dialog: ui.click(action(dialog, "Cancel")))
+            assert tree.topLevelItem(0).text(2) == "V00-C"
+            assert action(catalog.details, "Check Out for New Revision…").isEnabled()
+        except Exception:
+            ui.main.grab().save(str(output / "project-failure.png"))
+            raise
+        return
     if route in ("launch-save-snapshot", "launch-child-sketch"):
         # Create the assembly with a real GUI document so the snapshot has
         # the native view providers needed by the Components dock on restore.
@@ -390,12 +507,16 @@ def check_launch(ui, output, progress, route):
                         lambda dialog: type_and_save(dialog, "Project name", "Fixture", "Save Project", root))
 
         def select_project():
+            if tabs.tabText(tabs.currentIndex()) != "Croft PLM":
+                current = next(i for i in range(tabs.count()) if tabs.tabText(i) == "Croft PLM")
+                ui.click(tabs, tabs.tabRect(current))
+                QtTest.QTest.qWait(150)
             if catalog.title.text() != "Projects":
                 navigate("Projects")
             tree = catalog.tree
             project = tree.topLevelItem(0)
             ui.click(tree.viewport(), tree.visualItemRect(project).intersected(tree.viewport().rect()))
-            for label in ("View Project", "Check Out", "Edit Part Number...", "Release"):
+            for label in ("View Project", "Check Out", "More Actions", "Release…"):
                 action(ui.main, label)
             assert ui.main.grab().save(str(output / "project-actions.png"))
 
@@ -435,7 +556,7 @@ def check_launch(ui, output, progress, route):
                 QtTest.QTest.keyClicks(editor, number)
                 QtTest.QTest.keyClick(editor, C.Qt.Key_Return)
 
-            ui.dialog_after(lambda: ui.click(action(ui.main, "Edit Part Number...")), enter)
+            ui.dialog_after(lambda: menu_command("More Actions", "Edit Part Number…"), enter)
             QtTest.QTest.qWait(350)
             top = catalog.ctrl.c.revision(root)
             checkout = catalog.ctrl.c.checkouts()[top["part_id"]]
@@ -473,7 +594,7 @@ def check_launch(ui, output, progress, route):
         assert assembly.child(0).data(0, C.Qt.UserRole)["id"] == expected["new"]
         if expected["open_saved_assembly"]:
             step("open-p51-top-level-component")
-            ui.click(action(catalog.details, "Open Top-level Component"))
+            menu_command("Project Actions", "Open Top-level Component")
             QtTest.QTest.qWait(500)
             verify_p51_snapshot(ui, area, output)
             step("close-p51-read-only-tab")
