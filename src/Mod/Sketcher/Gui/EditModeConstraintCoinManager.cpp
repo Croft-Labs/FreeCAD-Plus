@@ -264,25 +264,19 @@ Restart:
                         else if (geo->is<Part::GeomBSplineCurve>()) {
                             const Part::GeomBSplineCurve* bsp
                                 = static_cast<const Part::GeomBSplineCurve*>(geo);
-                            midpos = Base::Vector3d(0, 0, 0);
-
-                            std::vector<Base::Vector3d> poles = bsp->getPoles();
-
-                            // Move center of gravity towards start not to collide with bspline
-                            // degree information.
-                            double ws = 1.0 / poles.size();
-                            double w = 1.0;
-
-                            for (std::vector<Base::Vector3d>::iterator it = poles.begin();
-                                 it != poles.end();
-                                 ++it) {
-                                midpos += w * (*it);
-                                w -= ws;
+                            // Use the first tangent even for closed curves, whose
+                            // endpoints coincide. Keep the icon a fixed screen offset away.
+                            midpos = bsp->getStartPoint();
+                            const auto poles = bsp->getPoles();
+                            dir = Base::Vector3d(1, 0, 0);
+                            for (const auto& pole : poles) {
+                                const auto tangent = pole - midpos;
+                                if (tangent.Length() > 1e-12) {
+                                    dir = tangent;
+                                    dir.Normalize();
+                                    break;
+                                }
                             }
-
-                            midpos /= poles.size();
-
-                            dir = (bsp->getEndPoint() - bsp->getStartPoint()).Normalize();
                             norm = Base::Vector3d(-dir.y, dir.x, 0);
                         }
                         else {

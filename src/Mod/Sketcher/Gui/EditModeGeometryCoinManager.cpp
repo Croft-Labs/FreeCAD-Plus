@@ -154,9 +154,72 @@ void EditModeGeometryCoinManager::updateGeometryColor(
         return false;
     };
 
+    // Every endpoint at a joint is drawn separately. Propagate highlight
+    // state across the joint without adding the other vertices to selection.
+    using Endpoint = std::pair<int, Sketcher::PointPos>;
+    std::map<Endpoint, std::vector<Endpoint>> links;
+    std::map<Endpoint, int> highlights;
+    std::set<int> previewCurves;
+    constexpr int hover = 1;
+    constexpr int selectedPoint = 2;
+    const auto constraints = ViewProviderSketchCoinAttorney::getConstraints(viewProvider);
+    for (int index = 0; index < static_cast<int>(constraints.size()); ++index) {
+        const auto* c = constraints[index];
+        const Endpoint first{c->First, c->FirstPos};
+        const Endpoint second{c->Second, c->SecondPos};
+        const bool preview = ViewProviderSketchCoinAttorney::isConstraintPreselected(viewProvider, index);
+        if (c->Type == Coincident) {
+            links[first].push_back(second);
+            links[second].push_back(first);
+            if (preview) {
+                highlights[first] |= hover;
+            }
+            if (ViewProviderSketchCoinAttorney::isConstraintSelected(viewProvider, index)) {
+                highlights[first] |= selectedPoint;
+            }
+        }
+        else if (preview) {
+            for (auto geo : {c->First, c->Second, c->Third}) {
+                if (geo != Sketcher::GeoEnum::GeoUndef) {
+                    previewCurves.insert(geo);
+                }
+            }
+        }
+    }
+    if (!links.empty()) {
+        const auto pre = ViewProviderSketchCoinAttorney::getPreselectPoint(viewProvider);
+        for (const auto& entry : links) {
+            const auto& key = entry.first;
+            const auto id = coinMapping.getIndexLayer(key.first, key.second);
+            if (id == MultiFieldId::Invalid || id.fieldIndex < 0) {
+                continue;
+            }
+            const int vertex = coinMapping.getPointVertexId(id.fieldIndex, id.layerId);
+            if (vertex == pre && pre >= 0) {
+                highlights[key] |= hover;
+            }
+            if (ViewProviderSketchCoinAttorney::isPointSelected(viewProvider, vertex)) {
+                highlights[key] |= selectedPoint;
+            }
+        }
+        std::vector<Endpoint> pending;
+        for (const auto& entry : highlights) {
+            pending.push_back(entry.first);
+        }
+        while (!pending.empty()) {
+            const auto key = pending.back();
+            pending.pop_back();
+            const int state = highlights.at(key);
+            for (const auto& other : links.at(key)) {
+                if ((highlights[other] & state) != state) {
+                    highlights[other] |= state;
+                    pending.push_back(other);
+                }
+            }
+        }
+    }
+
     auto isCoincident = [&](int GeoId, Sketcher::PointPos PosId) {
-        const std::vector<Sketcher::Constraint*>& constraints
-            = ViewProviderSketchCoinAttorney::getConstraints(viewProvider);
         for (auto& constr : constraints) {
             if (constr->Type == Coincident
                 || (constr->Type == Tangent && constr->FirstPos != Sketcher::PointPos::none)
@@ -430,6 +493,18 @@ void EditModeGeometryCoinManager::updateGeometryColor(
             }
         );
 
+        for (const auto& [key, state] : highlights) {
+            const auto id = coinMapping.getIndexLayer(key.first, key.second);
+            if (id == MultiFieldId::Invalid || id.layerId != l || id.fieldIndex < 0
+                || id.fieldIndex >= PtNum) {
+                continue;
+            }
+            pcolor[id.fieldIndex] = state == hover ? drawingParameters.PreselectColor
+                : state == selectedPoint ? drawingParameters.SelectColor
+                                         : drawingParameters.PreselectSelectedColor;
+            raisePoint(pverts[id.fieldIndex], viewOrientationFactor * drawingParameters.zHighlight);
+        }
+
         // update colors and rendering height of the curves
 
         float zNormLine = getRenderHeight(
@@ -470,7 +545,7 @@ void EditModeGeometryCoinManager::updateGeometryColor(
                 int indexes = (editModeScenegraphNodes.CurveSet[l][t]->numVertices[i]);
 
                 bool selected = ViewProviderSketchCoinAttorney::isCurveSelected(viewProvider, GeoId);
-                bool preselected = (preselectcurve == GeoId);
+                bool preselected = preselectcurve == GeoId || previewCurves.contains(GeoId);
                 bool constrainedElement = isFullyConstraintElement(GeoId);
                 bool isExternal = GeoId < -1;
 

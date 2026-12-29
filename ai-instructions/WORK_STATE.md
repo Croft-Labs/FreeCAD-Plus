@@ -1,3 +1,13 @@
+## Sketch constraint selection | December 29, 2026
+
+Coincident vertices share highlight state across linked endpoints. Selection
+still addresses the individual vertex or constraint. Select collects attached
+constraints as well as icon hits. Block uses the line midpoint or the first
+spline point with a normal offset. Native hidden desktop tests e968b069
+(development) and 9a62ef12 (installed) checked click and hover colors,
+constraint identities, direct icon clicks and menu picks on disposable data.
+Installed guide priority passed 2f5d2260. Backup constraint-picks-20261229-154528.
+
 ## Sketch spline editing | December 29, 2026
 
 Open sketch B-splines now retain their editor mode on the geometry.

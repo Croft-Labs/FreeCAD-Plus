@@ -57,6 +57,14 @@ def check_nearby_selection(ui, output, progress):
             QtWidgets.QApplication.sendEvent(vp, move)
             wait(130)
 
+        def sample(pt, tag):
+            frame = ui.screenshot()
+            scale = vp.devicePixelRatioF()
+            p = vp.mapTo(ui.main, pt)
+            crop = frame.copy(round(p.x() * scale) - 10, round(p.y() * scale) - 10, 21, 21)
+            crop.save(str(output / (tag + '.png')))
+            return crop.pixelColor(10, 10).name()
+
         def choose(pt, title, tag):
             progress(output, 'step', action=tag)
             move(pt)
@@ -84,8 +92,14 @@ def check_nearby_selection(ui, output, progress):
                     QtTest.QTest.keyClick(sub, QtCore.Qt.Key_Escape)
                     QtTest.QTest.keyClick(menu, QtCore.Qt.Key_Escape)
                 else:
-                    assert title in opts, opts
-                    action = sub.actions()[opts.index(title)]
+                    if title.startswith('Constraint'):
+                        suffix = '(Constraint ' + title.removeprefix('Constraint') + ')'
+                        title_match = next((text for text in opts if text.endswith(suffix)), None)
+                        assert title_match, (title, opts)
+                    else:
+                        title_match = title
+                    assert title_match in opts, opts
+                    action = sub.actions()[opts.index(title_match)]
                     loc = sub.actionGeometry(action).center()
                     event = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(loc), QtCore.QPointF(sub.mapToGlobal(loc)), QtCore.Qt.NoButton, QtCore.Qt.NoButton, QtCore.Qt.NoModifier)
                     QtWidgets.QApplication.sendEvent(sub, event)
@@ -93,9 +107,15 @@ def check_nearby_selection(ui, output, progress):
                     pre = Gui.Selection.getPreselection()
                     with (output / 'choices.txt').open('a') as f:
                         print('hover', pre.SubElementNames, file=f)
-                    expected = {'Circle 3': 'Edge3', 'Horizontal axis': 'H_Axis', 'Origin': 'RootPoint'}[title]
+                    expected = {'Circle 3': 'Edge3', 'Horizontal axis': 'H_Axis', 'Origin': 'RootPoint', 'Point 7': 'Vertex7'}.get(title, title)
                     assert sub.activeAction() == action
                     assert any((name.split('.')[-1] == expected for name in pre.SubElementNames)), (pre.SubElementNames, expected)
+                    if tag == 'endpoint':
+                        assert sample(pt, 'endpoint-hover') != idle
+                    if tag == 'joint':
+                        assert sample(pt, 'joint-hover') != idle
+                    if tag == 'block':
+                        assert sample(pt, 'block-hover') != line_idle
                     ui.click(sub, sub.actionGeometry(action))
             ui.dialog_after(lambda: ui.click(vp, QtCore.QRect(pt, QtCore.QSize(1, 1)), button=QtCore.Qt.RightButton), inspect, popup=True)
             wait(300)
@@ -122,6 +142,76 @@ def check_nearby_selection(ui, output, progress):
         assert choose(project(14, 0), None, 'dismiss') == ['Edge3']
         assert choose(project(14, 0), 'Horizontal axis', 'axis') == ['H_Axis']
         assert choose(project(0, 0), 'Origin', 'origin') == ['RootPoint']
+        gui.resetEdit()
+        Gui.Selection.clearSelection()
+        s.addGeometry(Part.LineSegment(v(-32, 17, 0), v(-14, 17, 0)), False)
+        s.addGeometry(Part.LineSegment(v(-14, 17, 0), v(-8, 26, 0)), False)
+        s.addConstraint(Sketcher.Constraint('Coincident', 3, 2, 4, 1))
+        s.addConstraint(Sketcher.Constraint('Block', 3))
+        spline = Part.BSplineCurve()
+        spline.interpolate([v(9, 20, 0), v(17, 24, 0), v(28, 16, 0), v(36, 20, 0)])
+        s.addGeometry(spline, False)
+        s.addConstraint(Sketcher.Constraint('Block', 5))
+        doc.recompute()
+        assert gui.setEdit(s.Name)
+        wait(650)
+        view = gui.activeView()
+        vp = view.graphicsView().viewport()
+        view.fitAll()
+        wait(450)
+        joint = project(-14, 17)
+        line = project(-23, 17)
+        move(project(-25, 28))
+        ui.screenshot().save(str(output / 'constraints-rest.png'))
+        idle = sample(joint, 'joint-rest')
+        line_idle = sample(line, 'line-rest')
+        move(joint)
+        assert sample(joint, 'joint-direct') != idle
+        ui.click(vp, QtCore.QRect(joint, QtCore.QSize(1, 1)))
+        wait(180)
+        move(project(-25, 28))
+        assert sample(joint, 'joint-click') != idle
+        assert choose(joint, 'Constraint3', 'joint') == ['Constraint3']
+        move(project(-25, 28))
+        assert sample(joint, 'joint-selected') != idle
+        Gui.Selection.clearSelection()
+        move(project(-25, 28))
+        assert choose(joint, 'Point 7', 'endpoint') == ['Vertex7']
+        move(project(-25, 28))
+        assert sample(joint, 'endpoint-selected') != idle
+        Gui.Selection.clearSelection()
+        def click_block(anchor, expected):
+            # Find the red icon in the live framebuffer near its intended anchor.
+            Gui.Selection.clearSelection()
+            move(project(-25, 28))
+            frame = ui.screenshot()
+            scale = vp.devicePixelRatioF()
+            center = vp.mapTo(ui.main, anchor)
+            hits = []
+            for dx in range(-25, 26):
+                for dy in range(-25, 26):
+                    color = frame.pixelColor(round((center.x() + dx) * scale),
+                                             round((center.y() + dy) * scale))
+                    if color.red() > 200 and color.green() < 90 and color.blue() < 90:
+                        hits.append((dx, dy))
+            assert hits, (expected, anchor)
+            offset = QtCore.QPoint(*(round(sum(values) / len(hits)) for values in zip(*hits)))
+            target = anchor + offset
+            move(target)
+            ui.click(vp, QtCore.QRect(target, QtCore.QSize(1, 1)))
+            wait(200)
+            picked = [n.split('.')[-1] for entry in Gui.Selection.getSelectionEx()
+                      for n in entry.SubElementNames]
+            assert picked == [expected], (expected, picked, offset)
+
+        click_block(line, 'Constraint4')
+        click_block(project(9, 20), 'Constraint5')
+        Gui.Selection.clearSelection()
+        move(project(-25, 28))
+        assert choose(line, 'Constraint4', 'block') == ['Constraint4']
+        assert choose(project(9.3, 20.4), 'Constraint5', 'spline-block') == ['Constraint5']
+        move(project(-25, 28))
+        ui.screenshot().save(str(output / 'blocked-sketch.png'))
         gui.resetEdit()
     finally:
         App.closeDocument(doc.Name)

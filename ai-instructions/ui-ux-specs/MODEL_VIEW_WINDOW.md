@@ -159,6 +159,13 @@ Display names only. Hover previews, click selects, and dismissing the menu
 restores the previous selection. Keep the normal menu commands available
 and let active drawing tools handle their own right-click.
 
+Include user constraints attached to the picked geometry or endpoint in
+**Select...**, identified by type and constraint number. Coincident endpoints
+share one visible highlight while retaining separate vertex identities. Hover
+previews the corresponding point, curve or constraint in the viewport. Use the
+horizontal/vertical symbol offset for Block on a line. Anchor a spline's Block
+symbol beside its first point, perpendicular to the starting tangent.
+
 Review eb4fbf0bbb6c used an isolated snapshot from 14168a0fb5, current and
 proposed images baseline-80089bf5 and candidate-7ea37e2d, and an isolated
 test-menu fixture. The owner approved in chat with the explicit removal of

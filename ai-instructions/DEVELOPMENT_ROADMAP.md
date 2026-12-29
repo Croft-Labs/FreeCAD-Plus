@@ -1,3 +1,9 @@
+## Sketch constraint selection | December 29, 2026
+
+- [x] Fix [nearby sketch selection](ui-ux-specs/MODEL_VIEW_WINDOW.md)
+  for coincident vertices, constraint picks, hover feedback and spline Block placement.
+  Verified in the working installation on disposable sketches.
+
 ## Sketch spline editing | December 29, 2026
 
 - [x] Remember the [spline editing mode](ui-ux-specs/TASK_PANEL.md#b-spline-creation)

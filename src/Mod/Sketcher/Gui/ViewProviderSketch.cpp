@@ -5355,9 +5355,35 @@ bool ViewProviderSketch::generateContextMenu(const Gui::View3DInventorViewer* vi
                     nearest.insert_or_assign(sub, Candidate{sub, title, distance, point, guide});
                 }
             };
+            const int count = getSketchObject()->Constraints.getSize();
+            auto offerConstraint = [&](int index) {
+                const auto* constraint = getSketchObject()->Constraints.getValues()[index];
+                offer(Sketcher::PropertyConstraintList::getConstraintName(index),
+                      tr("%1 (Constraint %2)").arg(QString::fromStdString(constraint->typeToString()))
+                          .arg(index + 1));
+            };
+            // Coincidences have no icon. Other constraints can also be picked
+            // from the geometry they act on, even when their icons overlap.
+            auto offerAttached = [&](int geo, Sketcher::PointPos pos) {
+                for (int index = 0; index < count; ++index) {
+                    const auto* constraint = getSketchObject()->Constraints.getValues()[index];
+                    if (constraint->Type == Sketcher::InternalAlignment) {
+                        continue;  // Hidden solver helpers for poles and knots.
+                    }
+                    if (pos == Sketcher::PointPos::none
+                            ? constraint->involvesGeoId(geo)
+                            : constraint->involvesGeoIdAndPosId(geo, pos)) {
+                        offerConstraint(index);
+                    }
+                }
+            };
             if (result.PointIndex >= 0) {
                 const int number = result.PointIndex + 1;
                 offer("Vertex" + std::to_string(number), tr("Point %1").arg(number));
+                int geo;
+                Sketcher::PointPos pos;
+                getSketchObject()->getGeoVertexIndex(result.PointIndex, geo, pos);
+                offerAttached(geo, pos);
             }
             for (int index : result.ConstrIndices) {
                 if (index < 0 || index >= int(display.size())) {
@@ -5367,11 +5393,11 @@ bool ViewProviderSketch::generateContextMenu(const Gui::View3DInventorViewer* vi
                     result.GeoIndex = display[index]->First;
                     continue;
                 }
-                offer(Sketcher::PropertyConstraintList::getConstraintName(index),
-                      tr("Constraint %1").arg(index + 1));
+                offerConstraint(index);
             }
             const int id = result.GeoIndex;
             if (id >= 0 && id < getSketchObject()->Geometry.getSize()) {
+                offerAttached(id, Sketcher::PointPos::none);
                 const auto* geo = getSketchObject()->getGeometry(id);
                 const auto facade = getSketchObject()->getGeometryFacade(id);
                 QString kind = tr("Curve");
@@ -5412,7 +5438,33 @@ bool ViewProviderSketch::generateContextMenu(const Gui::View3DInventorViewer* vi
                 QObject::connect(action, &QAction::hovered, nearby, [this, choice] {
                     if (isInEditMode()) {
                         Gui::Selection().rmvPreselect();
-                        setPreselect(choice.sub, choice.point[0], choice.point[1], choice.point[2]);
+                        const auto& sub = choice.sub;
+                        resetPreselectPoint();
+                        if (setPreselect(sub, choice.point[0], choice.point[1], choice.point[2])) {
+                            if (sub.starts_with("Vertex")) {
+                                setPreselectPoint(std::atoi(sub.c_str() + 6) - 1);
+                            }
+                            else if (sub.starts_with("Edge")) {
+                                preselection.PreselectCurve = std::atoi(sub.c_str() + 4) - 1;
+                            }
+                            else if (sub.starts_with("ExternalEdge")) {
+                                preselection.PreselectCurve = -std::atoi(sub.c_str() + 12) - 2;
+                            }
+                            else if (sub.starts_with("Constraint")) {
+                                preselection.PreselectConstraintSet.insert(
+                                    Sketcher::PropertyConstraintList::getIndexFromConstraintName(sub)
+                                );
+                            }
+                            else if (sub == "RootPoint") {
+                                setPreselectRootPoint();
+                            }
+                            else if (sub == "H_Axis" || sub == "V_Axis") {
+                                preselection.PreselectCross = sub == "H_Axis"
+                                    ? Preselection::Axes::HorizontalAxis : Preselection::Axes::VerticalAxis;
+                            }
+                        }
+                        updateColor();
+                        editCoinManager->drawConstraintIcons();
                     }
                 });
                 QObject::connect(action, &QAction::triggered, nearby, [this, choice] {
@@ -5422,8 +5474,13 @@ bool ViewProviderSketch::generateContextMenu(const Gui::View3DInventorViewer* vi
                     }
                 });
             }
-            QObject::connect(nearby, &QMenu::aboutToHide, nearby, [] {
+            QObject::connect(nearby, &QMenu::aboutToHide, nearby, [this] {
                 Gui::Selection().rmvPreselect();
+                if (isInEditMode()) {
+                    resetPreselectPoint();
+                    updateColor();
+                    editCoinManager->drawConstraintIcons();
+                }
             });
         }
     }
