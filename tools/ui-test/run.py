@@ -335,6 +335,10 @@ def main():
                         help="Parent directory for retained test runs")
     parser.add_argument("--report-root", type=Path, default=TEMP_ROOT / "ui-harness-reports")
     parser.add_argument("--smoke", action="store_true", help="Open and dismiss the real File menu")
+    parser.add_argument("--nearby-selection", action="store_true",
+                        help="Check sketch selection, local variables and display-distance ordering")
+    parser.add_argument("--image-label", action="store_true",
+                        help="Edit and reopen a disposable image through History and the task panel")
     parser.add_argument("--sketch-guide-priority", action="store_true",
                         help="Pick sketch geometry overlapping the axes and origin in a disposable document")
     parser.add_argument("--external-intersection", action="store_true",
@@ -467,6 +471,12 @@ def main():
             parser.error("A configured startup check requires an existing --fixture")
         if args.plm_startup and (args.smoke or args.controlled_stall or args.components_batch or args.spline_toolbar):
             parser.error("--plm-startup requires a dedicated run")
+        if args.nearby_selection or args.image_label:
+            if (args.plm_startup or args.p51_plm_profile or args.p51_copy_of or args.components_batch
+                    or args.controlled_stall or args.reference_crop or args.external_intersection
+                    or args.sketch_guide_priority or args.smoke or args.spline_toolbar or args.spline_creation
+                    or args.property_editor or args.plane_methods or args.task_footer):
+                parser.error("Use nearby selection and image label checks in a dedicated session")
         if args.sketch_guide_priority and (args.external_intersection or args.reference_crop
                                           or args.p51_copy_of or args.plm_startup or args.p51_plm_profile
                                           or args.controlled_stall or args.components_batch):
@@ -484,6 +494,12 @@ def main():
             args.routes = ("file-menu-smoke", "assembly-batch", "history-batch", "history-groups")
         elif args.reference_crop:
             args.routes = ("file-menu-smoke", "reference-crop")
+        elif args.nearby_selection or args.image_label:
+            args.routes = ("file-menu-smoke",)
+            if args.nearby_selection:
+                args.routes += ("nearby-selection",)
+            if args.image_label:
+                args.routes += ("image-label",)
         elif args.sketch_guide_priority:
             args.routes = ("file-menu-smoke", "sketch-guide-priority")
         elif args.smoke:

@@ -597,6 +597,12 @@ modules remain at the previously verified collinear-fillet version.
 
 ## Sketch-local dimensions and shared variables — December 4, 2026
 
+Owner update December 29, 2026. In Plus sketch editing, list dimensional
+constraints in **Local variables**. Keep geometric relationships in the
+Constraints list. Solver references, local IDs, formulas, units and shared
+variable names continue to use the existing sketch definition. Keep the
+native list available whenever the Plus table is unavailable.
+
 Owner approved the revised three-column screenshot and implementation. This
 supersedes small D-only tags, shared-name leaders and the initially collapsed
 publication section for Plus sketch dimensions.
@@ -615,7 +621,7 @@ of the ID, the part-wide name, or the values and formulas the field accepts.
 
 On December 29, 2026 the owner approved matching the table to the existing
 Edit Value dialog after reviewing the P-51 L3 comparison in run `5f8e07eb`.
-Entering a length such as `72 in` in **Dimensions and variables** sets the
+Entering a length such as `72 in` in **Local variables** sets the
 display unit of that dimension alone. The leader shows inches at the configured
 precision while other dimensions keep their own units. A bare number uses
 the dimension's current unit. Formulas retain that display unit. The unit

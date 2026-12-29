@@ -115,8 +115,8 @@ class TestFilletWorkflow(unittest.TestCase):
         finally:
             task.reject()
         history_operations.set_nickname(self.solid, '', 'Extrude 01')
-        self.assertEqual(history_operations.selection_label(self.solid, self.owner), 'Extrude_01')
-        self.assertEqual(self.solid.Label, 'Push cap')
+        self.assertEqual(history_operations.selection_label(self.solid, self.owner), 'Extrude 01')
+        self.assertEqual(self.solid.Label, 'Extrude 01')
 
     def test_fillet_rim_keeps_uniform_finish_in_scene_and_on_disk(self):
         import os

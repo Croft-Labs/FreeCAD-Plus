@@ -6,7 +6,7 @@ from .numeric_fields import EditorCaption
 
 
 def identifier(value):
-    """Result fields use the same whitespace rule for typing, paste and generated text."""
+    """Format generated identifiers while keeping explicit labels verbatim."""
     return ''.join('_' if char.isspace() else char for char in value)
 
 
@@ -16,7 +16,7 @@ def checked(value):
         raise ValueError('Enter a result name.')
     if any(ord(char) < 32 for char in value):
         raise ValueError('Use a single line for the result name.')
-    return identifier(value)
+    return value
 
 
 def assign(obj, value):
@@ -85,26 +85,19 @@ class Names(QtWidgets.QWidget):
             for key,title,value in entries:
                 if key not in self.drafts:
                     with QtCore.QSignalBlocker(self.fields[key]):
-                        self.fields[key].setText(identifier(value))
+                        self.fields[key].setText(value)
                 self.rows.labelForField(self.fields[key]).setText(title)
             return
         while self.rows.rowCount():self.rows.removeRow(0)
         self.fields={};self.keys=keys
         for key,title,value in entries:
-            field=QtWidgets.QLineEdit(self.drafts.get(key,identifier(value)));field.setObjectName('PlusResultName')
+            field=QtWidgets.QLineEdit(self.drafts.get(key,value));field.setObjectName('PlusResultName')
             field.setAccessibleName(title);self.rows.addRow(title,field);self.fields[key]=field
             EditorCaption(self.rows.labelForField(field), field)
             field.textChanged.connect(lambda text,key=key:self.edited(key,text))
 
     def edited(self, key, text):
-        field = self.fields[key]
-        normalized = identifier(text) if text.strip() else ''
-        if normalized != text:
-            position = field.cursorPosition()
-            with QtCore.QSignalBlocker(field):
-                field.setText(normalized)
-                field.setCursorPosition(position)
-        self.drafts[key] = normalized
+        self.drafts[key] = text
         self.changed.emit()
 
     def values(self):
@@ -112,7 +105,7 @@ class Names(QtWidgets.QWidget):
         for key in self.keys:
             # Editing placement/geometry alone must preserve older descriptive labels.
             if (self.feature and self.keys == ['result'] and key not in self.drafts
-                    and self.fields[key].text() == identifier(self.feature.Label)):
+                    and self.fields[key].text() == self.feature.Label):
                 result.append(self.feature.Label)
                 continue
             try:result.append(checked(self.fields[key].text()))

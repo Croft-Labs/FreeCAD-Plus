@@ -181,7 +181,7 @@ def attach(sketch):
 
     class Dimensions(QtWidgets.QGroupBox):
         def __init__(self):
-            super().__init__('Dimensions and variables',parent);self.setObjectName('PlusLocalDimensions');self.snapshot=None;self.busy=False
+            super().__init__('Local variables',parent);self.setObjectName('PlusLocalDimensions');self.snapshot=None;self.busy=False
             layout=QtWidgets.QVBoxLayout(self);self.grid=QtWidgets.QTableWidget(0,3)
             self.grid.setHorizontalHeaderLabels(['ID','Variable name','Value / expression'])
             for column, tip in enumerate((

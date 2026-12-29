@@ -25,6 +25,9 @@
 #include <Inventor/SbLine.h>
 #include <Inventor/SbTime.h>
 #include <Inventor/SoPickedPoint.h>
+#include <Inventor/actions/SoRayPickAction.h>
+#include <cmath>
+#include <tuple>
 #include <Inventor/actions/SoGetBoundingBoxAction.h>
 #include <Inventor/details/SoPointDetail.h>
 #include <Inventor/events/SoKeyboardEvent.h>
@@ -1325,13 +1328,31 @@ bool ViewProviderSketch::mouseButtonPressed(int Button, bool pressed, const SbVe
             }
         }
         else if (!pressed) {
+            // Native context actions require a provisional right-click selection.
+            // Dismissing the menu restores the user's original selection.
+            std::vector<std::tuple<std::string, std::string, std::string>> previous;
+            const bool plusMenu = qApp->property("FreeCADPlusSplineCreation").toBool()
+                && !sketchHandler && !blockContextMenu;
+            if (plusMenu) {
+                for (const auto& entry : Gui::Selection().getSelection(nullptr, Gui::ResolveMode::NoResolve)) {
+                    previous.emplace_back(entry.DocName, entry.FeatName, entry.SubName);
+                }
+            }
+            auto openMenu = [&] {
+                if (!generateContextMenu(viewer, cursorPos) && plusMenu && isInEditMode()) {
+                    Gui::Selection().clearSelection(nullptr, false);
+                    for (const auto& [doc, object, sub] : previous) {
+                        Gui::Selection().addSelection(doc.c_str(), object.c_str(), sub.c_str());
+                    }
+                }
+            };
             switch (Mode) {
                 case STATUS_SKETCH_UseHandler:
                     // delegate to handler whether to quit or do otherwise
                     sketchHandler->pressRightButton(Base::Vector2d(x, y));
                     return true;
                 case STATUS_NONE:
-                    generateContextMenu(viewer);
+                    openMenu();
                     return true;
                 case STATUS_SELECT_Point:
                     if (pp) {
@@ -1343,7 +1364,7 @@ bool ViewProviderSketch::mouseButtonPressed(int Button, bool pressed, const SbVe
                         preselectToSelection(ss, pp, false);
                     }
                     setSketchMode(STATUS_NONE);
-                    generateContextMenu(viewer);
+                    openMenu();
                     return true;
                 case STATUS_SELECT_Edge:
                     if (pp) {
@@ -1359,7 +1380,7 @@ bool ViewProviderSketch::mouseButtonPressed(int Button, bool pressed, const SbVe
                         preselectToSelection(ss, pp, false);
                     }
                     setSketchMode(STATUS_NONE);
-                    generateContextMenu(viewer);
+                    openMenu();
                     return true;
                 case STATUS_SELECT_Cross:
                     if (pp) {
@@ -1382,7 +1403,7 @@ bool ViewProviderSketch::mouseButtonPressed(int Button, bool pressed, const SbVe
                         preselectToSelection(ss, pp, false);
                     }
                     setSketchMode(STATUS_NONE);
-                    generateContextMenu(viewer);
+                    openMenu();
                     return true;
                 case STATUS_SELECT_Constraint: {
                     if (pp) {
@@ -1395,7 +1416,7 @@ bool ViewProviderSketch::mouseButtonPressed(int Button, bool pressed, const SbVe
                         }
                     }
                     setSketchMode(STATUS_NONE);
-                    generateContextMenu(viewer);
+                    openMenu();
                     return true;
                 }
                 case STATUS_SKETCH_Drag:
@@ -5022,9 +5043,9 @@ bool ViewProviderSketch::isInEditMode() const
 {
     return editCoinManager != nullptr;
 }
-void ViewProviderSketch::generateContextMenu(const Gui::View3DInventorViewer* viewer)
+bool ViewProviderSketch::generateContextMenu(const Gui::View3DInventorViewer* viewer, const SbVec2s& pixel)
 {
-    if (blockContextMenu) return;
+    if (blockContextMenu) return false;
 
     int selectedEdges = 0;
     int selectedLines = 0;
@@ -5296,7 +5317,117 @@ void ViewProviderSketch::generateContextMenu(const Gui::View3DInventorViewer* vi
         QObject::connect(edit, &QAction::triggered, &contextMenu, [this, splineId] { editBSpline(splineId); });
         contextMenu.insertAction(contextMenu.actions().value(0), edit);
     }
-    contextMenu.exec(QCursor::pos());
+    // Collect only hits owned by the sketch being edited. Coin's tolerance
+    // is in framebuffer pixels, while the menu radius is in logical pixels.
+    if (qApp->property("FreeCADPlusSplineCreation").toBool() && !sketchHandler) {
+        struct Candidate {
+            std::string sub;
+            QString title;
+            float distance;
+            SbVec3f point;
+            bool guide;
+        };
+        auto* widget = viewer->getGLWidget();
+        const auto* manager = viewer->getSoRenderManager();
+        const auto& region = manager->getViewportRegion();
+        const float scale = widget->devicePixelRatioF();
+        const float radius = 10.f * scale;
+        SoRayPickAction ray(region);
+        ray.setPoint(pixel);
+        ray.setRadius(radius);
+        ray.setPickAll(true);
+        ray.apply(manager->getSceneGraph());
+        const auto& hits = ray.getPickedPointList();
+        const auto display = getDisplayConstraints();
+        std::map<std::string, Candidate> nearest;
+        for (int i = 0; i < hits.getLength(); ++i) {
+            auto* hit = hits[i];
+            auto result = editCoinManager->detectPreselection(hit);
+            const auto point = hit->getPoint();
+            const auto screen = viewer->getPointOnViewport(point);
+            const float distance = std::hypot(float(screen[0] - pixel[0]), float(screen[1] - pixel[1]));
+            if (distance > radius) {
+                continue;
+            }
+            auto offer = [&](const std::string& sub, const QString& title, bool guide = false) {
+                auto found = nearest.find(sub);
+                if (found == nearest.end() || distance < found->second.distance) {
+                    nearest.insert_or_assign(sub, Candidate{sub, title, distance, point, guide});
+                }
+            };
+            if (result.PointIndex >= 0) {
+                const int number = result.PointIndex + 1;
+                offer("Vertex" + std::to_string(number), tr("Point %1").arg(number));
+            }
+            for (int index : result.ConstrIndices) {
+                if (index < 0 || index >= int(display.size())) {
+                    continue;
+                }
+                if (index >= getSketchObject()->Constraints.getSize()) {
+                    result.GeoIndex = display[index]->First;
+                    continue;
+                }
+                offer(Sketcher::PropertyConstraintList::getConstraintName(index),
+                      tr("Constraint %1").arg(index + 1));
+            }
+            const int id = result.GeoIndex;
+            if (id >= 0 && id < getSketchObject()->Geometry.getSize()) {
+                const auto* geo = getSketchObject()->getGeometry(id);
+                const auto facade = getSketchObject()->getGeometryFacade(id);
+                QString kind = tr("Curve");
+                if (geo->is<Part::GeomLineSegment>()) kind = tr("Line");
+                else if (geo->is<Part::GeomCircle>()) kind = tr("Circle");
+                else if (geo->is<Part::GeomArcOfCircle>()) kind = tr("Arc");
+                else if (geo->is<Part::GeomBSplineCurve>()) kind = tr("B-spline");
+                else if (geo->is<Part::GeomEllipse>()) kind = tr("Ellipse");
+                if (facade && facade->getConstruction()) {
+                    kind = tr("Construction %1").arg(kind.toLower());
+                }
+                offer("Edge" + std::to_string(id + 1), tr("%1 %2").arg(kind).arg(id + 1));
+            }
+            else if (id <= Sketcher::GeoEnum::RefExt) {
+                const int number = Sketcher::GeoEnum::RefExt - id + 1;
+                offer("ExternalEdge" + std::to_string(number), tr("External edge %1").arg(number));
+            }
+            using Axes = EditModeCoinManager::PreselectionResult::Axes;
+            switch (result.Cross) {
+                case Axes::RootPoint: offer("RootPoint", tr("Origin"), true); break;
+                case Axes::HorizontalAxis: offer("H_Axis", tr("Horizontal axis"), true); break;
+                case Axes::VerticalAxis: offer("V_Axis", tr("Vertical axis"), true); break;
+                case Axes::None: break;
+            }
+        }
+        if (!nearest.empty()) {
+            std::vector<Candidate> choices;
+            for (const auto& entry : nearest) {
+                choices.push_back(entry.second);
+            }
+            std::sort(choices.begin(), choices.end(), [](const auto& a, const auto& b) {
+                return std::tie(a.distance, a.guide, a.sub) < std::tie(b.distance, b.guide, b.sub);
+            });
+            auto* nearby = new QMenu(tr("Select…"), &contextMenu);
+            contextMenu.insertMenu(contextMenu.actions().value(0), nearby);
+            for (const auto& choice : choices) {
+                auto* action = nearby->addAction(choice.title);
+                QObject::connect(action, &QAction::hovered, nearby, [this, choice] {
+                    if (isInEditMode()) {
+                        Gui::Selection().rmvPreselect();
+                        setPreselect(choice.sub, choice.point[0], choice.point[1], choice.point[2]);
+                    }
+                });
+                QObject::connect(action, &QAction::triggered, nearby, [this, choice] {
+                    if (isInEditMode()) {
+                        Gui::Selection().clearSelection(nullptr, false);
+                        addSelection2(choice.sub, choice.point[0], choice.point[1], choice.point[2]);
+                    }
+                });
+            }
+            QObject::connect(nearby, &QMenu::aboutToHide, nearby, [] {
+                Gui::Selection().rmvPreselect();
+            });
+        }
+    }
+    return contextMenu.exec(QCursor::pos()) != nullptr;
 }
 
 void ViewProviderSketch::preselectToSelection(const std::stringstream& ss,

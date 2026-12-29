@@ -32,13 +32,13 @@ class TestResultNames(unittest.TestCase):
     def type_name(self,field,value):
         field.setFocus();field.selectAll();QtTest.QTest.keyClicks(field,value)
 
-    def test_result_identifiers_on_paste_and_programmatic_input(self):
+    def test_result_labels_keep_spaces_on_paste_and_programmatic_input(self):
         form = QtWidgets.QWidget()
         names = result_names.Names(QtWidgets.QVBoxLayout(form), self.owner, 'Plane')
         names.field.setText('Main spar section')
-        self.assertEqual(names.field.text(), 'Main_spar_section')
-        self.assertEqual(names.value(), 'Main_spar_section')
-        self.assertEqual(result_names.checked('Ref Image 03'), 'Ref_Image_03')
+        self.assertEqual(names.field.text(), 'Main spar section')
+        self.assertEqual(names.value(), 'Main spar section')
+        self.assertEqual(result_names.checked('Ref Image 03'), 'Ref Image 03')
         self.assertEqual(result_names.defaults(self.owner, ['Plane', 'Plane']), ['Plane_01', 'Plane_02'])
         self.assertEqual(result_names.defaults(self.owner, ['Reference image'] * 3)[2], 'Ref_Image_03')
 
@@ -62,16 +62,16 @@ class TestResultNames(unittest.TestCase):
         task=extrude_task.ExtrudeTask();task.refs=[(self.sketch,'')];task.changed()
         self.type_name(task.names.field,'Mounting boss');undo=self.doc.UndoCount
         self.assertTrue(task.accept(),task.status.text());obj=task.result;name=obj.Name
-        self.assertEqual(obj.Label,'Mounting_boss');self.assertEqual(self.doc.UndoCount,undo+1)
+        self.assertEqual(obj.Label,'Mounting boss');self.assertEqual(self.doc.UndoCount,undo+1)
         self.doc.undo();self.assertIsNone(self.doc.getObject(name));self.doc.redo();obj=self.doc.getObject(name)
         identity=obj.ID;volume=obj.Shape.Volume
-        task=extrude_task.ExtrudeTask(obj);self.assertEqual(task.names.value(),'Mounting_boss')
-        self.type_name(task.names.field,'Discard');task.reject();self.assertEqual(obj.Label,'Mounting_boss')
+        task=extrude_task.ExtrudeTask(obj);self.assertEqual(task.names.value(),'Mounting boss')
+        self.type_name(task.names.field,'Discard');task.reject();self.assertEqual(obj.Label,'Mounting boss')
         task=extrude_task.ExtrudeTask(obj);self.type_name(task.names.field,'Final boss');self.assertTrue(task.accept())
         self.assertEqual(obj.ID,identity);self.assertAlmostEqual(obj.Shape.Volume,volume)
         file=Path(os.environ['PLUS_TEST_DIR'])/'named.cadprt';document.save_document(self.doc,file)
         App.closeDocument(self.doc.Name);self.doc=document.open_document(file)
-        self.assertEqual(self.doc.getObject(name).Label,'Final_boss')
+        self.assertEqual(self.doc.getObject(name).Label,'Final boss')
 
     def test_blank_name_rejects_without_transaction(self):
         task=extrude_task.ExtrudeTask();task.refs=[(self.sketch,'')];task.changed();task.names.field.clear()
@@ -85,7 +85,7 @@ class TestResultNames(unittest.TestCase):
         b=mesh_shape.save(self.doc,[(self.box,'')],settings)
         self.assertEqual([a.Label,b.Label],['Bracket_Mesh001','Bracket_Mesh002'])
         mesh_shape.save(self.doc,[(self.box,'')],settings,a,result_name='Export mesh')
-        self.assertEqual(a.Label,'Export_mesh');self.assertEqual(b.Label,'Bracket_Mesh002')
+        self.assertEqual(a.Label,'Export mesh');self.assertEqual(b.Label,'Bracket_Mesh002')
 
     def test_plane_and_sketch_name_fields(self):
         for cls,seed in ((plane_task.PlaneTask,'Plane'),(sketch_task.SketchPlacementTask,'Sketch')):
@@ -94,33 +94,33 @@ class TestResultNames(unittest.TestCase):
         refs=[(next(o for o in self.owner.Origin.OriginFeatures if o.Name.startswith('XY_Plane')),'')]
         obj=planes.save(self.doc,refs,result_name='Work plane');identity=obj.ID
         planes.save(self.doc,refs,feature=obj,result_name='Offset plane')
-        self.assertEqual(obj.Label,'Offset_plane');self.assertEqual(obj.ID,identity)
+        self.assertEqual(obj.Label,'Offset plane');self.assertEqual(obj.ID,identity)
 
     def test_multi_extract_names_follow_sources(self):
         task=clone_task.GeometryTask(True);task.form.faces.click();task.form.join.setChecked(False)
         task.refs=[(self.box,'Face1'),(self.box,'Face2')];task.fields()
-        self.assertEqual(task.names.values(),['extracted_surface','extracted_surface_(2)'])
+        self.assertEqual(task.names.values(),['extracted surface','extracted surface (2)'])
         self.type_name(task.names.fields[task.names.keys[1]],'Side wall')
-        task.refs.reverse();task.fields();self.assertEqual(task.names.values()[0],'Side_wall')
+        task.refs.reverse();task.fields();self.assertEqual(task.names.values()[0],'Side wall')
         undo=self.doc.UndoCount;self.assertTrue(task.accept())
-        self.assertEqual(task.results[0].Label,'Side_wall');self.assertEqual(self.doc.UndoCount,undo+1)
+        self.assertEqual(task.results[0].Label,'Side wall');self.assertEqual(self.doc.UndoCount,undo+1)
 
     def test_transform_per_result_labels_and_apply_reset(self):
         task=transform_task.show('Linear pattern');task.refs=[(self.box,'')]
         task.form.merge.setChecked(False);task.form.steps[0].count.setValue(3);task.refresh()
         self.assertEqual(len(task.names.keys),3)
         for i,key in enumerate(task.names.keys):self.type_name(task.names.fields[key],'Copy '+str(i+1))
-        task.refresh();self.assertEqual(task.names.values(),['Copy_1','Copy_2','Copy_3'])
+        task.refresh();self.assertEqual(task.names.values(),['Copy 1','Copy 2','Copy 3'])
         self.assertTrue(task.apply(),task.form.status.text());objects=task.results
-        self.assertEqual([o.Label for o in objects],['Copy_1','Copy_2','Copy_3']);self.assertEqual(len(task.names.keys),1)
+        self.assertEqual([o.Label for o in objects],['Copy 1','Copy 2','Copy 3']);self.assertEqual(len(task.names.keys),1)
         task.reject();task=transform_task.show('Linear pattern',objects[0]);task.refresh()
-        self.assertEqual(task.names.values(),['Copy_1','Copy_2','Copy_3']);task.reject()
+        self.assertEqual(task.names.values(),['Copy 1','Copy 2','Copy 3']);task.reject()
 
     def test_trim_name_is_atomic_and_resets(self):
         task=trim_task.show();task.target=(self.box,'');task.form.mode.setCurrentIndex(1);task.form.offset.setValue(5)
         self.type_name(task.names.field,'Trimmed bracket');undo=self.doc.UndoCount
-        self.assertTrue(task.apply(),task.form.status.text());self.assertEqual(task.result.Label,'Trimmed_bracket')
-        self.assertEqual(self.doc.UndoCount,undo+1);self.assertNotEqual(task.names.value(),'Trimmed_bracket');task.reject()
+        self.assertTrue(task.apply(),task.form.status.text());self.assertEqual(task.result.Label,'Trimmed bracket')
+        self.assertEqual(self.doc.UndoCount,undo+1);self.assertNotEqual(task.names.value(),'Trimmed bracket');task.reject()
 
     def test_native_fillet_field_accept_and_cancel(self):
         self.sketch.delGeometry(0)
@@ -141,54 +141,69 @@ class TestResultNames(unittest.TestCase):
         feature=Gui.activeDocument().getInEdit().Object;original=feature.Label
         self.type_name(fields[0],'Rounded boss');self.assertEqual(feature.Label,original)
         from TestComponentModeling import accept_task
-        accept_task();self.assertEqual(feature.Label,'Rounded_boss')
+        accept_task();self.assertEqual(feature.Label,'Rounded boss')
         editing.edit_feature(self.doc, feature);QtTest.QTest.qWait(160)
-        field=dock.findChild(QtWidgets.QLineEdit,'PlusResultName');self.assertEqual(field.text(),'Rounded_boss')
+        field=dock.findChild(QtWidgets.QLineEdit,'PlusResultName');self.assertEqual(field.text(),'Rounded boss')
         self.type_name(field,'Discarded')
         box=next(b for b in dock.findChildren(QtWidgets.QDialogButtonBox) if b.isVisible() and b.button(QtWidgets.QDialogButtonBox.Cancel))
         box.button(QtWidgets.QDialogButtonBox.Cancel).click();QtTest.QTest.qWait(50)
-        self.assertEqual(feature.Label,'Rounded_boss')
+        self.assertEqual(feature.Label,'Rounded boss')
 
     def test_native_immediate_boolean_review_and_undo(self):
-        from freecad_plus import operation_task
+        from freecad_plus import extrude_task, boolean_task
         with document.transaction(self.doc,'Tool'):
             tool=self.owner.newObject('Part::Feature','Tool');tool.Shape=Part.makeBox(10,10,10,App.Vector(10,0,0))
         count=len(self.doc.Objects);undo=self.doc.UndoCount
         Gui.Selection.addSelection(self.box);Gui.Selection.addSelection(tool)
-        Gui.runCommand('Part_Cut');QtTest.QTest.qWait(80)
-        task=operation_task._active;self.assertIsNotNone(task)
-        self.assertEqual(len(self.doc.Objects),count);self.assertEqual(task.names.value(),'Cut')
-        self.type_name(task.names.field,'Pocketed bracket');self.assertTrue(task.accept())
-        result=task.results[0];name=result.Name
-        self.assertEqual(result.Label,'Pocketed_bracket');self.assertEqual(self.doc.UndoCount,undo+1)
-        self.assertEqual(result.Base,self.box);self.assertEqual(result.Tool,tool)
+        Gui.runCommand('Part_Cut');QtTest.QTest.qWait(180)
+        task=extrude_task._active
+        self.assertIsInstance(task,boolean_task.BooleanTask)
+        self.assertEqual(task.settings()['kind'],'Subtract')
+        self.assertEqual(len(self.doc.Objects),count)
+        self.type_name(task.names.field,'Pocketed bracket')
+        self.assertTrue(task.accept())
+        result=task.result;name=result.Name
+        self.assertEqual(result.Label,'Pocketed bracket');self.assertEqual(self.doc.UndoCount,undo+1)
+        self.assertAlmostEqual(result.Shape.Volume,self.box.Shape.Volume-1000)
         self.doc.undo();self.assertIsNone(self.doc.getObject(name));self.doc.redo()
-        self.assertEqual(self.doc.getObject(name).Label,'Pocketed_bracket')
+        self.assertEqual(self.doc.getObject(name).Label,'Pocketed bracket')
+
+    def test_boolean_result_label_on_union_and_intersection(self):
+        from freecad_plus import extrude_task
+        with document.transaction(self.doc, 'Second input'):
+            tool=self.owner.newObject('Part::Feature','Tool')
+            tool.Shape=Part.makeBox(10,10,10,App.Vector(15,0,0))
+        for command,kind,volume in [('Part_Fuse','Union',3500), ('Part_Common','Intersection',500)]:
+            with self.subTest(command=command):
+                Gui.Selection.clearSelection()
+                Gui.Selection.addSelection(self.box)
+                Gui.Selection.addSelection(tool)
+                Gui.runCommand(command)
+                QtTest.QTest.qWait(200)
+                task=extrude_task._active
+                self.assertEqual(task.settings()['kind'],kind)
+                self.type_name(task.names.field,kind+' result')
+                self.assertTrue(task.accept())
+                self.assertEqual(task.result.Label,kind+' result')
+                self.assertAlmostEqual(task.result.Shape.Volume,volume)
+                self.doc.undo()
+                self.doc.recompute()
 
     def test_native_boolean_dialog_names(self):
-        tool=self.owner.newObject('Part::Feature','Tool');tool.Shape=Part.makeBox(10,10,10,App.Vector(10,0,0));self.doc.recompute()
-        Gui.runCommand('Part_Boolean');QtTest.QTest.qWait(180)
-        dock=Gui.getMainWindow().findChild(QtWidgets.QDockWidget,'Tasks')
-        field=dock.findChild(QtWidgets.QLineEdit,'PlusResultName');self.assertIsNotNone(field)
-        self.assertEqual(field.text(),'Fusion')
-        diff=dock.findChild(QtWidgets.QRadioButton,'diffButton');diff.setChecked(True)
-        self.assertEqual(field.text(),'Cut');self.type_name(field,'Custom_cut')
-        dock.findChild(QtWidgets.QRadioButton,'unionButton').setChecked(True)
-        self.assertEqual(field.text(),'Custom_cut')
-        for tree_name,obj in (('firstShape',self.box),('secondShape',tool)):
-            tree=dock.findChild(QtWidgets.QTreeWidget,tree_name)
-            iterator=QtWidgets.QTreeWidgetItemIterator(tree)
-            while iterator.value():
-                item=iterator.value()
-                if item.data(0,QtCore.Qt.UserRole)==obj.Name:item.setCheckState(0,QtCore.Qt.Checked)
-                iterator+=1
-        undo=self.doc.UndoCount;ids={o.ID for o in self.doc.Objects}
-        buttons=next(b for b in dock.findChildren(QtWidgets.QDialogButtonBox) if b.isVisible() and b.button(QtWidgets.QDialogButtonBox.Apply))
-        buttons.button(QtWidgets.QDialogButtonBox.Apply).click();QtTest.QTest.qWait(70)
-        result=next(o for o in self.doc.Objects if o.ID not in ids)
-        self.assertEqual(result.Label,'Custom_cut');self.assertTrue(result.Shape.isValid())
-        self.assertEqual(self.doc.UndoCount,undo+1);self.assertEqual(field.text(),'Fusion001')
-        Gui.Control.closeDialog()
+        from freecad_plus import extrude_task, boolean_task
+        Gui.Selection.clearSelection()
+        Gui.runCommand('Part_Boolean');QtTest.QTest.qWait(200)
+        task=extrude_task._active
+        self.assertIsInstance(task,boolean_task.BooleanTask)
+        try:
+            self.assertEqual(task.settings()['kind'],'Union')
+            field=task.names.field
+            self.type_name(field,'Custom cut')
+            QtTest.QTest.mouseClick(task.kinds['Subtract'],QtCore.Qt.LeftButton)
+            self.assertEqual(task.settings()['kind'],'Subtract')
+            self.assertEqual(field.text(),'Custom cut')
+        finally:
+            task.reject()
 
     def test_native_primitive_name_create_and_reset(self):
         Gui.runCommand('Part_Primitives');QtTest.QTest.qWait(180)
@@ -222,7 +237,7 @@ class TestResultNames(unittest.TestCase):
             tool=self.owner.newObject('Part::Feature','Tool');tool.Shape=Part.makeBox(15,15,10,App.Vector(10,0,0))
             plane=self.owner.newObject('Part::Feature','ToolPlane');plane.Shape=Part.makePlane(50,50,App.Vector(-10,-10,5))
             compound=self.owner.newObject('Part::Compound','InputCompound');compound.Links=[self.box,tool]
-        cases=[('Part_Fuse',[self.box,tool]),('Part_Common',[self.box,tool]),('Part_Compound',[self.box,tool]),
+        cases=[('Part_Compound',[self.box,tool]),
                ('Part_JoinConnect',[self.box,tool]),('Part_BooleanFragments',[self.box,tool]),
                ('Part_XOR',[self.box,tool]),('Part_Slice',[self.box,plane]),('Part_SliceApart',[self.box,plane]),
                ('Part_ExplodeCompound',[compound])]
@@ -236,5 +251,5 @@ class TestResultNames(unittest.TestCase):
                 for key,label in zip(task.names.keys,names):self.type_name(task.names.fields[key],label)
                 accepted=task.accept()
                 self.assertTrue(accepted,task.status.text() if not accepted else '')
-                self.assertEqual([o.Label for o in task.results],[n.replace(' ', '_') for n in names])
+                self.assertEqual([o.Label for o in task.results],names)
                 self.assertEqual(self.doc.UndoCount,undo+1);document.validate(self.doc)

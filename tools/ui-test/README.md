@@ -154,6 +154,12 @@ Use `--plane-methods` to exercise the nine New Plane choices with disposable
 reference geometry. Covers both parallel-plane pick orders, invalid inputs,
 preview, creation, save/reopen, editing, recomputation and sketch placement.
 
+Use `--hidden --nearby-selection` for the mixed geometric/dimensional
+sketch and right-click menu, including radius, ordering, hover, selection
+and cancellation. Add `--image-label` or run it separately to exercise a
+disposable reference image, Properties label synchronization, native Undo
+and Redo, Result name edits and save/reopen. Both use isolated documents.
+
 Use `--hidden --sketch-guide-priority` to check normal and construction
 edges over the axes, a line and a point over the origin, and exposed guides.
 The harness records the clicked subelements in `picks.txt` and captures

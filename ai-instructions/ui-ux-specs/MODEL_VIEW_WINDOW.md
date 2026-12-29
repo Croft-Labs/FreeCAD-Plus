@@ -151,6 +151,20 @@ Editing an unused model temporarily hides the existing assembly and shows that m
 
 ### Selection behavior
 
+Owner approval December 29, 2026, nearby Sketcher selection. In an idle
+Plus sketch, right-click and expand **Select…** to list selectable geometry,
+points, dimensions, constraints, axes and origin within 10 logical screen
+pixels. Show nearest first and prefer sketch geometry over guides on ties.
+Display names only. Hover previews, click selects, and dismissing the menu
+restores the previous selection. Keep the normal menu commands available
+and let active drawing tools handle their own right-click.
+
+Review eb4fbf0bbb6c used an isolated snapshot from 14168a0fb5, current and
+proposed images baseline-80089bf5 and candidate-7ea37e2d, and an isolated
+test-menu fixture. The owner approved in chat with the explicit removal of
+pixel counts. The implementation uses the sketch view provider and harness.
+
+
 The Design Selection toolbar's categories and controls are in [Toolbars and Buttons](TOOLBARS_AND_BUTTONS.md#selection-toolbar). Apply curve intent to drawing curves and body edges. Connected/Tangent traversal must not cross independent sketches or bodies merely because they overlap on screen. Command input filters still apply. [R03](EVIDENCE_AND_DECISIONS.md#r03)
 
 Directional Selection on: left-to-right requires full enclosure; right-to-left also selects intersected geometry. Off: both directions require full enclosure. Enclosure and crossing boxes must look different. [R03](EVIDENCE_AND_DECISIONS.md#r03)

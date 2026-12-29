@@ -309,16 +309,22 @@ with underscores, including the operation suffix. Use `Plane_02`, `Sketch_05`,
 `Ref_Image_03` and `Extrude_01_(new_body)`. Keep the operation
 suffix and icon current when the feature changes.
 
-The nickname follows the feature name until the user gives the feature
-a name. Show the descriptive part of existing labels such as
-`Sketch 01 - Terminal housing` as `Terminal housing`. Double-click the
-nickname to open the item. Click the selected nickname again after a pause,
-choose Rename from its context menu, or press F2 to edit it inline. Enter
-saves and Escape cancels. Clearing the field restores automatic
-naming. Preserve nickname overrides through edits, reorder, save and
-reopen. Support Undo and Redo. Double-clicking the icon or feature name still
-edits the feature. Keep the eye on the left, optional Layer on the
-right and the single active component heading across the row.
+Owner update December 29, 2026. **Nickname** shows the exact native **Label**
+for History features. Right-click Rename, F2 and a second click after a pause
+edit that same property. This includes reference images and individual
+measurements. Enter commits the edit, Escape cancels and clearing the name
+writes the current automatic name to Label. Keep the read-only Feature name
+independent. Task Result name fields preserve spaces and edit Label. Results
+follow Undo, Redo, save and reopen. Reading older files leaves their legacy
+nickname property intact and uses Label for display. Component metadata,
+operation identifiers, file links and group titles retain their own roles.
+
+The owner approved the reference image proposal from review `a0a87314e01a`
+in chat and extended the shared label rule to all History types and tasks.
+The image review used the installed application with a disposable P-51 copy
+and three isolated UI files from 6249a74967. The rendered proposal showed
+Rename and the same label in all three locations. Existing double-click,
+grouping, placement, visibility and deletion workflows continue to apply.
 
 ## Independent component names · December 14, 2026
 
@@ -759,7 +765,7 @@ See [correction evidence](../evidence/single-part-open-20261127/README.md).
 Reference images belong to the active component's History, including when that
 component is edited through an imported-file occurrence. Double-click or Edit
 reference image opens the same populated task used for creation. The context menu
-offers Edit reference image, Hide/Show, and Delete. Visibility and deletion use
+offers Edit reference image, Rename, Hide/Show, and Delete. Visibility and deletion use
 native Undo in the defining file. Plane dependencies participate in History order.
 See the [reference image workflow](TASK_PANEL.md#reference-image--approved-november-27-2026).
 

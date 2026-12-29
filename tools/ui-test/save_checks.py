@@ -279,6 +279,12 @@ def run(output, routes, stall, p51):
                 elif route == "plane-methods":
                     from plane_checks import check_planes
                     check_planes(ui, output, progress)
+                elif route == "nearby-selection":
+                    from nearby_checks import check_nearby_selection
+                    check_nearby_selection(ui, output, progress)
+                elif route == "image-label":
+                    from nearby_checks import check_reference_label
+                    check_reference_label(ui, output, progress)
                 elif route == "sketch-guide-priority":
                     from p51_checks import check_sketch_guide_priority
                     check_sketch_guide_priority(ui, output, progress)

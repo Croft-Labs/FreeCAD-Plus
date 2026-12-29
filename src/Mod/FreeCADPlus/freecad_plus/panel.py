@@ -228,7 +228,7 @@ def projection(doc, active=None, active_path=(), assembly_root=None, assembly_pa
     ordered = document.history(history_doc, active)
     for obj in ordered:
         row = history_row(obj)
-        if active is not None and not is_measurement(obj):
+        if active is not None:
             row = replace(row, technical=automatic_name(obj, counts))
         history.append(row)
     if active is not None and getattr(active, 'PlusHistoryGroups', ()):

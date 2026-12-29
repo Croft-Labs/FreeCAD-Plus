@@ -89,18 +89,18 @@ def check_history_groups(ui, output, progress):
 
         step('feature-identifiers-and-descriptive-nicknames')
         from freecad_plus import result_names
-        assert images[0].Label == 'Side_reference' and images[1].Label == 'Top_reference'
+        assert images[0].Label == 'Side reference' and images[1].Label == 'Top reference'
         assert result_names.defaults(owner, ['Plane', 'Plane']) == ['Plane_01', 'Plane_02']
         assert result_names.defaults(owner, ['Reference image'] * 3)[2] == 'Ref_Image_03'
         form = QtWidgets.QWidget()
         names = result_names.Names(QtWidgets.QVBoxLayout(form), owner, 'Plane')
         names.field.selectAll()
         QtTest.QTest.keyClicks(names.field, 'Station A section')
-        assert names.field.text() == names.value() == 'Station_A_section'
+        assert names.field.text() == names.value() == 'Station A section'
         names.field.selectAll()
         QtWidgets.QApplication.clipboard().setText('Wing rib 3')
         QtTest.QTest.keyClick(names.field, QtCore.Qt.Key_V, QtCore.Qt.ControlModifier)
-        assert names.field.text() == names.value() == 'Wing_rib_3'
+        assert names.field.text() == names.value() == 'Wing rib 3'
         form.deleteLater()
 
         step('history-nickname-first-and-feature-name-second')
@@ -133,13 +133,13 @@ def check_history_groups(ui, output, progress):
         click_row(sketches[0])
         QtTest.QTest.qWait(delay)
         field = editor()
-        assert field.selectedText() == 'Sketch_01'
+        assert field.selectedText() == original[1]
         QtTest.QTest.keyClicks(field, 'Guide profile')
         QtTest.QTest.keyClick(field, QtCore.Qt.Key_Return)
         QtTest.QTest.qWait(180)
         first = item_for(sketches[0])
         assert (first.text(nick), first.text(feature)) == ('Guide profile', 'Sketch_01')
-        assert (sketches[0].Name, sketches[0].Label) == original
+        assert (sketches[0].Name, sketches[0].Label) == (original[0], 'Guide profile')
         tree.grab().save(str(output / 'history-nickname-first.png'))
         QtTest.QTest.keyClick(tree, QtCore.Qt.Key_F2)
         field = editor()
@@ -149,7 +149,7 @@ def check_history_groups(ui, output, progress):
         assert item_for(sketches[0]).text(nick) == 'Guide profile'
         ui.menu('&Edit', 'Std_Undo')
         QtTest.QTest.qWait(150)
-        assert item_for(sketches[0]).text(nick) == item_for(sketches[0]).text(feature) == 'Sketch_01'
+        assert item_for(sketches[0]).text(nick) == sketches[0].Label == original[1]
 
         step('reorder-selected-history-features')
         click_row(sketches[0])
@@ -687,9 +687,9 @@ def check_history_groups(ui, output, progress):
         measurements.save(doc, owner, [(solid, 'Edge2')], 'Length', 'mm')
         QtTest.QTest.qWait(200)
         menu_for(item_for(datum), ('Edit Feature', 'Rename', 'Hide', 'Group History Items…', 'Delete'))
-        menu_for(item_for(first_measurement), ('Edit Measurement…', 'Hide', 'Delete Measurement'))
+        menu_for(item_for(first_measurement), ('Edit Measurement…', 'Rename', 'Hide', 'Delete Measurement'))
         menu_for(item_for(first_measurement).parent(), ('Hide', 'Collapse'))
-        menu_for(item_for(img_obj), ('Edit Reference Image…', 'Hide', 'Edit Group…', 'Delete'))
+        menu_for(item_for(img_obj), ('Edit Reference Image…', 'Rename', 'Hide', 'Edit Group…', 'Delete'))
         click_row(dependent)
         click_row(datum, QtCore.Qt.ControlModifier)
         menu_for(item_for(datum), ('Hide', 'Group History Items…', 'Delete'))

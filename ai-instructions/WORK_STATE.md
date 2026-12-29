@@ -1,3 +1,34 @@
+## Nearby selection and labels · December 29, 2026
+
+Native SketcherGui uses all nearby picks from the active sketch, including
+the guide order installed in 14168a0fb5. Local variables owns dimension
+rows when its table is present. History edits the native Label. Task result
+fields preserve typed spaces. New features use the existing generated
+defaults. Existing stored overrides are left available for recovery.
+The native part numbering contract is separate.
+
+Under the guarded hidden desktop harness, 327bc502 passed the development
+sketch and disposable reference image tests. Run 1f141355 passed 24 History
+and result name cases. The prior installation and test overlay both reproduced
+two outdated Boolean expectations and a stalled Part_Fuse test terminated
+by the watchdog. The tests now follow the combined Boolean task on Cut,
+Fuse, Common and Part_Boolean, and check its geometry and custom labels.
+Working installation runs bc4f74bd and dc65192f passed all 24 checks,
+including native result dialogs and multiple results.
+
+Backed up the native module and five Python files under
+`rollback/nearby-history-20261229-144557`, replaced them and verified hashes.
+The installed History panel received only the measurement eligibility edit to preserve
+its installed component workflows. Verified the existing desktop launcher.
+Installed runs without overlays passed mixed Constraints and Local variables,
+a table edit to 8 cm, radius checks at 8 and 13 px, hover, click and dismissal,
+image Rename, label edits, Undo/Redo and save/reopen (56aeeb9f), eight exposed
+and overlapping guide picks (a2105749), and the History group workflow
+(ba5948c1). Backed up and synchronized the five affected harness files.
+Final installed launcher and harness run 9bd7ffe9 passed the File menu,
+nearby selection and image-label routes. Disposable fixtures, separate
+profile, job limits and watchdog.
+
 ## Sketch geometry over guides · December 29, 2026
 
 In Plus sketch editing, render the axes and origin above the reference

@@ -12,7 +12,7 @@ from TestDesignInteractions import TestDesignInteractions, settle
 
 
 class TestHistoryNames(unittest.TestCase):
-    def test_native_nickname_property_preserves_identity_and_accepts_reset(self):
+    def test_rename_preserves_identity_and_accepts_reset(self):
         from contextlib import nullcontext
         doc = App.newDocument('NicknameMetadata')
         try:
@@ -20,13 +20,13 @@ class TestHistoryNames(unittest.TestCase):
             original = (obj.Label, obj.Name, obj.ID)
             technical = 'Extrude 01 (new body)'
             with patch.object(document, 'transaction', side_effect=lambda *args: nullcontext()):
-                self.assertFalse(operations.set_nickname(obj, technical, technical))
+                self.assertFalse(operations.set_nickname(obj, obj.Label, technical))
                 self.assertNotIn(operations.NICKNAME, obj.PropertiesList)
                 self.assertTrue(operations.set_nickname(obj, 'Housing', technical))
                 self.assertEqual(operations.nickname(obj, technical), 'Housing')
                 self.assertTrue(operations.set_nickname(obj, '', technical))
                 self.assertEqual(operations.nickname(obj, technical), technical)
-                self.assertEqual((obj.Label, obj.Name, obj.ID), original)
+                self.assertEqual((obj.Label, obj.Name, obj.ID), (technical, *original[1:]))
         finally:
             App.closeDocument(doc.Name)
 
@@ -55,7 +55,7 @@ class TestHistoryNames(unittest.TestCase):
 
     def test_family_numbers_ignore_native_ids_and_editable_labels(self):
         counts = {}
-        for obj, name, nick in [
+        for obj, name, old_nickname in [
             (self.feature('Sketch022', 'Sketch 01 - Terminal housing'), 'Sketch_01', 'Terminal housing'),
             (self.feature('Extrude', 'Extrude 01 - Insulating housing', PlusExtrudeVersion=1),
              'Extrude_01', 'Insulating housing'),
@@ -69,8 +69,10 @@ class TestHistoryNames(unittest.TestCase):
              'Linear_pattern_01', 'Terminals'),
             (self.feature('Sketch063', 'Phase 02 - B'), 'Sketch_03', 'Phase 02 - B')
         ]:
+            obj.PropertiesList.append(operations.NICKNAME)
+            obj.PlusHistoryNickname = old_nickname
             self.assertEqual(operations.automatic_name(obj, counts), name)
-            self.assertEqual(operations.nickname(obj, name), nick)
+            self.assertEqual(operations.nickname(obj, name), obj.Label)
         self.assertEqual(operations.automatic_name(obj, {}), 'Sketch_01')
 
     def test_multiple_word_families_and_images_use_identifiers(self):
@@ -81,12 +83,12 @@ class TestHistoryNames(unittest.TestCase):
         plane = self.feature('Plane001', 'Station B')
         self.assertEqual(operations.automatic_name(plane, {'Plane': 1}), 'Plane_02')
 
-    def test_override_follows_feature_and_reset_follows_technical_operation(self):
+    def test_legacy_override_cannot_mask_native_label(self):
         obj = self.feature('Extrude', 'Extrude001', PlusExtrudeVersion=1, PlusHistoryNickname='')
         for text in ('Extrude 01 (new body)', 'Extrude 01 (subtract)'):
-            self.assertEqual(operations.nickname(obj, text), text)
+            self.assertEqual(operations.nickname(obj, text), obj.Label)
         obj.PlusHistoryNickname = 'Sketch 01 - Custom name'
-        self.assertEqual(operations.nickname(obj, 'Extrude_02_(add)'), obj.PlusHistoryNickname)
+        self.assertEqual(operations.nickname(obj, 'Extrude_02_(add)'), obj.Label)
         self.assertEqual((obj.Name, obj.Label), ('Extrude', 'Extrude001'))
 
 
@@ -274,7 +276,7 @@ class TestHistoryOperations(unittest.TestCase):
         self.panel.refresh(); self.assertEqual(feature.Label, 'Bore (revision A)')
         self.assertEqual(self.item(feature).text(panel.HistoryTree.NICKNAME), 'Bore (revision A)')
 
-    def test_editor_is_independent_undoable_and_resettable(self):
+    def test_history_rename_edits_label_and_preserves_feature_id(self):
         profile = self.circle(5); self.panel.refresh(); settle()
         tree = self.panel.trees[2]; nick = tree.NICKNAME
         self.assertEqual([tree.headerItem().text(i) for i in (nick, tree.FEATURE_NAME)], ['Nickname', 'Feature name'])
@@ -290,10 +292,10 @@ class TestHistoryOperations(unittest.TestCase):
             QtTest.QTest.keyClick(field, QtCore.Qt.Key_Return if accepted else QtCore.Qt.Key_Escape)
             settle()
             self.assertEqual(self.item(profile).text(tree.FEATURE_NAME), 'Sketch_01')
-            self.assertEqual(self.item(profile).text(nick), 'Terminal housing' if accepted else 'Sketch_01')
+            self.assertEqual(self.item(profile).text(nick), 'Terminal housing' if accepted else original[1])
             self.assertEqual(self.doc.UndoCount, undo + int(accepted))
         self.doc.undo(); settle()
-        self.assertEqual(self.item(profile).text(nick), 'Sketch_01')
+        self.assertEqual(self.item(profile).text(nick), original[1])
         self.doc.redo(); settle()
         self.assertEqual(self.item(profile).text(nick), 'Terminal housing')
         tree.setCurrentItem(self.item(profile))
@@ -303,7 +305,7 @@ class TestHistoryOperations(unittest.TestCase):
         QtTest.QTest.keyClick(field, QtCore.Qt.Key_Return)
         settle()
         self.assertEqual(self.item(profile).text(nick), 'Sketch_01')
-        self.assertEqual((profile.Name, profile.Label, profile.ID), original)
+        self.assertEqual((profile.Name, profile.Label, profile.ID), (original[0], 'Sketch_01', original[2]))
 
     def test_save_reopen_keeps_raw_labels_and_derived_presentation(self):
         features, _ = self.fixture(); names = [o.Name for o in features]

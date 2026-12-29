@@ -589,7 +589,7 @@ public:
     //@}
 
     // create right click context menu based on selection in the 3D view
-    void generateContextMenu(const Gui::View3DInventorViewer* viewer);
+    bool generateContextMenu(const Gui::View3DInventorViewer* viewer, const SbVec2s& pixel);
 
     //@}
 

@@ -263,7 +263,7 @@ class TestReferenceImage(unittest.TestCase):
                 QtTest.QTest.mouseClick(menu,QtCore.Qt.LeftButton,QtCore.Qt.NoModifier,menu.actionGeometry(action).center())
             QtCore.QTimer.singleShot(100,click);widget._menu(tree,point);self.settle()
             return seen
-        self.assertEqual(choose('Hide'),['Edit Reference Image…','Hide','Group History Items…','Delete']);self.assertFalse(feature.Visibility)
+        self.assertEqual(choose('Hide'),['Edit Reference Image…','Rename','Hide','Group History Items…','Delete']);self.assertFalse(feature.Visibility)
         choose('Show');self.assertTrue(feature.Visibility)
         choose('Edit Reference Image…');self.assertEqual(tasks._active.feature,feature);tasks._active.reject()
         name=feature.Name;choose('Delete');self.assertIsNone(self.doc.getObject(name))

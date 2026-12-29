@@ -1039,6 +1039,9 @@ TaskSketcherConstraints::TaskSketcherConstraints(ViewProviderSketch* sketchView)
             Py::Module module(PyImport_ImportModule("freecad_plus.local_dimensions"), true);
             module.callMemberFunction("attach", Py::TupleN(
                 Py::Object(this->sketchView->getSketchObject()->getPyObject(), true)));
+            if (findChild<QWidget*>(QStringLiteral("PlusLocalDimensions"))) {
+                slotConstraintsChanged();
+            }
         }
         catch (Py::Exception&) { PyErr_Clear(); }
     });
@@ -1926,7 +1929,11 @@ void TaskSketcherConstraints::slotConstraintsChanged()
         auto tmpBlock = model->blockSignals(true);
         it->setFlags(constraint->PatternGroup.empty() ? (it->flags() | Qt::ItemIsEditable)
                                                     : (it->flags() & ~Qt::ItemIsEditable));
-        it->setHidden(!visible);
+        // The Plus table owns dimensional rows. Keep the underlying list intact
+        // for native IDs, visibility controls, selection and constraint filtering.
+        const bool localVariable = vals[i]->DimensionSerial && findChild<QWidget*>(
+            QStringLiteral("PlusLocalDimensions"));
+        it->setHidden(!visible || localVariable);
         it->setData(Qt::EditRole, it->variableName.isEmpty()
             ? QString::fromStdString(constraint->Name) : it->variableName);
         model->blockSignals(tmpBlock);

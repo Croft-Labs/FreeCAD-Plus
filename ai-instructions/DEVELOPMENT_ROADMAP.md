@@ -1,3 +1,11 @@
+## December 29, 2026 | Sketch selection and History labels
+
+- [x] Approved in chat with distances omitted. Implemented and installed
+  [Select…](ui-ux-specs/MODEL_VIEW_WINDOW.md#selection-behavior),
+  [Local variables](ui-ux-specs/TASK_PANEL.md#sketch-local-dimensions-and-shared-variables--december-4-2026)
+  and [native feature labels](ui-ux-specs/COMPONENT_PANEL.md#history-feature-names--december-15-2026).
+  [Checks and rollback](WORK_STATE.md#nearby-selection-and-labels--december-29-2026).
+
 ## December 29, 2026 | Sketch dimension units
 
 - [x] Preserve [units entered in the sketch table](ui-ux-specs/TASK_PANEL.md#sketch-local-dimensions-and-shared-variables--december-4-2026)

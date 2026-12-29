@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""Automatic History names, independent nickname overrides and native glyphs."""
+"""Automatic History names, native labels and native glyphs."""
 from collections import OrderedDict
 import json
 import re
@@ -18,6 +18,7 @@ _SUBTRACTIVE = frozenset(('PartDesign::Pocket', 'PartDesign::Groove',
                         tuple('PartDesign::Subtractive' + name for name in _PRIMITIVES))
 _PART_NEW = frozenset(('Part::Extrusion', 'Part::Revolution', 'Part::Loft', 'Part::Sweep'))
 _icons = OrderedDict()
+# Legacy file data is kept intact for recovery. Only Label participates in editing.
 NICKNAME = 'PlusHistoryNickname'
 
 
@@ -25,6 +26,8 @@ def family(obj):
     """Read operation identities from the feature, never from an editable label."""
     if getattr(obj, 'DerivedOperation', ''):
         return obj.DerivedOperation
+    if obj.TypeId.startswith('Measure::'):
+        return 'Measurement'
     if obj.TypeId == 'Image::ImagePlane':
         return 'Image Plane'
     if obj.TypeId.startswith('Sketcher::SketchObject'):
@@ -58,76 +61,37 @@ def automatic_name(obj, counts):
 
 
 def nickname(obj, technical):
-    if NICKNAME in obj.PropertiesList:
-        return getattr(obj, NICKNAME) or technical
-    # Existing projects used both native defaults and names such as
-    # "Cut 02 - Screw recess". Reading a model must never rewrite either.
-    label = obj.Label.strip()
-    name = family(obj)
-    choices = [name, re.sub(r'\d{3,}$', '', obj.Name)]
-    if name == 'Image Plane':
-        choices.extend(('Reference image', 'Reference Image', 'Ref_Image'))
-    if name == 'Extrude':
-        choices.append('Cut')
-    if name in ('Chamfer', 'Fillet'):
-        choices.append('Fillet & Chamfer')
-    if name in ('Union', 'Subtract', 'Intersection'):
-        choices.append('Boolean')
-    if 'TransformKind' in obj.PropertiesList:
-        choices.append('Pattern')
-    if 'DerivedOperation' in obj.PropertiesList:
-        from .derived_geometry import label_for
-        choices.append(label_for(obj.GeometryKind, name))
-    bases = '(?:' + '|'.join(re.escape(choice) for choice in choices) + ')'
-    auto_stem = feature_stem(name)
-    if (not label or label in (obj.Name, technical)
-            or re.fullmatch(re.escape(auto_stem) + r'_\d+', label)
-            or re.fullmatch(bases + r'(?:\d{3,}| \d+| \(\d+\))?', label)):
-        return technical
-    legacy = re.fullmatch(bases + r' \d+\s+[-–—]\s+(.+)', label, re.IGNORECASE)
-    return legacy.group(1) if legacy else label
+    """History and Properties read the same native label, including older files."""
+    return obj.Label or technical
 
 
 def feature_name(obj, owner):
     """Use the same History sequence for tasks, including grouped features."""
     from . import document
-    from .measurements import is_measurement
     counts = {}
     for feature in document.history(owner.Document, owner):
-        if not is_measurement(feature):
-            name = automatic_name(feature, counts)
-            if feature == obj:
-                return name
+        name = automatic_name(feature, counts)
+        if feature == obj:
+            return name
     return obj.Name
 
 
 def selection_label(obj, owner):
-    """Show explicit History edits without changing the saved result or reference."""
-    if NICKNAME not in obj.PropertiesList:
-        return obj.Label
-    if getattr(obj, NICKNAME):
-        return getattr(obj, NICKNAME)
-    # Clearing a nickname requests the current automatic name. Only that case
-    # needs the owning part's ordered History, including features in other bodies.
-    return feature_name(obj, owner)
+    return obj.Label or feature_name(obj, owner)
 
 
 def set_nickname(obj, text, technical):
-    """Persist only explicit edits. An empty override follows the automatic name."""
+    """Use the native label transaction so Properties, tasks and Undo agree."""
     from . import document
-    text = text.strip()
+    text = text.strip() or technical
     if any(ord(c) < 32 for c in text):
-        raise ValueError('Use a single line for the nickname.')
-    if (text or technical) == nickname(obj, technical):
+        raise ValueError('Use a single line for the label.')
+    if text == obj.Label:
         return False
-    with document.transaction(obj.Document, 'Edit feature nickname'):
-        if NICKNAME not in obj.PropertiesList:
-            obj.addProperty('App::PropertyString', NICKNAME, 'History')
-            obj.setPropertyStatus(NICKNAME, 'NoRecompute')
-            obj.setEditorMode(NICKNAME, 2)
-        elif obj.getTypeIdOfProperty(NICKNAME) != 'App::PropertyString':
-            raise ValueError('The feature has an incompatible nickname property.')
-        setattr(obj, NICKNAME, '' if text == technical else text)
+    with document.transaction(obj.Document, 'Rename feature'):
+        obj.Label = text
+        if obj.Label != text:
+            raise ValueError('Choose a unique label for this feature.')
     return True
 
 
