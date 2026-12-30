@@ -1,3 +1,8 @@
+## Completed December 29, 2026 — Consecutive Extrude operations
+
+Regression coverage applies a second extrusion to a picked face in the same task.
+The second feature owns its own references. Cancel leaves both applied results intact.
+
 ## Completed December 29, 2026 — Extrude after Apply
 
 Apply brings the profile list into view and directs the next selection to it.

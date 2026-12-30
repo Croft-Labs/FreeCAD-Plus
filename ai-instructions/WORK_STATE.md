@@ -1,3 +1,10 @@
+## Repeated Extrude Apply | December 29, 2026
+
+Disposable tests f44d3a0b and 56ab6f52 passed before and after deploying the
+expanded regression. Verified new feature volume, independent inputs, and profile
+activation after both Apply actions. Backup extrude-repeat-20261229-205246.
+See evidence/extrude-limits-20261229/profile-repick.png.
+
 ## Extrude profile reactivation | December 29, 2026
 
 Disposable check 3c7ee7fe showed the limit collector still active after Apply.

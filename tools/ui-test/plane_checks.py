@@ -874,6 +874,17 @@ def check_plane_returns(ui, output, progress):
             end['kind'].setCurrentIndex(1)
             assert end['key'] not in task.links
         assert not any(limit.drafts for limit in task.limits.values()), [list(slot.drafts) for slot in task.limits.values()]
+        progress(output, 'step', action='extrude-repeat-apply')
+        task.start_type.setCurrentIndex(0)
+        task.sides.setCurrentIndex(0)
+        task.end1['kind'].setCurrentIndex(0)
+        wait(460)
+        click(task.completion.apply)
+        assert not trial.HasPendingTransaction and task.pick == 'profile' and not task.refs, task.status.text()
+        another = task.result
+        assert another != result and another.Shape.isValid() and another.Shape.Volume > 0
+        assert not any(key in extrusion.references(another) for key in task.limits)
+        assert task.profiles.isVisible() and task.pick == 'profile'
         click(task.completion.cancel)
         assert result.Shape.isValid() and extrusion.references(result)['secondlimit'][0] == back
     finally:
