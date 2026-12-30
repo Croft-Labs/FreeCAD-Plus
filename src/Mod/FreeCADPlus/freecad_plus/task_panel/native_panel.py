@@ -30,8 +30,12 @@ def geometry_picker(form,key,field,*,references,remove,clear,buttons=(),title=''
     if isinstance(field,QtWidgets.QAbstractItemView):field.viewport().installEventFilter(picker)
     picker.remove_button.clicked.disconnect();picker.clear_button.clicked.disconnect()
     def refresh():
-        picker.collector.replace(references());picker.clear_button.setEnabled(bool(picker.collector.references))
-    def remove_rows():remove();refresh();changed()
+        picker.collector.replace(references())
+        picker.set_clear_enabled(bool(picker.collector.references))
+    def remove_rows():
+        if picker.remove_button.hasFocus():
+            field.setFocus()
+        remove();refresh();changed()
     def clear_rows():clear();refresh();changed()
     picker.remove_selected=remove_rows;picker.clear=clear_rows;picker.refresh=refresh
     picker.remove_button.clicked.connect(remove_rows);picker.clear_button.clicked.connect(clear_rows)

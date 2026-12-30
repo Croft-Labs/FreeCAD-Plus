@@ -343,6 +343,7 @@ def main():
                         help="Pick sketch geometry overlapping the axes and origin in a disposable document")
     parser.add_argument("--external-intersection", action="store_true",
                         help="Check linked intersections at crossings and endpoints in a disposable sketch")
+    parser.add_argument("--picker-focus", action="store_true", help="Check replacement picks after Clear and Remove on disposable geometry")
     parser.add_argument("--plane-methods", action="store_true", help="Check all nine plane definitions")
     parser.add_argument("--task-footer", action="store_true",
                         help="Check the Extrude action row while its fields scroll")
@@ -440,7 +441,7 @@ def main():
             parser.error("Timeouts must satisfy 0 < step timeout <= total timeout <= 300 seconds")
         if args.p51_copy_of is not None and (
             not args.p51_copy_of.is_file() or args.p51_copy_of.suffix.casefold() != ".cadprt"
-            or args.smoke or args.controlled_stall or args.components_batch or args.plane_methods or args.plm_startup or args.spline_toolbar
+            or args.smoke or args.controlled_stall or args.components_batch or args.picker_focus or args.plane_methods or args.plm_startup or args.spline_toolbar
         ):
             parser.error("--p51-copy-of requires an existing .cadprt and a dedicated run")
         if args.p51_attach and (args.p51_copy_of is None or args.p51_splines):
@@ -475,7 +476,7 @@ def main():
             if (args.plm_startup or args.p51_plm_profile or args.p51_copy_of or args.components_batch
                     or args.controlled_stall or args.reference_crop or args.external_intersection
                     or args.sketch_guide_priority or args.smoke or args.spline_toolbar or args.spline_creation
-                    or args.property_editor or args.plane_methods or args.task_footer):
+                    or args.property_editor or args.picker_focus or args.plane_methods or args.task_footer):
                 parser.error("Use nearby selection and image label checks in a dedicated session")
         if args.sketch_guide_priority and (args.external_intersection or args.reference_crop
                                           or args.p51_copy_of or args.plm_startup or args.p51_plm_profile
@@ -483,7 +484,7 @@ def main():
             parser.error("--sketch-guide-priority requires a dedicated disposable document")
         if args.external_intersection and any((
             args.smoke, args.controlled_stall, args.components_batch, args.reference_crop,
-            args.plane_methods, args.task_footer, args.spline_toolbar, args.property_editor,
+            args.picker_focus, args.plane_methods, args.task_footer, args.spline_toolbar, args.property_editor,
             args.spline_creation, args.p51_copy_of, args.plm_startup, args.p51_plm_profile,
         )):
             parser.error("--external-intersection requires a dedicated disposable document")
@@ -506,6 +507,8 @@ def main():
             args.routes = ("file-menu-smoke",)
         elif args.external_intersection:
             args.routes = ("file-menu-smoke", "external-intersection")
+        elif args.picker_focus:
+            args.routes = ("file-menu-smoke", "picker-focus")
         elif args.plane_methods:
             args.routes = ("file-menu-smoke", "plane-methods")
         elif args.task_footer:

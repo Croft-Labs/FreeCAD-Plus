@@ -276,6 +276,9 @@ def run(output, routes, stall, p51):
                 elif route == "external-intersection":
                     from intersection_checks import check_intersections
                     check_intersections(ui, output, progress)
+                elif route == "picker-focus":
+                    from picker_checks import check_picker_focus
+                    check_picker_focus(ui, output, progress)
                 elif route == "plane-methods":
                     from plane_checks import check_planes
                     check_planes(ui, output, progress)

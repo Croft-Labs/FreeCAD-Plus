@@ -1,3 +1,15 @@
+## 2026-12-30 · Selection focus after Clear and Remove
+
+Measure, Fillet and Chamfer lost focus when Clear disabled itself. Fillet and
+Chamfer also lost focus after removing the last row. The shared and native fields
+now return keyboard input to the list. All edges restores focus after the manual
+list becomes enabled again.
+
+The guarded --picker-focus route passed 15 disposable workflows on the staged
+modules (177e95a0) and the working installation (54121220). The installed Extrude
+limit checks passed on both sides, including save and reopen (805dcead).
+Verified six installed files, the launcher and the backup shared-picker-focus-20261230-103736.
+
 ## 2026-12-30 · Plane promotion verified
 
 Disposable guarded plane-methods run 19f451ca passed all workflows. Installed smoke c61702d8 verified locked sharing, separate private replacement, naming, and cancellation. Four files backed up in private-planes-20261230-092055 and verified.

@@ -86,14 +86,20 @@ class DressUpPanel(SecondaryPanel,DressUpTask):
         button=self.pickers['profile'].clear_button
         button.clicked.disconnect();button.clicked.connect(self.clear_profile)
 
-    def clear_profile(self):DressUpTask.clear_profile(self)
+    def clear_profile(self):
+        picker = self.pickers['profile']
+        # All edges disables the list until the task has reset its scope.
+        restore = picker.clear_button.hasFocus() and self.all_edges.isChecked()
+        DressUpTask.clear_profile(self)
+        if restore:
+            picker.field.setFocus()
     def has_inputs(self):return bool(self.refs) or bool(self.links) and self.all_edges.isChecked()
     def preview_operation(self):return Operation.MODIFY
     def preview_target(self):return None
     def refresh_fields(self):
         super().refresh_fields()
         self.solid_label.setText('Solid: '+selection_label(self.links['target'][0],self.owner) if self.links else 'Solid: pick an edge or face')
-        self.pickers['profile'].clear_button.setEnabled(bool(self.links or self.refs))
+        self.pickers['profile'].set_clear_enabled(bool(self.links or self.refs))
 
     def input_references(self):
         if self.all_edges.isChecked() and self.links:

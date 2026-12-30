@@ -351,14 +351,19 @@ class GeometryField(QtWidgets.QWidget):
         else:
             refs = self.collector.references
             self.field.setText(self.describe(refs[0]) if refs else '')
+        self.set_clear_enabled(bool(self.collector.references))
+
+    def set_clear_enabled(self, enabled):
         # Disabling a focused Clear button advances Qt focus to the next
         # control, which can redirect the next viewport pick to another field.
-        if not self.collector.references and self.clear_button.hasFocus():
+        if not enabled and self.clear_button.hasFocus():
             self.field.setFocus()
-        self.clear_button.setEnabled(bool(self.collector.references))
+        self.clear_button.setEnabled(enabled)
 
     def remove_selected(self):
         if self.collector.multiple:
+            if self.remove_button.hasFocus():
+                self.field.setFocus()
             self.collector.remove(self.field.row(item) for item in self.field.selectedItems())
             self.refresh()
             self.changed.emit()
