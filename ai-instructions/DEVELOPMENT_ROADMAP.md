@@ -1,3 +1,8 @@
+## Completed December 29, 2026 — Reference Image preview
+
+Pick existing attachment planes through a visible preview. Regression checks verify
+the underlying plane, attached field, image width and transparency.
+
 ## Completed December 29, 2026 — Plane source picker
 
 Sketch, Reference Image, Trim / Split, Mirror and Extrude now share radio choices

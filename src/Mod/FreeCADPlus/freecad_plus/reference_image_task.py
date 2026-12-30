@@ -176,11 +176,19 @@ class ImageTask(QtCore.QObject):
     def addSelection(self, doc, name, sub, *args):
         if self.closed or self.busy or self.pick_mode or self.plane_actions.new.isChecked():
             return
-        from . import planes, task_selection
+        from . import task_selection
+        try:
+            self.accept_support(App.getDocument(doc).getObject(name), sub)
+        finally:
+            with task_selection.guarded(self):
+                Gui.Selection.removeSelection(doc, name, sub)
+            task_selection.changed(self)
+
+    def accept_support(self, obj, sub):
+        from . import planes
         try:
             self.check()
-            raw = (App.getDocument(doc).getObject(name), sub)
-            ref = planes.canonical(self.owner, [raw])[0]
+            ref = planes.canonical(self.owner, [(obj, sub)])[0]
             support = ref[0]
             if support not in images.supports(self.owner, consumer=self.feature):
                 raise ValueError('Choose a component plane in the view or History.')
@@ -189,10 +197,20 @@ class ImageTask(QtCore.QObject):
                 self.use_plane((support, ''))
         except (ValueError, RuntimeError, ReferenceError) as error:
             self.form.status.setError(str(error))
-        finally:
-            with task_selection.guarded(self):
-                Gui.Selection.removeSelection(doc, name, sub)
-            task_selection.changed(self)
+
+    def pick_preview_plane(self, position):
+        # An image press starts a possible drag, so the view never sees the
+        # click. Resolve the underlying object only after a stationary release.
+        if not self.plane_actions.existing.isChecked():
+            return
+        hit = self.view.getObjectInfo(position)
+        if not hit or hit.get('Document') != self.owner.Document.Name:
+            return
+        parent = hit.get('ParentObject')
+        if parent and hit.get('SubName'):
+            self.accept_support(parent, hit['SubName'])
+        elif hit.get('Object'):
+            self.accept_support(self.owner.Document.getObject(hit['Object']), hit.get('Component', ''))
 
     def use_plane(self, ref):
         plane = ref[0] if ref else None
@@ -635,6 +653,8 @@ class ImageTask(QtCore.QObject):
                     self.drag_moved = True
                 if event_type == release:
                     self.drag = None
+                    if not self.drag_moved:
+                        self.pick_preview_plane(position)
                 return True
             elif self.crop_drag is not None:
                 self.drag_crop(position)

@@ -406,14 +406,29 @@ def check_plane_returns(ui, output, progress):
         wait(260)
         field = task.plane_actions
         assert field.existing.isChecked() and not field.field.text() and task.support() is None
+        fn = output/'marker.png'
+        pic = QtGui.QImage(120, 80, QtGui.QImage.Format_RGB32)
+        pic.fill(QtGui.QColor(120, 91, 133))
+        assert pic.save(str(fn))
+
+        task.set_file(fn)
+        task.form.width.setValue(165)
+        task.form.alpha.setValue(42)
+        wait(460)
+        assert task.form.preview.isChecked() and task.overlay is not None
         click(field.field)
+        view.fitAll()
+        wait(300)
         viewport = view.graphicsView().viewport()
         x, y = view.getPointOnViewport(plane.Shape.CenterOfMass)
         ratio = viewport.devicePixelRatioF()
         point = QtCore.QPoint(round(x/ratio), round(viewport.height()-(y+1)/ratio))
+        assert view.getObjectInfo((x, y))["Object"] == plane.Name
         ui.click(viewport, QtCore.QRect(point, QtCore.QSize(3, 3)))
         wait(340)
         assert field.read() == plane and field.field.text(), task.form.status.text()
+        assert task.form.preview.isChecked() and task.overlay is not None
+        assert task.form.alpha.value() == 42 and abs(task.form.width.value() - 165) < 1e-6
         click(field.new)
         assert not task.support() and field.feedback.isVisible() and not field.field.isVisible()
         assert not field.action.text().startswith('Edit')
@@ -458,11 +473,6 @@ def check_plane_returns(ui, output, progress):
         assert trial.getObject(draft_name) is None and not trial.HasPendingTransaction
 
         progress(output, 'step', action='plane-child-image-keep-calibration')
-        fn = output/'marker.png'
-        pic = QtGui.QImage(120, 80, QtGui.QImage.Format_RGB32)
-        pic.fill(QtGui.QColor(120, 91, 133))
-        assert pic.save(str(fn))
-
         def image_task(feature=None):
             task = image.show(feature)
             wait(240)

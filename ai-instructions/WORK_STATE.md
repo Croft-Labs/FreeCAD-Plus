@@ -1,3 +1,11 @@
+## Reference Image plane selection | December 29, 2026
+
+A stationary click over the active image preview now resolves the underlying plane
+in Existing Plane mode. Reproduced the empty picker on a disposable image (72f8b4c9).
+The isolated Plane suite passed with the preview enabled (480a4767). Installed
+reference_image_task.py and plane_checks.py with backup image-pick-20261229-200337.
+The installed reference-crop suite passed (1a82329a).
+
 ## Plane source picker | December 29, 2026
 
 Installed six modules and plane_checks.py. Backup plane-picker-20261229-194744.
