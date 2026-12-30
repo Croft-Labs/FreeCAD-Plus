@@ -1,3 +1,14 @@
+## Plane ownership in component History | December 29, 2026
+
+A plane created from a feature task defaults to a feature-local definition.
+Omit its separate row and exclude it from other features' image plane choices.
+The owning feature can reopen that definition after save and reopen.
+
+**Add to component history** promotes the support without replacing its
+identity. Show the reusable result before its consumer in dependency order.
+A plane that already belongs to History stays shared.
+See [one-level Plane editor](TASK_PANEL.md#one-level-plane-editor--december-29-2026).
+
 ## History groups and PLM status badges · December 25, 2026
 
 **Group History Items** opens the shared Tasks panel for the edited component.

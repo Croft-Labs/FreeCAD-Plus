@@ -111,6 +111,10 @@ class ImageTask(QtCore.QObject):
         self.busy=False
         from .task_panel.remaining import image
         sections = image(self).sections
+        from .plane_child import PlaneField
+        self.plane_actions = PlaneField(self, 'Reference Image', self.support, self.use_plane,
+                                        sections['Plane / attachment'].body)
+        self.form.plane.currentIndexChanged.connect(self.plane_actions.refresh)
         self.crop_section = sections['Crop']
         self.crop_section.header.setChecked(False)
         self.crop_section.header.toggled.connect(self.change_crop_mode)
@@ -148,13 +152,26 @@ class ImageTask(QtCore.QObject):
         return (o.ImageSettings,str(o.ImageFile),images.source_file(o),o.XSize.Value,o.YSize.Value,o.ViewObject.Transparency,
                 str(o.AttachmentSupport),str(o.AttachmentOffset),str(o.MapMode))
 
-    def populate_planes(self):
+    def populate_planes(self, selected=None):
         self.form.plane.clear()
-        for obj in images.supports(self.owner):
+        for obj in images.supports(self.owner, consumer=self.feature, selected=selected):
             title=obj.Role.replace('_',' ')+' (component)' if obj.TypeId=='App::Plane' else obj.Label
+            if getattr(obj, 'PlusLocalPlane', False):
+                title = 'This image’s plane'
             self.form.plane.addItem(title,panel.identity(obj))
         self.form.plane.addItem('Free placement',None)
         self.form.mode_changed(self.form.plane.currentIndex())
+
+    def use_plane(self, plane):
+        self.busy = True
+        try:
+            self.populate_planes(plane)
+            index = next(i for i in range(self.form.plane.count())
+                         if tuple(self.form.plane.itemData(i) or ()) == panel.identity(plane))
+            self.form.plane.setCurrentIndex(index)
+        finally:
+            self.busy = False
+        self.change_support()
 
     def support(self):
         ref=self.form.plane.currentData()
@@ -527,7 +544,7 @@ class ImageTask(QtCore.QObject):
         self.schedule()
 
     def eventFilter(self, watched, event):
-        if self.closed:
+        if self.closed or getattr(self, 'plane_session', None) and self.plane_session.child:
             return False
         event_type = event.type()
         if event_type in (QtCore.QEvent.ShortcutOverride, QtCore.QEvent.KeyPress):
@@ -671,6 +688,7 @@ class ImageTask(QtCore.QObject):
             if len(self.points)==2:self.pick_mode=None;self.calibrate()
 
     def click(self,callback):
+        if getattr(self, 'plane_session', None) and self.plane_session.child:return
         if self.closed or self.pick_mode is None:return
         event=callback.getEvent()
         if event.getButton()!=coin.SoMouseButtonEvent.BUTTON1:return
@@ -831,6 +849,7 @@ class ImageTask(QtCore.QObject):
             self.scene.removeChild(self.overlay);self.overlay=None
 
     def refresh(self):
+        if getattr(self, 'plane_session', None) and self.plane_session.child:return
         if self.closed or self.busy:return
         self.clear_preview()
         try:
@@ -897,6 +916,7 @@ class ImageTask(QtCore.QObject):
             self.form.done.setEnabled(False);self.form.apply.setEnabled(False);self.form.status.setError(str(error))
 
     def schedule(self,*args):
+        if getattr(self, 'plane_session', None) and self.plane_session.child:return
         if not self.closed and not self.busy:self.timer.start(0)
     slotChangedObject=schedule
     slotRecomputedDocument=schedule

@@ -1,3 +1,31 @@
+## One-level plane creation and editing | December 29, 2026
+
+The five feature tasks reuse the complete Plane panel without closing the
+parent. The calling collector owns the result. An associative support
+is a hidden native dependency marked PlusLocalPlane. Its separate row is
+omitted from component History. Promotion keeps the same object and links.
+One native transaction covers pending child changes and the parent operation,
+including the handoff to Sketcher on Done. Cancel a visit to retain previous
+inputs or cancel the parent to roll back its uncommitted changes.
+
+The isolated --plane-methods route checks all five parent commits, independent limits,
+shared-plane rollback, private support promotion, save/reopen, History projection
+and the original nine definitions. Overlay 7f14e327 passed in 105.75 seconds.
+Installed 3b8bd275 completed --plane-methods in 105.67 seconds. A separate
+installed run a71f9cad verified image calibration, checked both button centers
+and captured [the editor and its return](evidence/plane-return-20261229/README.md).
+The 304-pixel Reference Image form previously stretched the first action so
+the second one fell outside the dock. Keep both actions at the leading edge.
+The narrow-layout check uses the topmost widget at each button center.
+Trial 1a998b15 followed a plane into native sketch drawing, exited and undid
+both objects. Separate two-side test f5523699 computed 1,178.097245 mm³.
+
+Working backups under FreeCAD-Plus/backups are plane-return-20261229-191104
+and plane-actions-20261229-191733. Verified the chained previous and installed
+hashes of 15 files and the existing launcher. Staged only this task's changes
+to document.py and panel.py to preserve unrelated working-copy differences.
+The linked source revision and draft digests matched the initial read-only checks.
+
 ## Cached sketch intersections | December 29, 2026
 
 A deleted source can leave an apparently healthy section with a cached point.

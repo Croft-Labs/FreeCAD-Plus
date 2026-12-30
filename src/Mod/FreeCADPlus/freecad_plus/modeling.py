@@ -15,8 +15,9 @@ from . import document, editing, geometry, hierarchy
 
 def _context(doc):
     definition, path = editing.context_path(doc)
-    if App.getActiveTransaction() or any(owner.HasPendingTransaction
-                                         for owner in App.listDocuments().values()):
+    if not document.owns_plane_transaction(definition.Document) and (
+            App.getActiveTransaction() or any(owner.HasPendingTransaction
+                                               for owner in App.listDocuments().values())):
         raise ValueError('Finish the current operation first')
     return definition, path
 

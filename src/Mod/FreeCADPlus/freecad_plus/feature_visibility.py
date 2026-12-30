@@ -367,7 +367,11 @@ def committing(method):
         operation = type(task).__name__ + '.' + method.__name__
         diagnostics.breadcrumb(operation, task)
         try:
-            result = method(task, *args, **kwargs)
+            planes = getattr(task, 'plane_session', None)
+            if planes and (planes.token is not None or planes.original):
+                result = planes.commit(method, *args, **kwargs)
+            else:
+                result = method(task, *args, **kwargs)
             if result is False:
                 diagnostics.report('Operation was not accepted; see its preceding validation error.',
                                    event='plus_apply_rejected', operation=operation, level='warning')

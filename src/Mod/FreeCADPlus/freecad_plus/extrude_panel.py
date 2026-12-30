@@ -20,6 +20,12 @@ class ExtrudePanel(ModelingPanel, ExtrudeTask):
         self.hover_node = None
         self.hover_key = None
         super().__init__(feature, which)
+        from .plane_child import attach
+        for key in ('start', 'limit', 'secondlimit'):
+            picker = self.pickers[key]
+            picker.plane_actions = attach(self, picker, 'Extrude',
+                                          lambda k=key: self.links.get(k, (None, ''))[0],
+                                          lambda plane, k=key: self.use_plane(k, plane))
         kind = coin.SoLocation2Event.getClassTypeId()
         token = self.view.addEventCallbackPivy(kind, self.hover_region)
         self.resources.add(lambda: None if self.document_closing else self.view.removeEventCallbackPivy(kind, token))
@@ -27,6 +33,17 @@ class ExtrudePanel(ModelingPanel, ExtrudeTask):
         self.region_viewport = self.view.graphicsView().viewport()
         self.region_viewport.installEventFilter(self)
         self.resources.add(lambda: None if self.document_closing else self.region_viewport.removeEventFilter(self))
+
+    def use_plane(self, key, plane):
+        self.links[key] = (plane, '')
+        self.refresh_fields()
+        self.changed()
+
+    def refresh_fields(self):
+        super().refresh_fields()
+        for picker in self.pickers.values():
+            if hasattr(picker, 'plane_actions'):
+                picker.plane_actions.refresh()
 
     def eventFilter(self, watched, event):
         if watched is getattr(self,'region_viewport',None):
@@ -106,6 +123,7 @@ class ExtrudePanel(ModelingPanel, ExtrudeTask):
         self.hover_node = self.hover_key = None
 
     def hover_region(self, callback):
+        if getattr(self, 'plane_session', None) and self.plane_session.child:return
         if self.closed or self.evaluating or not self.ready:return
         try:
             x,y = callback.getEvent().getPosition().getValue()
@@ -121,6 +139,7 @@ class ExtrudePanel(ModelingPanel, ExtrudeTask):
             self.clear_hover()
 
     def pick_region_at(self, x, y, remove=False):
+        if getattr(self, 'plane_session', None) and self.plane_session.child:return False
         if self.output()!='Solid':
             return super().pick_region_at(x,y,remove)
         if self.closed or self.pick!='profile' or self.evaluating:return False

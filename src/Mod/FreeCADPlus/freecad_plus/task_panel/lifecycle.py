@@ -110,6 +110,10 @@ class TaskController:
             self.changed()
 
     def done(self):
+        task = getattr(self.operation, 'task', self.operation)
+        planes = getattr(task, 'plane_session', None)
+        if planes and planes.child:
+            return planes.child.shared.controller.done()
         if self.closed or self.busy:
             return False
         try:
@@ -129,6 +133,12 @@ class TaskController:
         return self._close(discard=True)
 
     def _close(self, *, discard):
+        task = getattr(self.operation, 'task', self.operation)
+        planes = getattr(task, 'plane_session', None)
+        if planes and planes.child:
+            return planes.child.reject()
+        if planes:
+            planes.cancel()
         self.busy = True
         try:
             self.changed()

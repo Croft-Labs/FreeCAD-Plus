@@ -1,3 +1,10 @@
+## In-task construction planes | December 29, 2026
+
+- [x] Host the [Plane editor](ui-ux-specs/TASK_PANEL.md#one-level-plane-editor--december-29-2026)
+  one level deep in Sketch, Reference Image, Trim / Split, Mirror and Extrude.
+  Keep a new support local by default, support promotion and reopen, and group
+  plane creation and editing with the parent's native Undo step.
+
 ## Cached intersection diagnostics | December 29, 2026
 
 - [x] Warn on restore and recompute for missing saved intersection curves,

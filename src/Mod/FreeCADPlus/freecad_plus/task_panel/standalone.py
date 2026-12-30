@@ -138,6 +138,7 @@ class StandalonePanel:
     def refresh_visibility(self,*args):self.refresh(automatic=False)
     def geometry_issue(self,error):return Issue(str(error),'Parameters')
     def refresh(self,*,automatic=None,force=False,scheduled=False):
+        if getattr(self, 'plane_session', None) and self.plane_session.child:return
         if not self.shared_ready or self.closed or self.busy or self.evaluating:return
         try:
             self.check();self.world=editing.world_placement(self.doc,self.path)

@@ -18,12 +18,14 @@ def is_image(obj):
     return obj.TypeId == 'Image::ImagePlane' and 'PlusImageVersion' in obj.PropertiesList
 
 
-def supports(owner):
+def supports(owner, *, consumer=None, selected=None, include_local=False):
     result = [o for o in owner.Origin.OriginFeatures if o.TypeId == 'App::Plane']
     def visit(parent):
         for obj in document.owned_children(parent):
             if planes.is_plane(obj) or obj.TypeId in ('PartDesign::Plane', 'Part::DatumPlane'):
-                result.append(obj)
+                if (include_local or not getattr(obj, 'PlusLocalPlane', False)
+                        or obj == selected or consumer in obj.InList):
+                    result.append(obj)
             if obj.TypeId == 'PartDesign::Body': visit(obj)
     visit(owner)
     return result
@@ -164,7 +166,7 @@ def source_dimensions(feature, state):
 
 def support_placement(owner,support):
     if support is None:return App.Placement()
-    if support not in supports(owner):raise ValueError('Choose a fundamental or created plane in this component')
+    if support not in supports(owner, include_local=True):raise ValueError('Choose a fundamental or created plane in this component')
     if getattr(support,'PlaneError','') or 'Invalid' in support.State:
         raise ValueError('The selected plane is invalid; repair it or choose another plane')
     return owner.getGlobalPlacement().inverse().multiply(support.getGlobalPlacement())
@@ -191,7 +193,7 @@ def structural_check(owner,feature):
             raise ValueError('Invalid reference image attachment mode')
         # A deleted support must not hide the entire Components panel. Keep the
         # native feature invalid and allow its task to choose a replacement.
-        if refs and refs[0][0] is not None and refs[0][0] not in supports(owner):
+        if refs and refs[0][0] is not None and refs[0][0] not in supports(owner, include_local=True):
             raise ValueError('Reference image support is outside its component')
         if refs and any(refs[0][1]):raise ValueError('Reference images attach to whole planes')
 

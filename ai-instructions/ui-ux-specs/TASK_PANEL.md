@@ -1923,7 +1923,29 @@ Approval is the owner's chat instruction; no tool approval state was changed.
 Installed-app and persistence evidence is in
 [WORK_STATE](../WORK_STATE.md#right-hand-tasks-dock--november-21-2026).
 
-### New Plane workflow revision — November 21, 2026
+### One-level Plane editor | December 29, 2026
+
+Sketch placement, Reference Image, Trim / Split, Mirror (including Mirror steps)
+and Extrude start and both limits offer **Create Plane…**. **Edit Plane…** opens the linked
+created plane. Direct picks, built-in planes and simple offsets stay available.
+
+Keep the parent task open and suspend its pickers and preview. Host the complete
+New Plane editor in its place with a parent heading. The child cannot open
+another child. **Use Plane & Return** selects the result in the originating field.
+**Cancel & Return** discards that visit. Restore the parent fields, camera and preview.
+
+**Add to component history** starts unchecked for each new plane. Keep a local
+definition linked to the feature, hidden from component History and from other
+reference-image choices. Checking the box promotes that same support to a named
+reusable History plane. List other dependents when editing a shared plane.
+A shared plane remains shared.
+
+Apply or Done commits the plane and consuming feature together. Parent Cancel
+rolls back uncommitted creation, promotion and editing, including shared edits.
+Apply establishes a new cancellation boundary. New Sketch can continue into
+drawing under the same Undo transaction.
+
+## New Plane workflow revision — November 21, 2026
 
 Owner direction: New Plane opens in the right-hand Tasks panel. Remove the
 Select geometry/Enter values dropdown and the separate Select button. Geometry

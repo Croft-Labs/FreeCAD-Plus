@@ -5,6 +5,7 @@ Legacy conversion is explicitly handled by conversion.py, never by ordinary open
 Native object names qualified by Document.Uid supply persistent identity.
 """
 from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
 import FreeCAD as App
@@ -26,17 +27,47 @@ def visibility_transaction(doc, label):
             yield
 
 
+# Only the operation that owns the pending plane may join its Undo record.
+_pending_plane = None
+
+
+def owns_plane_transaction(doc):
+    active = App.getActiveTransaction()
+    return bool(active and _pending_plane == (doc, active[1]))
+
+
+_plane_transaction = ContextVar('plane_transaction', default=None)
+
+
+@contextmanager
+def join_plane_transaction(session):
+    if session.token is not None and not owns_plane_transaction(session.doc):
+        raise ValueError('The pending plane operation has ended.')
+    token = _plane_transaction.set(session)
+    try:
+        yield
+    finally:
+        _plane_transaction.reset(token)
+
+
 @contextmanager
 def transaction(doc, label, *, check_names=True):
-    """Do not consume or commit a caller's pending transaction."""
-    if doc.HasPendingTransaction:
+    """Own the transaction unless a plane task explicitly scoped its parent save."""
+    session = _plane_transaction.get()
+    if session is not None and session.doc != doc:
+        raise ValueError('Commit the parent in the component that owns its plane.')
+    joined = session is not None and session.token is not None
+    if doc.HasPendingTransaction and not joined:
         raise ValueError("Finish the current operation first")
     from . import feature_visibility
     visibility = feature_visibility.before_transaction(doc)
     committed = False
-    doc.openTransaction(label)
+    if not joined:
+        doc.openTransaction(label)
     try:
         yield
+        if session is not None:
+            session.remove_unused()
         validate(doc)
         doc.recompute()
         validate(doc)
@@ -51,7 +82,8 @@ def transaction(doc, label, *, check_names=True):
         doc.recompute()
         raise
     else:
-        doc.commitTransaction()
+        if not joined:
+            doc.commitTransaction()
         committed = True
     finally:
         feature_visibility.after_transaction(visibility, committed)

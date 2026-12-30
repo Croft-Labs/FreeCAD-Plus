@@ -225,7 +225,7 @@ def projection(doc, active=None, active_path=(), assembly_root=None, assembly_pa
     from .measurements import is_measurement
     history = []
     counts = {}
-    ordered = document.history(history_doc, active)
+    ordered = [o for o in document.history(history_doc, active) if not getattr(o, 'PlusLocalPlane', False)]
     for obj in ordered:
         row = history_row(obj)
         if active is not None:
@@ -2938,6 +2938,8 @@ def begin_feature_task(task):
 
 
 def end_feature_task(task):
+    if getattr(task, 'plane_session', None):
+        task.plane_session.cancel()
     from . import task_selection
     task_selection.end(task)
     from . import feature_visibility

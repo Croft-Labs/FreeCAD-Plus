@@ -347,6 +347,9 @@ class ViewPlane:
         return ':/icons/PartDesign_Plane.svg'
 
     def doubleClicked(self, view):
+        if getattr(view.Object, 'PlusLocalPlane', False):
+            App.Console.PrintMessage('Edit this plane from the feature that uses it.\n')
+            return True
         from . import plane_task
         plane_task.show(view.Object)
         return True
@@ -360,7 +363,7 @@ class ViewPlane:
 
 def save(doc, refs, offset=0, origin_refs=(), axis_refs=(), axis='X', flipped=False, feature=None,
          reversed_axis=False, normal_to_line=None, quantity_units=None, result_name=None,
-         method=None, angle=0):
+         method=None, angle=0, transaction=document.transaction):
     if normal_to_line is None:normal_to_line = saved_normal_to_line(feature)
     definition, path = modeling._context(doc)
     refs, origin_refs, axis_refs = [canonical(definition, values) for values in (refs, origin_refs, axis_refs)]
@@ -377,7 +380,7 @@ def save(doc, refs, offset=0, origin_refs=(), axis_refs=(), axis='X', flipped=Fa
     normal_to_line = method == 'NormalLine'
     solve(definition, refs, offset, origin_refs, axis_refs, axis, flipped, reversed_axis,
           normal_to_line, method, angle)
-    with document.transaction(definition.Document, 'Edit plane' if feature else 'Create plane'):
+    with transaction(definition.Document, 'Edit plane' if feature else 'Create plane'):
         if feature is None:
             feature = definition.newObject('Part::FeaturePython', 'Plane')
             Plane(feature)

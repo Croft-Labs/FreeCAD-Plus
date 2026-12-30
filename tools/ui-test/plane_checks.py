@@ -11,6 +11,7 @@ from freecad_plus import document, plane_task, planes, sketch_task
 
 
 def check_planes(ui, output, progress):
+    check_plane_returns(ui, output, progress)
     wait = QtTest.QTest.qWait
     V = App.Vector
     doc = document.new_document('Plane methods')
@@ -292,3 +293,228 @@ def check_planes(ui, output, progress):
             plane_task._active.reject()
         if doc.Name in App.listDocuments():
             App.closeDocument(doc.Name)
+
+
+def check_plane_returns(ui, output, progress):
+    """Exercise the real collectors, parent saves and rollback on synthetic features."""
+    from freecad_plus import (modeling, plane_child, panel, extrude_task, extrusion,
+                              reference_image_task as image, trim_task, transform_task)
+    from PySide6 import QtGui
+    import Sketcher
+
+    wait = QtTest.QTest.qWait
+    trial = document.new_document('PlaneReturn')
+    owner = modeling._context(trial)[0]
+
+    def click(button):
+        container = button.parentWidget()
+        while container:
+            if isinstance(container, QtWidgets.QScrollArea):
+                container.ensureWidgetVisible(button)
+            container = container.parentWidget()
+        wait(90)
+        assert button.isVisible() and button.isEnabled(), button.text()
+        ui.click(button)
+        wait(280)
+
+    def act(parent, field, edit=False, share=False, cancel=False, dist=None):
+        click(field.edit if edit else field.create)
+        child = parent.plane_session.child
+        assert child and not hasattr(child, 'plane_session')
+        assert child.task_history.isChecked() == bool(edit and not plane_child.local(child.feature))
+        if cancel:
+            click(child.completion.cancel)
+            assert parent.plane_session.child is None
+            return
+        if not edit:
+            combo = child.method_box
+            ui.click(combo)
+            wait(200)
+            popup = combo.view()
+            QtTest.QTest.keyClick(popup, QtCore.Qt.Key_Home)
+            for _ in range(combo.findData('Offset')):
+                QtTest.QTest.keyClick(popup, QtCore.Qt.Key_Down)
+            QtTest.QTest.keyClick(popup, QtCore.Qt.Key_Return)
+            wait(200)
+            click(next(b for b in child.quick_planes.findChildren(QtWidgets.QToolButton)
+                       if b.text() == 'XY'))
+        if dist is not None:
+            child.offset.setValue(dist)
+            wait(290)
+        if share and not child.task_history.isChecked():
+            click(child.task_history)
+        if share:
+            assert child.task_history.isChecked()
+        assert child.completion.done.isEnabled(), child.status.text()
+        click(child.completion.done)
+        assert not parent.plane_session.child and trial.HasPendingTransaction
+        return field.read()
+
+    def check_history(obj, present):
+        history = panel.projection(trial, owner)[2]
+        assert any(row.ref == panel.identity(obj) for row in history) == present
+
+    try:
+        wait(300)
+        progress(output, 'step', action='plane-child-sketch-cancel-promote-undo')
+        task = sketch_task.show()
+        wait(300)
+        field = task.support_actions
+        act(task, field, cancel=True)
+        assert not trial.HasPendingTransaction
+        plane = act(task, field, dist=6)
+        assert plane_child.local(plane)
+        name = plane.Name
+        act(task, field, edit=True, cancel=True)
+        assert field.read() == plane and abs(plane.Offset.Value - 6) < 1e-6
+        click(task.completion.apply)
+        sketch = task.result
+        assert sketch.PlaneReferences[0][0] == plane and not trial.HasPendingTransaction
+        click(task.completion.cancel)
+        check_history(plane, False)
+        task = sketch_task.show(sketch)
+        wait(280)
+        act(task, task.support_actions, True, True, dist=13)
+        assert abs(sketch.Placement.Base.z - 13) < 1e-6
+        click(task.completion.cancel)
+        assert plane_child.local(plane) and abs(sketch.Placement.Base.z - 6) < 1e-6
+        assert not App.getActiveTransaction()
+        task = sketch_task.show(sketch)
+        wait(280)
+        assert act(task, task.support_actions, True, True) == plane
+        click(task.completion.done)
+        check_history(plane, True)
+        trial.undo()
+        trial.recompute()
+        assert plane_child.local(plane)
+        trial.undo()
+        trial.recompute()
+        assert trial.getObject(name) is None
+        task = sketch_task.show()
+        wait(280)
+        draft = act(task, task.support_actions)
+        draft_name = draft.Name
+        click(task.completion.cancel)
+        assert trial.getObject(draft_name) is None and not trial.HasPendingTransaction
+
+        progress(output, 'step', action='plane-child-image-keep-calibration')
+        fn = output/'marker.png'
+        pic = QtGui.QImage(120, 80, QtGui.QImage.Format_RGB32)
+        pic.fill(QtGui.QColor(120, 91, 133))
+        assert pic.save(str(fn))
+
+        def image_task(feature=None):
+            task = image.show(feature)
+            wait(240)
+            task.shared_panel.sections['Plane / attachment'].header.setChecked(True)
+            wait(140)
+            return task
+
+        task = image_task()
+        task.set_file(fn)
+        task.form.width.setValue(165)
+        task.form.alpha.setValue(42)
+        plane = act(task, task.plane_actions)
+        assert task.filename == str(fn) and abs(task.form.width.value() - 165) < 1e-6
+        assert task.form.alpha.value() == 42 and task.support() == plane
+        for button in (task.plane_actions.create, task.plane_actions.edit):
+            # No horizontal scrolling should be needed to reopen the plane.
+            assert ui.main.childAt(button.mapTo(ui.main, button.rect().center())) == button
+        click(task.shared_panel.completion.done)
+        assert task.closed and not trial.HasPendingTransaction
+        ref = task.result
+        assert ref.AttachmentSupport[0][0] == plane and plane_child.local(plane)
+        task = image_task(ref)
+        assert task.support() == plane
+        act(task, task.plane_actions, True, cancel=True)
+        act(task, task.plane_actions, True, True)
+        click(task.shared_panel.completion.done)
+        assert task.closed and not plane_child.local(plane) and not trial.HasPendingTransaction
+
+        progress(output, 'step', action='plane-child-trim-mirror')
+        with document.transaction(trial, 'Disposable box'):
+            source = owner.newObject('Part::Feature', 'Block')
+            source.Shape = Part.makeBox(10, 10, 10, App.Vector(-5, -5, -5))
+        Gui.activeDocument().activeView().fitAll()
+        task = trim_task.show()
+        wait(280)
+        task.pickers['target'].accept_pick((source, ''))
+        task.form.mode.setCurrentIndex(1)
+        wait(260)
+        plane = act(task, task.plane_actions)
+        assert task.plane_ref == (plane, '')
+        click(task.completion.done)
+        assert not trial.HasPendingTransaction and abs(task.result.Shape.Volume - 500) < 1e-5
+        trial.undo()
+        trial.recompute()
+        task = transform_task.show('Mirror')
+        wait(260)
+        task.pickers['sources'].accept_pick((source, ''))
+        step = task.form.steps[0]
+        step.offset.setValue(18)
+        task.form.merge.setChecked(False)
+        wait(260)
+        plane = act(task, step.plane_actions)
+        assert step.ref == (plane, '') and step.offset.value() == 18
+        click(task.completion.done)
+        assert not trial.HasPendingTransaction
+        assert len(task.results) == 2 and all(result.Shape.isValid() for result in task.results)
+        trial.undo()
+        trial.recompute()
+
+        progress(output, 'step', action='plane-child-extrude-independent-limits')
+        with document.transaction(trial, 'Test profile'):
+            sketch = owner.newObject('Sketcher::SketchObject', 'Profile')
+            sketch.addGeometry(Part.Circle(App.Vector(), App.Vector(0, 0, 1), 5))
+            trial.recompute()
+        task = extrude_task.show()
+        wait(300)
+        task.pickers['profile'].accept_pick((sketch, ''))
+        task.start.header.setChecked(True)
+        task.start_type.setCurrentIndex(2)
+        wait(200)
+        first = act(task, task.pickers['start'].plane_actions, dist=-5)
+        task.extent.header.setChecked(True)
+        task.end1['kind'].setCurrentIndex(1)
+        wait(250)
+        last = act(task, task.pickers['limit'].plane_actions, share=True, dist=10)
+        assert task.links['start'][0] == first and task.links['limit'][0] == last
+        click(task.completion.done)
+        assert not trial.HasPendingTransaction
+        result = task.result
+        key = (result.Name, first.Name, last.Name)
+        saved = output/'PlaneSupport.cadprt'
+        document.save_document(trial, saved)
+        App.closeDocument(trial.Name)
+        trial = document.open_document(saved)
+        result, first, last = [trial.getObject(n) for n in key]
+        result.touch()
+        trial.recompute()
+        assert plane_child.local(first) and not plane_child.local(last)
+        assert extrusion.references(result)['start'][0] == first and extrusion.references(result)['limit'][0] == last
+        assert result.Shape.isValid() and abs(result.Shape.Volume - math.pi * 25 * 15) < 0.005
+        owner = extrusion.owner(result)
+        check_history(first, False)
+        check_history(last, True)
+        task = extrude_task.show(result)
+        wait(320)
+        task.extent.header.setChecked(True)
+        task.sides.setCurrentIndex(2)
+        task.end2['kind'].setCurrentIndex(1)
+        wait(230)
+        second = act(task, task.pickers['secondlimit'].plane_actions, dist=-20)
+        assert task.links['secondlimit'][0] == second and task.links['limit'][0] == last
+        second_name = second.Name
+        click(task.completion.cancel)
+        assert not trial.HasPendingTransaction and trial.getObject(second_name) is None
+        assert extrusion.references(result)['limit'][0] == last
+    finally:
+        if Gui.Control.activeDialog():
+            active = next((mod._active for mod in (sketch_task, image, trim_task, transform_task,
+                                                   extrude_task) if mod._active), None)
+            if active:
+                if active.plane_session.child:
+                    active.plane_session.child.reject()
+                active.reject()
+        if trial in App.listDocuments().values():
+            App.closeDocument(trial.Name)

@@ -344,6 +344,7 @@ class ModelingPanel:
     def refresh_visibility(self):self._render(automatic=False)
 
     def slotChangedObject(self,obj,prop):
+        if getattr(self, 'plane_session', None) and self.plane_session.child:return
         if self.closed or not self.ready or self.evaluating:return
         if obj.Document==self.source_doc and prop in ('Shape','Geometry','Placement','Constraints'):
             self.epoch+=1;self.scheduler.request()

@@ -38,9 +38,20 @@ class TrimPanel(StandalonePanel,TrimTask):
         form.target=self.add_picker('target',form.target,multiple=False,title='Target body',removed=(form.clear_target,))
         form.surfaces=self.add_picker('tools',form.surfaces,title='Trimming surfaces',removed=(form.remove,form.clear))
         form.reference=self.add_picker('plane',form.reference,multiple=False,title='Datum plane')
+        from .plane_child import PlaneField
+        self.plane_actions = PlaneField(self, 'Trim / Split',
+                                        lambda: self.plane_ref[0] if self.plane_ref else None,
+                                        self.use_plane, form.plane_group.layout())
+        self.pickers['plane'].changed.connect(self.plane_actions.refresh)
         self.add_dimension('offset',form.offset)
         form.plane.currentIndexChanged.connect(lambda:self.pickers['plane'].setEnabled(form.plane.currentIndex()==3))
         self.pickers['plane'].setEnabled(form.plane.currentIndex()==3)
+    def use_plane(self, plane):
+        self.plane_ref = (plane, '')
+        self.form.plane.setCurrentIndex(3)
+        self.fields()
+        self.schedule()
+
     def activate_picker(self,key):self.pick=key
     def picker_changed(self,key):
         refs=list(self.pickers[key].collector.references)
@@ -49,6 +60,8 @@ class TrimPanel(StandalonePanel,TrimTask):
         else:self.refs=refs
         self.fields()
     def sync_pickers(self):
+        for field in self.plane_session.fields:
+            field.refresh()
         for key,refs in [('target',[self.target] if self.target else []),('tools',self.refs),('plane',[self.plane_ref] if self.plane_ref else [])]:
             picker=self.pickers[key];picker.collector.replace(refs);picker.refresh()
     def has_inputs(self):return self.target is not None
@@ -139,12 +152,21 @@ class TransformPanel(StandalonePanel,TransformTask):
                 self.editors.pop(field)
         for key in list(self.pickers):
             if key!='sources' and key not in self.form.steps:
+                if hasattr(key, 'plane_actions'):
+                    self.plane_session.fields.remove(key.plane_actions)
                 self.pickers.pop(key);section='Step '+str(id(key))
                 self.sections.pop(section,None);self.errors.sections.pop(section,None)
         for step in self.form.steps:
             section='Step '+str(id(step));self.sectionize(step,section)
             if step not in self.pickers:
                 step.pick=self.add_picker(step,step.pick,multiple=False,title='Plane / axis reference')
+                if step.kind == 'Mirror':
+                    from .plane_child import PlaneField
+                    step.plane_actions = PlaneField(self, 'Mirror',
+                                                    lambda s=step: s.ref[0] if s.ref else None,
+                                                    lambda plane, s=step: self.use_plane(s, plane),
+                                                    self.sections[section].body)
+                    self.pickers[step].changed.connect(step.plane_actions.refresh)
                 self.pickers[step].setEnabled(step.reference.currentIndex()==3)
                 step.reference.currentIndexChanged.connect(lambda i,step=step:self.pickers[step].setEnabled(i==3) if step in self.pickers else None)
             for key,field in step.length_fields().items():self.add_dimension(str(id(step))+'.'+key,field,section)
@@ -156,6 +178,15 @@ class TransformPanel(StandalonePanel,TransformTask):
         for key,picker in self.pickers.items():
             refs=self.refs if key=='sources' else ([key.ref] if key.ref else [])
             picker.collector.replace(refs);picker.refresh()
+            if key != 'sources' and hasattr(key, 'plane_actions'):
+                key.plane_actions.refresh()
+
+    def use_plane(self, step, plane):
+        step.ref = (plane, '')
+        step.reference.setCurrentIndex(3)
+        self.fields()
+        self.schedule()
+
     def activate_picker(self,key):self.pick_step=None if key=='sources' else key
     def picker_changed(self,key):
         refs=list(self.pickers[key].collector.references)

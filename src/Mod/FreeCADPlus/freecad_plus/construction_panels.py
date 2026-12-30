@@ -5,7 +5,7 @@ import FreeCADGui as Gui
 import Part
 from PySide6 import QtCore,QtWidgets
 from pivy import coin
-from . import plane_task,sketch_task,planes,sketch_placement,editing,task_selection,feature_visibility,result_names
+from . import document,plane_task,sketch_task,planes,sketch_placement,editing,task_selection,feature_visibility,result_names
 from .quantity_fields import units
 from .selection_list import reference_key
 from .task_panel import GeometryPreview,Operation,Issue,ValidationFailure
@@ -112,8 +112,18 @@ class PlacementPanel:
         if not getattr(self,'origin_visibility',None):
             from .sketch_visibility import Planes
             self.origin_visibility=Planes(self.definition)
+        if isinstance(self, sketch_task.SketchPlacementTask):
+            from .plane_child import attach
+            self.support_actions = attach(self, self.shared.pickers['plane'], 'Sketch',
+                                          self.selected_plane_object, self.use_plane)
         self.shared_ready=True;self.refresh_fields();self.render()
         task_selection.begin(self,highlight=False)
+
+    def use_plane(self, plane):
+        self.refs = [(plane, '')]
+        self.pick_target = 'plane'
+        self.refresh_fields()
+        self.update()
 
     def activate_picker(self,key):self.pick_target=key
     def picker_changed(self,key):
@@ -122,6 +132,8 @@ class PlacementPanel:
         self.refresh_fields();self.update()
     def refresh_fields(self):
         if not self.shared_ready:return super().refresh_fields()
+        if hasattr(self, 'support_actions'):
+            self.support_actions.refresh()
         for key,refs in (('plane',self.refs),('origin',self.origin_refs),('axis',self.axis_refs)):
             picker=self.shared.pickers[key];picker.collector.replace(refs);picker.refresh()
         self.references.setFixedHeight(65);self.axis_ref.setFixedHeight(55)
@@ -170,6 +182,7 @@ class PlacementPanel:
             result=self.feature.Shape.copy();result.Placement=self.preview_placement
         return GeometryPreview(result=result,overlay=face)
     def render(self,*,automatic=None,force=False):
+        if getattr(self, 'plane_session', None) and self.plane_session.child:return
         if not self.shared_ready or self.closed or self.shared.controller.busy:return
         try:
             self.check();self.world=editing.world_placement(self.doc,self.path)
@@ -278,7 +291,8 @@ class PlacementPanel:
             args=(self.refs,self.origin_refs,self.axis_refs,'X' if self.x_choice.isChecked() else 'Y',self.flip.isChecked())
             if isinstance(self,sketch_task.SketchPlacementTask):
                 if self.finish_drawing and self.feature is None:
-                    token=App.setActiveTransaction('Create a new sketch')
+                    session = getattr(self, 'plane_session', None)
+                    token = session.token if session and session.token else App.setActiveTransaction('Create a new sketch')
                     try:
                         self.result=self.definition.newObject('Sketcher::SketchObject','Sketch001');result_names.assign(self.result,self.names.value())
                         sketch_placement.configure(self.result,*args,offset=self.committed_offset,normal_to_line=self.normal_to_line,quantity_units=units({'SketchPlaneOffset':self.offset}))
@@ -531,7 +545,8 @@ class PlanePanel(PlacementPanel, plane_task.PlaneTask):
                            self.axis_refs, axis, flipped, self.feature,
                            reversed_axis=self.reverse_axis.isChecked(), normal_to_line=self.normal_to_line,
                            quantity_units=units({k: fields[k] for k in self.active_dimension_keys()}),
-                           result_name=self.names.value(), method=self.method, angle=self.angle.value())
+                           result_name=self.names.value(), method=self.method, angle=self.angle.value(),
+                           transaction=self.destination.session.stage if hasattr(self, 'destination') else document.transaction)
 
     def reset_after_apply(self):
         if self.previous_position is not None:
