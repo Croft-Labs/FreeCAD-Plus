@@ -523,7 +523,7 @@ class Library:
             return digest(path)
         except FileNotFoundError as error:
             raise ValueError(f"Working copy missing for {row['part_number']}. "
-                             f"Restore the file at {path} before resuming.") from error
+                             f"Restore the file at {path} and try again.") from error
         except OSError as error:
             raise ValueError(f"Cannot read the working copy of {row['part_number']}. "
                              f"Check access to {path} and try again.") from error
@@ -587,7 +587,7 @@ class Library:
         active = self.catalog.checkouts().get(part)
         if previous is None and active:
             if (active["actor_id"] != self.catalog.actor or active["revision_id"] != revision
-                    or digest(Path(active["working_path"])) != row["sha256"]):
+                    or self.checkout_digest(Path(active["working_path"]), row) != row["sha256"]):
                 raise ValueError("Resume the latest working copy before saving these edits.")
             previous = (Path(active["working_path"]).resolve(), row["sha256"], active["id"])
         if previous is None:
@@ -603,7 +603,7 @@ class Library:
         if any(other.FileName and Path(other.FileName).resolve() == path
                for other in App.listDocuments().values()):
             raise ValueError("The working copy is open separately. Close it before saving here.")
-        if not path.is_file() or digest(path) != fingerprint:
+        if self.checkout_digest(path, row) != fingerprint:
             raise ValueError("The working copy changed on disk. Open it to review those changes.")
 
         originals = self.graph(revision, source, configuration=configuration)
@@ -613,7 +613,10 @@ class Library:
         if {target: originals[original] for original, target in links.items()} != working:
             raise ValueError("The checkout could not preserve the original dependency paths.")
         for target, key in working.items():
-            if target != path and digest(target) != self.catalog.revision(key)["sha256"]:
+            if target == path:
+                continue
+            dependency = self.catalog.revision(key)
+            if self.checkout_digest(target, dependency) != dependency["sha256"]:
                 raise ValueError("A dependency in the working copy changed. Review it before saving.")
 
         # Stage beside the destination so validation sees the same relative links
@@ -639,7 +642,7 @@ class Library:
                     acquired = self.binding(path)["token"]
                 else:
                     acquired = token
-                if digest(path) != fingerprint:
+                if self.checkout_digest(path, row) != fingerprint:
                     raise ValueError("The working copy changed while saving.")
                 os.replace(stage, path)
         except BaseException:
