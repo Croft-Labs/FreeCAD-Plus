@@ -650,14 +650,25 @@ class Library:
                 _save_snapshot_copy(doc, copy)
                 with relocated_part(copy, path, links, source_directory=source.parent) as relocated:
                     shutil.copyfile(relocated, stage)
-                graph = external.archive_graph(stage, include_excluded=True)
+                    identity = stage.stat()
+                    try:
+                        graph = external.archive_graph(stage, include_excluded=True)
+                        saved_hash = digest(stage)
+                    except PermissionError as error:
+                        if error.filename and Path(error.filename) != stage:
+                            raise
+                        # An exclusive lock can prevent even reading the staged copy.
+                        # Only retry cleanup if it later matches the exact source.
+                        saved_hash = digest(relocated)
+                        raise ValueError(
+                            f"Cannot verify the temporary save for {row['part_number']} at {path}. "
+                            "Check file access and retry Save."
+                        ) from error
                 header = graph[stage]
                 dependencies = graph.keys() - {stage}
                 if (header.get("part_id") != part or header["uid"] != row["document_uid"]
                         or not dependencies <= working.keys() - {path}):
                     raise ValueError("The saved edit could not preserve the component identity and dependencies.")
-                identity = stage.stat()
-                saved_hash = digest(stage)
                 if previous is None:
                     self.bind(revision, path, expected_head=head, configuration=configuration)
                     acquired = self.binding(path)["token"]
