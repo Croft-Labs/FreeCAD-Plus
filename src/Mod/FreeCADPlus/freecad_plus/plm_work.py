@@ -652,7 +652,13 @@ class Library:
                 if self.checkout_digest(path, row) != fingerprint:
                     raise ValueError("The working copy changed while saving.")
                 with self.catalog.guard_checkout(part, revision, head, acquired, path):
-                    os.replace(stage, path)
+                    try:
+                        os.replace(stage, path)
+                    except PermissionError as error:
+                        raise ValueError(
+                            f"Cannot replace the working copy of {row['part_number']} at {path}. "
+                            "Close any other app using the file, check write access, and retry Save."
+                        ) from error
         except BaseException:
             if previous is None and acquired is not None:
                 current = self.catalog.checkouts().get(part)
