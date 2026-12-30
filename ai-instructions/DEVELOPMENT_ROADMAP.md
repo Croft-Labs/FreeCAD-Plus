@@ -1,3 +1,9 @@
+## Completed December 29, 2026 — Extrude start and end references
+
+Extrude has separate face, plane and shape picks for each active limit. Each limit
+can return from its own plane editor. Both sides preserve their selections when
+changing the number of sides during editing.
+
 ## Completed December 29, 2026 — Axis reselection
 
 Clearing either point reactivates that field. Only the active axis references

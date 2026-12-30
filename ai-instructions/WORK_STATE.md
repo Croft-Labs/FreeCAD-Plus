@@ -1,3 +1,13 @@
+## Extrude limit picker | December 29, 2026
+
+Installed extrude_panel.py and plane_checks.py with backup extrude-limits-20261229-204150.
+The full isolated suite passed (3632fb39). The installed focused run (cb7ce7be)
+picked actual faces and History shapes. It checked independent support drafts,
+local and shared child planes, invalid edges, cancel and save/reopen. The two-sided
+test verified the three persisted links and recomputed volume of 800π mm³.
+Images are under evidence/extrude-limits-20261229. Installed files, backups,
+launcher and unchanged live document hashes verified.
+
 ## Axis selection corrections | December 29, 2026
 
 Reproduced stale pattern references (956bdb57). The complete isolated suite passed

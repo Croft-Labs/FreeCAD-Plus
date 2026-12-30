@@ -1965,6 +1965,16 @@ Switching to a picked straight edge restores the line chosen in this task.
 Only the active references are stored. Polar pattern uses the picked origin.
 Mirror continues to use its plane picker.
 
+### Extrude start and end limits | December 29, 2026
+
+In Start choose Reference. In Extent or Second side choose Up to face. Existing
+face or plane accepts a model face or a plane in the view or History. Start uses a
+planar reference. New Plane opens the complete plane workflow with component history
+off by default. Return to the same field to edit the created plane. Preserve all
+other inputs. Up to shape uses a whole-object field. Clicking a solid face in
+that mode selects the solid. Keep each limit and each type's choices independently
+during the task. Store only active links. Cancel rolls back local plane changes.
+
 ## New Plane workflow revision — November 21, 2026
 
 Owner direction: New Plane opens in the right-hand Tasks panel. Remove the

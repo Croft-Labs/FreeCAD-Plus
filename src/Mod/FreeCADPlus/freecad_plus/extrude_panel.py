@@ -3,7 +3,9 @@
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtCore, QtWidgets
-from . import document, planes, sketch_regions
+from . import document, planes, sketch_regions, task_selection
+from .selection_list import removing, reference_key
+from .task_panel import Issue
 import Part
 from pivy import coin
 from .task_panel.native_preview import branch
@@ -14,6 +16,81 @@ from .task_panel.native_preview import AngularHandle
 from .task_panel.handle_geometry import edge_frame
 
 
+class ExtrudeLimit:
+    """One attachment slot with independent face/plane and whole-shape drafts."""
+
+    def __init__(self, task, key, title):
+        from .plane_child import PlaneField
+        self.task = task
+        self.key = key
+        self.picker = task.pickers[key]
+        self.mode = self.condition()
+        self.drafts = {}
+        self.controls = [self.picker.layout().itemAt(0).widget(), self.picker.field,
+                         self.picker.clear_button]
+        self.controls[0].setText('Limiting shape')
+        self.picker.field.setPlaceholderText('Pick a shape in the view or History')
+        self.picker.field.setAccessibleName(title + ' shape')
+        self.actions = PlaneField(task, 'Extrude', self.support,
+                                lambda ref: task.use_plane(key, ref), self.picker.layout(),
+                                activate=self.picker.activated.emit)
+        self.picker.plane_actions = self.actions
+        self.actions.existing.setText('Existing face or plane')
+        self.actions.field.setAccessibleName(title + ' face or plane')
+        self.actions.field.setPlaceholderText('Pick a face or plane')
+        self.actions.field.setMaximumWidth(self.picker.field.maximumWidth())
+        self.actions.clear_action.setToolTip('Clear ' + title.lower())
+        self.actions.field.installEventFilter(task)
+        self.picker.changed.connect(self.refresh)
+        self.refresh()
+
+    def condition(self):
+        if self.key == 'start':
+            return 'Reference' if self.task.start_type.currentText() == 'Reference' else None
+        if self.key == 'secondlimit' and self.task.sides.currentText() != 'Two sides':
+            return None
+        end = self.task.end1 if self.key == 'limit' else self.task.end2
+        kind = end['kind'].currentText()
+        return kind if kind in ('Up to face', 'Up to shape') else None
+
+    def support(self):
+        if self.mode in ('Reference', 'Up to face'):
+            return self.task.links.get(self.key)
+        return None
+
+    def refresh(self):
+        shape = self.mode == 'Up to shape'
+        for control in self.controls:
+            control.setVisible(shape)
+        self.actions.setVisible(bool(self.mode) and not shape)
+        if self.mode and not shape:
+            self.actions.refresh()
+            self.actions.field.setToolTip(self.actions.field.text() or
+                                          'Select a face in the view or a plane in the view or History.')
+
+    def sync(self):
+        mode = self.condition()
+        if self.mode == mode:
+            return
+        # Never pass a hidden face as the limiting solid, or vice versa.
+        if self.mode:
+            self.drafts[self.mode] = self.task.links.pop(self.key, None)
+        self.mode = mode
+        ref = self.drafts.get(mode)
+        if ref:
+            self.task.links[self.key] = ref
+        self.task.refresh_fields()
+        if mode and (mode == 'Up to shape' or self.actions.existing.isChecked()):
+            self.task.activate_picker(self.key)
+        elif self.task.pick == self.key:
+            self.task.activate_picker('profile')
+
+    def reset(self):
+        self.drafts.clear()
+        self.actions.reset()
+        self.refresh()
+
+
 class ExtrudePanel(ModelingPanel, ExtrudeTask):
     def __init__(self, feature=None, which='Pad'):
         self.region_keys = []
@@ -21,12 +98,10 @@ class ExtrudePanel(ModelingPanel, ExtrudeTask):
         self.hover_node = None
         self.hover_key = None
         super().__init__(feature, which)
-        from .plane_child import attach
-        for key in ('start', 'limit', 'secondlimit'):
-            picker = self.pickers[key]
-            picker.plane_actions = attach(self, picker, 'Extrude',
-                                          lambda k=key: self.links.get(k),
-                                          lambda plane, k=key: self.use_plane(k, plane))
+        self.limits = {
+            key: ExtrudeLimit(self, key, title)
+            for key, title in (('start', 'Start'), ('limit', 'First end'), ('secondlimit', 'Second end'))
+        }
         kind = coin.SoLocation2Event.getClassTypeId()
         token = self.view.addEventCallbackPivy(kind, self.hover_region)
         self.resources.add(lambda: None if self.document_closing else self.view.removeEventCallbackPivy(kind, token))
@@ -36,11 +111,42 @@ class ExtrudePanel(ModelingPanel, ExtrudeTask):
         self.resources.add(lambda: None if self.document_closing else self.region_viewport.removeEventFilter(self))
 
     def addSelection(self, doc, name, sub, *args):
-        actions = getattr(self.pickers.get(self.pick), 'plane_actions', None)
-        if actions and actions.new.isChecked():
-            Gui.Selection.removeSelection(doc, name, sub)
+        limit = getattr(self, 'limits', {}).get(self.pick)
+        if limit:
+            self.pick_limit(doc, name, sub, limit)
             return
         super().addSelection(doc, name, sub, *args)
+
+    @task_selection.picked
+    def pick_limit(self, doc, name, sub, limit):
+        if self.closed or not limit.mode or (limit.mode != 'Up to shape' and limit.actions.new.isChecked()):
+            return
+        try:
+            self.check()
+            obj = App.getDocument(doc).getObject(name)
+            ref = planes.canonical(self.owner, [(obj, sub)])[0]
+            if limit.mode == 'Up to shape':
+                # A click on a solid reports its face. Keep the entire shape
+                # so the kernel finds the nearest intersecting surface.
+                ref = (ref[0], '')
+            if removing():
+                current = self.links.get(limit.key)
+                if current and reference_key(ref) == reference_key(current):
+                    self.use_plane(limit.key, None)
+                return
+            document.require_predecessors(self.owner, self.feature, [ref])
+            if limit.key == 'start':
+                if planes.describe(self.owner, ref)[0] != 'plane':
+                    raise ValueError('Select a planar start face or plane.')
+            elif limit.mode == 'Up to shape':
+                if not planes.shape(self.owner, ref).Faces:
+                    raise ValueError('Select a solid or sheet to limit the extrusion.')
+            elif len(planes.shape(self.owner, ref).Faces) != 1:
+                raise ValueError('Select one face or plane. Use Up to shape for a complete solid.')
+            self.use_plane(limit.key, ref)
+        except (ValueError, RuntimeError, ReferenceError, Part.OCCError) as error:
+            self.status.setError(str(error))
+            self.errors.present((*self.dimension_fields.issues(), Issue(str(error), self.selection_section())))
 
     def use_plane(self, key, ref):
         if ref:
@@ -52,16 +158,22 @@ class ExtrudePanel(ModelingPanel, ExtrudeTask):
 
     def reset_after_apply(self):
         super().reset_after_apply()
-        for field in self.plane_session.fields:
-            field.reset()
+        for limit in self.limits.values():
+            limit.reset()
 
     def refresh_fields(self):
         super().refresh_fields()
-        for picker in self.pickers.values():
-            if hasattr(picker, 'plane_actions'):
-                picker.plane_actions.refresh()
+        for limit in getattr(self, 'limits', {}).values():
+            limit.refresh()
 
     def eventFilter(self, watched, event):
+        if event.type() in (QtCore.QEvent.KeyPress, QtCore.QEvent.ShortcutOverride) and event.key() == QtCore.Qt.Key_Delete:
+            for limit in getattr(self, 'limits', {}).values():
+                if watched is limit.actions.field:
+                    if event.type() == QtCore.QEvent.KeyPress:
+                        limit.actions.clear()
+                    event.accept()
+                    return True
         if watched is getattr(self,'region_viewport',None):
             if event.type()==QtCore.QEvent.Leave:self.clear_hover()
             return False
@@ -243,6 +355,8 @@ class ExtrudePanel(ModelingPanel, ExtrudeTask):
             end['offset_row'].setVisible(kind in ('Up to face','Up to shape','To first','To last'))
         self.end1['length_row'].findChild(QtWidgets.QLabel).setText('Total length' if self.sides.currentText()=='Symmetric' else 'Length')
         self.start.header.setText('Start · '+self.start_type.currentText())
+        for limit in getattr(self, 'limits', {}).values():
+            limit.sync()
 
     def handle_axis(self):
         if self.output()=='Solid':

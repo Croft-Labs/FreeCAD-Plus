@@ -665,7 +665,13 @@ def check_plane_returns(ui, output, progress):
         trial.recompute()
 
         progress(output, 'step', action='plane-child-extrude-independent-limits')
+        # Use an uncluttered component for real face clicks from both directions.
+        App.closeDocument(trial.Name)
+        trial = document.new_document('ExtrudeLimits')
+        owner = modeling._context(trial)[0]
         with document.transaction(trial, 'Test profile'):
+            support = owner.newObject('Part::Feature', 'LimitBlock')
+            support.Shape = Part.makeBox(30, 30, 5, App.Vector(-15, -15, 15))
             sketch = owner.newObject('Sketcher::SketchObject', 'Profile')
             sketch.addGeometry(Part.Circle(App.Vector(), App.Vector(0, 0, 1), 5))
             trial.recompute()
@@ -675,10 +681,89 @@ def check_plane_returns(ui, output, progress):
         task.start.header.setChecked(True)
         task.start_type.setCurrentIndex(2)
         wait(200)
+        def pick_face(face):
+            view = Gui.activeDocument().activeView()
+            support.Visibility = True
+            if face == 'Face5':
+                view.viewBottom()
+            else:
+                view.viewTop()
+            view.fitAll()
+            wait(380)
+            viewport = view.graphicsView().viewport()
+            x, y = view.getPointOnViewport(support.Shape.getElement(face).CenterOfMass + App.Vector(10, 9, 0))
+            ratio = viewport.devicePixelRatioF()
+            point = QtCore.QPoint(round(x/ratio), round(viewport.height()-(y+1)/ratio))
+            hit = view.getObjectInfo((x, y))
+            assert hit and hit["Object"] == support.Name, (face, (hit or {}).get('Object'))
+            QtTest.QTest.mouseMove(viewport, point)
+            wait(140)
+            ui.click(viewport, QtCore.QRect(point, QtCore.QSize(3, 3)))
+
+        start_picker = task.pickers['start'].plane_actions
+        assert task.pick == 'start' and start_picker.existing.isChecked() and not start_picker.field.text()
+        click(start_picker.field)
+        pick_face('Face5')
+        wait(230)
+        assert task.links['start'] == (support, 'Face5') and 'Face5' in start_picker.field.text()
+        assert task.refs == [(sketch, '')]
+        task.addSelection(trial.Name, support.Name, 'Edge1')
+        assert task.links['start'] == (support, 'Face5')
+        progress(output, 'step', action='extrude-limit-start')
         first = act(task, task.pickers['start'].plane_actions, dist=-5)
+        click(start_picker.existing)
+        assert task.links['start'] == (support, 'Face5')
+        click(start_picker.new)
+        assert task.links['start'][0] == first
+        task.start_type.setCurrentIndex(0)
+        assert 'start' not in task.links
+        task.start_type.setCurrentIndex(2)
+        assert task.links['start'][0] == first
         task.extent.header.setChecked(True)
         task.end1['kind'].setCurrentIndex(1)
         wait(250)
+        def check_end(end, key):
+            progress(output, 'step', action='pick-face-and-shape-'+key)
+            picker = task.pickers[key]
+            field = picker.plane_actions
+            assert task.pick == key, task.pick
+            click(field.field)
+            pick_face('Face6')
+            wait(220)
+            assert task.links[key] == (support, 'Face6')
+            end['kind'].setCurrentIndex(2)
+            wait(280)
+            assert picker.field.isVisible() and not field.isVisible()
+            assert key not in task.links
+            click(picker.field)
+            pick_face('Face6')
+            wait(210)
+            assert task.links[key] == (support, '')
+            picker.clear()
+            assert key not in task.links
+            click(picker.field)
+            dock = panel._panel
+            dock.show()
+            dock.raise_()
+            dock.tabs.setCurrentIndex(2)
+            wait(230)
+            tree = dock.trees[2]
+            row = next(r for r in panel.projection(trial, owner)[2] if r.ref == panel.identity(support))
+            item = dock._maps[2][row.key]
+            tree.scrollToItem(item)
+            wait(190)
+            ui.click(tree.viewport(), tree.visualItemRect(item).intersected(tree.viewport().rect()))
+            wait(330)
+            wait(230)
+            assert task.links[key] == (support, '') and picker.field.text()
+            end['kind'].setCurrentIndex(1)
+            wait(260)
+            assert task.links[key] == (support, 'Face6') and 'Face6' in field.field.text()
+            assert field.isVisible() and not picker.field.isVisible()
+            assert task.links['start'][0] == first and len(task.refs) == 1
+
+        check_end(task.end1, 'limit')
+        progress(output, 'step', action='extrude-limit-first-end')
         last = act(task, task.pickers['limit'].plane_actions, share=True, dist=10)
         assert task.links['start'][0] == first and task.links['limit'][0] == last
         click(task.completion.done)
@@ -698,18 +783,54 @@ def check_plane_returns(ui, output, progress):
         owner = extrusion.owner(result)
         check_history(first, False)
         check_history(last, True)
+        progress(output, 'step', action='extrude-limit-reopen')
         task = extrude_task.show(result)
         wait(320)
         task.extent.header.setChecked(True)
         task.sides.setCurrentIndex(2)
         task.end2['kind'].setCurrentIndex(1)
         wait(230)
+        support = trial.getObject('LimitBlock')
+        check_end(task.end2, 'secondlimit')
+        progress(output, 'step', action='extrude-limit-second-end')
         second = act(task, task.pickers['secondlimit'].plane_actions, dist=-20)
         assert task.links['secondlimit'][0] == second and task.links['limit'][0] == last
+        second_field = task.pickers['secondlimit'].plane_actions
+        profile, direction = list(task.refs), task.direction.currentText()
+        act(task, second_field, edit=True, dist=-22)
+        assert task.refs == profile and task.direction.currentText() == direction
+        assert task.links['start'][0] == first and task.links['limit'][0] == last
+        task.sides.setCurrentIndex(0)
+        assert 'secondlimit' not in task.links
+        task.sides.setCurrentIndex(2)
+        wait(320)
+        assert task.links['secondlimit'][0] == second and second_field.new.isChecked()
+
         second_name = second.Name
         click(task.completion.cancel)
         assert not trial.HasPendingTransaction and trial.getObject(second_name) is None
         assert extrusion.references(result)['limit'][0] == last
+        progress(output, 'step', action='save-and-reopen-two-sided-limits')
+        task = extrude_task.show(result)
+        wait(320)
+        task.extent.header.setChecked(True)
+        task.sides.setCurrentIndex(2)
+        task.end2['kind'].setCurrentIndex(1)
+        wait(260)
+        back = act(task, task.pickers['secondlimit'].plane_actions, dist=-22)
+        names = (result.Name, first.Name, last.Name, back.Name)
+        click(task.completion.done)
+        assert task.closed and not trial.HasPendingTransaction, task.status.text()
+        saved = output/'TwoSidedLimits.cadprt'
+        document.save_document(trial, saved)
+        App.closeDocument(trial.Name)
+        trial = document.open_document(saved)
+        result, first, last, back = [trial.getObject(n) for n in names]
+        result.touch()
+        trial.recompute()
+        refs = extrusion.references(result)
+        assert [refs[k][0] for k in ('start', 'limit', 'secondlimit')] == [first, last, back]
+        assert result.Shape.isValid() and abs(result.Shape.Volume - math.pi * 25 * 32) < .005, result.Shape.Volume
     finally:
         if Gui.Control.activeDialog():
             active = next((mod._active for mod in (sketch_task, image, trim_task, transform_task,
