@@ -1,3 +1,11 @@
+## Extrude profile reactivation | December 29, 2026
+
+Disposable check 3c7ee7fe showed the limit collector still active after Apply.
+The installed run 00659572 verified clearing and repicking, switching limit types,
+reopening a collapsed profile and picking a new profile face in the viewport.
+The completed feature kept its second end reference after Cancel. Installation and
+backup extrude-profile-20261229-204955 verified. See evidence/extrude-limits-20261229/after-apply.png.
+
 ## Extrude limit picker | December 29, 2026
 
 Installed extrude_panel.py and plane_checks.py with backup extrude-limits-20261229-204150.

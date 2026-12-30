@@ -706,6 +706,12 @@ def check_plane_returns(ui, output, progress):
         pick_face('Face5')
         wait(230)
         assert task.links['start'] == (support, 'Face5') and 'Face5' in start_picker.field.text()
+        QtTest.QTest.keyClick(start_picker.field, QtCore.Qt.Key_Delete)
+        wait(230)
+        assert 'start' not in task.links and not start_picker.field.text() and task.pick == 'start'
+        pick_face('Face5')
+        wait(280)
+        assert task.links['start'] == (support, 'Face5')
         assert task.refs == [(sketch, '')]
         task.addSelection(trial.Name, support.Name, 'Edge1')
         assert task.links['start'] == (support, 'Face5')
@@ -756,6 +762,11 @@ def check_plane_returns(ui, output, progress):
             wait(330)
             wait(230)
             assert task.links[key] == (support, '') and picker.field.text()
+            click(picker.clear_button)
+            assert key not in task.links and task.pick == key, (key, task.pick)
+            pick_face('Face6')
+            wait(220)
+            assert task.links[key] == (support, '')
             end['kind'].setCurrentIndex(1)
             wait(260)
             assert task.links[key] == (support, 'Face6') and 'Face6' in field.field.text()
@@ -831,6 +842,40 @@ def check_plane_returns(ui, output, progress):
         refs = extrusion.references(result)
         assert [refs[k][0] for k in ('start', 'limit', 'secondlimit')] == [first, last, back]
         assert result.Shape.isValid() and abs(result.Shape.Volume - math.pi * 25 * 32) < .005, result.Shape.Volume
+        progress(output, 'step', action='extrude-limit-apply-reset')
+        task = extrude_task.show(result)
+        wait(360)
+        task.extent.header.setChecked(True)
+        wait(230)
+        task.end1['kind'].setCurrentIndex(2)
+        wait(240)
+        task.pickers['limit'].accept_pick((trial.getObject('LimitBlock'), ''))
+        task.end1['kind'].setCurrentIndex(1)
+        wait(360)
+        assert task.links['limit'][0] == last
+        task.profile.header.setChecked(False)
+        wait(220)
+        click(task.completion.apply)
+        assert not task.closed and not trial.HasPendingTransaction, task.status.text()
+        assert not task.refs and not any(k in task.links for k in ('start', 'limit', 'secondlimit'))
+        for limit in task.limits.values():
+            assert not limit.drafts and not limit.actions.saved and not limit.actions.draft
+        assert task.pick == 'profile', task.pick
+        assert task.profiles.isVisible()
+        center = task.profiles.viewport().mapTo(ui.main, task.profiles.viewport().rect().center())
+        assert ui.main.childAt(center) == task.profiles.viewport(), center
+        support = trial.getObject('LimitBlock')
+        pick_face('Face6')
+        wait(360)
+        assert task.refs == [(support, 'Face6')] and 'limit' not in task.links, (task.refs, task.pick)
+        for end in (task.end1, task.end2):
+            end['kind'].setCurrentIndex(2)
+            assert end['key'] not in task.links
+            end['kind'].setCurrentIndex(1)
+            assert end['key'] not in task.links
+        assert not any(limit.drafts for limit in task.limits.values()), [list(slot.drafts) for slot in task.limits.values()]
+        click(task.completion.cancel)
+        assert result.Shape.isValid() and extrusion.references(result)['secondlimit'][0] == back
     finally:
         if Gui.Control.activeDialog():
             active = next((mod._active for mod in (sketch_task, image, trim_task, transform_task,

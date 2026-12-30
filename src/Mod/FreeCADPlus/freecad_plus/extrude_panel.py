@@ -74,9 +74,11 @@ class ExtrudeLimit:
             return
         # Never pass a hidden face as the limiting solid, or vice versa.
         if self.mode:
-            self.drafts[self.mode] = self.task.links.pop(self.key, None)
+            previous = self.task.links.pop(self.key, None)
+            if previous:
+                self.drafts[self.mode] = previous
         self.mode = mode
-        ref = self.drafts.get(mode)
+        ref = self.drafts.pop(mode, None)
         if ref:
             self.task.links[self.key] = ref
         self.task.refresh_fields()
@@ -160,6 +162,16 @@ class ExtrudePanel(ModelingPanel, ExtrudeTask):
         super().reset_after_apply()
         for limit in self.limits.values():
             limit.reset()
+        # Apply starts another extrusion, even if the last click set an end face.
+        self.activate_picker('profile')
+        self.profile.header.setChecked(True)
+        self.profiles.setFocus()
+        panel = self.profiles.parentWidget()
+        while panel:
+            if isinstance(panel, QtWidgets.QScrollArea):
+                panel.ensureWidgetVisible(self.pickers['profile'])
+                break
+            panel = panel.parentWidget()
 
     def refresh_fields(self):
         super().refresh_fields()

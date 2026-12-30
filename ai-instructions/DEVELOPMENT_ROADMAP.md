@@ -1,3 +1,8 @@
+## Completed December 29, 2026 — Extrude after Apply
+
+Apply brings the profile list into view and directs the next selection to it.
+Cleared references stay empty when toggling between face and shape.
+
 ## Completed December 29, 2026 — Extrude start and end references
 
 Extrude has separate face, plane and shape picks for each active limit. Each limit

@@ -1975,6 +1975,11 @@ other inputs. Up to shape uses a whole-object field. Clicking a solid face in
 that mode selects the solid. Keep each limit and each type's choices independently
 during the task. Store only active links. Cancel rolls back local plane changes.
 
+### Extrude after Apply | December 29, 2026
+
+Clear the limit drafts between operations. Expand and reveal the profile list on
+Apply. Route the next face pick to the new profile until another field is activated.
+
 ## New Plane workflow revision — November 21, 2026
 
 Owner direction: New Plane opens in the right-hand Tasks panel. Remove the
