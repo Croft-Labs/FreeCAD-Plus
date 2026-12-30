@@ -1980,6 +1980,14 @@ during the task. Store only active links. Cancel rolls back local plane changes.
 Clear the limit drafts between operations. Expand and reveal the profile list on
 Apply. Route the next face pick to the new profile until another field is activated.
 
+### History dependency warning | December 29, 2026
+
+Use a red guide for a requested insertion that violates dependency order. A
+reference image with an active plane attachment must stay after the named plane.
+Identify both rows in the warning dialog and panel. Report unchanged order when
+already adjacent, with no Undo entry. For a single loose row moved over unrelated
+items, describe the nearest legal position used in the one undoable change.
+
 ## New Plane workflow revision — November 21, 2026
 
 Owner direction: New Plane opens in the right-hand Tasks panel. Remove the

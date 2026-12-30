@@ -755,6 +755,67 @@ def check_history_groups(ui, output, progress):
         assert not group.isExpanded()
         menu_for(group, ('Edit Group…', 'Hide', 'Expand', 'Ungroup History Items'), 'Ungroup History Items')
         assert item_for(sketches[0]).parent() is None and doc.getObject(sketches[0].Name) == sketches[0]
+        step('reference-image-before-attached-plane')
+        with document.transaction(doc, 'Unrelated feature between plane and image'):
+            gap = owner.newObject('Sketcher::SketchObject', 'OrderGap')
+            gap.Visibility = False
+        attached = reference_image.save(doc, filename, datum, 24, 12,
+                                        reference_image.defaults(), result_name='Side scan')
+        QtTest.QTest.qWait(370)
+        dock.refresh()
+
+        def blocked_drop(feature, target, edge):
+            click_row(feature)
+            QtTest.QTest.qWait(210)
+            tree.scrollToItem(item_for(target))
+            tree.scrollToItem(item_for(feature))
+            QtTest.QTest.qWait(150)
+            rect = tree.visualItemRect(item_for(target))
+            point = QtCore.QPoint(tree.columnViewportPosition(0) + tree.columnWidth(0) // 2,
+                                  rect.top() + 1 if edge == 'top' else rect.bottom() - 2)
+            tree.payload = dock.prepare_history_move((item_for(feature).data(0, panel._ROLE),))
+            try:
+                position, group, _ = tree._drop_target(point, tree.payload.sequence)
+                assert tree._drop_blocked(position, group), 'Dependency violation marked as a legal drop'
+            finally:
+                tree._finish_drag()
+            messages = []
+            watcher = QtCore.QTimer()
+            def read_warning():
+                popup = QtWidgets.QApplication.activeModalWidget()
+                if isinstance(popup, QtWidgets.QMessageBox):
+                    messages.append((popup.icon(), popup.text()))
+                    if feature == attached:
+                        popup.grab().save(str(output / 'reference-image-order.png'))
+                    popup.accept()
+            watcher.timeout.connect(read_warning)
+            watcher.start(140)
+            try:
+                drag_to(feature, item_for(target), edge)
+                QtTest.QTest.qWait(490)
+            finally:
+                watcher.stop()
+            assert len(messages) == 1 and messages[0][0] == QtWidgets.QMessageBox.Warning, messages
+            notice = messages[0][1]
+            assert notice == dock.message.text() and dock.message.isVisible(), (notice, dock.message.text())
+            assert 'attached to plane' in notice and attached.Label in notice and datum.Label in notice, notice
+            assert attached.AttachmentSupport[0][0] == datum
+            return notice
+
+        # This drop crosses independent items. Stop at the nearest legal row.
+        original_order = document.history(doc, owner)
+        snapshot = doc.UndoCount
+        report = blocked_drop(attached, datum, 'top')
+        order = document.history(doc, owner)
+        assert order.index(attached) == order.index(datum) + 1
+        assert original_order.index(datum) < original_order.index(gap) < original_order.index(attached)
+        assert order.index(gap) > order.index(attached) and 'immediately after' in report, report
+        assert doc.UndoCount == snapshot + 1
+        snapshot = doc.UndoCount
+        for feature, target, edge in ((attached, datum, 'top'), (datum, attached, 'bottom')):
+            assert 'unchanged' in blocked_drop(feature, target, edge)
+            assert document.history(doc, owner) == order and doc.UndoCount == snapshot
+
         step('double-click-nickname-opens-sketch')
         tree.scrollToItem(item_for(sketches[0]))
         QtTest.QTest.qWait(150)

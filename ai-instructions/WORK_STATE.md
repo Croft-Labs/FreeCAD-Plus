@@ -1,3 +1,12 @@
+## History attachment reorder | December 29, 2026
+
+Baseline a7df5397 reported placement even when order and Undo count were unchanged.
+Expanded isolated run 5d45898d, targeted run 5e9e786f and installed suite 5a0e833b
+checked image-before-plane, plane-after-image, nearest valid placement past an
+independent sketch, and unchanged Undo count on blocked adjacent drops. Preserved
+other installed differences in document.py and panel.py. Backup history-order-20261229-220108.
+See evidence/history-order-20261229/reference-image-order.png.
+
 ## Hidden sketch and image selection | December 29, 2026
 
 Reproduced zero selection-color pixels in 2b87b1dd despite the selected hidden

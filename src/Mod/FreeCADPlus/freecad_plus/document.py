@@ -388,6 +388,17 @@ def reorder_history_features(doc, definition, features, position, *, destination
     return message
 
 
+def _image_attachment(image, plane):
+    """Explain only direct, active image attachments, not unrelated links."""
+    if (image.TypeId != 'Image::ImagePlane' or not image.hasExtension('Part::AttachExtension')
+            or image.MapMode == 'Deactivated'):
+        return ''
+    if any(support == plane for support, _ in image.AttachmentSupport):
+        return (f'Reference image "{image.Label}" is attached to plane "{plane.Label}". '
+                'The plane must come before the image in History.')
+    return ''
+
+
 def history_reorder_plan(ordered, selected, position, dependencies, existing, destination, *, whole_groups=()):
     """Plan the displayed drop without changing the document."""
     if not selected or selected.difference(ordered):
@@ -418,19 +429,25 @@ def history_reorder_plan(ordered, selected, position, dependencies, existing, de
         lower = max((i + 1 for i, obj in enumerate(remaining) if obj in inputs), default=0)
         upper = min((i for i, obj in enumerate(remaining) if obj in consumers), default=len(remaining))
         actual = max(lower, min(requested, upper))
-        if requested > upper:
-            blocker = remaining[upper]
-            message = (f'"{feature.Label}" cannot be moved after "{blocker.Label}" because that feature depends on it.\n\n'
-                       f'It has been placed immediately before "{blocker.Label}".')
-        elif requested < lower:
-            blocker = remaining[lower - 1]
-            message = (f'"{feature.Label}" cannot be moved before "{blocker.Label}" because it depends on that feature.\n\n'
-                       f'It has been placed immediately after "{blocker.Label}".')
+        if actual != requested:
+            after = requested > upper
+            blocker = remaining[upper if after else lower - 1]
+            source, consumer = (feature, blocker) if after else (blocker, feature)
+            reason = _image_attachment(consumer, source)
+            if not reason:
+                reason = f'"{consumer.Label}" depends on "{source.Label}" and must stay after it.'
+            relation = 'before' if after else 'after'
+            outcome = ('History order is unchanged.' if actual == ordered.index(feature) else
+                       f'"{feature.Label}" was placed immediately {relation} "{blocker.Label}".')
+            message = f'{reason}\n\n{outcome}'
     result = remaining[:actual] + moving + remaining[actual:]
     positions = {obj: index for index, obj in enumerate(result)}
     for obj, sources in dependencies.items():
         for source in sources:
             if positions[source] > positions[obj]:
+                reason = _image_attachment(obj, source)
+                if reason:
+                    raise ValueError(reason)
                 raise ValueError(f'"{obj.Label}" depends on "{source.Label}" and must stay after it.')
     updated = []
     for record in existing:

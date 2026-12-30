@@ -611,9 +611,6 @@ class HistoryTree(QtWidgets.QTreeWidget):
 
     def _drop_blocked(self, position, group):
         payload = self.payload
-        if (group is None and not payload.source_groups
-                and not any(ref in members for ref in payload.selected for _, members in payload.groups)):
-            return False  # Ordinary reorder keeps its existing drop and clamping behavior.
         key = position, group
         if key not in self._drop_checks:
             try:
@@ -626,12 +623,14 @@ class HistoryTree(QtWidgets.QTreeWidget):
                     self._drop_model = order, selected, deps, groups, sources
                 order, selected, deps, groups, sources = self._drop_model
                 destination = _resolve_history_group(group) if group is not None else None
-                document.history_reorder_plan(order, selected, position, deps, groups, destination,
-                                              whole_groups=sources)
+                _, _, warning = document.history_reorder_plan(
+                    order, selected, position, deps, groups, destination, whole_groups=sources)
             except (ValueError, RuntimeError, ReferenceError):
                 self._drop_checks[key] = True
             else:
-                self._drop_checks[key] = False
+                # The single-feature planner can adjust the insertion point without
+                # raising an exception. Mark that requested slot as invalid too.
+                self._drop_checks[key] = bool(warning)
         return self._drop_checks[key]
 
     def _scroll_drag(self):
@@ -685,8 +684,10 @@ class HistoryTree(QtWidgets.QTreeWidget):
             position, group, _ = self._drop_target(point, payload.sequence, whole_group=bool(payload.source_groups))
             message = self.panel.move_history(payload, position, group)
             if message:
-                QtCore.QTimer.singleShot(0,lambda: QtWidgets.QMessageBox.information(self.panel,'History order',message)
-                                         if not self.panel._closed else None)
+                self.panel._history_drop_error = (payload.binding, message)
+                self.panel._message(message)
+                QtCore.QTimer.singleShot(0, lambda: QtWidgets.QMessageBox.warning(self.panel, 'History order', message)
+                                         if not self.panel._closed and self.panel._binding == payload.binding else None)
         except (ValueError,RuntimeError,ReferenceError) as error:
             self.panel._history_drop_error = (payload.binding, str(error))
             self.panel._message(str(error))

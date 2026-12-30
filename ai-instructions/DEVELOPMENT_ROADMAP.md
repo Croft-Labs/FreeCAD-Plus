@@ -1,3 +1,8 @@
+## Completed December 29, 2026 — History reference image attachment warnings
+
+Invalid insertion lines indicate the dependency restriction. On release, the
+dialog and Components panel identify the image and plane and describe the outcome.
+
 ## Completed December 29, 2026 — History previews for hidden sketches and images
 
 Selecting hidden sketches and reference images in History displays their geometry in
