@@ -827,6 +827,18 @@ def check_plane_returns(ui, output, progress):
             wait(100)
             assert picker.clear_button.hasFocus()
             profile = list(task.refs)
+            # Shift removal updates the collector without invoking Clear.
+            from freecad_plus.selection_list import pick_intent
+            with pick_intent(True):
+                task.addSelection(trial.Name, support.Name, 'Face6')
+            wait(220)
+            assert key not in task.links and task.pick == key, (key, task.pick)
+            assert picker.field.hasFocus() and not picker.clear_button.isEnabled()
+            pick_face('Face6')
+            wait(220)
+            assert task.links[key] == (support, '') and task.refs == profile
+            picker.clear_button.setFocus()
+            assert picker.clear_button.hasFocus()
             click(picker.clear_button)
             assert key not in task.links and task.pick == key, (key, task.pick)
             assert picker.field.hasFocus() and not picker.clear_button.isEnabled()
