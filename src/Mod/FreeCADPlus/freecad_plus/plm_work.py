@@ -3,6 +3,7 @@
 from contextlib import contextmanager
 from hashlib import sha256
 from pathlib import Path
+import errno
 import json
 import os
 import re
@@ -689,13 +690,18 @@ class Library:
                             f"Cannot replace the working copy of {row['part_number']} at {path}. "
                             "Close any other app using the file, check write access, and retry Save."
                         ) from error
-        except BaseException:
+        except BaseException as error:
             if previous is None and acquired is not None:
                 current = self.catalog.checkouts().get(part)
                 if current and current["id"] == acquired:
                     self.catalog.end_work([acquired])
                     self.sync_work()
                     self.saved()
+            if isinstance(error, OSError) and error.errno == errno.ENOSPC:
+                raise ValueError(
+                    f"Not enough disk space to save {row['part_number']} at {path}. "
+                    "Free up space and retry Save."
+                ) from error
             raise
         finally:
             # A sharing violation can block both replacement and cleanup.
