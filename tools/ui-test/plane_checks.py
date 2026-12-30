@@ -737,7 +737,7 @@ def check_plane_returns(ui, output, progress):
         task.start.header.setChecked(True)
         task.start_type.setCurrentIndex(2)
         wait(200)
-        def pick_face(face):
+        def pick_face(face, *, shift=False):
             view = Gui.activeDocument().activeView()
             support.Visibility = True
             if face == 'Face5':
@@ -754,7 +754,15 @@ def check_plane_returns(ui, output, progress):
             assert hit and hit["Object"] == support.Name, (face, (hit or {}).get('Object'))
             QtTest.QTest.mouseMove(viewport, point)
             wait(140)
-            ui.click(viewport, QtCore.QRect(point, QtCore.QSize(3, 3)))
+            if shift:
+                # Qt can retain the synthetic modifier after a mouse-only event.
+                QtTest.QTest.keyPress(viewport, QtCore.Qt.Key_Shift)
+                try:
+                    QtTest.QTest.mouseClick(viewport, QtCore.Qt.LeftButton, QtCore.Qt.ShiftModifier, point)
+                finally:
+                    QtTest.QTest.keyRelease(viewport, QtCore.Qt.Key_Shift)
+            else:
+                ui.click(viewport, QtCore.QRect(point, QtCore.QSize(3, 3)))
 
         start_picker = task.pickers['start'].plane_actions
         assert task.pick == 'start' and start_picker.existing.isChecked() and not start_picker.field.text()
@@ -827,6 +835,15 @@ def check_plane_returns(ui, output, progress):
             wait(100)
             assert picker.clear_button.hasFocus()
             profile = list(task.refs)
+            pick_face('Face6', shift=True)
+            wait(250)
+            assert key not in task.links and task.pick == key, (key, task.pick)
+            pick_face('Face6')
+            wait(220)
+            assert task.links[key] == (support, '') and task.refs == profile
+
+            picker.clear_button.setFocus()
+            assert picker.clear_button.hasFocus()
             # Shift removal updates the collector without invoking Clear.
             from freecad_plus.selection_list import pick_intent
             with pick_intent(True):
