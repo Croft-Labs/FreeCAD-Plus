@@ -138,6 +138,7 @@ class Library:
     def __init__(self, catalog, prefs):
         self.catalog = catalog
         self.prefs = prefs
+        self._pending_save_cleanup = {}
         # A recovered copy can share a workspace with a later catalog. Keep its
         # optional caches separate and rebuild active work from SQLite alone.
         workspace = catalog.workspace.replace("-", "")
@@ -570,6 +571,19 @@ class Library:
             edits[source] = (revision, (path, before, work["id"]))
         return edits
 
+    def _retry_save_cleanup(self):
+        """Only retry this session's failed deletions, never scan working folders."""
+        for stage, (identity, checksum) in list(self._pending_save_cleanup.items()):
+            try:
+                if (not stage.is_symlink() and os.path.samestat(stage.stat(), identity)
+                        and digest(stage) == checksum):
+                    stage.unlink()
+            except FileNotFoundError:
+                pass
+            except OSError:
+                continue
+            del self._pending_save_cleanup[stage]
+
     def save_snapshot_edit(self, doc, revision, head, *, previous=None, configuration=None):
         """Write the live owner into its checkout while its read-only tab stays open."""
         from .assembly_bundle import relocated_part
@@ -626,7 +640,9 @@ class Library:
         # Stage beside the destination so validation sees the same relative links
         # as the final file. Save Copy keeps the live child's filename and links.
         stage = path.with_name(f".checkout-save-{uuid4().hex}.cadprt")
+        self._retry_save_cleanup()
         acquired = None
+        saved_hash = None
         try:
             with tempfile.TemporaryDirectory(dir=folder) as temporary:
                 copy = Path(temporary) / path.name
@@ -640,6 +656,7 @@ class Library:
                 if (header.get("part_id") != part or header["uid"] != row["document_uid"]
                         or not dependencies <= working.keys() - {path}):
                     raise ValueError("The saved edit could not preserve the component identity and dependencies.")
+                identity = stage.stat()
                 saved_hash = digest(stage)
                 if previous is None:
                     self.bind(revision, path, expected_head=head, configuration=configuration)
@@ -674,6 +691,8 @@ class Library:
                 stage.unlink(missing_ok=True)
             except OSError as error:
                 from . import diagnostics
+                if saved_hash is not None:
+                    self._pending_save_cleanup[stage] = (identity, saved_hash)
                 diagnostics.report("Could not remove the temporary checkout save file.",
                                    event="plm_save_cleanup_failed", level="warning",
                                    context={"source_file": str(stage), "reason": str(error)})
