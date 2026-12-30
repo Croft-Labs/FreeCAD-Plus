@@ -1,3 +1,17 @@
+## 2026-12-30 · Reference Image teardown and Edit Plane switching
+
+The guarded desktop harness reproduced an orphaned image editor after native
+dialog teardown (e0b1f910) and a method-change exception on a saved Angle
+plane (9bc17806). The editor now releases observers, preview and child plane
+resources even when the host bypasses Cancel. Saved plane edits keep compatible
+references and request missing inputs when switching methods.
+
+Staged run 04a12f0f passed all nine plane methods, save/reopen, edit and cancel,
+child tasks and rollback. Installed run 8226f978 verified pending refresh,
+native dismissal during plane editing, image reopening, plane switch, completion
+and persistence in disposable documents. Four files checked against the backup
+manifest in image-plane-repair-20261230-115813. Launcher verified.
+
 ## 2026-12-30 · Selection focus after Clear and Remove
 
 Measure, Fillet and Chamfer lost focus when Clear disabled itself. Fillet and

@@ -288,6 +288,26 @@ def check_planes(ui, output, progress):
         assert not plane_task._active, task.status.text()
         assert not offset.Offset.Value and not offset.PlaneError, offset.PlaneError
         verify(offset.Placement, V(0,0,1), V(2,3,10))
+
+        progress(output, 'step', action='edit-angle-change-method')
+        angled = doc.getObject(saved[9])
+        original = list(angled.PlaneReferences)
+        original_placement = angled.Placement
+        task = plane_task.show(angled)
+        wait(300)
+        task.method_box.setCurrentIndex(task.method_box.findData('ParallelPoint'))
+        wait(250)
+        assert task.refs == planes.flatten(original)[:1] and task.slots_by_role[1] is None
+        assert not task.valid and not task.completion.done.isEnabled(), task.status.text()
+        assert task.fields[1].field.isVisible() and not task.fields[1].field.text()
+        assert angled.PlaneMethod == 'Angle' and list(angled.PlaneReferences) == original
+        pick(point)
+        assert task.valid and task.refs[1][0] == point, task.status.text()
+        ui.click(task.completion.cancel)
+        wait(250)
+        assert angled.PlaneMethod == 'Angle' and list(angled.PlaneReferences) == original
+        assert angled.Placement.Base.isEqual(original_placement.Base, 1e-6)
+        assert angled.Placement.Rotation.isSame(original_placement.Rotation, 1e-6)
     finally:
         if plane_task._active:
             plane_task._active.reject()
@@ -568,6 +588,30 @@ def check_plane_returns(ui, output, progress):
         click(task.shared_panel.completion.done)
         assert task.closed and plane_child.local(plane) and not trial.HasPendingTransaction
         assert ref.AttachmentSupport[0][0] == plane and abs(plane.Offset.Value - 7) < 1e-6
+
+        progress(output, 'step', action='image-native-close')
+        task = image_task(ref)
+        task.schedule()
+        assert task.timer.isActive()
+        Gui.Control.closeDialog()
+        wait(350)
+        assert task.closed and image._active is None and task.overlay is None
+        assert ref.AttachmentSupport[0][0] == plane and not trial.HasPendingTransaction
+
+        progress(output, 'step', action='image-native-close-with-plane')
+        task = image_task(ref)
+        act(task, task.plane_actions, edit=True, dist=11)
+        click(task.plane_actions.action)
+        child = task.plane_session.child
+        assert child and trial.HasPendingTransaction
+        Gui.Control.closeDialog()
+        wait(350)
+        assert child.closed and task.closed and image._active is None
+        assert not trial.HasPendingTransaction and abs(plane.Offset.Value - 7) < 1e-6
+        assert ref.AttachmentSupport[0][0] == plane
+        task = image_task(ref)
+        assert task.support() == plane and task.overlay is not None
+        click(task.shared_panel.completion.cancel)
 
         progress(output, 'step', action='plane-child-trim-mirror')
         with document.transaction(trial, 'Disposable box'):

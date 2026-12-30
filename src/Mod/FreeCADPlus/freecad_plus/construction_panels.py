@@ -420,7 +420,7 @@ class PlanePanel(PlacementPanel, plane_task.PlaneTask):
     def method(self):
         return self.method_box.currentData()
 
-    def configure_method(self):
+    def configure_method(self, *, changing=False):
         self.roles = planes.METHODS[self.method][1].split()
         titles = {
             'ParallelPoint': ['Reference plane', 'Through point'],
@@ -459,18 +459,19 @@ class PlanePanel(PlacementPanel, plane_task.PlaneTask):
         self.angle_box.setVisible(self.method == 'Angle')
         self.normal_to_line = self.method == 'NormalLine'
         self.pick_target = 'plane'
-        # Keep compatible preselection and drop surplus picks on method changes.
+        # A saved definition must load intact. Once the user switches methods,
+        # the old inputs are candidates for the new slots, just like preselection.
         for ref in self.refs:
             try:
                 self.put_reference(ref)
             except ValueError:
-                if self.feature:
+                if self.feature is not None and not changing:
                     raise
         self.refs = [ref for ref in self.slots_by_role if ref]
 
     def change_method(self):
         self.legacy_offset = False
-        self.configure_method()
+        self.configure_method(changing=True)
         self.refresh_fields()
         self.render()
 

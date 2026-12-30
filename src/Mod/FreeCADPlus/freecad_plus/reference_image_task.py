@@ -142,6 +142,8 @@ class ImageTask(QtCore.QObject):
         self.offsets.header.toggled.connect(self.offsets.summary.setHidden)
         self.anchor_label()
         self.offset_summary()
+        # The native host can discard the dialog without calling reject().
+        self.form.destroyed.connect(self._form_destroyed)
 
     def offset_summary(self):
         fields = [(label.text(), field) for label, field in zip(self.form.position_labels, self.form.positions)]
@@ -600,7 +602,7 @@ class ImageTask(QtCore.QObject):
         self.schedule()
 
     def eventFilter(self, watched, event):
-        if self.closed or getattr(self, 'plane_session', None) and self.plane_session.child:
+        if self.closed or self.form is None or getattr(self, 'plane_session', None) and self.plane_session.child:
             return False
         event_type = event.type()
         if event_type in (QtCore.QEvent.ShortcutOverride, QtCore.QEvent.KeyPress):
@@ -919,7 +921,7 @@ class ImageTask(QtCore.QObject):
 
     def refresh(self):
         if getattr(self, 'plane_session', None) and self.plane_session.child:return
-        if self.closed or self.busy:return
+        if self.closed or self.busy or self.form is None:return
         self.clear_preview()
         try:
             self.check()
@@ -1060,11 +1062,23 @@ class ImageTask(QtCore.QObject):
         except (ValueError,RuntimeError,ReferenceError,TypeError) as error:self.form.status.setError(str(error));return False
         self.reject();return True
 
+    @QtCore.Slot()
+    def _form_destroyed(self):
+        # Never close a newer dialog from a delayed destruction notification.
+        self._dispose(close_dialog=False)
+
     def reject(self):
+        return self._dispose(close_dialog=True)
+
+    def _dispose(self, *, close_dialog):
         global _active
         if self.closed:return True
-        self.closed=True;self.timer.stop();self.clear_preview();self.restore_mask()
-        Gui.Selection.removeObserver(self)
+        self.closed=True;self.timer.stop()
+        if self.plane_session.child:
+            self.plane_session.release_child()
+        else:
+            Gui.Selection.removeObserver(self)
+        self.clear_preview();self.restore_mask()
         self.view.removeEventCallbackPivy(coin.SoMouseButtonEvent.getClassTypeId(),self.callback)
         QtWidgets.QApplication.instance().removeEventFilter(self)
         App.removeDocumentObserver(self);editing.remove_context_observer(self.schedule)
@@ -1072,7 +1086,10 @@ class ImageTask(QtCore.QObject):
             try:self.mdi.subWindowActivated.disconnect(self.schedule)
             except RuntimeError:pass
         self.texture=None;self.temp.cleanup()
-        if _active is self:_active=None;Gui.Control.closeDialog()
+        if _active is self:
+            _active = None
+            if close_dialog:
+                Gui.Control.closeDialog()
         panel.end_feature_task(self)
         if panel._panel:panel._panel.refresh()
         self.deleteLater();return True

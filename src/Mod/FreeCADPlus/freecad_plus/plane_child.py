@@ -100,6 +100,24 @@ class PlaneSession:
                 self.owner.setEditorMode('PlusHistoryOrder', 2)
             self.owner.PlusHistoryOrder = [document._history_key(item) for item in ordered]
 
+    def release_child(self):
+        """Detach the plane editor even if its host has lost the native form."""
+        if self.child is None:
+            return None
+        task, child = self.task, self.child
+        self.child = None
+        child.closed = True
+        child.shared.close()
+        Gui.Selection.removeObserver(child)
+        App.removeDocumentObserver(child)
+        editing.remove_context_observer(child.context_changed)
+        child.origin_visibility.restore()
+        task_selection.end(child)
+        if Gui.activeDocument() and Gui.activeDocument().activeView() == task.view:
+            task.view.setCamera(child.destination.camera)
+        child.deleteLater()
+        return child
+
     def cancel(self):
         if self.token is None:
             return
@@ -409,21 +427,11 @@ class PlaneField(QtWidgets.QWidget):
                 task.backend.handles.clear()
 
     def finish(self, result):
-        task, child = self.task, self.session.child
-        self.session.child = None
-        child.closed = True
-        child.shared.close()
-        Gui.Selection.removeObserver(child)
-        App.removeDocumentObserver(child)
-        editing.remove_context_observer(child.context_changed)
-        child.origin_visibility.restore()
-        task_selection.end(child)
-        if Gui.activeDocument() and Gui.activeDocument().activeView() == task.view:
-            task.view.setCamera(self.camera)
+        task = self.task
+        child = self.session.release_child()
         child.form.hide()
         task.form.layout().removeWidget(child.form)
         child.form.deleteLater()
-        child.deleteLater()
         for widget in self.hidden:
             widget.show()
         if self.observed:
