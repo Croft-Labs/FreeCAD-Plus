@@ -1,3 +1,8 @@
+## Completed December 29, 2026 — Extrude repeat Apply checks
+
+The disposable UI check covers a second Apply after clearing references, switching
+limit modes, and selecting a new profile. Cancel preserves committed geometry.
+
 ## Completed December 29, 2026 — Consecutive Extrude operations
 
 Regression coverage applies a second extrusion to a picked face in the same task.

@@ -1,3 +1,10 @@
+## Repeat extrusion check | December 29, 2026
+
+The staged run f44d3a0b and installed run 56ab6f52 passed the two-Apply checks on
+disposable geometry. Verified the second result has positive volume with no old
+start or end links. Verified the installed harness and backup extrude-repeat-20261229-205246.
+The installed capture is evidence/extrude-limits-20261229/profile-repick.png.
+
 ## Repeated Extrude Apply | December 29, 2026
 
 Disposable tests f44d3a0b and 56ab6f52 passed before and after deploying the
