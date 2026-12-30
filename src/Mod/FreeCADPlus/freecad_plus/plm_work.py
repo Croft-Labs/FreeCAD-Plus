@@ -668,7 +668,15 @@ class Library:
                     self.saved()
             raise
         finally:
-            stage.unlink(missing_ok=True)
+            # A sharing violation can block both replacement and cleanup.
+            # Keep the original save error visible to the user.
+            try:
+                stage.unlink(missing_ok=True)
+            except OSError as error:
+                from . import diagnostics
+                diagnostics.report("Could not remove the temporary checkout save file.",
+                                   event="plm_save_cleanup_failed", level="warning",
+                                   context={"source_file": str(stage), "reason": str(error)})
         return path, saved_hash, acquired
 
     def placement_source(self, revision, owner):
