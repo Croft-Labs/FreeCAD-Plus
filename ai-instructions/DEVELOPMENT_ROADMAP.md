@@ -1,3 +1,9 @@
+## Completed December 29, 2026 — Plane source picker
+
+Sketch, Reference Image, Trim / Split, Mirror and Extrude now share radio choices
+for picking existing support and creating or editing a plane. Verified view and
+History selection, draft restoration and narrow panel feedback in the isolated harness.
+
 ## In-task construction planes | December 29, 2026
 
 - [x] Host the [Plane editor](ui-ux-specs/TASK_PANEL.md#one-level-plane-editor--december-29-2026)

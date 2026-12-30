@@ -62,7 +62,8 @@ class Form(QtWidgets.QWidget):
         support = group('Plane / attachment')
         self.plane = QtWidgets.QComboBox()
         support.addWidget(self.plane)
-        self.attached_hint = note('The image follows its plane. Offset is along the plane normal.')
+        self.attached_hint = note('')
+        self.attached_hint.setMaximumWidth(242)
         support.addWidget(self.attached_hint)
 
         size = group('Size')
@@ -204,7 +205,8 @@ class Form(QtWidgets.QWidget):
 
     def mode_changed(self,index):
         free=self.plane.currentData() is None
-        self.attached_hint.setText('Position is relative to the component coordinate system.' if free else 'The image follows its plane. Offset is along the plane normal.')
+        self.attached_hint.setText('Leave blank for free placement.' if free else
+                                   'Offset follows the plane normal.')
         for label,text in zip(self.position_labels,('X','Y','Z') if free else ('U','V','Offset')):label.setText(text)
         self.normal_row.setVisible(not free); self.free_row.setVisible(free)
         self.precision_hint.setText('Rotation step: 0.01°. X, Y and Z rotations are around the anchor.' if free else 'Rotation step: 0.01°. U and V are along the attached plane.')

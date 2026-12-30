@@ -1923,6 +1923,17 @@ Approval is the owner's chat instruction; no tool approval state was changed.
 Installed-app and persistence evidence is in
 [WORK_STATE](../WORK_STATE.md#right-hand-tasks-dock--november-21-2026).
 
+### Plane source | December 29, 2026
+
+Use **Existing Plane** and **New Plane** radio buttons for each attachment or plane limit.
+Start with Existing Plane and an empty field when there is no explicit support.
+Pick in the view or component History. Show the selected label and allow clearing it.
+In New Plane, show just one action, **Create Plane…** or **Edit Plane…**, alongside
+**No plane yet**, **Valid plane** or **Invalid plane**. Keep this feedback visible
+at narrow task widths. Switching back restores the other source for the open task.
+Only the active attachment applies to the feature. The plane editor returns to the
+parent and defaults to private placement with Add to component history unchecked.
+
 ### One-level Plane editor | December 29, 2026
 
 Sketch placement, Reference Image, Trim / Split, Mirror (including Mirror steps)

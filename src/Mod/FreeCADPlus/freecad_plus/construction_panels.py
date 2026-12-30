@@ -115,12 +115,12 @@ class PlacementPanel:
         if isinstance(self, sketch_task.SketchPlacementTask):
             from .plane_child import attach
             self.support_actions = attach(self, self.shared.pickers['plane'], 'Sketch',
-                                          self.selected_plane_object, self.use_plane)
+                                          lambda: self.refs[0] if self.refs else None, self.use_plane)
         self.shared_ready=True;self.refresh_fields();self.render()
         task_selection.begin(self,highlight=False)
 
-    def use_plane(self, plane):
-        self.refs = [(plane, '')]
+    def use_plane(self, ref):
+        self.refs = [ref] if ref else []
         self.pick_target = 'plane'
         self.refresh_fields()
         self.update()
@@ -152,6 +152,9 @@ class PlacementPanel:
         self.committed_offset=self.offset.value()
         if self.shared_ready:self.shared.schedule()
     def addSelection(self,*args):
+        if (getattr(self, 'support_actions', None) and self.pick_target == 'plane'
+                and self.support_actions.new.isChecked()):
+            return
         super().addSelection(*args)
         if self.shared_ready and self.status.error:
             self.shared.errors.present((Issue(self.status.text(),'plane' if self.pick_target=='plane' else 'frame'),))
@@ -321,6 +324,8 @@ class PlacementPanel:
         self.origin_refs = []
         self.axis_refs = []
         self.after_apply = True
+        if hasattr(self, 'support_actions'):
+            self.support_actions.reset()
         self.refresh_fields()
         self.shared.preview.invalidate()
         self.shared.backend.clear_geometry()

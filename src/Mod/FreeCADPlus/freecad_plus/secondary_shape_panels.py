@@ -27,7 +27,10 @@ class TrimPanel(StandalonePanel,TrimTask):
                                   result_name=names[0],second_name=names[1] if len(names)>1 else None)
     def reset_model(self):
         self.feature=None;self.target=None;self.refs=[];self.plane_ref=None;self.pick='target'
-        self.form.reset();self.names.reset();self.sync_names()
+        self.form.reset()
+        self.form.plane.setCurrentIndex(3)
+        self.plane_actions.reset()
+        self.names.reset();self.sync_names()
 
     @property
     def links(self):return {'target':self.target} if self.target else {}
@@ -38,16 +41,22 @@ class TrimPanel(StandalonePanel,TrimTask):
         form.target=self.add_picker('target',form.target,multiple=False,title='Target body',removed=(form.clear_target,))
         form.surfaces=self.add_picker('tools',form.surfaces,title='Trimming surfaces',removed=(form.remove,form.clear))
         form.reference=self.add_picker('plane',form.reference,multiple=False,title='Datum plane')
-        from .plane_child import PlaneField
-        self.plane_actions = PlaneField(self, 'Trim / Split',
-                                        lambda: self.plane_ref[0] if self.plane_ref else None,
-                                        self.use_plane, form.plane_group.layout())
-        self.pickers['plane'].changed.connect(self.plane_actions.refresh)
+        from .plane_child import attach
+        self.plane_actions = attach(self, self.pickers['plane'], 'Trim / Split',
+                                    lambda: self.plane_ref, self.use_plane)
+        form.plane.hide()
+        layout = form.plane_group.layout()
+        for source in (form.plane, self.pickers['plane']):
+            caption = layout.labelForField(source)
+            if caption:
+                caption.hide()
+        if self.feature is None:
+            form.plane.setCurrentIndex(3)
         self.add_dimension('offset',form.offset)
         form.plane.currentIndexChanged.connect(lambda:self.pickers['plane'].setEnabled(form.plane.currentIndex()==3))
         self.pickers['plane'].setEnabled(form.plane.currentIndex()==3)
-    def use_plane(self, plane):
-        self.plane_ref = (plane, '')
+    def use_plane(self, ref):
+        self.plane_ref = ref
         self.form.plane.setCurrentIndex(3)
         self.fields()
         self.schedule()
@@ -87,6 +96,8 @@ class TrimPanel(StandalonePanel,TrimTask):
         if not self.shared_ready:return super().addSelection(doc,name,sub,*args)
         if self.closed or self.busy:return
         try:
+            if self.pick == 'plane' and self.plane_actions.new.isChecked():
+                return
             self.check();raw=(App.getDocument(doc).getObject(name),sub)
             if self.pick=='target':
                 ref=transforms.source(self.owner,raw,self.feature)
@@ -130,7 +141,11 @@ class TransformPanel(StandalonePanel,TransformTask):
                                     result_labels=self.names.values())
     def reset_model(self):
         self.feature=None;self.refs=[];self.form.reset();self.names.drafts.clear();self.update_names(1)
-        for step in self.form.steps:step.ref=None
+        for step in self.form.steps:
+            step.ref = None
+            if hasattr(step, 'plane_actions'):
+                step.reference.setCurrentIndex(3)
+                step.plane_actions.reset()
         self.pick_step=None
 
     @property
@@ -161,14 +176,23 @@ class TransformPanel(StandalonePanel,TransformTask):
             if step not in self.pickers:
                 step.pick=self.add_picker(step,step.pick,multiple=False,title='Plane / axis reference')
                 if step.kind == 'Mirror':
-                    from .plane_child import PlaneField
-                    step.plane_actions = PlaneField(self, 'Mirror',
-                                                    lambda s=step: s.ref[0] if s.ref else None,
-                                                    lambda plane, s=step: self.use_plane(s, plane),
-                                                    self.sections[section].body)
-                    self.pickers[step].changed.connect(step.plane_actions.refresh)
-                self.pickers[step].setEnabled(step.reference.currentIndex()==3)
-                step.reference.currentIndexChanged.connect(lambda i,step=step:self.pickers[step].setEnabled(i==3) if step in self.pickers else None)
+                    from .plane_child import attach
+                    step.plane_actions = attach(self, self.pickers[step], 'Mirror',
+                                                lambda s=step: s.ref,
+                                                lambda ref, s=step: self.use_plane(s, ref))
+                    step.reference.hide()
+                    layout = step.reference.parentWidget().layout()
+                    if isinstance(layout, QtWidgets.QFormLayout):
+                        for source in (step.reference, self.pickers[step]):
+                            caption = layout.labelForField(source)
+                            if caption:
+                                caption.hide()
+                    if not self.feature:
+                        step.reference.setCurrentIndex(3)
+                else:
+                    self.pickers[step].setEnabled(step.reference.currentIndex()==3)
+                    step.reference.currentIndexChanged.connect(
+                        lambda i, s=step: self.pickers[s].setEnabled(i==3) if s in self.pickers else None)
             for key,field in step.length_fields().items():self.add_dimension(str(id(step))+'.'+key,field,section)
     def connect_steps(self,*args):
         super().connect_steps(*args)
@@ -181,8 +205,8 @@ class TransformPanel(StandalonePanel,TransformTask):
             if key != 'sources' and hasattr(key, 'plane_actions'):
                 key.plane_actions.refresh()
 
-    def use_plane(self, step, plane):
-        step.ref = (plane, '')
+    def use_plane(self, step, ref):
+        step.ref = ref
         step.reference.setCurrentIndex(3)
         self.fields()
         self.schedule()
@@ -214,10 +238,12 @@ class TransformPanel(StandalonePanel,TransformTask):
         try:
             self.check();raw=(App.getDocument(doc).getObject(name),sub);step=self.pick_step
             if step is not None and step in self.form.steps:
+                if step.kind == 'Mirror' and step.plane_actions.new.isChecked():
+                    return
                 ref=planes.canonical(self.owner,[raw])[0];document.require_predecessors(self.owner,self.feature,[ref])
                 if planes.describe(self.owner,ref)[0]!=('plane' if step.kind=='Mirror' else 'line'):raise ValueError('Choose the indicated plane or straight axis')
                 self.pickers[step].accept_pick(ref)
-                if not removing():self.pick_step=None
+                if not removing() and step.kind != 'Mirror':self.pick_step=None
             else:self.pickers['sources'].accept_pick(transforms.source(self.owner,raw,self.feature))
         except Exception as error:
             from .task_panel import Issue

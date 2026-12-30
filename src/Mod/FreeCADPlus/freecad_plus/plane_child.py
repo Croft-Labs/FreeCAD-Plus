@@ -118,47 +118,181 @@ class PlaneSession:
         return result
 
 
-class PlaneField(QtWidgets.QWidget):
-    def __init__(self, parent, title, read, write, container):
+class PickPlane(QtWidgets.QLineEdit):
+    """A click re-arms the same collector used by viewport and History selection."""
+    activated = QtCore.Signal()
+
+    def __init__(self):
         super().__init__()
-        self.task, self.title, self.read, self.write = parent, title, read, write
+        self.setReadOnly(True)
+        self.setAccessibleName('Existing plane')
+        self.setPlaceholderText('Pick in view or History')
+        self.setToolTip('Pick a plane in the document window or component History.')
+
+    def focusInEvent(self, event):
+        super().focusInEvent(event)
+        if event.reason() in (QtCore.Qt.TabFocusReason, QtCore.Qt.BacktabFocusReason):
+            self.activated.emit()
+
+    def mousePressEvent(self, event):
+        if event.button() == QtCore.Qt.LeftButton:
+            self.activated.emit()
+        super().mousePressEvent(event)
+
+
+class PlaneField(QtWidgets.QWidget):
+    def __init__(self, parent, title, read, write, container, *, activate=None, datum=None):
+        super().__init__()
+        self.task, self.title, self.read_ref, self.write = parent, title, read, write
         session = getattr(parent, 'plane_session', None)
         if session is None:
             session = parent.plane_session = PlaneSession(parent)
         self.session = session
         session.fields.append(self)
-        row = QtWidgets.QHBoxLayout(self)
-        row.setContentsMargins(0, 0, 0, 0)
-        self.create = QtWidgets.QPushButton('Create Plane…')
-        self.edit = QtWidgets.QPushButton('Edit Plane…')
-        for button in (self.create, self.edit):
-            row.addWidget(button)
-            button.setAutoDefault(False)
-        # A wide image form can scroll horizontally in a narrow task dock.
-        # Keep both actions together at the leading edge of the picker.
-        row.addStretch(1)
-        self.create.clicked.connect(lambda: self.open(None))
-        self.edit.clicked.connect(lambda: self.open(self.current()))
+        self.datum = datum
+        self.pick = activate
+        self.saved = self.draft = None
+        self.updating = False
+        self.mode = QtWidgets.QVBoxLayout(self)
+        self.mode.setContentsMargins(0, 0, 0, 0)
+        self.mode.setSpacing(5)
+        # Recompute the row's minimum when the definition and status replace
+        # the pick field. The host may be taller than its scroll viewport.
+        self.mode.setSizeConstraint(QtWidgets.QLayout.SetMinimumSize)
+        options = QtWidgets.QHBoxLayout()
+        self.existing = QtWidgets.QRadioButton('Existing Plane')
+        self.new = QtWidgets.QRadioButton('New Plane')
+        self.existing.setChecked(True)
+        options.addWidget(self.existing)
+        options.addWidget(self.new)
+        options.addStretch()
+        self.mode.addLayout(options)
+        self.field = PickPlane()
+        self.field.setMaximumWidth(242)
+        self.field.activated.connect(self.activate)
+        clear = self.field.addAction(self.style().standardIcon(QtWidgets.QStyle.StandardPixmap.SP_DialogCloseButton), QtWidgets.QLineEdit.TrailingPosition)
+        clear.setToolTip('Clear plane')
+        clear.triggered.connect(self.clear)
+        self.clear_action = clear
+        self.mode.addWidget(self.field)
+        result = QtWidgets.QHBoxLayout()
+        self.action = QtWidgets.QPushButton('Create Plane…')
+        self.action.setAutoDefault(False)
+        self.action.setMinimumHeight(self.action.sizeHint().height())
+        result.addWidget(self.action)
+        self.feedback = QtWidgets.QLabel()
+        self.feedback.setTextFormat(QtCore.Qt.PlainText)
+        self.feedback.setMinimumHeight(self.feedback.fontMetrics().height() + 4)
+        result.addWidget(self.feedback)
+        result.addStretch()
+        self.mode.addLayout(result)
+        self.action.clicked.connect(lambda: self.open(self.current()))
+        self.new.toggled.connect(self.switch)
+        self.existing.clicked.connect(self.activate)
+        if datum is not None:
+            layout = datum.parentWidget().layout()
+            if isinstance(layout, QtWidgets.QFormLayout):
+                label = layout.labelForField(datum)
+                if label:
+                    label.hide()
+            datum.hide()
+            if parent.feature is None:
+                datum.setCurrentIndex(3)
+            datum.currentIndexChanged.connect(self.refresh)
         container.addWidget(self)
         self.refresh()
         if parent.feature:
             session.original.update(ob for ob in parent.feature.OutList if local(ob))
 
+    def read(self):
+        ref = self.read_ref()
+        return ref[0] if ref else None
+
     def current(self):
-        try:
-            obj = self.read()
-            if planes.is_plane(obj) and obj in self.session.owner.Group:
-                return obj
-        except (ValueError, RuntimeError, ReferenceError):
-            pass
+        ref = self.read_ref()
+        obj = ref[0] if ref else None
+        if planes.is_plane(obj) and obj in self.session.owner.Group:
+            return obj
         return None
 
+    def activate(self):
+        if self.pick and not self.new.isChecked():
+            self.pick()
+
+    def clear(self):
+        self.saved = None
+        self.write(None)
+        self.refresh()
+        self.activate()
+
+    def switch(self, new):
+        if self.updating:
+            return
+        # The parent owns the active link. Only keep the alternate choice
+        # in this task, never in the saved feature's inputs.
+        self.write(self.draft if new else self.saved)
+        self.refresh()
+        if not new:
+            self.activate()
+
     def refresh(self, *args):
-        plane = self.current()
-        self.edit.setEnabled(plane is not None)
-        self.edit.setToolTip('Edit the selected component plane' if plane and not local(plane)
-                             else 'Edit this feature’s plane' if plane
-                             else 'Choose a created plane to edit its definition')
+        if self.updating:
+            return
+        self.updating = True
+        try:
+            ref = self.read_ref()
+            plane = self.current()
+            if ref:
+                draft = bool(plane and (local(plane) or self.draft and plane == self.draft[0]))
+                if draft:
+                    self.draft = ref
+                else:
+                    self.saved = ref
+                self.new.setChecked(draft)
+                self.existing.setChecked(not draft)
+            elif not self.new.isChecked():
+                self.saved = None
+            new = self.new.isChecked()
+            self.field.setVisible(not new)
+            name = ''
+            if not new and ref:
+                name = ref[0].Label + ('.' + ref[1] if ref[1] else '')
+            self.field.setText(name)
+            self.field.setCursorPosition(0)
+            self.field.setToolTip(name or 'Pick a plane in the view or component History.')
+            self.clear_action.setVisible(bool(ref) and not new)
+            self.action.setVisible(new or plane is not None)
+            self.action.setText('Edit Plane…' if plane else 'Create Plane…')
+            self.feedback.setVisible(new)
+            if new:
+                if plane is None:
+                    message, hint = 'No plane yet', 'Create a plane to continue.'
+                elif plane.PlaneError or 'Invalid' in plane.State or plane.Shape.isNull():
+                    message, hint = 'Invalid plane', plane.PlaneError or 'Edit the plane to repair it.'
+                else:
+                    message = 'Valid plane'
+                    hint = plane.Label if not local(plane) else 'This plane is local to the feature.'
+                self.feedback.setText(message)
+                self.feedback.setToolTip(hint)
+            self.mode.activate()
+        except (ValueError, RuntimeError, ReferenceError):
+            self.edit_unavailable()
+        finally:
+            self.updating = False
+
+    def edit_unavailable(self):
+        self.field.clear()
+        self.feedback.show()
+        self.clear_action.setVisible(True)
+        self.feedback.setText('Plane unavailable')
+        self.action.setVisible(self.new.isChecked())
+        self.action.setText('Create Plane…')
+
+    def reset(self):
+        self.saved = self.draft = None
+        with QtCore.QSignalBlocker(self.new):
+            self.existing.setChecked(True)
+        self.refresh()
 
     def open(self, feature):
         if self.session.child is not None:
@@ -254,7 +388,10 @@ class PlaneField(QtWidgets.QWidget):
             Gui.Selection.addObserver(task, 0)
         task_selection.begin(task)
         if result is not None:
-            self.write(result)
+            link = (result, '')
+            if self.new.isChecked():
+                self.draft = link
+            self.write(link)
         self.refresh()
         if hasattr(task, 'render'):
             task.render(force=True)
@@ -264,8 +401,11 @@ class PlaneField(QtWidgets.QWidget):
             task.refresh()
 
 def attach(task, field, title, read, write):
-    """Attach actions to one picker, without changing its native picking rules."""
-    row = PlaneField(task, title, read, write, field.layout())
+    """Keep the existing collector and route field clicks to its pick target."""
+    for widget in field.children():
+        if isinstance(widget, QtWidgets.QWidget):
+            widget.hide()
+    row = PlaneField(task, title, read, write, field.layout(), activate=field.activated.emit)
     field.changed.connect(row.refresh)
     return row
 

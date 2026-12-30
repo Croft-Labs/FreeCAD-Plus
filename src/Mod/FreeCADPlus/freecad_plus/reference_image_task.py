@@ -76,6 +76,8 @@ class ImageTask(QtCore.QObject):
         self.names=result_names.add_before(self.form,self.owner,'Reference image',feature,self.form.status)
         self.timer=QtCore.QTimer(self);self.timer.setSingleShot(True);self.timer.timeout.connect(self.refresh)
         self.populate_planes()
+        if feature is None:
+            self.form.plane.setCurrentIndex(self.form.plane.count()-1)
         self.form.browse.clicked.connect(self.browse)
         self.form.plane.currentIndexChanged.connect(self.change_support)
         self.form.anchor_buttons.idClicked.connect(self.change_anchor_preset)
@@ -105,6 +107,7 @@ class ImageTask(QtCore.QObject):
             self.mask=(feature.ViewObject.SwitchNode,feature.ViewObject.SwitchNode.whichChild.getValue())
             self.mask[0].whichChild=-1
         self.callback=self.view.addEventCallbackPivy(coin.SoMouseButtonEvent.getClassTypeId(),self.click)
+        Gui.Selection.addObserver(self,0)
         App.addDocumentObserver(self);editing.add_context_observer(self.schedule)
         self.mdi=Gui.getMainWindow().findChild(QtWidgets.QMdiArea)
         if self.mdi:self.mdi.subWindowActivated.connect(self.schedule)
@@ -112,9 +115,13 @@ class ImageTask(QtCore.QObject):
         from .task_panel.remaining import image
         sections = image(self).sections
         from .plane_child import PlaneField
-        self.plane_actions = PlaneField(self, 'Reference Image', self.support, self.use_plane,
+        self.form.plane.hide()
+        self.plane_actions = PlaneField(self, 'Reference Image', self.support_ref, self.use_plane,
                                         sections['Plane / attachment'].body)
         self.form.plane.currentIndexChanged.connect(self.plane_actions.refresh)
+        self.plane_actions.field.setToolTip('Select a plane in the view or History. Clear the field for free placement.')
+        self.plane_actions.new.toggled.connect(self.schedule)
+        self.plane_actions.new.toggled.connect(self.support_hint)
         self.crop_section = sections['Crop']
         self.crop_section.header.setChecked(False)
         self.crop_section.header.toggled.connect(self.change_crop_mode)
@@ -162,16 +169,47 @@ class ImageTask(QtCore.QObject):
         self.form.plane.addItem('Free placement',None)
         self.form.mode_changed(self.form.plane.currentIndex())
 
-    def use_plane(self, plane):
+    def support_ref(self):
+        obj = self.support()
+        return (obj, '') if obj else None
+
+    def addSelection(self, doc, name, sub, *args):
+        if self.closed or self.busy or self.pick_mode or self.plane_actions.new.isChecked():
+            return
+        from . import planes, task_selection
+        try:
+            self.check()
+            raw = (App.getDocument(doc).getObject(name), sub)
+            ref = planes.canonical(self.owner, [raw])[0]
+            support = ref[0]
+            if support not in images.supports(self.owner, consumer=self.feature):
+                raise ValueError('Choose a component plane in the view or History.')
+            document.require_predecessors(self.owner, self.feature, [ref])
+            if self.support() != support:
+                self.use_plane((support, ''))
+        except (ValueError, RuntimeError, ReferenceError) as error:
+            self.form.status.setError(str(error))
+        finally:
+            with task_selection.guarded(self):
+                Gui.Selection.removeSelection(doc, name, sub)
+            task_selection.changed(self)
+
+    def use_plane(self, ref):
+        plane = ref[0] if ref else None
         self.busy = True
         try:
-            self.populate_planes(plane)
-            index = next(i for i in range(self.form.plane.count())
-                         if tuple(self.form.plane.itemData(i) or ()) == panel.identity(plane))
-            self.form.plane.setCurrentIndex(index)
+            with QtCore.QSignalBlocker(self.form.plane):
+                self.populate_planes(plane)
+                wanted = panel.identity(plane) if plane else ()
+                index = next(i for i in range(self.form.plane.count())
+                             if tuple(self.form.plane.itemData(i) or ()) == wanted)
+                self.form.plane.setCurrentIndex(index)
+            self.form.mode_changed(index)
         finally:
             self.busy = False
         self.change_support()
+        self.plane_actions.refresh()
+        self.support_hint()
 
     def support(self):
         ref=self.form.plane.currentData()
@@ -646,8 +684,14 @@ class ImageTask(QtCore.QObject):
         if not custom:self.change_anchor_preset(self.form.anchor_buttons.checkedId())
         else:self.anchor_label()
 
+    def support_hint(self, *args):
+        if not self.busy:
+            self.form.attached_hint.setVisible(
+                not self.plane_actions.new.isChecked() or self.form.plane.currentData() is not None)
+
     def change_support(self,*args):
         if self.busy:return
+        self.support_hint()
         self.stop_pick();self.schedule()
 
     def stop_pick(self,*args):
@@ -854,6 +898,12 @@ class ImageTask(QtCore.QObject):
         self.clear_preview()
         try:
             self.check()
+            if self.plane_actions.new.isChecked() and not self.support():
+                # Keep the picker in view while the user defines a new support.
+                self.form.done.setEnabled(False)
+                self.form.apply.setEnabled(False)
+                self.form.status.setText('Create the plane to continue.')
+                return
             self.offset_summary()
             ready=bool(self.filename)
             self.form.align.setEnabled(ready)
@@ -933,6 +983,8 @@ class ImageTask(QtCore.QObject):
     @committing
     def commit(self):
         self.check()
+        if self.plane_actions.new.isChecked() and not self.support():
+            raise ValueError('Create a plane before applying the image.')
         if not self.filename:raise ValueError('Choose an image first')
         for field in self.length_fields().values():
             if not field.hasAcceptableInput():raise ValueError('Enter a valid length, such as 0.25 in.')
@@ -960,7 +1012,11 @@ class ImageTask(QtCore.QObject):
             self.form.crop_group.setEnabled(False)
             for button in self.form.mirrors:
                 button.setChecked(False)
-            self.populate_planes();self.form.aspect.setChecked(False);self.form.ratio=1
+            self.populate_planes()
+            self.form.plane.setCurrentIndex(self.form.plane.count()-1)
+            self.plane_actions.reset()
+            self.form.attached_hint.show()
+            self.form.aspect.setChecked(False);self.form.ratio=1
             for key, field in self.length_fields().items():
                 field.setSuffix('deg' if key in ('rx', 'ry', 'rz', 'angle') else 'mm')
             self.form.width.setValue(100);self.form.height.setValue(100);self.form.aspect.setChecked(True)
@@ -983,6 +1039,7 @@ class ImageTask(QtCore.QObject):
         global _active
         if self.closed:return True
         self.closed=True;self.timer.stop();self.clear_preview();self.restore_mask()
+        Gui.Selection.removeObserver(self)
         self.view.removeEventCallbackPivy(coin.SoMouseButtonEvent.getClassTypeId(),self.callback)
         QtWidgets.QApplication.instance().removeEventFilter(self)
         App.removeDocumentObserver(self);editing.remove_context_observer(self.schedule)

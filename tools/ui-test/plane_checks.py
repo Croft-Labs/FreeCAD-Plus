@@ -318,7 +318,13 @@ def check_plane_returns(ui, output, progress):
         wait(280)
 
     def act(parent, field, edit=False, share=False, cancel=False, dist=None):
-        click(field.edit if edit else field.create)
+        if not edit and not field.new.isChecked():
+            assert field.existing.isChecked()
+            click(field.new)
+            assert field.feedback.isVisible() and 'No plane' in field.feedback.text()
+            assert field.feedback.size().height() >= field.feedback.fontMetrics().height()
+        assert field.action.text().startswith('Edit' if edit else 'Create')
+        click(field.action)
         child = parent.plane_session.child
         assert child and not hasattr(child, 'plane_session')
         assert child.task_history.isChecked() == bool(edit and not plane_child.local(child.feature))
@@ -348,6 +354,9 @@ def check_plane_returns(ui, output, progress):
         assert child.completion.done.isEnabled(), child.status.text()
         click(child.completion.done)
         assert not parent.plane_session.child and trial.HasPendingTransaction
+        if field.new.isChecked():
+            assert 'Valid plane' in field.feedback.text()
+            assert field.feedback.size().height() >= field.feedback.fontMetrics().height()
         return field.read()
 
     def check_history(obj, present):
@@ -384,6 +393,57 @@ def check_plane_returns(ui, output, progress):
         assert act(task, task.support_actions, True, True) == plane
         click(task.completion.done)
         check_history(plane, True)
+
+        progress(output, 'step', action='existing-plane-view-and-history')
+        plane.Visibility = True
+        view = Gui.activeDocument().activeView()
+        view.viewTop()
+        view.fitAll()
+        wait(380)
+        task = image.show()
+        wait(270)
+        task.shared_panel.sections['Plane / attachment'].header.setChecked(True)
+        wait(260)
+        field = task.plane_actions
+        assert field.existing.isChecked() and not field.field.text() and task.support() is None
+        click(field.field)
+        viewport = view.graphicsView().viewport()
+        x, y = view.getPointOnViewport(plane.Shape.CenterOfMass)
+        ratio = viewport.devicePixelRatioF()
+        point = QtCore.QPoint(round(x/ratio), round(viewport.height()-(y+1)/ratio))
+        ui.click(viewport, QtCore.QRect(point, QtCore.QSize(3, 3)))
+        wait(340)
+        assert field.read() == plane and field.field.text(), task.form.status.text()
+        click(field.new)
+        assert not task.support() and field.feedback.isVisible() and not field.field.isVisible()
+        assert not field.action.text().startswith('Edit')
+        replacement = act(task, field, dist=9)
+        assert task.support() == replacement and 'Valid plane' in field.feedback.text()
+        click(field.existing)
+        assert task.support() == plane
+        click(field.new)
+        assert task.support() == replacement and field.action.text().startswith('Edit')
+        click(task.shared_panel.completion.cancel)
+        assert not trial.HasPendingTransaction
+        task = sketch_task.show()
+        wait(260)
+        field = task.support_actions
+        assert field.existing.isChecked() and not field.field.text()
+        click(field.field)
+        dock = panel._panel
+        dock.show()
+        dock.raise_()
+        dock.tabs.setCurrentIndex(2)
+        wait(230)
+        tree = dock.trees[2]
+        row = next(r for r in panel.projection(trial, owner)[2] if r.ref == panel.identity(plane))
+        item = dock._maps[2][row.key]
+        tree.scrollToItem(item)
+        wait(190)
+        ui.click(tree.viewport(), tree.visualItemRect(item).intersected(tree.viewport().rect()))
+        wait(330)
+        assert field.read() == plane and field.field.text()
+        click(task.completion.cancel)
         trial.undo()
         trial.recompute()
         assert plane_child.local(plane)
@@ -417,7 +477,7 @@ def check_plane_returns(ui, output, progress):
         plane = act(task, task.plane_actions)
         assert task.filename == str(fn) and abs(task.form.width.value() - 165) < 1e-6
         assert task.form.alpha.value() == 42 and task.support() == plane
-        for button in (task.plane_actions.create, task.plane_actions.edit):
+        for button in (task.plane_actions.action, task.plane_actions.new):
             # No horizontal scrolling should be needed to reopen the plane.
             assert ui.main.childAt(button.mapTo(ui.main, button.rect().center())) == button
         click(task.shared_panel.completion.done)

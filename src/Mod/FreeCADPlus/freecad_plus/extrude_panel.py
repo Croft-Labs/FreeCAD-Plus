@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Extrude UI adapter; calculation and persistence remain in extrusion."""
 import FreeCAD as App
+import FreeCADGui as Gui
 from PySide6 import QtCore, QtWidgets
 from . import document, planes, sketch_regions
 import Part
@@ -24,7 +25,7 @@ class ExtrudePanel(ModelingPanel, ExtrudeTask):
         for key in ('start', 'limit', 'secondlimit'):
             picker = self.pickers[key]
             picker.plane_actions = attach(self, picker, 'Extrude',
-                                          lambda k=key: self.links.get(k, (None, ''))[0],
+                                          lambda k=key: self.links.get(k),
                                           lambda plane, k=key: self.use_plane(k, plane))
         kind = coin.SoLocation2Event.getClassTypeId()
         token = self.view.addEventCallbackPivy(kind, self.hover_region)
@@ -34,10 +35,25 @@ class ExtrudePanel(ModelingPanel, ExtrudeTask):
         self.region_viewport.installEventFilter(self)
         self.resources.add(lambda: None if self.document_closing else self.region_viewport.removeEventFilter(self))
 
-    def use_plane(self, key, plane):
-        self.links[key] = (plane, '')
+    def addSelection(self, doc, name, sub, *args):
+        actions = getattr(self.pickers.get(self.pick), 'plane_actions', None)
+        if actions and actions.new.isChecked():
+            Gui.Selection.removeSelection(doc, name, sub)
+            return
+        super().addSelection(doc, name, sub, *args)
+
+    def use_plane(self, key, ref):
+        if ref:
+            self.links[key] = ref
+        else:
+            self.links.pop(key, None)
         self.refresh_fields()
         self.changed()
+
+    def reset_after_apply(self):
+        super().reset_after_apply()
+        for field in self.plane_session.fields:
+            field.reset()
 
     def refresh_fields(self):
         super().refresh_fields()
