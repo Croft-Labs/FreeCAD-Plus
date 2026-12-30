@@ -1,3 +1,11 @@
+## Reference Image click tolerance | December 29, 2026
+
+Reproduced a missed plane pick with one pixel of travel (8a6958f0). Use the
+system drag distance on the preview body and resolve clicks at the press point.
+Verified a stationary pick, a 24-pixel move with no attachment, and a one-pixel
+pick in disposable tasks. Full Plane suite acb8a0d8 and installed check 97f8ae84 passed.
+Backup image-drag-20261229-200755.
+
 ## Reference Image plane selection | December 29, 2026
 
 A stationary click over the active image preview now resolves the underlying plane

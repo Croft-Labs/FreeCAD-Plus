@@ -200,7 +200,7 @@ class ImageTask(QtCore.QObject):
 
     def pick_preview_plane(self, position):
         # An image press starts a possible drag, so the view never sees the
-        # click. Resolve the underlying object only after a stationary release.
+        # click. Resolve the object at the press point once a drag is ruled out.
         if not self.plane_actions.existing.isChecked():
             return
         hit = self.view.getObjectInfo(position)
@@ -648,13 +648,18 @@ class ImageTask(QtCore.QObject):
                     return True
             elif self.drag:
                 self.check()
-                if position != self.drag_origin or self.drag_moved:
+                # Image handles use precise movement. A body click may drift
+                # slightly between press and release, especially with a pen.
+                dx = abs(position[0] - self.drag_origin[0])
+                dy = abs(position[1] - self.drag_origin[1])
+                threshold = 1 if self.drag[3] is not None else QtWidgets.QApplication.startDragDistance() * ratio
+                if self.drag_moved or dx + dy >= max(1, threshold):
                     self.drag_image(position)
                     self.drag_moved = True
                 if event_type == release:
                     self.drag = None
                     if not self.drag_moved:
-                        self.pick_preview_plane(position)
+                        self.pick_preview_plane(self.drag_origin)
                 return True
             elif self.crop_drag is not None:
                 self.drag_crop(position)

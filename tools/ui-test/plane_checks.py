@@ -429,6 +429,17 @@ def check_plane_returns(ui, output, progress):
         assert field.read() == plane and field.field.text(), task.form.status.text()
         assert task.form.preview.isChecked() and task.overlay is not None
         assert task.form.alpha.value() == 42 and abs(task.form.width.value() - 165) < 1e-6
+        field.clear()
+        wait(220)
+        start = QtCore.QPoint(round(x/ratio), round(viewport.height()-(y+1)/ratio))
+        before = tuple(f.value() for f in task.form.positions)
+        ui.drag(viewport, start, start + QtCore.QPoint(24, 0))
+        wait(300)
+        assert task.support() is None and before != tuple(f.value() for f in task.form.positions)
+        assert view.getObjectInfo((x, y))["Object"] == plane.Name
+        ui.drag(viewport, start, start + QtCore.QPoint(1, 0))
+        wait(340)
+        assert field.read() == plane, 'A one-pixel click moved the preview instead of selecting the plane'
         click(field.new)
         assert not task.support() and field.feedback.isVisible() and not field.field.isVisible()
         assert not field.action.text().startswith('Edit')

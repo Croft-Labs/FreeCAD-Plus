@@ -1,3 +1,8 @@
+## Completed December 29, 2026 — Preview click tolerance
+
+Allow slight pointer drift when picking planes through an image, with full
+movement after the drag threshold and precise resize and rotation handles.
+
 ## Completed December 29, 2026 — Reference Image preview
 
 Pick existing attachment planes through a visible preview. Regression checks verify
