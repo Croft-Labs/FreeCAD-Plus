@@ -1988,6 +1988,14 @@ Identify both rows in the warning dialog and panel. Report unchanged order when
 already adjacent, with no Undo entry. For a single loose row moved over unrelated
 items, describe the nearest legal position used in the one undoable change.
 
+### Component-local support ordering | December 29, 2026
+
+Only displayed features have History insertion slots. A private plane created in
+another feature's task travels before its first consumer. It does not add a row,
+a group member or an independent blocker. Follow its links to enforce real input
+dependencies. Shared planes retain their own rows even with the visibility eye off.
+Use one Undo entry for the move and keep the attachment intact.
+
 ## New Plane workflow revision — November 21, 2026
 
 Owner direction: New Plane opens in the right-hand Tasks panel. Remove the

@@ -1,3 +1,8 @@
+## Completed December 29, 2026 — Reorder features with private support planes
+
+A local support travels with the first feature that consumes it. History still
+enforces its real upstream dependencies and protects explicit History planes.
+
 ## Completed December 29, 2026 — History reference image attachment warnings
 
 Invalid insertion lines indicate the dependency restriction. On release, the

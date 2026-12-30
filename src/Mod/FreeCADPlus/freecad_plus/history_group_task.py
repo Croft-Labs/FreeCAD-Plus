@@ -120,7 +120,7 @@ class Task:
     def validate(self):
         self.blockers = {}
         owner = self.owner()
-        ordered = document.history(owner.Document, owner)
+        ordered = document.history_rows(owner.Document, owner)
         blockers = history_groups.validate(owner, ordered, self.selected(), self.group)
         self.blockers = {panel.identity(obj): message for obj, message in blockers.items() if obj is not None}
         issues = [Issue(message, pending=obj is None) for obj, message in blockers.items()]
@@ -187,7 +187,7 @@ def show(dock, *, rows=None, group=None):
     owner, _ = dock._context(*dock._binding)
     if owner is None:
         raise ValueError('Edit a component before grouping History.')
-    ordered = document.history(owner.Document, owner)
+    ordered = document.history_rows(owner.Document, owner)
     if group is None:
         items = history_groups.candidates(owner, ordered)
         if not items:

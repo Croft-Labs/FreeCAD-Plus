@@ -816,6 +816,41 @@ def check_history_groups(ui, output, progress):
             assert 'unchanged' in blocked_drop(feature, target, edge)
             assert document.history(doc, owner) == order and doc.UndoCount == snapshot
 
+        step('move-image-with-private-offset-plane')
+        # A private support can have the same nickname as a different,
+        # earlier History plane. Only the actual links constrain this drop.
+        private = planes.save(doc, [(xy, '')], offset=-20.)
+        with document.transaction(doc, 'Mark feature-local plane'):
+            private.addProperty('App::PropertyBool', 'PlusLocalPlane', 'Plane')
+            private.PlusLocalPlane = True
+            private.Label = datum.Label
+            private.Visibility = False
+        floating = reference_image.save(doc, filename, private, 24, 12,
+                                        reference_image.defaults(), result_name='Front view')
+        QtTest.QTest.qWait(330)
+        dock.refresh()
+        start_order = document.history(doc, owner)
+        visible = document.history_rows(doc, owner)
+        assert private not in visible and datum in visible
+        click_row(floating)
+        QtTest.QTest.qWait(230)
+        snapshot = doc.UndoCount
+        drag_to(floating, item_for(datum), 'top')
+        QtTest.QTest.qWait(340)
+        moved = document.history(doc, owner)
+        assert moved.index(private) + 1 == moved.index(floating) == moved.index(datum) - 1, dock.message.text()
+        assert not dock.message.text() and doc.UndoCount == snapshot + 1
+        assert floating.AttachmentSupport[0][0] == private and not private.Visibility
+        undo_drop()
+        assert document.history(doc, owner) == start_order
+        assert floating.AttachmentSupport[0][0] == private
+        with document.transaction(doc, 'Change support to reference public plane'):
+            private.PlaneReferences = [(datum, [''])]
+            doc.recompute()
+        rows = document.history_rows(doc, owner)
+        assert datum in document._history_dependencies(owner, rows)[floating]
+        assert private not in document._history_dependencies(owner, rows)[floating]
+
         step('double-click-nickname-opens-sketch')
         tree.scrollToItem(item_for(sketches[0]))
         QtTest.QTest.qWait(150)

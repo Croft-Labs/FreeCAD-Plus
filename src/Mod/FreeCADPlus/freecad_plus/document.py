@@ -340,6 +340,39 @@ def history(doc, definition=None):
     return ordered
 
 
+def history_rows(doc, definition=None):
+    """Return the rows that actually have insertion slots in the History tree."""
+    return _displayed_history(history(doc, definition))
+
+
+def _displayed_history(objects):
+    return [obj for obj in objects if not getattr(obj, 'PlusLocalPlane', False)]
+
+
+def _include_local_planes(definition, ordered, rows):
+    """Restore private supports before their first user in the saved native order."""
+    pending = set(ordered).difference(rows)
+    if not pending:
+        return rows
+    # The visible graph already follows links through local planes to their
+    # public inputs. Keep each private plane once, including nested supports.
+    dependencies = _history_dependencies(definition, ordered)
+    rank = {obj: i for i, obj in enumerate(ordered)}
+    result = []
+
+    def emit(obj):
+        for support in sorted(dependencies[obj] & pending, key=rank.get):
+            if support in pending:
+                pending.remove(support)
+                emit(support)
+        result.append(obj)
+
+    for obj in rows:
+        emit(obj)
+    result.extend(obj for obj in ordered if obj in pending)
+    return result
+
+
 def _history_key(obj):
     return f'{obj.Name}:{obj.ID}'
 
@@ -362,7 +395,8 @@ def reorder_history_features(doc, definition, features, position, *, destination
         raise ValueError('The edited component changed; drag the features again.')
     if definition.Document.HasPendingTransaction or App.getActiveTransaction():
         raise ValueError('Finish the current operation before reordering History.')
-    ordered = history(definition.Document, definition)
+    full_order = history(definition.Document, definition)
+    ordered = _displayed_history(full_order)
     selected = set(features)
     existing = history_groups.groups(definition, ordered)
     result, updated, message = history_reorder_plan(
@@ -379,7 +413,8 @@ def reorder_history_features(doc, definition, features, position, *, destination
             if 'PlusHistoryOrder' not in definition.PropertiesList:
                 definition.addProperty('App::PropertyStringList', 'PlusHistoryOrder', 'History')
                 definition.setEditorMode('PlusHistoryOrder', 2)
-            definition.PlusHistoryOrder = [_history_key(obj) for obj in result]
+            expanded = _include_local_planes(definition, full_order, result)
+            definition.PlusHistoryOrder = [_history_key(obj) for obj in expanded]
         if updated != existing:
             previous = destination[1] if destination is not _KEEP_HISTORY_GROUPS and destination is not None else ()
             replacement = tuple(obj for obj in result if obj in selected or obj in previous) if previous else ()

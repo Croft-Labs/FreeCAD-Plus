@@ -69,7 +69,7 @@ def feature_name(obj, owner):
     """Use the same History sequence for tasks, including grouped features."""
     from . import document
     counts = {}
-    for feature in document.history(owner.Document, owner):
+    for feature in document.history_rows(owner.Document, owner):
         name = automatic_name(feature, counts)
         if feature == obj:
             return name

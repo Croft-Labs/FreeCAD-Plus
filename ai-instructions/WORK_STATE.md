@@ -1,3 +1,14 @@
+## History row and support ordering | December 29, 2026
+
+Reproduced the same-name private support conflict on a disposable copy (cb0134f4).
+The full isolated component suite 35e26ce3 verified ordinary, grouped and private
+supports, Undo and dependencies through an offset. Installed replay 0719433f moved
+the image immediately before the first visible station, saved and reopened the copy,
+and checked the image placement, supporting plane, other row order and groups.
+Installed history-support-20261229-221052 with all six backup/installed hashes verified.
+The original working document hash matched the pretest snapshot.
+The model, cropped History screenshot and identifying test details remain local.
+
 ## History attachment reorder | December 29, 2026
 
 Baseline a7df5397 reported placement even when order and Undo count were unchanged.

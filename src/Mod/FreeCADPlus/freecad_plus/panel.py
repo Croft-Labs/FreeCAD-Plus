@@ -225,7 +225,7 @@ def projection(doc, active=None, active_path=(), assembly_root=None, assembly_pa
     from .measurements import is_measurement
     history = []
     counts = {}
-    ordered = [o for o in document.history(history_doc, active) if not getattr(o, 'PlusLocalPlane', False)]
+    ordered = document.history_rows(history_doc, active)
     for obj in ordered:
         row = history_row(obj)
         if active is not None:
@@ -2006,7 +2006,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
         if Gui.Control.activeDialog():raise ValueError('Finish the current feature task before reordering History.')
         doc,view=current;owner,path=self._context(doc,view)
         if owner is None:raise ValueError('Edit a component before reordering History.')
-        ordered=document.history(owner.Document,owner)
+        ordered = document.history_rows(owner.Document, owner)
         rows = (rows,) if isinstance(rows, Row) else rows
         source_groups = tuple(_history_group_ref(row) for row in rows if row.kind == 'feature_group')
         if source_groups and len(source_groups) != len(rows):

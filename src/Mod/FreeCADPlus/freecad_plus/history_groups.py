@@ -171,7 +171,7 @@ def store(owner, values, *, previous=(), replacement=(), detached=()):
 
 
 def write(owner, name, selected, group=None):
-    ordered = document.history(owner.Document, owner)
+    ordered = document.history_rows(owner.Document, owner)
     name = name.strip()
     if not name:
         raise ValueError('Enter a group name.')
@@ -192,7 +192,7 @@ def create(owner, name, selected):
 
 
 def ungroup(owner, members):
-    ordered = document.history(owner.Document, owner)
+    ordered = document.history_rows(owner.Document, owner)
     existing = groups(owner, ordered)
     kept = [(name, objects) for name, objects in existing if objects != members]
     if len(kept) == len(existing):
