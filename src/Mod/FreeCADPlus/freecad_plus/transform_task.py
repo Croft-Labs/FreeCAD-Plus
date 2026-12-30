@@ -5,6 +5,7 @@ from . import result_names
 from .feature_visibility import committing
 from . import task_selection
 import FreeCAD as App
+from . import axis_picker
 import FreeCADGui as Gui
 from PySide6 import QtCore, QtWidgets
 from . import transforms, planes, modeling, editing, panel, document
@@ -64,6 +65,10 @@ class TransformTask(QtCore.QObject):
 
     def load_step(self,step,value):
         step.reference.setCurrentIndex(value['axis']);step.ref=value.get('ref')
+        step.start_ref = step.ref if value['axis'] == axis_picker.POINT_MODE else None
+        if step.start_ref:
+            step.ref = None
+        step.end_ref = value.get('end_ref')
         if step.ref:step.pick.setText(step.ref[0].Label+'.'+step.ref[1])
         if step.kind=='Mirror':step.offset.setValue(value.get('offset',0))
         else:
@@ -89,7 +94,10 @@ class TransformTask(QtCore.QObject):
                     field.interpretText()
             value=dict(kind=step.kind,axis=step.reference.currentIndex())
             value['units']=units(step.length_fields())
-            if value['axis']==3:value['ref']=step.ref
+            if value['axis'] == 3:
+                value['ref'] = step.ref
+            elif value['axis'] == axis_picker.POINT_MODE:
+                value.update(ref=step.start_ref, end_ref=step.end_ref)
             if step.kind=='Mirror':value['offset']=step.offset.value()
             else:
                 value.update(count=step.count.value(),measure=step.measure.currentIndex(),value=step.value.value(),reverse=step.reverse.isChecked())

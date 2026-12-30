@@ -891,6 +891,11 @@ def save_feature(doc, refs, links, values, feature, engine):
                           or settings(feature)['regions'] != values['regions']))
         feature.ProfileReferences = planes.links(refs)
         for key, prop in engine.LINKS.items():
+            if prop not in feature.PropertiesList:
+                if key not in links:
+                    continue
+                feature.addProperty('App::PropertyLinkSubListGlobal', prop, engine.NAME)
+                feature.setEditorMode(prop, 2)
             setattr(feature, prop, planes.links([links[key]]) if key in links else [])
         if hasattr(engine, 'store_links'):
             engine.store_links(feature, links)

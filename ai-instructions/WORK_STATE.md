@@ -1,3 +1,11 @@
+## Shared axis picker | December 29, 2026
+
+Full isolated Plane suite passed (20ed3b49). Installed checks (a6e32660) cover
+viewport vertex clicks, edge restoration, pattern editing, invalid references,
+saved Revolve recompute, and field height. Captures in evidence/shared-axis-20261229.
+Backups shared-axis-20261229-201955 and axis-layout-20261229-202233. Applied only the relevant
+hunks to the installed modeling_panels.py and extrusion.py to preserve local versions.
+
 ## Reference Image click tolerance | December 29, 2026
 
 Reproduced a missed plane pick with one pixel of travel (8a6958f0). Use the

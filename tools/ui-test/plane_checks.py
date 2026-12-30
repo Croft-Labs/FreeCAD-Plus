@@ -300,6 +300,7 @@ def check_plane_returns(ui, output, progress):
     from freecad_plus import (modeling, plane_child, panel, extrude_task, extrusion,
                               reference_image_task as image, trim_task, transform_task)
     from PySide6 import QtGui
+    from freecad_plus import axis_picker, transforms, revolve_task, revolution
     import Sketcher
 
     wait = QtTest.QTest.qWait
@@ -516,6 +517,108 @@ def check_plane_returns(ui, output, progress):
         with document.transaction(trial, 'Disposable box'):
             source = owner.newObject('Part::Feature', 'Block')
             source.Shape = Part.makeBox(10, 10, 10, App.Vector(-5, -5, -5))
+        with document.transaction(trial, 'Axis inputs'):
+            axis = owner.newObject('Part::Feature', 'AxisLine')
+            axis.Shape = Part.makeLine(App.Vector(15,0,0), App.Vector(15,10,0))
+            profile = owner.newObject('Sketcher::SketchObject', 'CircleForAxis')
+            profile.addGeometry(Part.Circle(App.Vector(), App.Vector(0,0,1), 2))
+            trial.recompute()
+        a, b = (axis, 'Vertex1'), (axis, 'Vertex2')
+        for invalid in (a, (axis, 'Edge1')):
+            try:
+                axis_picker.through(owner, a, invalid)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError('Invalid pair accepted')
+        for kind in ('Linear pattern', 'Polar pattern'):
+            progress(output, 'step', action='two-point-'+kind)
+            task = transform_task.show(kind)
+            wait(380)
+            task.pickers['sources'].accept_pick((source, ''))
+            task.form.merge.setChecked(False)
+            step = task.form.steps[0]
+            step.reference.setCurrentIndex(3)
+            click(task.pickers[step].field)
+            task.addSelection(trial.Name, axis.Name, 'Edge1')
+            assert step.ref == (axis, 'Edge1'), task.status.text()
+            step.reference.setCurrentIndex(4)
+            wait(350)
+            click(task.pickers[step, 'start_ref'].field)
+            view = Gui.activeDocument().activeView()
+            for previous in owner.Group:
+                if previous not in (axis, source) and getattr(previous, 'Visibility', False):
+                    previous.Visibility = False
+            axis.Visibility = True
+            axis.ViewObject.PointSize = 8
+            view.viewTop()
+            view.fitAll()
+            wait(340)
+            viewport = view.graphicsView().viewport()
+            ratio = viewport.devicePixelRatioF()
+            for vertex in axis.Shape.Vertexes:
+                x, y = view.getPointOnViewport(vertex.Point)
+                pt = QtCore.QPoint(round(x/ratio), round(viewport.height()-(y+1)/ratio))
+                QtTest.QTest.mouseMove(viewport, pt)
+                wait(140)
+                hit = view.getObjectInfo((x, y))
+                assert hit and hit['Object'] == axis.Name, (pt, hit)
+                ui.click(viewport, QtCore.QRect(pt, QtCore.QSize(1,1)))
+                wait(220)
+            wait(440)
+            assert (step.start_ref, step.end_ref) == (a,b), (step.start_ref, step.end_ref, task.status.text())
+            for role in ('start_ref', 'end_ref'):
+                picker = task.pickers[step, role]
+                for control in (picker.field, picker.clear_button):
+                    assert control.height() >= control.sizeHint().height(), (kind, role, control.size())
+            step.reference.setCurrentIndex(3)
+            assert step.ref == (axis, 'Edge1')
+            step.reference.setCurrentIndex(4)
+            wait(310)
+            click(task.completion.done)
+            assert task.closed and task.results, task.status.text()
+            saved = transforms.settings(task.results[0])[0]
+            assert (saved['ref'], saved['end_ref']) == (a,b)
+            task.results[0].touch()
+            trial.recompute()
+            assert task.results[0].Shape.isValid()
+            edit = transform_task.show(feature=task.results[0])
+            wait(360)
+            restored = edit.form.steps[0]
+            assert restored.reference.currentText() == axis_picker.TWO_POINTS
+            assert (restored.start_ref, restored.end_ref) == (a,b)
+            click(edit.completion.cancel)
+            trial.undo()
+            trial.recompute()
+        progress(output, 'step', action='two-point-revolve')
+        task = revolve_task.show()
+        wait(380)
+        task.pickers['profile'].accept_pick((profile,''))
+        task.axis.setCurrentText(axis_picker.TWO_POINTS)
+        wait(350)
+        click(task.pickers['axis_start'].field)
+        for sub in ('Vertex1', 'Vertex2'):
+            task.addSelection(trial.Name, axis.Name, sub)
+        wait(420)
+        assert task.links.get('axis_start') == a and task.links.get('axis_end') == b, task.status.text()
+        click(task.completion.done)
+        assert task.closed, task.status.text()
+        assert revolution.references(task.result)['axis_end'] == b
+        key = (task.result.Name, axis.Name, source.Name)
+        path = output/'AxisReturn.cadprt'
+        document.save_document(trial, path)
+        App.closeDocument(trial.Name)
+        trial = document.open_document(path)
+        result, axis, source = [trial.getObject(name) for name in key]
+        owner = revolution.owner(result)
+        result.touch()
+        trial.recompute()
+        assert result.Shape.isValid() and result.Shape.Volume > 0
+        task = revolve_task.show(result)
+        wait(360)
+        assert task.axis.currentText() == axis_picker.TWO_POINTS
+        assert task.links['axis_start'] == (axis, 'Vertex1') and task.links['axis_end'] == (axis, 'Vertex2')
+        click(task.completion.cancel)
         Gui.activeDocument().activeView().fitAll()
         task = trim_task.show()
         wait(280)
@@ -592,9 +695,9 @@ def check_plane_returns(ui, output, progress):
     finally:
         if Gui.Control.activeDialog():
             active = next((mod._active for mod in (sketch_task, image, trim_task, transform_task,
-                                                   extrude_task) if mod._active), None)
+                                                   extrude_task, revolve_task) if mod._active), None)
             if active:
-                if active.plane_session.child:
+                if getattr(active, 'plane_session', None) and active.plane_session.child:
                     active.plane_session.child.reject()
                 active.reject()
         if trial in App.listDocuments().values():

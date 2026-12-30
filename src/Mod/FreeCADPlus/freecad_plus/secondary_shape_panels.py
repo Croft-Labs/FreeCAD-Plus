@@ -4,7 +4,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 import Part
 from PySide6 import QtCore, QtWidgets
-from . import planes, transforms, trim_body, document, task_selection
+from . import axis_picker, planes, transforms, trim_body, document, task_selection
 from .trim_task import TrimTask
 from .transform_task import TransformTask
 from .selection_list import removing, reference_key
@@ -142,7 +142,7 @@ class TransformPanel(StandalonePanel,TransformTask):
     def reset_model(self):
         self.feature=None;self.refs=[];self.form.reset();self.names.drafts.clear();self.update_names(1)
         for step in self.form.steps:
-            step.ref = None
+            step.ref = step.start_ref = step.end_ref = None
             if hasattr(step, 'plane_actions'):
                 step.reference.setCurrentIndex(3)
                 step.plane_actions.reset()
@@ -166,7 +166,13 @@ class TransformPanel(StandalonePanel,TransformTask):
                     self.errors._field_messages.pop(token,None);self.errors.fields.pop(token,None)
                 self.editors.pop(field)
         for key in list(self.pickers):
+            if isinstance(key, tuple):
+                if key[0] not in self.form.steps:
+                    self.pickers.pop(key)
+                continue
             if key!='sources' and key not in self.form.steps:
+                if key is self.pick_step:
+                    self.pick_step = None
                 if hasattr(key, 'plane_actions'):
                     self.plane_session.fields.remove(key.plane_actions)
                 self.pickers.pop(key);section='Step '+str(id(key))
@@ -190,17 +196,36 @@ class TransformPanel(StandalonePanel,TransformTask):
                     if not self.feature:
                         step.reference.setCurrentIndex(3)
                 else:
-                    self.pickers[step].setEnabled(step.reference.currentIndex()==3)
-                    step.reference.currentIndexChanged.connect(
-                        lambda i, s=step: self.pickers[s].setEnabled(i==3) if s in self.pickers else None)
+                    for role, field, title in zip(('start_ref', 'end_ref'), step.point_fields,
+                                                  axis_picker.POINT_TITLES):
+                        self.add_picker((step, role), field, multiple=False, title=title)
+                    step.reference.currentIndexChanged.connect(lambda i, s=step: self.axis_mode(s))
+                    self.axis_mode(step)
             for key,field in step.length_fields().items():self.add_dimension(str(id(step))+'.'+key,field,section)
+    def axis_mode(self, step):
+        mode = step.reference.currentIndex()
+        points = [self.pickers[step, role] for role in ('start_ref', 'end_ref')]
+        axis_picker.show_fields(self.pickers[step], points, mode == axis_picker.POINT_MODE, mode == 3)
+        form = step.reference.parentWidget()
+        form.layout().invalidate()
+        form.setMinimumHeight(form.layout().sizeHint().height())
+        if self.pick_step is step:
+            self.pick_step = None
+        elif isinstance(self.pick_step, tuple) and self.pick_step[0] is step:
+            self.pick_step = None
+
     def connect_steps(self,*args):
         super().connect_steps(*args)
         if self.shared_ready:self.register_steps()
     def sync_pickers(self):
         self.register_steps()
         for key,picker in self.pickers.items():
-            refs=self.refs if key=='sources' else ([key.ref] if key.ref else [])
+            if isinstance(key, tuple):
+                step, role = key
+                ref = getattr(step, role)
+                refs = [ref] if ref else []
+            else:
+                refs=self.refs if key=='sources' else ([key.ref] if key.ref else [])
             picker.collector.replace(refs);picker.refresh()
             if key != 'sources' and hasattr(key, 'plane_actions'):
                 key.plane_actions.refresh()
@@ -215,11 +240,22 @@ class TransformPanel(StandalonePanel,TransformTask):
     def picker_changed(self,key):
         refs=list(self.pickers[key].collector.references)
         if key=='sources':self.refs=refs
+        elif isinstance(key, tuple):
+            step, role = key
+            setattr(step, role, refs[0] if refs else None)
+            self.pick_step = (step, 'end_ref') if refs and role == 'start_ref' and not step.end_ref else None
         else:key.ref=refs[0] if refs else None
         self.fields();self.schedule()
     def has_inputs(self):return bool(self.refs)
     def source_references(self):return self.refs
-    def input_references(self):return self.refs+[step.ref for step in self.form.steps if step.reference.currentIndex()==3 and step.ref]
+    def input_references(self):
+        refs = list(self.refs)
+        for step in self.form.steps:
+            if step.reference.currentIndex() == axis_picker.POINT_MODE:
+                refs.extend(ref for ref in (step.start_ref, step.end_ref) if ref)
+            elif step.reference.currentIndex() == 3 and step.ref:
+                refs.append(step.ref)
+        return refs
     def output_objects(self):
         return [obj for obj in self.owner.Document.Objects if self.feature and getattr(obj,'TransformGroup',None)==self.feature.TransformGroup]
     def extra_key(self):return self.form.merge.isChecked()
@@ -237,7 +273,17 @@ class TransformPanel(StandalonePanel,TransformTask):
         if self.closed or self.busy:return
         try:
             self.check();raw=(App.getDocument(doc).getObject(name),sub);step=self.pick_step
-            if step is not None and step in self.form.steps:
+            if isinstance(step, tuple):
+                current, role = step
+                if current not in self.form.steps or current.reference.currentIndex() != axis_picker.POINT_MODE:
+                    return
+                ref = planes.canonical(self.owner, [raw])[0]
+                document.require_predecessors(self.owner, self.feature, [ref])
+                if not removing():
+                    other = current.end_ref if role == 'start_ref' else current.start_ref
+                    axis_picker.validate_pick(self.owner, ref, other)
+                self.pickers[step].accept_pick(ref)
+            elif step is not None and step in self.form.steps:
                 if step.kind == 'Mirror' and step.plane_actions.new.isChecked():
                     return
                 ref=planes.canonical(self.owner,[raw])[0];document.require_predecessors(self.owner,self.feature,[ref])
@@ -256,7 +302,9 @@ class TransformPanel(StandalonePanel,TransformTask):
         for step in self.form.steps:
             index=step.reference.currentIndex();mirror=step.kind=='Mirror';polar=step.kind=='Polar pattern'
             origin=App.Vector(*(field.value() for field in step.center)) if polar else App.Vector()
-            if index==3:_,origin,direction=planes.describe(self.owner,step.ref)
+            if index == axis_picker.POINT_MODE:
+                origin, direction = axis_picker.through(self.owner, step.start_ref, step.end_ref)
+            elif index==3:_,origin,direction=planes.describe(self.owner,step.ref)
             else:direction=App.Vector(*(((0,0,1),(0,1,0),(1,0,0)) if mirror else ((1,0,0),(0,1,0),(0,0,1)))[index])
             field=step.offset if mirror else step.value
             if mirror:

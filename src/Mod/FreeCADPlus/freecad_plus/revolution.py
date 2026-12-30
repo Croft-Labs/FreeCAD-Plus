@@ -4,7 +4,7 @@ import math
 import sys
 import FreeCAD as App
 import Part
-from . import document, extrusion, modeling, planes
+from . import axis_picker, document, extrusion, modeling, planes
 
 NAME = 'Revolve'
 VERSION = 'PlusRevolveVersion'
@@ -12,10 +12,11 @@ PREFIX = 'Revolve_'
 ERROR = 'RevolveError'
 MODES = extrusion.MODES
 AXES = ('Sketch vertical axis', 'Sketch horizontal axis', 'Component X axis',
-        'Component Y axis', 'Component Z axis', 'Selected axis / line')
+        'Component Y axis', 'Component Z axis', 'Selected axis / line', axis_picker.TWO_POINTS)
 ENDS = ('Angle', 'Up to face', 'Through all')
 LINKS = {'target': 'Target', 'start': 'StartReference', 'limit': 'EndReference',
-         'secondlimit': 'SecondEndReference', 'axis': 'AxisReference'}
+         'secondlimit': 'SecondEndReference', 'axis': 'AxisReference',
+         'axis_start': 'AxisStartReference', 'axis_end': 'AxisEndReference'}
 DEFAULTS = dict(output='Solid', operation='New Solid', start='Profile plane', start_offset=0.,
                 sides='One side', end='Angle', angle=360., offset=0.,
                 end2='Angle', angle2=45., offset2=0., reverse=False,
@@ -37,7 +38,7 @@ def settings(feature):
 
 def references(feature):
     return {key: planes.flatten(getattr(feature, prop))[0]
-            for key, prop in LINKS.items() if getattr(feature, prop)}
+            for key, prop in LINKS.items() if getattr(feature, prop, None)}
 
 
 def validate(definition, refs, links, values, feature=None, *, stored=False):
@@ -61,6 +62,10 @@ def validate(definition, refs, links, values, feature=None, *, stored=False):
         check_pick('profile', source, sub)
     if v['axis'] == 'Selected axis / line' and 'axis' in links:
         check_pick('axis', *links['axis'])
+    if v['axis'] == axis_picker.TWO_POINTS:
+        for role in ('axis_start', 'axis_end'):
+            if role in links:
+                check_pick(role, *links[role])
     if missing:
         details = '; '.join(f"{label} ({' and '.join(sorted(roles))})"
                             for label, roles in missing.items())
@@ -99,6 +104,11 @@ def validate(definition, refs, links, values, feature=None, *, stored=False):
             links.pop(key, None)
         elif key not in links:
             raise ValueError('Pick a rotation axis.' if key == 'axis' else 'Pick a start face or plane.')
+    if v['axis'] == axis_picker.TWO_POINTS:
+        axis_picker.through(definition, links.get('axis_start'), links.get('axis_end'))
+    else:
+        links.pop('axis_start', None)
+        links.pop('axis_end', None)
     for suffix, key in (('', 'limit'), ('2', 'secondlimit')):
         if suffix and v['sides'] != 'Two sides':
             links.pop(key, None)
@@ -121,6 +131,8 @@ def validate(definition, refs, links, values, feature=None, *, stored=False):
 
 
 def rotation_axis(definition, refs, links, v):
+    if v['axis'] == axis_picker.TWO_POINTS:
+        return axis_picker.through(definition, links.get('axis_start'), links.get('axis_end'))
     if v['axis'] == 'Selected axis / line':
         line = planes.describe(definition, links['axis'])
         if line[0] != 'line':

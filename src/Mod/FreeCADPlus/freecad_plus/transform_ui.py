@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Approved whole-shape transformation controls."""
 from PySide6 import QtCore, QtWidgets
+from . import axis_picker
 from .task_status import TaskStatus
 from .viewport_defaults import PitchDefault
 from .selection_list import SelectionList
@@ -24,13 +25,25 @@ class Step(QtWidgets.QGroupBox):
         super().__init__(kind+' settings');self.kind=kind
         layout=QtWidgets.QFormLayout(self);layout.setFieldGrowthPolicy(QtWidgets.QFormLayout.AllNonFixedFieldsGrow)
         self.reference=combo(['XY plane','XZ plane','YZ plane','Selected plane / planar face'] if kind=='Mirror' else
-                             ['X axis','Y axis','Z axis','Selected straight edge / axis'])
+                             ['X axis','Y axis','Z axis','Selected straight edge / axis', axis_picker.TWO_POINTS])
         if kind=='Mirror':self.reference.setCurrentIndex(2)
         elif kind=='Polar pattern':self.reference.setCurrentIndex(2)
         layout.addRow('Mirror plane' if kind=='Mirror' else ('Direction' if kind=='Linear pattern' else 'Rotation axis'),self.reference)
         self.pick=QtWidgets.QLineEdit();self.pick.setReadOnly(True);self.pick.setPlaceholderText('Click here, then pick in the view')
-        self.pick.setEnabled(False);layout.addRow('Reference',self.pick)
+        self.pick.setEnabled(False)
+        if kind == 'Mirror':
+            layout.addRow('Reference', self.pick)
+        else:
+            layout.addRow(self.pick)
         self.reference.currentIndexChanged.connect(lambda i:self.pick.setEnabled(i==3))
+        if kind != 'Mirror':
+            self.start_ref = self.end_ref = None
+            self.point_fields = []
+            for _ in axis_picker.POINT_TITLES:
+                field = QtWidgets.QLineEdit()
+                field.setReadOnly(True)
+                layout.addRow(field)
+                self.point_fields.append(field)
         if kind=='Mirror':
             self.offset=number(30,' mm');layout.addRow('Plane offset',self.offset)
             layout.addRow(label('Includes the original and its mirrored copy.'))
@@ -43,11 +56,18 @@ class Step(QtWidgets.QGroupBox):
             layout.addRow(self.measure,self.value)
             if kind=='Polar pattern':
                 self.center=[]
+                first_origin = layout.rowCount()
                 for axis in 'XYZ':
                     spin=number(0,' mm');layout.addRow('Axis origin '+axis,spin);self.center.append(spin)
                 self.center_hint=label('Origin applies to component axes. A picked axis supplies its own position.')
                 layout.addRow(self.center_hint)
-                self.reference.currentIndexChanged.connect(lambda i:[spin.setEnabled(i!=3) for spin in self.center])
+                def update_origin(mode):
+                    for spin in self.center:
+                        spin.setEnabled(mode < 3)
+                    if hasattr(layout, 'setRowVisible'):
+                        for row in range(first_origin, first_origin + 4):
+                            layout.setRowVisible(row, mode < 3)
+                self.reference.currentIndexChanged.connect(update_origin)
                 layout.addRow(label('A full circle places each copy once.'))
             self.reverse=QtWidgets.QCheckBox('Reverse direction');layout.addRow(self.reverse)
         layout.addRow(label('References and distances use the active component.'))
@@ -61,6 +81,7 @@ class Step(QtWidgets.QGroupBox):
 
     def reset(self):
         for key,field in self.length_fields().items():field.setSuffix('deg' if self.kind=='Polar pattern' and key=='value' else 'mm')
+        self.start_ref = self.end_ref = None
         self.reference.setCurrentIndex(0 if self.kind=='Mirror' else (2 if self.kind=='Polar pattern' else 0));self.pick.clear()
         if self.kind=='Mirror':self.offset.setValue(0)
         else:

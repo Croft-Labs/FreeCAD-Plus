@@ -546,6 +546,10 @@ class ExtrudeTask(QtCore.QObject):
                 Gui.Selection.removeSelection(obj,sub)
                 return
             document.require_predecessors(self.owner,self.feature,[ref])
+            if self.pick in ('axis_start', 'axis_end'):
+                from . import axis_picker
+                other = 'axis_end' if self.pick == 'axis_start' else 'axis_start'
+                axis_picker.validate_pick(self.owner, ref, self.links.get(other))
             if self.pick=='profile':
                 ref=self.engine.profile_reference(ref)
                 if self.outputs:self.engine.validate_profiles(self.owner,[ref],self.output())
@@ -571,6 +575,8 @@ class ExtrudeTask(QtCore.QObject):
                     self.automatic_target=None
                     ref=(target,'')
                 self.links[self.pick]=ref
+                if self.pick == 'axis_start' and 'axis_end' not in self.links:
+                    self.pick = 'axis_end'
             self.refresh_fields();self.changed()
             Gui.Selection.removeSelection(obj,sub)
         except Exception as exc:self.status.setError(str(exc))

@@ -1956,6 +1956,15 @@ rolls back uncommitted creation, promotion and editing, including shared edits.
 Apply establishes a new cancellation boundary. New Sketch can continue into
 drawing under the same Undo transaction.
 
+### Shared axis picker | December 29, 2026
+
+Revolve, Linear pattern and Polar pattern offer Two points alongside their original
+axis choices. Select Start point and pick a vertex, then pick End point. Start defines
+the origin and the ordered pair defines positive direction. Use distinct points.
+Switching to a picked straight edge restores the line chosen in this task.
+Only the active references are stored. Polar pattern uses the picked origin.
+Mirror continues to use its plane picker.
+
 ## New Plane workflow revision — November 21, 2026
 
 Owner direction: New Plane opens in the right-hand Tasks panel. Remove the

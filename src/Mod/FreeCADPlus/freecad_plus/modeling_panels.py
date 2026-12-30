@@ -4,7 +4,7 @@ import math
 import FreeCAD as App
 from PySide6 import QtCore, QtWidgets
 from pivy import coin
-from . import planes, revolution, helix, sweep
+from . import axis_picker, planes, revolution, helix, sweep
 from .revolve_task import RevolveTask
 from .loft_task import LoftTask
 from .loft_panel import LoftProfiles
@@ -32,7 +32,12 @@ class RevolvePanel(MainModelingPanel, RevolveTask):
         self.start_row.setVisible(self.start_type.currentText()=='Reference')
         self.start_offset_row.setVisible(self.start_type.currentText()!='Profile plane')
         self.reverse.setEnabled(self.sides.currentText()!='Symmetric')
-        self.axis_row.setVisible(self.axis.currentText()=='Selected axis / line')
+        two = self.axis.currentText() == axis_picker.TWO_POINTS
+        axis_picker.show_fields(self.axis_row, self.axis_points, two, self.axis.currentText() == 'Selected axis / line')
+        self.axis_summary.setVisible(not two)
+        if ((self.pick in ('axis_start', 'axis_end') and not two)
+                or (self.pick == 'axis' and self.axis.currentText() != 'Selected axis / line')):
+            self.pick = 'profile'
         self.axis_summary.setText(self.axis.currentText() if self.axis.currentText()!='Selected axis / line'
                                   else self.fields['axis'].text() or 'Select a rotation axis.')
         for end in (self.end1,self.end2):
@@ -43,8 +48,13 @@ class RevolvePanel(MainModelingPanel, RevolveTask):
             'Total rotation angle' if self.sides.currentText()=='Symmetric' else 'Rotation angle')
         self.start.header.setText('Start · '+self.start_type.currentText())
 
+    def picker_changed(self, key):
+        super().picker_changed(key)
+        if key == 'axis_start' and key in self.links and 'axis_end' not in self.links:
+            self.activate_picker('axis_end')
+
     def selection_section(self):
-        return 'Axis of rotation' if self.pick=='axis' else super().selection_section()
+        return 'Axis of rotation' if self.pick in ('axis', 'axis_start', 'axis_end') else super().selection_section()
 
     def geometry_issue(self,error):
         text=str(error)

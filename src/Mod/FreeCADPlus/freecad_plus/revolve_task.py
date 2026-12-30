@@ -4,7 +4,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtWidgets
 from pivy import coin
-from . import extrude_task, revolution, planes, modeling
+from . import axis_picker, extrude_task, revolution, planes, modeling
 from .plane_task import label
 
 
@@ -42,6 +42,10 @@ class RevolveTask(extrude_task.ExtrudeTask):
         layout.removeWidget(self.axis_section);layout.insertWidget(layout.indexOf(self.start), self.axis_section)
         self.axis = self.combo(self.axis_section.layout, 'Axis', revolution.AXES)
         self.axis_row = self.reference(self.axis_section.layout, 'Axis / line', 'axis', 'Pick a straight edge or datum axis')
+        self.axis_points = [
+            self.reference(self.axis_section.layout, title, key, 'Pick a vertex or datum point')
+            for key, title in zip(('axis_start', 'axis_end'), axis_picker.POINT_TITLES)
+        ]
         self.axis_summary = label('');self.axis_section.layout.addWidget(self.axis_summary)
         self.axis_guide = None
 

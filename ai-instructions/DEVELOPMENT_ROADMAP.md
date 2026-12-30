@@ -1,3 +1,8 @@
+## Completed December 29, 2026 — Shared axis picker
+
+Revolve and linear and polar pattern steps support an ordered pair of linked 3D points.
+Existing straight references and component defaults remain available.
+
 ## Completed December 29, 2026 — Preview click tolerance
 
 Allow slight pointer drift when picking planes through an image, with full

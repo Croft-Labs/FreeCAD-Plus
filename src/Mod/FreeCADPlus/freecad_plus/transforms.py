@@ -2,6 +2,7 @@
 """Associative transformations of complete, component-owned solids and sheets."""
 from . import result_names
 import json
+from . import axis_picker
 import math
 import uuid
 
@@ -62,11 +63,17 @@ def evaluate(owner, refs, steps, merge, consumer=None, *, with_copies=False, sto
         raise ValueError('Merge bodies and sheets separately')
     for step in steps:
         kind = step['kind']; axis = int(step.get('axis', 0))
-        if kind not in KINDS[:3] or axis not in range(4):
+        if kind not in KINDS[:3] or axis not in range(4 if kind == 'Mirror' else 5):
             raise ValueError('Invalid transformation settings')
         ref = step.get('ref')
         origin = App.Vector(*step.get('center', (0, 0, 0)))
-        if axis == 3:
+        if axis == axis_picker.POINT_MODE:
+            end = step.get('end_ref')
+            if ref and end:
+                checked(ref)
+                checked(end)
+            origin, direction = axis_picker.through(owner, ref, end)
+        elif axis == 3:
             if not ref:
                 raise ValueError('Select a plane or axis reference')
             checked(ref)
@@ -121,6 +128,8 @@ def settings(feature):
     for step in steps:
         index = step.pop('reference_index', None)
         if index is not None:step['ref'] = refs[index]
+        if 'end_reference_index' in step:
+            step['end_ref'] = refs[step.pop('end_reference_index')]
     return steps
 
 
@@ -195,6 +204,10 @@ def save(doc, refs, steps, merge=True, kind='Linear pattern', label=None, featur
         value = dict(step); ref = value.pop('ref', None)
         if ref:
             value['reference_index'] = len(references);references.append(ref)
+        end = value.pop('end_ref', None)
+        if end:
+            value['end_reference_index'] = len(references)
+            references.append(end)
         encoded.append(value)
     results = []; created = []; group = feature.TransformGroup if feature else str(uuid.uuid4())
     with document.transaction(owner.Document, 'Edit transformation' if feature else kind):
