@@ -612,12 +612,16 @@ class Library:
                  for original in originals}
         if {target: originals[original] for original, target in links.items()} != working:
             raise ValueError("The checkout could not preserve the original dependency paths.")
-        for target, key in working.items():
-            if target == path:
-                continue
-            dependency = self.catalog.revision(key)
-            if self.checkout_digest(target, dependency) != dependency["sha256"]:
-                raise ValueError("A dependency in the working copy changed. Review it before saving.")
+
+        def verify_dependencies():
+            for target, key in working.items():
+                if target == path:
+                    continue
+                dependency = self.catalog.revision(key)
+                if self.checkout_digest(target, dependency) != dependency["sha256"]:
+                    raise ValueError("A dependency in the working copy changed. Review it before saving.")
+
+        verify_dependencies()
 
         # Stage beside the destination so validation sees the same relative links
         # as the final file. Save Copy keeps the live child's filename and links.
@@ -642,6 +646,9 @@ class Library:
                     acquired = self.binding(path)["token"]
                 else:
                     acquired = token
+                # Save Copy and link relocation can take long enough for another
+                # process to replace a reference after the initial review.
+                verify_dependencies()
                 if self.checkout_digest(path, row) != fingerprint:
                     raise ValueError("The working copy changed while saving.")
                 os.replace(stage, path)
