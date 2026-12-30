@@ -517,6 +517,17 @@ class Library:
         self.bind(revision, path, edit_part, configuration=configuration)
         return path
 
+    @staticmethod
+    def checkout_digest(path, row):
+        try:
+            return digest(path)
+        except FileNotFoundError as error:
+            raise ValueError(f"Working copy missing for {row['part_number']}. "
+                             f"Restore the file at {path} before resuming.") from error
+        except OSError as error:
+            raise ValueError(f"Cannot read the working copy of {row['part_number']}. "
+                             f"Check access to {path} and try again.") from error
+
     def verify_resumed_snapshot(self, graph, edits):
         """A matching revision graph can still have different local checkout bytes."""
         active = self.catalog.checkouts()
@@ -526,9 +537,7 @@ class Library:
             current = None
             if work and work["actor_id"] == self.catalog.actor and work["revision_id"] == revision:
                 path = Path(work["working_path"]).resolve()
-                if not path.is_file():
-                    raise ValueError(f"Working copy missing for {row['part_number']}. Restore it before resuming.")
-                current = (revision, (path, digest(path), work["id"]))
+                current = (revision, (path, self.checkout_digest(path, row), work["id"]))
             if edits.get(source) != current:
                 raise ValueError(f"The checkout changed for {row['part_number']} while this assembly was open. "
                                  "Review your open edits, then close and reopen the project.")
@@ -542,10 +551,10 @@ class Library:
             work = active.get(row["part_id"])
             if not work or work["actor_id"] != self.catalog.actor or work["revision_id"] != revision:
                 continue
-            path = Path(work["working_path"]).resolve(strict=True)
+            path = Path(work["working_path"]).resolve()
             if any(d.FileName and Path(d.FileName).resolve() == path for d in App.listDocuments().values()):
                 raise ValueError(f"Close the separate working copy of {row['part_number']} before resuming here.")
-            before = digest(path)
+            before = self.checkout_digest(path, row)
             files = external.archive_graph(path, include_excluded=True)
             expected = self.graph(revision, path, configuration=configuration)
             header = files[path]

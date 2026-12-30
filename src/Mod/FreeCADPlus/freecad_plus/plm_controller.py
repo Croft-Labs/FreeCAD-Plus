@@ -831,7 +831,6 @@ class Controller:
 
     def resume_assembly(self, path):
         """Open a split checkout through the same protected view as Open Project."""
-        from croft_plm import digest
         from .plm_catalog import ProjectWorkspace
 
         path = Path(path).resolve()
@@ -854,7 +853,7 @@ class Controller:
             work = active.get(row["part_id"])
             if (work and work["actor_id"] == self.c.actor and work["revision_id"] == revision
                     and Path(work["working_path"]).resolve() != filename
-                    and digest(Path(work["working_path"])) != row["sha256"]):
+                    and self.library.checkout_digest(Path(work["working_path"]), row) != row["sha256"]):
                 changed = True
                 break
         if not changed:
@@ -862,9 +861,12 @@ class Controller:
             if key in self.saved_configurations:
                 self.library.verify_resumed_snapshot(self.saved_graphs[key][0], self.saved_edits)
             return NotImplemented
-        if any(filename != path and digest(filename) != self.c.revision(rid)["sha256"]
-               for filename, rid in graph.items()):
-            raise ValueError("Review the changed local dependencies before resuming this assembly.")
+        for filename, revision in graph.items():
+            if filename == path:
+                continue
+            row = self.c.revision(revision)
+            if self.library.checkout_digest(filename, row) != row["sha256"]:
+                raise ValueError("Review the changed local dependencies before resuming this assembly.")
         return self.open_saved_document(key, resume=True, configuration=config)
 
     def open_project(self, key, *, latest=True):
