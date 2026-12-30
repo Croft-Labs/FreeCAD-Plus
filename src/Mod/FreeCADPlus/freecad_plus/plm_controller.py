@@ -858,6 +858,9 @@ class Controller:
                 changed = True
                 break
         if not changed:
+            # A separate edit may have been reverted or its checkout ended.
+            if key in self.saved_configurations:
+                self.library.verify_resumed_snapshot(self.saved_graphs[key][0], self.saved_edits)
             return NotImplemented
         if any(filename != path and digest(filename) != self.c.revision(rid)["sha256"]
                for filename, rid in graph.items()):
@@ -879,8 +882,10 @@ class Controller:
         if (key in self.saved_documents and
                 getattr(previous, "paths", None) == getattr(configuration, "paths", None)):
             sub = self.saved_documents[key]
-            area.setActiveSubWindow(sub)
             graph, _ = self.saved_graphs[key]
+            if resume:
+                self.library.verify_resumed_snapshot(graph, self.saved_edits)
+            area.setActiveSubWindow(sub)
             return next(d for d in App.listDocuments().values()
                         if d.FileName and graph.get(Path(d.FileName).resolve()) == key)
         revision = self.c.revision(key)

@@ -517,6 +517,22 @@ class Library:
         self.bind(revision, path, edit_part, configuration=configuration)
         return path
 
+    def verify_resumed_snapshot(self, graph, edits):
+        """A matching revision graph can still have different local checkout bytes."""
+        active = self.catalog.checkouts()
+        for source, revision in graph.items():
+            row = self.catalog.revision(revision)
+            work = active.get(row["part_id"])
+            current = None
+            if work and work["actor_id"] == self.catalog.actor and work["revision_id"] == revision:
+                path = Path(work["working_path"]).resolve()
+                if not path.is_file():
+                    raise ValueError(f"Working copy missing for {row['part_number']}. Restore it before resuming.")
+                current = (revision, (path, digest(path), work["id"]))
+            if edits.get(source) != current:
+                raise ValueError(f"The checkout changed for {row['part_number']} while this assembly was open. "
+                                 "Review your open edits, then close and reopen the project.")
+
     def resume_snapshot(self, graph, *, configuration=None):
         """Overlay owned edits only on a private project copy, never the vault."""
         active = self.catalog.checkouts()
