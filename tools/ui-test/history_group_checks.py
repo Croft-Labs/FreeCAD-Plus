@@ -347,6 +347,63 @@ def check_history_groups(ui, output, progress):
         prefs.SetBool('EnableSelection', True)
         dock.refresh()
 
+        step('hidden-history-selection-color')
+        Gui.Selection.clearSelection()
+        station.Visibility = images[1].Visibility = False
+        doc.recompute()
+        dock.refresh()
+        QtTest.QTest.qWait(270)
+        before = (doc.UndoCount, doc.HasPendingTransaction)
+        def selected_pixels(label):
+            QtTest.QTest.qWait(340)
+            path = str(output / (label+'.png'))
+            view.saveImage(path, 800, 520, 'Current')
+            shot = QtGui.QImage(path).convertToFormat(QtGui.QImage.Format_RGBA8888)
+            rgba = shot.constBits()
+            return sum(r > 205 and g < 75 and 105 < blue < 160
+                       for r, g, blue in zip(rgba[0::4], rgba[1::4], rgba[2::4]))
+
+        baseline = selected_pixels('no-history-pick')
+        click_row(station)
+        sketch_pixels = selected_pixels('hidden-sketch')
+        assert sketch_pixels > baseline + 24, (sketch_pixels, baseline, item_for(station).isSelected(), dock._selection_refs())
+        assert not station.Visibility and not images[1].Visibility
+        ui.click(tabs, tabs.tabRect(0))
+        QtTest.QTest.qWait(230)
+        assert dock._history_preview.node is None
+        ui.click(tabs, tabs.tabRect(2))
+        QtTest.QTest.qWait(230)
+        assert dock._history_preview.node is not None
+        click_row(images[1])
+        image_pixels = selected_pixels('hidden-image')
+        assert image_pixels > baseline + 110, (image_pixels, baseline)
+        assert not station.Visibility and not images[1].Visibility
+        # Check the tint inside the alpha bounds, not just a rectangle.
+        tinted = QtGui.QImage(str(output / 'hidden-image.png'))
+        def in_tint(x, y):
+            color = tinted.pixelColor(x, y)
+            return color.red() > 120 and color.green() < 90 and color.blue() > 50
+        assert any(all(in_tint(x+dx, y+dy) for dx, dy in ((0, 0), (-5, 0), (5, 0), (0, -5), (0, 5)))
+                   for x in range(10, tinted.width()-10, 10) for y in range(10, tinted.height()-10, 10))
+
+        click_row(station, QtCore.Qt.ControlModifier)
+        assert selected_pixels('both-hidden') > image_pixels + 24
+        Gui.Selection.clearSelection()
+        assert selected_pixels('cleared-hidden') <= baseline + 5
+        assert not station.Visibility and not images[1].Visibility
+        assert before == (doc.UndoCount, doc.HasPendingTransaction)
+        click_row(station)
+        QtTest.QTest.qWait(290)
+        click_eye(item_for(station))
+        QtTest.QTest.qWait(330)
+        assert station.Visibility and dock._history_preview.node is None
+        Gui.Selection.clearSelection()
+        assert station.Visibility
+        images[1].Visibility = True
+        dock.refresh()
+        click_row(images[1])
+        QtTest.QTest.qWait(260)
+
         step('group-reference-images')
         rect = tree.visualItemRect(item_for(images[0]))
         x = tree.columnViewportPosition(0) + tree.columnWidth(0) // 2

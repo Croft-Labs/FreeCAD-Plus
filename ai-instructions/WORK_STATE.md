@@ -1,3 +1,13 @@
+## Hidden sketch and image selection | December 29, 2026
+
+Reproduced zero selection-color pixels in 2b87b1dd despite the selected hidden
+sketch route. The staged suite 3c2ce5a8 and installed suite 89dd072d passed in
+the isolated desktop with disposable components and job/watchdog limits. Checked
+sketch and image tint, alpha bounds, multi-selection, tab changes, explicit eye
+changes, deselection and stable Undo count. Verified launcher, installed hashes
+and backup history-preview-20261229-215213. Local panel retained its other installed differences.
+See evidence/history-selection-20261229 for the selected and cleared viewports.
+
 ## Repeat extrusion check | December 29, 2026
 
 The staged run f44d3a0b and installed run 56ab6f52 passed the two-Apply checks on

@@ -719,8 +719,9 @@ class ComponentPanel(QtWidgets.QDockWidget):
         self._history_eyes = False
         self._history_group_task = None
         self._history_drop_error = None
-        from .history_selection import ImageOutline
+        from .history_selection import HiddenPreview, ImageOutline
         self._image_outline = ImageOutline()
+        self._history_preview = HiddenPreview()
         self._image_hover = None
         self._feature_scope = None
         self._sketch_drawing = None
@@ -793,6 +794,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
         layout.addWidget(self.plm_legend)
         self.plm_legend.hide()
         self.tabs.currentChanged.connect(self._update_plm_legend)
+        self.tabs.currentChanged.connect(self._preview_history)
+        self.visibilityChanged.connect(self._preview_history)
         from .collection_panel import Files
         self.files = Files(self, layout)
         layout.addWidget(self.message)
@@ -1278,6 +1281,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
         if self._binding and self._binding[0] == owner:
             self._binding = None
             self._image_outline.clear()
+            self._history_preview.clear()
         self._press = None
         self.schedule()
 
@@ -1302,10 +1306,25 @@ class ComponentPanel(QtWidgets.QDockWidget):
             self._image_hover = None
             self._update_image_outline(self._current())
 
+    def _preview_history(self, *_):
+        current = self._binding
+        if (self._closed or self._recovery or current is None or self._current() != current
+                or self.tabs.currentIndex() != 2 or not self.isVisible()
+                or Gui.getMainWindow().property('ModelPanelUIMode') == 'Classic'):
+            self._history_preview.clear()
+            return
+        routes = []
+        for item in self.trees[2].selectedItems():
+            row = item.data(0, _ROLE)
+            if row.kind == 'history' and row.visible is False and row.selection:
+                routes.append(row.selection)
+        self._history_preview.update(current[1], routes)
+
     def _update_image_outline(self, current, picks=None):
         if (self._closed or self._recovery or current is None or current != self._binding
                 or Gui.getMainWindow().property('ModelPanelUIMode') == 'Classic'):
             self._image_outline.clear()
+            self._history_preview.clear()
             return
         if picks is None:
             from .history_selection import resolved_picks
@@ -1328,6 +1347,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
             self._sketch_exit_fit = None
         self._states = [(bound, state) for bound, state in self._states if bound != binding]
         if self._binding == binding:
+            self._history_preview.clear()
             self._binding = None
         self._press = None
         self.schedule()
@@ -2723,6 +2743,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
             self._sync_selection()
         else:
             self._image_outline.clear()
+            self._history_preview.clear()
 
     def _pick_history_row(self, item, column):
         tree = getattr(self, 'relationships', None)
@@ -2743,6 +2764,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
         from . import relationships
         if not self._binding or self._recovery:
             self._image_outline.clear()
+            self._history_preview.clear()
             relationships.refresh(self)
             return
         if self._closed or self._selecting or self._updating:
@@ -2805,6 +2827,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
             if (index == 2 and show_history and current == self._binding
                     and self._history_group_task is not None):
                 self._history_group_task.pick(history_refs)
+        self._preview_history()
         relationships.refresh(self)
 
     def _visibility_changed(self, item, column):
@@ -2857,6 +2880,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
         if self._history_group_task is not None:
             self._history_group_task.reject()
         self._image_outline.clear()
+        self._history_preview.clear()
         self._sketch_exit_fit = None
         self._restore_sketch_coordinates()
         self._restore_feature_tab()

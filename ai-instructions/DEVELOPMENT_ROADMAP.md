@@ -1,3 +1,9 @@
+## Completed December 29, 2026 — History previews for hidden sketches and images
+
+Selecting hidden sketches and reference images in History displays their geometry in
+the configured selection color. Deselecting removes the preview. Stored visibility,
+Undo and viewport picking stay independent of the temporary display.
+
 ## Completed December 29, 2026 — Extrude repeat Apply checks
 
 The disposable UI check covers a second Apply after clearing references, switching
