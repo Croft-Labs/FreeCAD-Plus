@@ -324,14 +324,20 @@ def check_plane_returns(ui, output, progress):
             click(field.new)
             assert field.feedback.isVisible() and 'No plane' in field.feedback.text()
             assert field.feedback.size().height() >= field.feedback.fontMetrics().height()
+        assert field.history_option.isVisible() == (not edit or (
+            plane_child.local(field.read()) and field.read() in parent.plane_session.created))
         assert field.action.text().startswith('Edit' if edit else 'Create')
         click(field.action)
         child = parent.plane_session.child
         assert child and not hasattr(child, 'plane_session')
-        assert child.task_history.isChecked() == bool(edit and not plane_child.local(child.feature))
-        if edit and not plane_child.local(child.feature):
-            assert not child.task_history.isEnabled()
-            assert child.names.field.text() == child.feature.Label
+        if not edit or (plane_child.local(child.feature) and child.feature in parent.plane_session.created):
+            assert child.task_history.isVisible()
+            assert child.task_history.isChecked() == field.history_option.isChecked()
+        else:
+            assert child.task_history is None
+            assert not child.form.findChildren(QtWidgets.QCheckBox, 'AddPlaneToHistory')
+            if not plane_child.local(child.feature):
+                assert child.names.field.text() == child.feature.Label
         if cancel:
             click(child.completion.cancel)
             assert parent.plane_session.child is None
@@ -374,6 +380,10 @@ def check_plane_returns(ui, output, progress):
         wait(300)
         field = task.support_actions
         act(task, field, cancel=True)
+        click(field.history_option)
+        act(task, field, cancel=True)
+        assert field.history_option.isChecked()
+        click(field.history_option)
         assert not trial.HasPendingTransaction
         plane = act(task, field, dist=6)
         assert plane_child.local(plane)
@@ -390,18 +400,29 @@ def check_plane_returns(ui, output, progress):
         check_history(plane, False)
         task = sketch_task.show(sketch)
         wait(280)
-        act(task, task.support_actions, True, True, dist=13)
+        act(task, task.support_actions, edit=True, dist=13)
         assert abs(sketch.Placement.Base.z - 13) < 1e-6
         click(task.completion.cancel)
         assert plane_child.local(plane) and abs(sketch.Placement.Base.z - 6) < 1e-6
         assert not App.getActiveTransaction()
-        task = sketch_task.show(sketch)
+        trial.undo()
+        trial.recompute()
+        assert trial.getObject(name) is None
+
+        task = sketch_task.show()
         wait(280)
-        assert act(task, task.support_actions, True, True) == plane
+        plane = act(task, task.support_actions, dist=6)
+        name = plane.Name
+        click(task.support_actions.history_option)
+        assert not task.support_actions.history_option.isVisible()
+        assert task.support_actions.read() == plane
         assert task.support_actions.existing.isChecked()
         assert not plane_child.local(plane) and plane.Label == 'Plane_01', plane.Label
-        assert plane.Name == name and sketch.PlaneReferences[0][0] == plane
-        click(task.completion.done)
+        assert plane.Name == name
+        click(task.completion.apply)
+        sketch = task.result
+        assert sketch.PlaneReferences[0][0] == plane
+        click(task.completion.cancel)
         check_history(plane, True)
 
         progress(output, 'step', action='shared-plane-new-private-support')
@@ -409,7 +430,7 @@ def check_plane_returns(ui, output, progress):
         wait(320)
         field = task.support_actions
         assert field.existing.isChecked() and field.read() == plane
-        assert act(task, field, edit=True, share=True) == plane
+        assert act(task, field, edit=True) == plane
         assert not plane_child.local(plane) and plane.Label == 'Plane_01'
         replacement = act(task, field, dist=9)
         assert replacement != plane and plane_child.local(replacement)
@@ -510,9 +531,6 @@ def check_plane_returns(ui, output, progress):
         click(task.completion.cancel)
         trial.undo()
         trial.recompute()
-        assert plane_child.local(plane)
-        trial.undo()
-        trial.recompute()
         assert trial.getObject(name) is None
         task = sketch_task.show()
         wait(280)
@@ -546,9 +564,10 @@ def check_plane_returns(ui, output, progress):
         task = image_task(ref)
         assert task.support() == plane
         act(task, task.plane_actions, True, cancel=True)
-        act(task, task.plane_actions, True, True)
+        act(task, task.plane_actions, edit=True, dist=7)
         click(task.shared_panel.completion.done)
-        assert task.closed and not plane_child.local(plane) and not trial.HasPendingTransaction
+        assert task.closed and plane_child.local(plane) and not trial.HasPendingTransaction
+        assert ref.AttachmentSupport[0][0] == plane and abs(plane.Offset.Value - 7) < 1e-6
 
         progress(output, 'step', action='plane-child-trim-mirror')
         with document.transaction(trial, 'Disposable box'):

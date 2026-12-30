@@ -1945,7 +1945,7 @@ New Plane editor in its place with a parent heading. The child cannot open
 another child. **Use Plane & Return** selects the result in the originating field.
 **Cancel & Return** discards that visit. Restore the parent fields, camera and preview.
 
-**Add to component history** starts unchecked for each new plane. Keep a local
+**Add plane to component history** starts unchecked for each new plane. Keep a local
 definition linked to the feature, hidden from component History and from other
 reference-image choices. Checking the box promotes that same support to a named
 reusable History plane. List other dependents when editing a shared plane.
@@ -1998,7 +1998,7 @@ Use one Undo entry for the move and keep the attachment intact.
 
 ## Permanent plane sharing
 
-New Plane starts private with an independent Private_Plane_XX sequence. Add to component history suggests the next public Plane_XX, counting renamed public planes. Preserve custom nicknames. When editing a shared plane keep the checkbox checked and disabled. New Plane creates an independent support. Cancel restores the previous attachment and removes the draft.
+New Plane starts private with an independent Private_Plane_XX sequence. Add to component history suggests the next public Plane_XX, counting renamed public planes. Preserve custom nicknames. Show Add plane to component history in the parent New Plane section and the child plane editor for the current draft. Carry the parent's choice into the editor and allow the parent to publish the returned draft. Once the parent applies or finishes, omit the checkbox from both panels for any saved support, private or shared. Keep geometry references intact. New Plane creates an independent support. Cancel restores the previous attachment and removes the draft.
 
 ## New Plane workflow revision — November 21, 2026
 

@@ -20,6 +20,29 @@ def users(obj):
             and not item.isDerivedFrom('App::DocumentObjectGroup')]
 
 
+def history_option():
+    toggle = QtWidgets.QCheckBox('Add plane to component history')
+    toggle.setObjectName('AddPlaneToHistory')
+    toggle.setSizePolicy(QtWidgets.QSizePolicy.Maximum, QtWidgets.QSizePolicy.Fixed)
+    toggle.setToolTip('Share this plane in component History. Once shared, it stays public.')
+    return toggle
+
+
+def draft_names(owner, feature):
+    exclude = (feature,) if feature is not None else ()
+    private, public = result_names.defaults(owner, ['Private_Plane', 'Plane'], exclude=exclude)
+    if feature is not None:
+        # Older automatic private labels used the public Plane_XX pattern.
+        # Preserve a custom name, including a name entered in Properties.
+        import re
+        label = feature.Label
+        if not re.fullmatch(r'Plane_[0-9]+', label):
+            private = label
+            if not re.fullmatch(r'Private_Plane_[0-9]+', label):
+                public = label
+    return private, public
+
+
 class PlaneSession:
     """Keep the plane and its consumer in the same native Undo record."""
     def __init__(self, task):
@@ -188,6 +211,9 @@ class PlaneField(QtWidgets.QWidget):
         result.addWidget(self.feedback)
         result.addStretch()
         self.mode.addLayout(result)
+        self.history_option = history_option()
+        self.history_option.clicked.connect(self.publish_draft)
+        self.mode.addWidget(self.history_option)
         self.action.clicked.connect(lambda: self.open(self.current()))
         self.new.toggled.connect(self.switch)
         self.existing.clicked.connect(self.activate)
@@ -237,6 +263,16 @@ class PlaneField(QtWidgets.QWidget):
         if not new:
             self.activate()
 
+    def publish_draft(self, checked):
+        plane = self.current()
+        if checked and plane is not None and local(plane) and plane in self.session.created:
+            self.session.check()
+            _, public = draft_names(self.session.owner, plane)
+            plane.Label = public
+            self.session.remember(plane, True, False)
+            self.draft = None
+            self.refresh()
+
     def refresh(self, *args):
         if self.updating:
             return
@@ -255,6 +291,8 @@ class PlaneField(QtWidgets.QWidget):
             elif not self.new.isChecked():
                 self.saved = None
             new = self.new.isChecked()
+            self.history_option.setVisible(new and (plane is None or
+                                           (local(plane) and plane in self.session.created)))
             self.field.setVisible(not new)
             name = ''
             if not new and ref:
@@ -283,6 +321,7 @@ class PlaneField(QtWidgets.QWidget):
             self.updating = False
 
     def edit_unavailable(self):
+        self.history_option.hide()
         self.field.clear()
         self.feedback.show()
         self.clear_action.setVisible(True)
@@ -292,6 +331,7 @@ class PlaneField(QtWidgets.QWidget):
 
     def reset(self):
         self.saved = self.draft = None
+        self.history_option.setChecked(False)
         with QtCore.QSignalBlocker(self.new):
             self.existing.setChecked(True)
         self.refresh()
@@ -307,11 +347,15 @@ class PlaneField(QtWidgets.QWidget):
             self.session.child = child
             child.destination = self
             self.suspend()
-            child.task_history = QtWidgets.QCheckBox('Add to component history')
-            child.task_history.setObjectName('AddPlaneToHistory')
-            child.task_history.setSizePolicy(QtWidgets.QSizePolicy.Maximum, QtWidgets.QSizePolicy.Fixed)
-            child.method_group.body.addWidget(child.task_history)
-            child.configure_sharing()
+            # Only the parent that owns an uncommitted draft can publish it.
+            child.task_history = None
+            if feature is None or (local(feature) and feature in self.session.created):
+                child.task_history = history_option()
+                child.method_group.body.addWidget(child.task_history)
+                child.configure_sharing()
+                child.task_history.setChecked(self.history_option.isChecked())
+            elif local(feature):
+                child.names.hide()
             heading = QtWidgets.QLabel(self.title + '  /  ' + ('Edit Plane' if feature else 'Create Plane'))
             heading.setWordWrap(True)
             child.form.layout().insertWidget(0, heading)
@@ -386,6 +430,7 @@ class PlaneField(QtWidgets.QWidget):
             Gui.Selection.addObserver(task, 0)
         task_selection.begin(task)
         if result is not None:
+            self.history_option.setChecked(False)
             link = (result, '')
             if self.new.isChecked():
                 self.draft = link if local(result) else None
@@ -411,24 +456,7 @@ def attach(task, field, title, read, write):
 class ChildPlane(PlanePanel):
     def configure_sharing(self):
         toggle = self.task_history
-        if self.feature is not None and not local(self.feature):
-            toggle.setChecked(True)
-            toggle.setEnabled(False)
-            toggle.setToolTip('Shared planes stay in History. Choose New Plane for a separate private plane.')
-            return
-
-        toggle.setToolTip('Share this plane in component History. Once shared, it stays public.')
-        exclude = (self.feature,) if self.feature is not None else ()
-        private, public = result_names.defaults(self.definition, ['Private_Plane', 'Plane'], exclude=exclude)
-        if self.feature is not None:
-            # Older automatic private labels used the public Plane_XX pattern.
-            # Preserve a custom name, including a name entered in Properties.
-            import re
-            label = self.feature.Label
-            if not re.fullmatch(r'Plane_[0-9]+', label):
-                private = label
-                if not re.fullmatch(r'Private_Plane_[0-9]+', label):
-                    public = label
+        private, public = draft_names(self.definition, self.feature)
         self.public_label = public
         self.private_label = private
         self.names.hide()
@@ -448,7 +476,8 @@ class ChildPlane(PlanePanel):
             document.require_predecessors(self.definition, parent.feature,
                                           self.refs + self.origin_refs + self.axis_refs)
             plane = self.save_plane('X' if self.x_choice.isChecked() else 'Y', self.flip.isChecked())
-            self.destination.session.remember(plane, self.task_history.isChecked(), self.feature is None)
+            shared = self.task_history is not None and self.task_history.isChecked()
+            self.destination.session.remember(plane, shared, self.feature is None)
             self.result = plane
             return True
         except Exception as error:
