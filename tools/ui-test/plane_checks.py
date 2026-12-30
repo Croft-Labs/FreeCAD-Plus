@@ -818,11 +818,21 @@ def check_plane_returns(ui, output, progress):
             wait(330)
             wait(230)
             assert task.links[key] == (support, '') and picker.field.text()
+            # Exercise the focus chain that used to redirect the next pick
+            # to Profile when Clear disabled itself after a History selection.
+            QtWidgets.QWidget.setTabOrder(picker.clear_button, task.profiles)
+            picker.window().activateWindow()
+            QtWidgets.QApplication.setActiveWindow(picker.window())
+            picker.clear_button.setFocus()
+            wait(100)
+            assert picker.clear_button.hasFocus()
+            profile = list(task.refs)
             click(picker.clear_button)
             assert key not in task.links and task.pick == key, (key, task.pick)
+            assert picker.field.hasFocus() and not picker.clear_button.isEnabled()
             pick_face('Face6')
             wait(220)
-            assert task.links[key] == (support, '')
+            assert task.links[key] == (support, '') and task.refs == profile
             end['kind'].setCurrentIndex(1)
             wait(260)
             assert task.links[key] == (support, 'Face6') and 'Face6' in field.field.text()

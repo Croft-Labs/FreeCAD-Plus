@@ -360,6 +360,10 @@ class GeometryField(QtWidgets.QWidget):
             self.changed.emit()
 
     def clear(self):
+        # Disabling a focused Clear button advances Qt focus to the next
+        # control, which can redirect the next viewport pick to another field.
+        if self.clear_button.hasFocus():
+            self.field.setFocus()
         self.collector.clear()
         self.refresh()
         self.changed.emit()
