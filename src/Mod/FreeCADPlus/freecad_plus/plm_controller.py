@@ -779,6 +779,10 @@ class Controller:
         return self.open_working(path, key, child, configuration=configuration)
 
     def open_working(self, path, key, child=None, *, configuration=None):
+        if not child:
+            resumed = self.resume_assembly(path)
+            if resumed is not NotImplemented:
+                return resumed
         doc = document.open_document(path)
         from .collection_panel import _visible
         _visible(doc)
@@ -825,6 +829,41 @@ class Controller:
             part_identity.renumber(part, value.strip())
             self.changed("Part number edited. Save the working copy, then Check In to record it.")
 
+    def resume_assembly(self, path):
+        """Open a split checkout through the same protected view as Open Project."""
+        from croft_plm import digest
+        from .plm_catalog import ProjectWorkspace
+
+        path = Path(path).resolve()
+        if not path.is_relative_to(self.library.working):
+            return NotImplemented
+        active = self.c.checkouts()
+        owner = next((row for row in active.values() if row["actor_id"] == self.c.actor
+                      and Path(row["working_path"]).resolve() == path), None)
+        if not owner or not self.c.placements(owner["revision_id"]):
+            return NotImplemented
+        key = owner["revision_id"]
+        config = ProjectWorkspace(self.c).configuration(key)
+        graph = self.library.graph(key, path, configuration=config)
+        # The adjacent files are reference copies. Never silently shadow local edits.
+        changed = False
+        for filename, revision in graph.items():
+            if filename == path:
+                continue
+            row = self.c.revision(revision)
+            work = active.get(row["part_id"])
+            if (work and work["actor_id"] == self.c.actor and work["revision_id"] == revision
+                    and Path(work["working_path"]).resolve() != filename
+                    and digest(Path(work["working_path"])) != row["sha256"]):
+                changed = True
+                break
+        if not changed:
+            return NotImplemented
+        if any(filename != path and digest(filename) != self.c.revision(rid)["sha256"]
+               for filename, rid in graph.items()):
+            raise ValueError("Review the changed local dependencies before resuming this assembly.")
+        return self.open_saved_document(key, resume=True, configuration=config)
+
     def open_project(self, key, *, latest=True):
         from .plm_catalog import ProjectWorkspace
 
@@ -841,7 +880,9 @@ class Controller:
                 getattr(previous, "paths", None) == getattr(configuration, "paths", None)):
             sub = self.saved_documents[key]
             area.setActiveSubWindow(sub)
-            return
+            graph, _ = self.saved_graphs[key]
+            return next(d for d in App.listDocuments().values()
+                        if d.FileName and graph.get(Path(d.FileName).resolve()) == key)
         revision = self.c.revision(key)
         temp = TemporaryDirectory(prefix="CroftReadOnly-")
         try:
@@ -935,6 +976,8 @@ class Controller:
         Gui.getDocument(doc.Name).activeView().fitAll()
         if panel._panel:
             panel._panel.schedule()
+
+        return doc
 
     def inspect(self, key):
         from pivy import coin

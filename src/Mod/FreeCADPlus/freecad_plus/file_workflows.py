@@ -237,7 +237,10 @@ def _open_file(filename):
         return None
     if Path(path).suffix.lower() == '.cadprt':
         try:
-            result = document.open_document(path)
+            from . import plm_ui
+            result = plm_ui.open_checkout_assembly(path)
+            if result is NotImplemented:
+                result = document.open_document(path)
         except external.MissingReference:
             from .file_search_task import recover_open
             result = recover_open(path)

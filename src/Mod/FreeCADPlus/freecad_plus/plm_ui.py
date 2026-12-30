@@ -143,6 +143,12 @@ def save_snapshot_document(name, include_children=True):
     return _controller.save_snapshot_document(App.getDocument(name), include_children=include_children)
 
 
+def open_checkout_assembly(path):
+    if _controller is not None:
+        return _controller.resume_assembly(path)
+    return NotImplemented
+
+
 def refresh():
     from . import toolbars
     if toolbars._controller:
