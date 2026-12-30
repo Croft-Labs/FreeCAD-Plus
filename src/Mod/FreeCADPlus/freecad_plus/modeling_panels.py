@@ -27,6 +27,16 @@ class MainModelingPanel(ModelingPanel):
 
 
 class RevolvePanel(MainModelingPanel, RevolveTask):
+    def accepts_vertices(self):
+        return self.pick in ('axis_start', 'axis_end') and self.axis.currentText() == axis_picker.TWO_POINTS
+
+    def selection_references(self):
+        links = revolution.active_links(self.links, self.axis.currentText())
+        return list(self.refs) + list(links.values())
+
+    def input_references(self):
+        return [ref for ref in self.selection_references() if ref != self.links.get('target')]
+
     def update_layout(self):
         self.second.setVisible(self.sides.currentText()=='Two sides')
         self.start_row.setVisible(self.start_type.currentText()=='Reference')
@@ -50,7 +60,9 @@ class RevolvePanel(MainModelingPanel, RevolveTask):
 
     def picker_changed(self, key):
         super().picker_changed(key)
-        if key == 'axis_start' and key in self.links and 'axis_end' not in self.links:
+        if key in ('axis_start', 'axis_end') and key not in self.links:
+            self.activate_picker(key)
+        elif key == 'axis_start' and key in self.links and 'axis_end' not in self.links:
             self.activate_picker('axis_end')
 
     def selection_section(self):

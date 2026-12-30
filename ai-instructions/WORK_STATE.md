@@ -1,3 +1,9 @@
+## Axis selection corrections | December 29, 2026
+
+Reproduced stale pattern references (956bdb57). The complete isolated suite passed
+(285e2456). Installed regression checks passed (c9ae27f6) on disposable inputs.
+Backup axis-selection-20261229-202829 and installation hashes verified.
+
 ## Shared axis picker | December 29, 2026
 
 Full isolated Plane suite passed (20ed3b49). Installed checks (a6e32660) cover

@@ -107,6 +107,8 @@ def references(task):
     if module == 'appearance_task':
         # Its established face overlay keeps its contrast/hover behavior.
         return [(obj, '') for obj, face in task.targets() if face is None]
+    if hasattr(task, 'selection_references'):
+        return list(dict.fromkeys(task.selection_references()))
     values = []
     def add(value):
         if isinstance(value, dict):

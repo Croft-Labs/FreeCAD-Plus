@@ -41,6 +41,17 @@ def references(feature):
             for key, prop in LINKS.items() if getattr(feature, prop, None)}
 
 
+def active_links(links, mode):
+    """Keep draft choices in the editor but only evaluate the visible axis."""
+    result = dict(links)
+    if mode != 'Selected axis / line':
+        result.pop('axis', None)
+    if mode != axis_picker.TWO_POINTS:
+        result.pop('axis_start', None)
+        result.pop('axis_end', None)
+    return result
+
+
 def validate(definition, refs, links, values, feature=None, *, stored=False):
     v = dict(DEFAULTS, **values)
     for key in ('start_offset', 'angle', 'angle2', 'offset', 'offset2'):
@@ -52,6 +63,7 @@ def validate(definition, refs, links, values, feature=None, *, stored=False):
                          ('end2', ENDS), ('axis', AXES)):
         if v[key] not in choices:
             raise ValueError('Unsupported Revolve setting: ' + key)
+    links = active_links(links, v['axis'])
     # Deleted picks can all become ?Edge1. Check before canonicalization deduplicates them.
     missing = {}
     def check_pick(role, source, sub):
@@ -106,9 +118,6 @@ def validate(definition, refs, links, values, feature=None, *, stored=False):
             raise ValueError('Pick a rotation axis.' if key == 'axis' else 'Pick a start face or plane.')
     if v['axis'] == axis_picker.TWO_POINTS:
         axis_picker.through(definition, links.get('axis_start'), links.get('axis_end'))
-    else:
-        links.pop('axis_start', None)
-        links.pop('axis_end', None)
     for suffix, key in (('', 'limit'), ('2', 'secondlimit')):
         if suffix and v['sides'] != 'Two sides':
             links.pop(key, None)

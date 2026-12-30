@@ -1,3 +1,8 @@
+## Completed December 29, 2026 — Axis reselection
+
+Clearing either point reactivates that field. Only the active axis references
+are highlighted, and point fields use the viewport endpoint hints.
+
 ## Completed December 29, 2026 — Shared axis picker
 
 Revolve and linear and polar pattern steps support an ordered pair of linked 3D points.

@@ -567,6 +567,16 @@ def check_plane_returns(ui, output, progress):
                 wait(220)
             wait(440)
             assert (step.start_ref, step.end_ref) == (a,b), (step.start_ref, step.end_ref, task.status.text())
+            from freecad_plus import task_selection
+            highlights = task_selection.references(task)
+            assert a in highlights and b in highlights and (axis, 'Edge1') not in highlights, highlights
+            click(task.pickers[step, 'end_ref'].clear_button)
+            assert step.end_ref is None and task.accepts_vertices()
+            task.addSelection(trial.Name, axis.Name, 'Vertex1')
+            assert step.end_ref is None
+            task.addSelection(trial.Name, axis.Name, 'Vertex2')
+            assert step.end_ref == b and task.refs == [(source, '')]
+            assert not task.accepts_vertices()
             for role in ('start_ref', 'end_ref'):
                 picker = task.pickers[step, role]
                 for control in (picker.field, picker.clear_button):
@@ -601,6 +611,14 @@ def check_plane_returns(ui, output, progress):
             task.addSelection(trial.Name, axis.Name, sub)
         wait(420)
         assert task.links.get('axis_start') == a and task.links.get('axis_end') == b, task.status.text()
+        click(task.pickers['axis_start'].clear_button)
+        assert task.accepts_vertices() and 'axis_start' not in task.links
+        task.addSelection(trial.Name, axis.Name, 'Vertex1')
+        assert task.links['axis_start'] == a and task.links['axis_end'] == b
+        task.axis.setCurrentIndex(0)
+        assert a not in task_selection.references(task) and b not in task_selection.references(task)
+        task.axis.setCurrentText(axis_picker.TWO_POINTS)
+        wait(340)
         click(task.completion.done)
         assert task.closed, task.status.text()
         assert revolution.references(task.result)['axis_end'] == b

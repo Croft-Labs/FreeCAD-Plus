@@ -129,6 +129,20 @@ class TrimPanel(StandalonePanel,TrimTask):
 
 
 class TransformPanel(StandalonePanel,TransformTask):
+    def selection_references(self):
+        return self.input_references()
+
+    def accepts_vertices(self):
+        if not isinstance(self.pick_step, tuple):
+            return False
+        step, role = self.pick_step
+        return (step in self.form.steps and step.reference.currentIndex() == axis_picker.POINT_MODE
+                and self.pickers[step, role].isVisible())
+
+    def step_changed(self, index):
+        self.pick_step = None
+        task_selection.changed(self)
+
     def geometry_issue(self,error):
         from .task_panel import Issue
         step=next((step for step in self.form.steps if step.reference.currentIndex()==3 and not step.ref),None)
@@ -151,6 +165,8 @@ class TransformPanel(StandalonePanel,TransformTask):
     @property
     def links(self):return {}
     def configure_shared(self):
+        if hasattr(self.form, 'stack'):
+            self.form.stack.currentChanged.connect(self.step_changed)
         self.form.objects=self.add_picker('sources',self.form.objects,title='Selected bodies / sheets',removed=(self.form.remove,self.form.clear))
         self.form.objects.setFixedHeight(100)
         for group in self.form.findChildren(QtWidgets.QGroupBox):
@@ -168,6 +184,8 @@ class TransformPanel(StandalonePanel,TransformTask):
         for key in list(self.pickers):
             if isinstance(key, tuple):
                 if key[0] not in self.form.steps:
+                    if self.pick_step == key:
+                        self.pick_step = None
                     self.pickers.pop(key)
                 continue
             if key!='sources' and key not in self.form.steps:
@@ -243,7 +261,12 @@ class TransformPanel(StandalonePanel,TransformTask):
         elif isinstance(key, tuple):
             step, role = key
             setattr(step, role, refs[0] if refs else None)
-            self.pick_step = (step, 'end_ref') if refs and role == 'start_ref' and not step.end_ref else None
+            if not refs:
+                self.pick_step = key
+            elif role == 'start_ref' and not step.end_ref:
+                self.pick_step = (step, 'end_ref')
+            else:
+                self.pick_step = None
         else:key.ref=refs[0] if refs else None
         self.fields();self.schedule()
     def has_inputs(self):return bool(self.refs)
