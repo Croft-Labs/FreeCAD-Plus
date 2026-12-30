@@ -6,7 +6,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide6 import QtCore, QtWidgets
 
-from . import document, planes, task_selection, editing
+from . import document, planes, task_selection, editing, result_names
 from .construction_panels import PlanePanel
 from .task_panel import Issue, ValidationFailure
 
@@ -61,8 +61,10 @@ class PlaneSession:
             plane.addProperty('App::PropertyBool', 'PlusLocalPlane', 'Plane')
             plane.setEditorMode('PlusLocalPlane', 2)
             plane.Visibility = shared
-        if 'PlusLocalPlane' in plane.PropertiesList:
             plane.PlusLocalPlane = not shared
+        elif shared and local(plane):
+            # Promotion keeps the same object and all existing geometry links.
+            plane.PlusLocalPlane = False
         feature = self.task.feature
         if new and feature is not None:
             # Insert the support before the feature being edited, even in a
@@ -308,12 +310,8 @@ class PlaneField(QtWidgets.QWidget):
             child.task_history = QtWidgets.QCheckBox('Add to component history')
             child.task_history.setObjectName('AddPlaneToHistory')
             child.task_history.setSizePolicy(QtWidgets.QSizePolicy.Maximum, QtWidgets.QSizePolicy.Fixed)
-            child.task_history.setChecked(feature is not None and not local(feature))
-            child.task_history.setEnabled(feature is None or local(feature))
-            child.task_history.setToolTip('Share this plane with other features. Otherwise it belongs to this feature.')
             child.method_group.body.addWidget(child.task_history)
-            child.names.setVisible(child.task_history.isChecked())
-            child.task_history.toggled.connect(child.names.setVisible)
+            child.configure_sharing()
             heading = QtWidgets.QLabel(self.title + '  /  ' + ('Edit Plane' if feature else 'Create Plane'))
             heading.setWordWrap(True)
             child.form.layout().insertWidget(0, heading)
@@ -390,7 +388,7 @@ class PlaneField(QtWidgets.QWidget):
         if result is not None:
             link = (result, '')
             if self.new.isChecked():
-                self.draft = link
+                self.draft = link if local(result) else None
             self.write(link)
         self.refresh()
         if hasattr(task, 'render'):
@@ -411,6 +409,38 @@ def attach(task, field, title, read, write):
 
 
 class ChildPlane(PlanePanel):
+    def configure_sharing(self):
+        toggle = self.task_history
+        if self.feature is not None and not local(self.feature):
+            toggle.setChecked(True)
+            toggle.setEnabled(False)
+            toggle.setToolTip('Shared planes stay in History. Choose New Plane for a separate private plane.')
+            return
+
+        toggle.setToolTip('Share this plane in component History. Once shared, it stays public.')
+        exclude = (self.feature,) if self.feature is not None else ()
+        private, public = result_names.defaults(self.definition, ['Private_Plane', 'Plane'], exclude=exclude)
+        if self.feature is not None:
+            # Older automatic private labels used the public Plane_XX pattern.
+            # Preserve a custom name, including a name entered in Properties.
+            import re
+            label = self.feature.Label
+            if not re.fullmatch(r'Plane_[0-9]+', label):
+                private = label
+                if not re.fullmatch(r'Private_Plane_[0-9]+', label):
+                    public = label
+        self.public_label = public
+        self.private_label = private
+        self.names.hide()
+        self.names.field.setText(private)
+        toggle.toggled.connect(self.set_shared_name)
+
+    def set_shared_name(self, shared):
+        if not shared:
+            self.public_label = self.names.field.text()
+        self.names.setVisible(shared)
+        self.names.field.setText(self.public_label if shared else self.private_label)
+
     def commit(self):
         self.origin_visibility.restore()
         try:

@@ -55,7 +55,7 @@ def feature_stem(name):
 
 
 def automatic_name(obj, counts):
-    stem = feature_stem(family(obj))
+    stem = 'Private_Plane' if getattr(obj, 'PlusLocalPlane', False) else feature_stem(family(obj))
     counts[stem] = counts.get(stem, 0) + 1
     return f'{stem}_{counts[stem]:02d}'
 
@@ -69,7 +69,9 @@ def feature_name(obj, owner):
     """Use the same History sequence for tasks, including grouped features."""
     from . import document
     counts = {}
-    for feature in document.history_rows(owner.Document, owner):
+    sequence = (document.history(owner.Document, owner) if getattr(obj, 'PlusLocalPlane', False)
+                else document.history_rows(owner.Document, owner))
+    for feature in sequence:
         name = automatic_name(feature, counts)
         if feature == obj:
             return name

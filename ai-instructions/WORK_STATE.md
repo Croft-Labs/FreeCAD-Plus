@@ -1,3 +1,7 @@
+## 2026-12-30 · Plane promotion verified
+
+Disposable guarded plane-methods run 19f451ca passed all workflows. Installed smoke c61702d8 verified locked sharing, separate private replacement, naming, and cancellation. Four files backed up in private-planes-20261230-092055 and verified.
+
 ## History row and support ordering | December 29, 2026
 
 Reproduced the same-name private support conflict on a disposable copy (cb0134f4).

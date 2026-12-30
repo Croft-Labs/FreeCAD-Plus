@@ -1,3 +1,7 @@
+## 2026-12-30 · One-way plane sharing
+
+Private supports use Private_Plane_XX. Sharing assigns a public Plane_XX default and preserves links. A separate New Plane can replace a feature's support while the shared plane stays in History.
+
 ## Completed December 29, 2026 — Reorder features with private support planes
 
 A local support travels with the first feature that consumes it. History still

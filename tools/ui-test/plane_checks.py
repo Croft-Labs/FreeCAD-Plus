@@ -329,6 +329,9 @@ def check_plane_returns(ui, output, progress):
         child = parent.plane_session.child
         assert child and not hasattr(child, 'plane_session')
         assert child.task_history.isChecked() == bool(edit and not plane_child.local(child.feature))
+        if edit and not plane_child.local(child.feature):
+            assert not child.task_history.isEnabled()
+            assert child.names.field.text() == child.feature.Label
         if cancel:
             click(child.completion.cancel)
             assert parent.plane_session.child is None
@@ -375,6 +378,9 @@ def check_plane_returns(ui, output, progress):
         plane = act(task, field, dist=6)
         assert plane_child.local(plane)
         name = plane.Name
+        assert plane.Label == 'Private_Plane_01', plane.Label
+        from freecad_plus import history_operations
+        assert history_operations.feature_name(plane, owner) == 'Private_Plane_01'
         act(task, field, edit=True, cancel=True)
         assert field.read() == plane and abs(plane.Offset.Value - 6) < 1e-6
         click(task.completion.apply)
@@ -392,8 +398,39 @@ def check_plane_returns(ui, output, progress):
         task = sketch_task.show(sketch)
         wait(280)
         assert act(task, task.support_actions, True, True) == plane
+        assert task.support_actions.existing.isChecked()
+        assert not plane_child.local(plane) and plane.Label == 'Plane_01', plane.Label
+        assert plane.Name == name and sketch.PlaneReferences[0][0] == plane
         click(task.completion.done)
         check_history(plane, True)
+
+        progress(output, 'step', action='shared-plane-new-private-support')
+        task = sketch_task.show(sketch)
+        wait(320)
+        field = task.support_actions
+        assert field.existing.isChecked() and field.read() == plane
+        assert act(task, field, edit=True, share=True) == plane
+        assert not plane_child.local(plane) and plane.Label == 'Plane_01'
+        replacement = act(task, field, dist=9)
+        assert replacement != plane and plane_child.local(replacement)
+        assert replacement.Label == 'Private_Plane_01', replacement.Label
+        assert not plane_child.local(plane) and task.support_actions.read() == replacement
+        click(field.action)
+        editor = task.plane_session.child
+        click(editor.task_history)
+        assert editor.names.field.text() == 'Plane_02'
+        editor.names.field.setText('Custom support')
+        click(editor.task_history)
+        assert editor.names.field.text() == 'Private_Plane_01'
+        click(editor.task_history)
+        assert editor.names.field.text() == 'Custom support'
+        click(editor.completion.cancel)
+        assert replacement.Label == 'Private_Plane_01'
+        replacement_name = replacement.Name
+        click(task.completion.cancel)
+        assert trial.getObject(replacement_name) is None and trial.getObject(name) == plane
+        assert sketch.PlaneReferences[0][0] == plane and plane.Label == 'Plane_01'
+        assert not plane_child.local(plane) and not trial.HasPendingTransaction
 
         progress(output, 'step', action='existing-plane-view-and-history')
         plane.Visibility = True
@@ -789,6 +826,8 @@ def check_plane_returns(ui, output, progress):
         result.touch()
         trial.recompute()
         assert plane_child.local(first) and not plane_child.local(last)
+        assert first.Label.startswith('Private_Plane_') and last.Label.startswith('Plane_')
+        assert first.Name != last.Name
         assert extrusion.references(result)['start'][0] == first and extrusion.references(result)['limit'][0] == last
         assert result.Shape.isValid() and abs(result.Shape.Volume - math.pi * 25 * 15) < 0.005
         owner = extrusion.owner(result)

@@ -1996,6 +1996,10 @@ a group member or an independent blocker. Follow its links to enforce real input
 dependencies. Shared planes retain their own rows even with the visibility eye off.
 Use one Undo entry for the move and keep the attachment intact.
 
+## Permanent plane sharing
+
+New Plane starts private with an independent Private_Plane_XX sequence. Add to component history suggests the next public Plane_XX, counting renamed public planes. Preserve custom nicknames. When editing a shared plane keep the checkbox checked and disabled. New Plane creates an independent support. Cancel restores the previous attachment and removes the draft.
+
 ## New Plane workflow revision — November 21, 2026
 
 Owner direction: New Plane opens in the right-hand Tasks panel. Remove the

@@ -35,9 +35,16 @@ def defaults(owner, bases, *, style='native', exclude=()):
     if style == 'native':used.update(o.Name for o in owner.Document.Objects if o not in exclude)
     result = []
     for base in bases:
-        if base in ('Sketch', 'Plane', 'Reference image', 'Reference Image') and style == 'native':
+        if base in ('Sketch', 'Plane', 'Private_Plane', 'Reference image', 'Reference Image') and style == 'native':
             stem = 'Ref_Image' if base.startswith('Reference') else base
-            candidates = (f'{stem}_{i:02d}' for i in count(1))
+            start = 1
+            if base == 'Plane':
+                # Public planes with nicknames such as Station A still occupy
+                # public History numbers even if their labels do not.
+                from . import planes
+                start += sum(1 for obj in owner.Group if obj not in exclude and planes.is_plane(obj)
+                             and not getattr(obj, 'PlusLocalPlane', False))
+            candidates = (f'{stem}_{i:02d}' for i in count(start))
         elif style == 'mesh':
             stem = identifier(owner.Label) + '_Mesh'
             candidates = (f'{stem}{i:03d}' for i in count(1))
