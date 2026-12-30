@@ -649,20 +649,22 @@ class Library:
                 doc.recompute()
                 _save_snapshot_copy(doc, copy)
                 with relocated_part(copy, path, links, source_directory=source.parent) as relocated:
-                    shutil.copyfile(relocated, stage)
-                    identity = stage.stat()
+                    identity = None
                     try:
+                        shutil.copyfile(relocated, stage)
+                        identity = stage.stat()
                         graph = external.archive_graph(stage, include_excluded=True)
                         saved_hash = digest(stage)
                     except PermissionError as error:
-                        if error.filename and Path(error.filename) != stage:
+                        if error.filename and Path(error.filename) not in (stage, relocated):
                             raise
-                        # An exclusive lock can prevent even reading the staged copy.
-                        # Only retry cleanup if it later matches the exact source.
-                        saved_hash = digest(relocated)
+                        # Only a completed copy can be matched to its source for
+                        # deferred cleanup if an exclusive lock prevents validation.
+                        if identity is not None:
+                            saved_hash = digest(relocated)
                         raise ValueError(
-                            f"Cannot verify the temporary save for {row['part_number']} at {path}. "
-                            "Check file access and retry Save."
+                            f"Cannot prepare the save for {row['part_number']} at {path}. "
+                            "Check file and folder permissions, then retry Save."
                         ) from error
                 header = graph[stage]
                 dependencies = graph.keys() - {stage}
