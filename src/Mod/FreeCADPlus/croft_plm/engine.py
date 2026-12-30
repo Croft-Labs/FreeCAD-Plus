@@ -593,13 +593,26 @@ class Catalog:
         self.require_writer()
         self.vault.bind(self.workspace)
         self._db.execute("BEGIN IMMEDIATE")
+        before = self._db.total_changes
         try:
             yield
             self._db.commit()
-            self._dirty = True
+            if self._db.total_changes != before:
+                self._dirty = True
         except BaseException:
             self._db.rollback()
             raise
+
+    @contextmanager
+    def guard_checkout(self, part, revision, head, token, path):
+        """Keep checkout changes out of the final working-file replacement."""
+        with self._work_transaction():
+            current = self.checkouts().get(part)
+            if (not current or current["id"] != token or current["actor_id"] != self.actor
+                    or current["revision_id"] != revision or current["expected_id"] != head
+                    or Path(current["working_path"]).resolve() != path or self.head(part)["id"] != head):
+                raise ValueError("The checkout changed while saving. Review your edits and resume the latest working copy.")
+            yield
 
     def begin_work(self, entries):
         """Acquire all requested owners together. Materializing files alone never locks them."""

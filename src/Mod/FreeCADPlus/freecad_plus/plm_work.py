@@ -651,10 +651,15 @@ class Library:
                 verify_dependencies()
                 if self.checkout_digest(path, row) != fingerprint:
                     raise ValueError("The working copy changed while saving.")
-                os.replace(stage, path)
+                with self.catalog.guard_checkout(part, revision, head, acquired, path):
+                    os.replace(stage, path)
         except BaseException:
             if previous is None and acquired is not None:
-                self.end_work(path)
+                current = self.catalog.checkouts().get(part)
+                if current and current["id"] == acquired:
+                    self.catalog.end_work([acquired])
+                    self.sync_work()
+                    self.saved()
             raise
         finally:
             stage.unlink(missing_ok=True)
