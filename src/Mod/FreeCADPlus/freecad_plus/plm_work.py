@@ -135,6 +135,13 @@ class Plan(dict):
         self.conversion = None
 
 
+class DraftRecoveryError(ValueError):
+    def __init__(self, folder, cause):
+        super().__init__(f"Draft could not be confirmed. Your tab is still open. "
+                         f"Review the recovery files before retrying.\n{cause}")
+        self.recovery_folder = folder
+
+
 class Library:
     def __init__(self, catalog, prefs):
         self.catalog = catalog
@@ -585,7 +592,130 @@ class Library:
                 continue
             del self._pending_save_cleanup[stage]
 
-    def save_snapshot_edit(self, doc, revision, head, *, previous=None, configuration=None):
+    def snapshot_conflict(self, row, previous):
+        """Return a reason and an optional reviewed checkout for an explicit draft."""
+        part = row["part_id"]
+        head = self.catalog.head(part)
+        if not head:
+            return "The component is unavailable. Review its revision history.", None
+        if head["id"] != row["id"]:
+            return f"{head['label']} is now current. Review the newer revision before checking in.", None
+        active = self.catalog.checkouts().get(part)
+        if active is None:
+            if previous is None:
+                return None
+            return "The checkout ended while this tab was open.", None
+        if active["actor_id"] != self.catalog.actor:
+            return "Another user has this component checked out.", None
+        if active["revision_id"] != row["id"] or active["expected_id"] != head["id"]:
+            return "The working copy is based on a different revision.", None
+        path = Path(active["working_path"])
+        if (path.resolve() != path or not path.is_relative_to(self.working)
+                or path.is_relative_to(self.catalog.vault.root)):
+            return "Review the working copy location before checking in.", None
+        if self._checkout_open(path):
+            return "The working copy is open separately.", None
+        try:
+            fingerprint = self.checkout_digest(path, row)
+        except ValueError as error:
+            return str(error), None
+        ticket = (path, fingerprint, active["id"])
+        if previous and (previous[0], previous[2]) != (path, active["id"]):
+            return "The checkout was replaced while this tab was open.", None
+        if fingerprint != (previous[1] if previous else row["sha256"]):
+            return "Your open edits differ from your PLM working copy.", ticket
+        return None
+
+    @staticmethod
+    def _checkout_open(path):
+        return any(doc.FileName and Path(doc.FileName).resolve() == path
+                   for doc in App.listDocuments().values())
+
+    def recovery_folder(self):
+        # Keep these editable archives out of both the vault and the checkout list.
+        location = self.working.parent / "Recovery"
+        if location.resolve() != location or location.is_relative_to(self.catalog.vault.root):
+            raise ValueError("Choose a local recovery location outside the vault.")
+        folder = location / uuid4().hex[:16]
+        folder.mkdir(parents=True)
+        return folder
+
+    @staticmethod
+    def _recovery_archive(source, folder, *, doc=None):
+        """Preserve the owner and the relative layout of its saved references."""
+        from .assembly_bundle import relocated_part
+
+        source = Path(source).resolve(strict=True)
+        graph = external.archive_graph(source, include_excluded=True)
+        root = Path(os.path.commonpath([p.parent for p in graph]))
+        links = {path: folder / path.relative_to(root) for path in graph}
+        target = links[source]
+        for original, destination in links.items():
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            if original == source and doc is not None:
+                continue
+            code = digest(original)
+            shutil.copyfile(original, destination)
+            if digest(destination) != code or digest(original) != code:
+                raise ValueError(f"{original.name} changed during recovery. Retry Save.")
+        if doc is not None:
+            if doc.Partial or doc.Restoring or doc.HasPendingTransaction or App.getActiveTransaction():
+                raise ValueError("Finish the current edit before saving a recovery copy.")
+            with tempfile.TemporaryDirectory(dir=folder) as temp:
+                copy = Path(temp) / source.name
+                doc.recompute()
+                _save_snapshot_copy(doc, copy)
+                with relocated_part(copy, target, links, source_directory=source.parent) as saved:
+                    shutil.copyfile(saved, target)
+        restored = external.archive_graph(target, include_excluded=True)
+        if (restored[target]["uid"] != graph[source]["uid"]
+                or restored[target].get("part_id") != graph[source].get("part_id")
+                or not restored.keys() <= set(links.values())):
+            raise ValueError("Could not verify the recovery file and its links.")
+        return target
+
+    def recover_snapshot(self, doc, row, previous, ticket, note, configuration):
+        """Preserve both versions before using the ordinary guarded Save and Check In."""
+        folder = self.recovery_folder()
+        current = self._recovery_archive(doc.FileName, folder / "Current", doc=doc)
+        if ticket is None:
+            return None, current, ""
+        part, revision = row["part_id"], row["id"]
+        path, fingerprint, token = ticket
+        try:
+            conflict = self.snapshot_conflict(row, previous)
+            if not conflict or conflict[1] != ticket:
+                raise ValueError("The checkout changed. Review the current working copy and try again.")
+            prior = self._recovery_archive(path, folder / "Previous")
+            header = external.archive_graph(prior, include_excluded=True)[prior]
+            if header.get("part_id") != part or header["uid"] != row["document_uid"]:
+                raise ValueError("The working copy belongs to another component. Review its identity.")
+            if digest(prior) != fingerprint:
+                raise ValueError("The working copy changed during backup. Retry Save.")
+            saved = self.save_snapshot_edit(
+                doc, revision, revision, previous=ticket, configuration=configuration, prepared=current)
+            try:
+                plan = self.plan([path])
+                if (plan.tokens.get(part) != token or plan[part].sha256 != saved[1]
+                        or plan[part].expected_head != revision):
+                    raise ValueError("The working copy or revision changed. Review it before retrying.")
+                results, warning = self.check_in(plan, {part: note}, None, note)
+            except Exception:
+                # A committed check-in can still raise during local cache refresh.
+                # Never roll back a newer checkout or an external file change.
+                if part in self.catalog.checkouts():
+                    with tempfile.TemporaryDirectory(dir=path.parent) as temp:
+                        restore = Path(temp) / path.name
+                        shutil.copyfile(prior, restore)
+                        with self.catalog.guard_checkout(part, revision, revision, token, path):
+                            if digest(path) == saved[1] and digest(restore) == fingerprint:
+                                os.replace(restore, path)
+                raise
+        except Exception as error:
+            raise DraftRecoveryError(folder, error) from error
+        return results[part], prior, warning
+
+    def save_snapshot_edit(self, doc, revision, head, *, previous=None, configuration=None, prepared=None):
         """Write the live owner into its checkout while its read-only tab stays open."""
         from .assembly_bundle import relocated_part
 
@@ -615,8 +745,7 @@ class Library:
                     or active["expected_id"] != head or Path(active["working_path"]).resolve() != path):
                 raise ValueError("The checkout changed. Resume the working copy before saving.")
             folder = path.parent
-        if any(other.FileName and Path(other.FileName).resolve() == path
-               for other in App.listDocuments().values()):
+        if self._checkout_open(path):
             raise ValueError("The working copy is open separately. Close it before saving here.")
         if self.checkout_digest(path, row) != fingerprint:
             raise ValueError("The working copy changed on disk. Open it to review those changes.")
@@ -647,8 +776,12 @@ class Library:
         try:
             with tempfile.TemporaryDirectory(dir=folder) as temporary:
                 copy = Path(temporary) / path.name
-                doc.recompute()
-                _save_snapshot_copy(doc, copy)
+                if prepared is None:
+                    doc.recompute()
+                    _save_snapshot_copy(doc, copy)
+                else:
+                    # Recovery preserves relative paths. Publish the exact reviewed edits.
+                    shutil.copyfile(prepared, copy)
                 with relocated_part(copy, path, links, source_directory=source.parent) as relocated:
                     identity = None
                     try:
@@ -683,6 +816,8 @@ class Library:
                 if self.checkout_digest(path, row) != fingerprint:
                     raise ValueError("The working copy changed while saving.")
                 with self.catalog.guard_checkout(part, revision, head, acquired, path):
+                    if prepared is not None and (self._checkout_open(path) or digest(path) != fingerprint):
+                        raise ValueError("The working copy was opened or changed while saving.")
                     try:
                         os.replace(stage, path)
                     except PermissionError as error:

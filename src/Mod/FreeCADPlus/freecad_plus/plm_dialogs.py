@@ -289,6 +289,113 @@ class CheckIn(Form):
                                      title=self.change.text().strip(), reason=self.reason.text().strip())
 
 
+class SaveDraftConflict(W.QDialog):
+    """Keep the editor open on Cancel, recovery-only saves and failed check-ins."""
+
+    def __init__(self, parent, row, assembly, reason, draft, save):
+        super().__init__(parent)
+        self.setObjectName("CroftSaveDraftConflict")
+        self.setWindowTitle("Save current edits as next draft" if draft else "Save current edits")
+        self.setMinimumWidth(640)
+        layout = W.QVBoxLayout(self)
+        layout.addWidget(heading(f"{row['part_number']} · {row['part_name']}", 21))
+        layout.addWidget(hint(f"Open revision {row['label']}"))
+        if assembly:
+            layout.addWidget(hint(f"Open in {assembly['part_name']} ({assembly['part_number']})"))
+        self.form = W.QWidget()
+        layout.addWidget(self.form)
+        fields = W.QVBoxLayout(self.form)
+        fields.setContentsMargins(0, 0, 0, 0)
+        fields.addWidget(hint(reason))
+        self.note = W.QLineEdit()
+        self.note.setAccessibleName("Change note for next draft")
+        if draft:
+            fields.addWidget(heading(f"{draft} will contain the edits in this tab.", 16))
+            fields.addWidget(hint("The existing working copy will be backed up separately. "
+                                  "Its edits won't be merged. Check-in ends this checkout."))
+            self.note.setPlaceholderText("Optional change note")
+            fields.addWidget(self.note)
+        else:
+            fields.addWidget(hint("Save a separate recovery copy and keep this tab open."))
+        self.status = hint("")
+        self.status.setTextInteractionFlags(C.Qt.TextSelectableByMouse)
+        self.status.hide()
+        layout.addWidget(self.status)
+        self.location = W.QLineEdit()
+        self.location.setReadOnly(True)
+        self.location.setAccessibleName("Recovery location")
+        self.location.hide()
+        layout.addWidget(self.location)
+        actions = W.QHBoxLayout()
+        self.cancel = button("Cancel", self.reject)
+        self.cancel.setDefault(True)
+        actions.addWidget(self.cancel)
+        actions.addStretch()
+        self.copy = button("Save Recovery Copy…", lambda: self.run(save, False), not draft)
+        actions.addWidget(self.copy)
+        self.draft = None
+        if draft:
+            self.draft = button(f"Save as Next Draft · {draft}", lambda: self.run(save, True), True)
+            actions.addWidget(self.draft)
+        self.folder = button("Open Recovery Folder", self.open_folder)
+        self.folder.hide()
+        actions.addWidget(self.folder)
+        self.committed = False
+        self.finish = button("Continue Editing", self.complete, True)
+        self.finish.hide()
+        actions.addWidget(self.finish)
+        layout.addLayout(actions)
+
+    def complete(self):
+        # A separate copy alone must never authorize a pending Close to discard edits.
+        if self.committed:
+            self.accept()
+        else:
+            self.reject()
+
+    def open_folder(self):
+        G.QDesktopServices.openUrl(C.QUrl.fromLocalFile(str(self.archive_folder)))
+
+    def show_archive(self, path):
+        self.archive_folder = path if path.is_dir() else path.parent
+        self.location.setText(str(path))
+        self.location.setCursorPosition(0)
+        self.location.show()
+        self.folder.show()
+
+    def run(self, save, publish):
+        try:
+            revision, path, warning = save(publish, self.note.text().strip())
+        except Exception as error:
+            from . import diagnostics
+            diagnostics.report(error, event="plm_draft_recovery_failed",
+                               context={"action": "Save as Next Draft" if publish else "Save Recovery Copy"})
+            self.status.setText(str(error))
+            self.status.show()
+            if getattr(error, "recovery_folder", None):
+                self.show_archive(error.recovery_folder)
+            if self.draft and publish:
+                self.draft.setEnabled(False)
+            self.adjustSize()
+            return
+
+        self.form.hide()
+        self.copy.hide()
+        self.cancel.hide()
+        if self.draft:
+            self.draft.hide()
+        self.setWindowTitle("Draft saved" if revision else "Recovery copy saved")
+        detail = (f"{revision} checked in. Your previous working copy is backed up here:"
+                  if revision else "Recovery copy saved. The PLM checkout is unchanged.")
+        self.status.setText(detail + (f"\n{warning}" if warning else ""))
+        self.status.show()
+        self.show_archive(path)
+        self.committed = bool(revision)
+        self.finish.show()
+        self.finish.setDefault(True)
+        self.adjustSize()
+
+
 class SaveSnapshotEdit(W.QDialog):
     def __init__(self, parent, row, assembly, submit):
         super().__init__(parent)

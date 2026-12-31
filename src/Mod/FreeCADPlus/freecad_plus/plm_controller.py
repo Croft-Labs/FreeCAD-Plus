@@ -10,7 +10,7 @@ from PySide6 import QtCore as C, QtWidgets as W
 
 from . import document, editing, isolation, panel, plm_ui, plm_work
 from .plm_browser import Browser
-from .plm_dialogs import Changes, CheckIn, Compare, NewPart, Release, Revise, SaveSnapshotEdit, title
+from .plm_dialogs import Changes, CheckIn, Compare, NewPart, Release, Revise, SaveDraftConflict, SaveSnapshotEdit, title
 from .plm_thumbnail_queue import ThumbnailQueue
 
 
@@ -686,10 +686,34 @@ class Controller:
             else:
                 self.changed(f"Saved {row['part_number']} to its checkout · {path}")
 
+        assembly = self.c.revision(key) if graph[source] != key else None
+        conflict = self.library.snapshot_conflict(row, previous)
+        if conflict:
+            reason, ticket = conflict
+            draft = plm_work.next_label(row) if ticket else None
+
+            def recover(publish, note):
+                if (selected.Name not in App.listDocuments() or App.getDocument(selected.Name) != selected
+                        or Path(selected.FileName).resolve() != source
+                        or self.saved_edits.get(source, (graph[source], None)) != (revision, previous)):
+                    raise ValueError("The open component changed. Select it and retry Save.")
+                config = self.saved_configurations.get(key) if revision == graph[source] else None
+                rid, archive, warning = self.library.recover_snapshot(
+                    selected, row, previous, ticket if publish else None, note, config)
+                if rid is None:
+                    return None, archive, warning
+                self.saved_edits[source] = (rid, None)
+                gui = Gui.getDocument(selected.Name)
+                if gui is not None:
+                    gui.Modified = False
+                label = self.c.revision(rid)["label"]
+                self.changed(f"Checked in {row['part_number']} · {label}", warning, rid)
+                return label, archive, warning
+
+            return SaveDraftConflict(self.window, row, assembly, reason, draft, recover).exec() == W.QDialog.Accepted
         if previous is not None or row["part_id"] in self.c.checkouts():
             submit(False, "")
             return True
-        assembly = self.c.revision(key) if graph[source] != key else None
         return SaveSnapshotEdit(self.window, row, assembly, submit).exec() == W.QDialog.Accepted
 
     def prepare_snapshot_open(self, graph, action):

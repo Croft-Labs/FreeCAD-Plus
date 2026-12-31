@@ -1,3 +1,18 @@
+## 2026-12-30 · PLM draft recovery
+
+The approved Save conflict dialog uses local recovery archives under
+Recovery beside Working. Only an explicit next-draft choice enters the
+guarded checkout save and normal check-in. The open component tracks the
+resulting revision while its assembly keeps its exact published references.
+
+Guarded PLM snapshot checks used a disposable assembly, profile, vault and
+catalog. Overlay dab25596 and installed 827f8c96 covered ordinary Save,
+cancel, recovery-only save, mismatched actor, separate open file, stale head,
+checkout changes during review, failed check-in with byte-exact restoration,
+successful draft with note and follow-up editing in the original tab. The
+backup is backups/draft-conflict-20261230-202759. All three installed modules
+matched the tested files. No production checkout was used in this validation.
+
 ## 2026-12-30 · History group preferences
 
 The History tree records explicit disclosure signals under the part's local

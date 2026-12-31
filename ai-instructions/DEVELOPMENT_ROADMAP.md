@@ -1,3 +1,10 @@
+## 2026-12-30 · Recovery during PLM Save
+
+The owner approved the draft.html interaction in chat after reviewing
+the Save conflict simulation against 37b809a02d. See the
+[save workflow](CROFT_PLM.md#save-current-edits-with-a-different-working-copy)
+and [verification](WORK_STATE.md#2026-12-30--recovery-during-plm-save).
+
 ## 2026-12-30 · History group preferences
 
 Owner approved [local History preferences](ui-ux-specs/COMPONENT_PANEL.md#history-group-preferences--december-30-2026)

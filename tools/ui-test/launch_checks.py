@@ -1389,6 +1389,114 @@ def verify_snapshot_save(ui, area, controller, expected, output, step, open_proj
 
     assert Gui.getDocument(assembly.Name).Modified
     assert not Gui.getDocument(definition.Document.Name).Modified
+    step("conflict-save-open-child-as-next-draft")
+    from unittest.mock import patch
+    live = definition.Document
+    gui = Gui.getDocument(live.Name)
+    rename("Earlier working file")
+    save("Check Out && Save")
+    ticket = controller.c.checkouts()[part]
+    checkout = Path(ticket["working_path"])
+    saved_name(checkout, "Earlier working file")
+    # Simulate a reopened read-only tab which has no session fingerprint.
+    controller.saved_edits[source] = (newest["id"], None)
+    rename("Recovered current edits")
+    prior_bytes = checkout.read_bytes()
+    recoveries = controller.library.working.parent / "Recovery"
+
+    def conflict(choice, *, expected_error=None):
+        def choose(box):
+            assert box.objectName() == "CroftSaveDraftConflict", box.windowTitle()
+            assert expected["number"] in " ".join(w.text() for w in box.findChildren(W.QLabel))
+            if choice == "blocked":
+                assert box.draft is None and box.copy.isEnabled()
+                box.grab().save(str(output / "draft-blocked.png"))
+                ui.click(box.cancel)
+                return
+            assert box.draft and box.draft.isEnabled()
+            assert box.cancel.isDefault()
+            box.grab().save(str(output / "draft-conflict.png"))
+            if choice == "cancel":
+                ui.click(box.cancel)
+                return
+            if choice == "copy":
+                ui.click(box.copy)
+            else:
+                ui.click(box.note)
+                QtTest.QTest.keyClicks(box.note, "Recover my open edits")
+                if choice == "race":
+                    checkout.write_bytes(baseline)
+                    try:
+                        ui.click(box.draft)
+                        assert checkout.read_bytes() == baseline
+                    finally:
+                        checkout.write_bytes(prior_bytes)
+                else:
+                    ui.click(box.draft)
+            QtTest.QTest.qWait(180)
+            info = box.status.text()
+            assert box.status.isVisible(), info
+            if expected_error:
+                assert expected_error in info, info
+                assert not box.draft.isEnabled()
+                box.grab().save(str(output / "draft-failed.png"))
+                ui.click(box.cancel)
+            else:
+                assert Path(box.location.text()).is_file(), info
+                box.grab().save(str(output / ("draft-" + choice + ".png")))
+                ui.click(next(w for w in box.findChildren(W.QPushButton) if w.text() == "Continue Editing"))
+        ui.dialog_after(lambda: ui.menu("&File", "Std_Save"), choose)
+        QtTest.QTest.qWait(260)
+        assert live.Name in App.listDocuments() and Path(live.FileName) == source
+        assert part_identity.name(definition) == "Recovered current edits"
+        assert source.read_bytes() == baseline and controller.c.placements(expected["project_root"]) == pins
+        assert Gui.getDocument(assembly.Name).Modified
+        if choice != "draft" or expected_error:
+            assert gui.Modified and checkout.read_bytes() == prior_bytes
+            assert controller.c.checkouts()[part]["id"] == ticket["id"]
+            assert controller.c.head(part)["id"] == newest["id"]
+
+    conflict("cancel")
+    step("recover-separately-and-keep-editing")
+    conflict("copy")
+    copies = list(recoveries.glob("*/Current/**/" + checkout.name))
+    assert len(copies) == 1, copies
+    saved_name(copies[0], "Recovered current edits")
+    step("other-owner-and-stale-checkout-allow-recovery-only")
+    foreign = dict(ticket, actor_id="another-actor")
+    with patch.object(controller.c, "checkouts", return_value={part: foreign}):
+        conflict("blocked")
+    assert controller.library.snapshot_conflict(head, None)[1] is None
+    with patch.object(controller.library, "_checkout_open", return_value=True):
+        conflict("blocked")
+    assert controller.library.snapshot_conflict(newest, (checkout, ticket["id"], "replaced"))[1] is None
+    step("working-copy-changed-after-prompt")
+    conflict("race", expected_error="checkout changed")
+    step("draft-failure-restores-previous-work")
+    with patch.object(controller.library, "check_in", side_effect=ValueError("Injected check-in failure")):
+        conflict("draft", expected_error="Injected check-in failure")
+    step("check-in-recovery-without-closing")
+    conflict("draft")
+    draft = controller.c.head(part)
+    assert draft["base_id"] == newest["id"] and draft["draft"] == newest["draft"] + 1
+    assert draft["note"] == "Recover my open edits"
+    assert controller.saved_edits[source] == (draft["id"], None)
+    assert part not in controller.c.checkouts() and not gui.Modified
+    saved_name(controller.c.vault.blob(draft["sha256"]), "Recovered current edits")
+    assert controller.library.snapshot_conflict(newest, None)[1] is None
+    backups = list(recoveries.glob("*/Previous/**/" + checkout.name))
+    assert len(backups) == 2 and all(p.read_bytes() == prior_bytes for p in backups)
+    step("continue-editing-after-draft")
+    rename("Follow-up after draft")
+    save("Cancel")
+    assert gui.Modified and controller.c.head(part)["id"] == draft["id"]
+    assert part_identity.name(definition) == "Follow-up after draft"
+    # The fixture's pending-close check expects the parent alone to be edited.
+    live.undo()
+    QtTest.QTest.qWait(200)
+    assert part_identity.name(definition) == "Recovered current edits"
+    gui.Modified = False
+
     assembly_label = assembly.Label
     step("edit-top-level-part-number")
     close = tabs.tabButton(tabs.currentIndex(), W.QTabBar.RightSide)

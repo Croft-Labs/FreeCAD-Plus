@@ -338,6 +338,27 @@ an optional change note. The assembly's published pins still refer to the
 saved revisions. If check-in fails after the save, the working checkout
 holds the edits and remains available for retry.
 
+### Save current edits with a different working copy
+
+If a protected component has edits and its working checkout differs from the
+last saved version of this tab, Save identifies the component and open revision.
+Cancel keeps the tab open. **Save Recovery Copy** writes the live component
+and its saved references in a separate local Recovery folder. It leaves the
+tab modified. **Open Recovery Folder** locates the files.
+
+**Save as Next Draft** is available for your own checkout of the current
+revision when its working file is accessible and closed separately. Confirm
+the displayed draft and optionally enter a change note. PLM preserves the
+open edits in Current and the prior checkout in Previous before replacing
+the working file. The draft contains the edits from the open tab. The prior
+edits stay separate. Check-in ends that checkout and subsequent saves use
+the new draft as the base. An assembly keeps its existing revision pins.
+
+If the owner, revision, checkout or working file changes during review,
+retry Save to review the current checkout. A failed check-in keeps the tab
+editable and shows the recovery location. PLM restores the earlier working
+copy only if the checkout still owns the exact file staged for that attempt.
+
 Two subassemblies can use the same excluded part from different
 reference folders when that part has no children. Check In verifies
 both saved files and keeps each relative path. Review shows one row for
