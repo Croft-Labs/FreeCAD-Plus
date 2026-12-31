@@ -1,3 +1,9 @@
+## 2026-12-30 · Feature switching
+
+The owner approved the [switch prompt](ui-ux-specs/TASK_PANEL.md#switching-features--december-30-2026)
+in chat. [Installed verification](WORK_STATE.md#2026-12-30--feature-switching-and-visibility-after-sketcher)
+includes the empty visibility transaction regression.
+
 ## 2026-12-30 · One-way plane sharing
 
 Private supports use Private_Plane_XX. Sharing assigns a public Plane_XX default and preserves links. A separate New Plane can replace a feature's support while the shared plane stays in History.

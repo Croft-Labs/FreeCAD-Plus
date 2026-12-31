@@ -519,6 +519,88 @@ def check_reference_label(ui, output, progress):
         wait(530)
         assert task.closed, task.form.status.text()
         verify('Right wing detail')
+        step('switch-history-transaction')
+        def switch(button, trigger=None):
+            def choose(box):
+                assert isinstance(box, W.QMessageBox), box
+                assert box.defaultButton().text() == 'Stay'
+                box.grab().save(str(output / (button + '.png')))
+                ui.click(next(b for b in box.buttons() if b.text() == button))
+            ui.dialog_after(trigger or (lambda: dock._edit_clicked(item())), choose)
+            wait(350)
+
+        App.setActiveTransaction('Show Fuselage side contours')
+        obj.Visibility = True
+        switch('Stay')
+        assert App.getActiveTransaction() and not reference_image_task._active
+        switch('Keep changes and open')
+        assert not App.getActiveTransaction() and reference_image_task._active
+        reference_image_task._active.reject()
+        wait(400)
+        App.setActiveTransaction('Hide image')
+        obj.Visibility = False
+        switch('Discard changes and open')
+        assert not App.getActiveTransaction() and reference_image_task._active
+        reference_image_task._active.reject()
+        wait(350)
+        assert obj.Visibility
+        step('switch-viewport-transaction')
+        import Part
+        sketch = editing.new_sketch(doc)
+        sketch.addGeometry(Part.LineSegment(App.Vector(-25, 20, 0), App.Vector(25, 20, 0)), False)
+        doc.recompute()
+        view = Gui.activeDocument().activeView()
+        view.viewTop()
+        view.fitAll()
+        wait(450)
+        viewport = view.graphicsView().viewport()
+        scale = viewport.devicePixelRatioF()
+        x, y = view.getPointOnViewport(sketch.getGlobalPlacement().multVec(App.Vector(7, 20, 0)))
+        hit = view.getObjectInfo((x, y))
+        assert hit and hit.get('Object') == sketch.Name, (str(hit), sketch.Name, x, y)
+        center = QtCore.QPoint(round(x / scale), round(viewport.height() - (y + 1) / scale))
+        App.setActiveTransaction('Show sketch')
+        switch('Stay', lambda: Q.mouseDClick(viewport, K.LeftButton, K.NoModifier, center))
+        assert App.getActiveTransaction() and not reference_image_task._active
+        App.closeActiveTransaction(False)
+        step('exit-sketch-empty-visibility')
+        editing.edit_feature(doc, sketch)
+        wait(650)
+        gui = Gui.activeDocument()
+        assert gui.getInEdit()
+        gui.resetEdit()
+        wait(650)
+        assert not gui.getInEdit() and not Gui.Control.activeDialog()
+        assert not App.getActiveTransaction(), App.getActiveTransaction()
+        with document.visibility_transaction(doc, 'Hide Fuselage side contours'):
+            sketch.Visibility = sketch.Visibility
+        assert not doc.HasPendingTransaction and not App.getActiveTransaction(), App.getActiveTransaction()
+        outer = App.setActiveTransaction('Live sketch operation')
+        try:
+            with document.visibility_transaction(doc, 'Show sketch'):
+                sketch.Visibility = sketch.Visibility
+            assert App.getActiveTransaction()[1] == outer
+        finally:
+            App.closeActiveTransaction(False, outer)
+        step('switch-hidden-task')
+        reference_image_task.show()
+        wait(350)
+        previous = reference_image_task._active
+        step('switch-cancel-refused')
+        def refuse():
+            previous.reject = lambda: False
+            try:
+                switch('Cancel current task and open')
+            finally:
+                del previous.reject
+        def acknowledge(box):
+            assert isinstance(box, W.QMessageBox) and obj.Label in box.text()
+            ui.click(box.buttons()[0])
+        ui.dialog_after(refuse, acknowledge)
+        assert reference_image_task._active is previous and not previous.closed
+        switch('Cancel current task and open')
+        assert previous.closed and reference_image_task._active.feature == obj
+        reference_image_task._active.reject()
         ui.screenshot().save(str(output / 'synchronized.png'))
         step('reopen-image-label')
         filename = output / 'Image label.cadprt'

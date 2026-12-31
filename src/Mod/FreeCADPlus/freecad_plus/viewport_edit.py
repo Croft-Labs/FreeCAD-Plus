@@ -12,7 +12,7 @@ def picked_feature(doc, hit):
         return None
     obj = App.getDocument(hit['Document']).getObject(hit['Object'])
     if obj is None:return None
-    definition, route = editing.context_path(doc)
+    definition, route = editing.context_path(doc, allow_native=True)
     parent = hit.get('ParentObject')
     if parent is not None and route and parent == document.validate(doc):
         if not hit['SubName'].startswith(hierarchy.subname(route)):return None
@@ -50,7 +50,7 @@ def picked_feature(doc, hit):
 
 
 def double_click(widget, event):
-    if not Gui.activeDocument() or Gui.Control.activeDialog() or Gui.activeDocument().getInEdit():
+    if not Gui.activeDocument():
         return False
     gui = Gui.activeDocument()
     view = gui.activeView()
@@ -67,10 +67,10 @@ def double_click(widget, event):
             return False
         def open_editor():
             try:
-                if (Gui.activeDocument()==gui and gui.activeView()==view and not gui.getInEdit()
-                        and not Gui.Control.activeDialog() and picked_feature(gui.Document,hit)==feature):
-                    Gui.Selection.clearSelection()
-                    editing.edit_feature(gui.Document,feature)
+                if (Gui.activeDocument()==gui and gui.activeView()==view
+                        and picked_feature(gui.Document,hit)==feature):
+                    from . import feature_switch
+                    feature_switch.open_feature(gui.Document, feature, viewport=True)
             except (ValueError,RuntimeError,ReferenceError,AttributeError,Part.OCCError) as error:
                 App.Console.PrintWarning('Viewport edit: %s\\n' % error)
         QtCore.QTimer.singleShot(0, widget, open_editor)

@@ -1,5 +1,18 @@
 # Task panel
 
+## Switching features · December 30, 2026
+
+Double-clicking a different editable History feature or an unambiguous viewport
+target offers Stay (default and Escape) when an operation blocks entry. A task
+can be canceled before switching. A standalone transaction can be kept or
+discarded. Show the target and current operation. Recheck the context and
+transaction identity before acting. If cancellation fails, explain the block
+and leave the requested editor closed.
+
+Owner approved the interactive switch.html mockup in chat before implementation
+on baseline 78bdb0155c. The untracked preview configuration prevented a clean
+companion review. Native guarded captures and checks are recorded in WORK_STATE.
+
 ## Twist on Loft and Sweep
 
 The optional **Twist** section precedes Preview. Each new task starts with

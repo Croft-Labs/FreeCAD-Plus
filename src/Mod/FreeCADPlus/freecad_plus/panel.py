@@ -2372,7 +2372,8 @@ class ComponentPanel(QtWidgets.QDockWidget):
         elif row.kind in ('occurrence', 'assembly') and row.path and not row.anchor:
             editing.edit(tuple(lookup(ref) for ref in row.path))
         elif row.kind == 'history':
-            editing.edit_feature(doc, obj)
+            from . import feature_switch
+            feature_switch.open_feature(doc, obj)
             return
         elif row.kind == 'unused':
             editing.edit_unused(doc, obj)

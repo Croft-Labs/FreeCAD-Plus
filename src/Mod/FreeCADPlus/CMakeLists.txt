@@ -322,6 +322,7 @@ set(FreeCADPlus_SRCS
     freecad_plus/movement_handles.py
     freecad_plus/isolation.py
     freecad_plus/editing.py
+    freecad_plus/feature_switch.py
     freecad_plus/modeling.py
     freecad_plus/extrusion.py
     freecad_plus/extrude_task.py
@@ -529,6 +530,7 @@ install(FILES
     freecad_plus/movement.py
     freecad_plus/isolation.py
     freecad_plus/editing.py
+    freecad_plus/feature_switch.py
     freecad_plus/modeling.py
     freecad_plus/extrusion.py
     freecad_plus/extrude_task.py

@@ -1,3 +1,14 @@
+## 2026-12-30 · Feature switching and visibility after Sketcher
+
+The guarded image-label route reproduced a global Hide transaction with no
+document Undo record after sketch exit (e2688591). Visibility now closes its
+own remaining ID and preserves a live parent. History and viewport share the
+approved switch prompt. Staged 9ce116ae and installed ea23f49b passed Stay,
+keep, discard, viewport sketch picking, sketch exit, nested visibility,
+refused and successful task cancellation, and save/reopen. The four installed
+Python files were verified against the staged overlay with original files in
+backups/feature-switch-20261230-195858. Existing sessions load fixes on restart.
+
 ## 2026-12-30 · Reference Image teardown and Edit Plane switching
 
 The guarded desktop harness reproduced an orphaned image editor after native

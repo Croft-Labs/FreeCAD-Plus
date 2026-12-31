@@ -22,9 +22,19 @@ def visibility_transaction(doc, label):
     """An eye click joins a live editor without committing its transaction."""
     if doc.HasPendingTransaction or App.getActiveTransaction():
         yield
-    else:
+        return
+    # Visibility can change only the view, creating no document Undo record.
+    # In that case commitTransaction/abortTransaction leave the global ID open.
+    owned = None
+    completed = False
+    try:
         with transaction(doc, label):
+            owned = App.getActiveTransaction()
             yield
+        completed = True
+    finally:
+        if owned and App.getActiveTransaction() == owned and not doc.HasPendingTransaction:
+            App.closeActiveTransaction(not completed, owned[1])
 
 
 # Only the operation that owns the pending plane may join its Undo record.
