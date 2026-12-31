@@ -1,3 +1,8 @@
+## 2026-12-30 · History group preferences
+
+Owner approved [local History preferences](ui-ux-specs/COMPONENT_PANEL.md#history-group-preferences--december-30-2026)
+in chat. See [verification](WORK_STATE.md#2026-12-30--history-group-preferences).
+
 ## 2026-12-30 · Feature switching
 
 The owner approved the [switch prompt](ui-ux-specs/TASK_PANEL.md#switching-features--december-30-2026)

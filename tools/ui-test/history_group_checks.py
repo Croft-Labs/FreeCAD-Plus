@@ -234,6 +234,8 @@ def check_history_groups(ui, output, progress):
         coordinate_key = ('history-group', panel.identity(owner.Origin), 'Coordinate System')
         axes_key = ('history-group', panel.identity(owner.Origin), 'Axes')
         group_key = ('feature_group', panel.identity(ordered[0]))
+        assert not dock._maps[2][group_key].isExpanded()
+        assert not dock._maps[2][coordinate_key].isExpanded()
         dock._maps[2][coordinate_key].setExpanded(True)
         dock._maps[2][axes_key].setExpanded(True)
         dock._maps[2][group_key].setExpanded(False)
@@ -422,6 +424,10 @@ def check_history_groups(ui, output, progress):
         ui.click(tree.viewport(), QtCore.QRect(x, rect.center().y(), 1, 1))
         QtTest.QTest.keyClick(tree, QtCore.Qt.Key_Left)
         assert not group.isExpanded()
+        # A viewport pick should reveal the image without saving the reveal
+        # as an explicit expansion for the next session.
+        group.setExpanded(True)
+        group.setExpanded(False)
         pick(App.Vector(29, 5, 10), solid)
         assert item_for(solid).isSelected()
         assert dock._image_outline.node is None
@@ -475,6 +481,16 @@ def check_history_groups(ui, output, progress):
         assert document.history(doc, owner) == ordered
 
         step('reopen-hidden-history-group')
+        Gui.Selection.clearSelection()
+        QtTest.QTest.qWait(200)
+        undo = doc.UndoCount
+        assert not Gui.activeDocument().Modified
+        item_for(sketches[0]).parent().setExpanded(True)
+        dock._maps[2][coordinate_key].setExpanded(True)
+        dock._maps[2][axes_key].setExpanded(True)
+        dock._maps[2][coordinate_key].setExpanded(False)
+        assert not Gui.activeDocument().Modified and doc.UndoCount == undo
+        image_name = images[0].Name
         App.closeDocument(doc_name)
         doc = document.open_document(fixture)
         doc_name = doc.Name
@@ -484,6 +500,10 @@ def check_history_groups(ui, output, progress):
         editing.edit((root.Group[0],))
         QtTest.QTest.qWait(250)
         ui.click(tabs, tabs.tabRect(2))
+        assert item_for(sketches[0]).parent().isExpanded()
+        assert not item_for(doc.getObject(image_name)).parent().isExpanded()
+        assert not dock._maps[2][('history-group', panel.identity(owner.Origin), 'Coordinate System')].isExpanded()
+        assert dock._maps[2][('history-group', panel.identity(owner.Origin), 'Axes')].isExpanded()
         assert_sketch_visibility((False, False, False))
         click_eye(item_for(sketches[0]).parent())
         assert_sketch_visibility((False, True, True))
@@ -616,7 +636,6 @@ def check_history_groups(ui, output, progress):
         history_groups.create(owner, 'Nearby sketches', nearby)
         dock.refresh()
         nearby_group = item_for(nearby[0]).parent()
-        menu_for(nearby_group, ('Edit Group…', 'Show', 'Collapse', 'Ungroup History Items'), 'Collapse')
         assert not nearby_group.isExpanded()
 
         def click_header(item, modifiers=QtCore.Qt.NoModifier):

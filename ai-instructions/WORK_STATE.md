@@ -1,3 +1,16 @@
+## 2026-12-30 · History group preferences
+
+The History tree records explicit disclosure signals under the part's local
+HistoryExpansion preference. Legacy components use document UID and definition
+name. Feature folders follow the first member's native name, as in the tree.
+Rebuilding the tree and revealing a viewport pick block preference writes.
+
+Guarded components-batch runs 9e584184 (overlay) and 28d82888 (installed)
+passed. The installed run checked fresh collapsed groups, component switches,
+close/reopen, folded parent with expanded axes, temporary viewport reveal,
+clean document and unchanged Undo count. The disposable profile retained
+the settings on disk. The original panel is in backups/history-expansion-20261230-201214.
+
 ## 2026-12-30 · Feature switching and visibility after Sketcher
 
 The guarded image-label route reproduced a global Hide transaction with no

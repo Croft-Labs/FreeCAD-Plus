@@ -712,7 +712,7 @@ class ComponentPanel(QtWidgets.QDockWidget):
         self._binding = None
         self._states = []
         self._maps = [{}, {}, {}]
-        self._history_expansion = {}
+        self._history_expansion = None
         self._updating = False
         self._selecting = False
         self._press = None
@@ -754,6 +754,9 @@ class ComponentPanel(QtWidgets.QDockWidget):
             tree.itemDoubleClicked.connect(self._edit_clicked)
             tree.customContextMenuRequested.connect(lambda point, t=tree: self._menu(t, point))
             tree.itemChanged.connect(self._visibility_changed)
+            if label == 'History':
+                tree.itemExpanded.connect(self._remember_history_expansion)
+                tree.itemCollapsed.connect(self._remember_history_expansion)
             if label == 'Part Tree':
                 # Double-click edits a component; only the disclosure arrow
                 # changes its expansion. Condensed groups are handled below.
@@ -1762,18 +1765,34 @@ class ComponentPanel(QtWidgets.QDockWidget):
                     state['fade_pending'] = False
                     view.setComponentFade()
 
+    @staticmethod
+    def _history_key(row):
+        # Runtime document names change when PLM opens a new revision.
+        # Use the same first-member identity as the group header, not its nickname.
+        if row.kind == 'history_group':
+            return 'Origin_' + row.label.replace(' ', '_')
+        if row.kind == 'measurement_group':
+            return 'Measurements'
+        return row.kind + '_' + row.ref[2]
+
+    def _remember_history_expansion(self, item):
+        # Reconciliation and viewport reveals block tree signals. Only explicit
+        # disclosure changes should replace the saved preference.
+        if self._history_expansion is not None and item.childCount():
+            row = item.data(0, _ROLE)
+            self._history_expansion.SetBool(self._history_key(row), item.isExpanded())
+
     def _reconcile(self, index, rows, plm=lambda part: ("", None, "")):
         tree, previous, current = self.trees[index], self._maps[index], {}
         current_item = tree.currentItem()
         selected_headers = {}
         if index == 2:
-            # The binding already points at the incoming view. Save the outgoing
-            # rows before Qt detaches them, including children of folded groups.
-            for key, item in previous.items():
-                if item.childCount():
-                    self._history_expansion[key] = item.isExpanded()
-            state = self._state(self._binding) if self._binding else {}
-            self._history_expansion = state.setdefault('history_expansion', {})
+            self._history_expansion = None
+            if rows and rows[0].kind == 'history_component':
+                owner = lookup(rows[0].ref)
+                part = getattr(owner, 'PlusPartId', '') or f'{owner.Document.Uid}_{owner.Name}'
+                self._history_expansion = App.ParamGet(
+                    'User parameter:BaseApp/Preferences/Mod/FreeCADPlus/HistoryExpansion/' + part)
             selected_headers = {key: item.data(0, _ROLE).selection for key, item in previous.items()
                                 if key[0] == 'feature_group' and item.isSelected()}
         def sync(parent, entries, coordinate_branch=False):
@@ -1895,9 +1914,10 @@ class ComponentPanel(QtWidgets.QDockWidget):
                 if row.kind == 'instance_group':
                     item.setExpanded(False)
                 elif fresh:
-                    default = not coordinate_row and row.kind not in ('constraints', 'instance_group')
+                    default = row.kind != 'constraints'
                     if index == 2 and row.children:
-                        default = self._history_expansion.get(row.key, default)
+                        default = (self._history_expansion is not None and
+                                   self._history_expansion.GetBool(self._history_key(row), False))
                     item.setExpanded(default)
                 else:
                     # Qt clears expansion when a reused occurrence changes parent.

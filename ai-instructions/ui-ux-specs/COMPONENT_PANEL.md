@@ -1940,3 +1940,16 @@ dependency and ownership checks apply before making any change. Review
 generated History results and shared or dependent placements individually
 where their dedicated removal workflow must show additional consequences.
 Cancel leaves all objects in place.
+
+## History group preferences · December 30, 2026
+
+Remember each explicit expand or collapse in the local FreeCAD user profile.
+Start groups collapsed until the user makes a choice. Retain child choices
+while the parent is folded. Viewport picks can temporarily reveal ancestors.
+Opening a different component uses its own preferences. Opening another PLM
+revision of the same part reuses its preferences. Disclosure does not edit the
+document, create an Undo action, or require a PLM save.
+
+The owner approved the interactive history.html preview in chat on December 30
+against baseline 5dde2cfe5f. The untracked preview configuration prevented a
+clean companion session. See WORK_STATE for guarded installation checks.
